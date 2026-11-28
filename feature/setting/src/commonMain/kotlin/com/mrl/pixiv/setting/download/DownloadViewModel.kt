@@ -6,6 +6,7 @@ import com.mrl.pixiv.common.repository.DownloadManager
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.ViewIntent
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
@@ -24,7 +25,7 @@ data class DownloadState(
 class DownloadViewModel(
     private val downloadManager: DownloadManager
 ) : BaseMviViewModel<DownloadState, ViewIntent>(DownloadState()) {
-    val currentDownloads = uiState.map { it.filterStatus }
+    val currentDownloads: StateFlow<List<DownloadEntity>?> = uiState.map { it.filterStatus }
         .distinctUntilChanged()
         .flatMapLatest {
             if (it == DownloadState.FILTER_ALL) {
@@ -36,7 +37,7 @@ class DownloadViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(2_000),
-            initialValue = emptyList()
+            initialValue = null
         )
 
     override suspend fun handleIntent(intent: ViewIntent) {

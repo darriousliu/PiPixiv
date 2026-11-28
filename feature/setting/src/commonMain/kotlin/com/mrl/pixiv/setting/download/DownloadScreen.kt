@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -29,6 +28,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -37,17 +37,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.content_empty_downloads
@@ -70,6 +74,38 @@ fun DownloadScreen(
 ) {
     val state = viewModel.asState()
     val downloads by viewModel.currentDownloads.collectAsStateWithLifecycle()
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            DownloadTopAppBar(
+                onBack = navigationManager::popBackStack,
+                onSettings = navigationManager::navigateToFileNameFormatScreen,
+            )
+        },
+    ) { padding ->
+        DownloadContent(
+            downloads = downloads,
+            filterStatus = state.filterStatus,
+            onFilterChange = viewModel::changeFilterStatus,
+            onOpen = { navigationManager.navigateToSinglePictureScreen(it.illustId) },
+            onRetry = viewModel::retryDownload,
+            onDelete = viewModel::deleteDownload,
+            modifier = Modifier.padding(padding),
+        )
+    }
+}
+
+@Composable
+internal fun DownloadContent(
+    downloads: List<DownloadEntity>?,
+    filterStatus: Int,
+    onFilterChange: (Int) -> Unit,
+    onOpen: (DownloadEntity) -> Unit,
+    onRetry: (DownloadEntity) -> Unit,
+    onDelete: (DownloadEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val tabs = remember {
         listOf(
             DownloadState.FILTER_ALL to RStrings.status_all,
@@ -79,56 +115,44 @@ fun DownloadScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            DownloadTopAppBar(
-                onBack = navigationManager::popBackStack,
-                onSettings = navigationManager::navigateToFileNameFormatScreen,
-            )
-        }
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
-            val selectedIndex =
-                tabs.indexOfFirst { it.first == state.filterStatus }.coerceAtLeast(0)
-            PrimaryScrollableTabRow(
-                selectedTabIndex = selectedIndex,
-                edgePadding = 0.dp
-            ) {
-                tabs.forEachIndexed { index, (status, titleRes) ->
-                    Tab(
-                        selected = selectedIndex == index,
-                        onClick = { viewModel.changeFilterStatus(status) },
-                        text = { Text(stringResource(titleRes)) }
-                    )
-                }
+    Column(modifier = modifier) {
+        val selectedIndex = tabs.indexOfFirst { it.first == filterStatus }.coerceAtLeast(0)
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            edgePadding = 0.dp,
+        ) {
+            tabs.forEachIndexed { index, (status, titleRes) ->
+                Tab(
+                    selected = selectedIndex == index,
+                    onClick = { onFilterChange(status) },
+                    text = { Text(stringResource(titleRes)) },
+                )
             }
+        }
 
-            if (downloads.isEmpty()) {
+        when {
+            downloads == null -> ContentLoadingState(modifier = Modifier.weight(1f))
+            downloads.isEmpty() -> {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     ContentEmptyState(
                         message = stringResource(RStrings.content_empty_downloads),
                         icon = Icons.Rounded.Download,
                     )
                 }
-                return@Column
             }
 
-            LazyColumn(
+            else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(items = downloads, key = { "${it.illustId}_${it.index}" }) { item ->
                     DownloadItem(
                         item = item,
-                        onRetry = { viewModel.retryDownload(item) },
-                        onDelete = { viewModel.deleteDownload(item) },
-                        modifier = Modifier
-                            .animateItem()
-                            .throttleClick {
-                                navigationManager.navigateToSinglePictureScreen(item.illustId)
-                            }
+                        onClick = { onOpen(item) },
+                        onRetry = { onRetry(item) },
+                        onDelete = { onDelete(item) },
+                        modifier = Modifier.animateItem(),
                     )
                 }
             }
@@ -139,11 +163,18 @@ fun DownloadScreen(
 @Composable
 fun DownloadItem(
     item: DownloadEntity,
+    onClick: () -> Unit,
     onRetry: () -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Surface(
+        onClick = rememberThrottleClick(onClick = onClick),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.cardContainer,
+        shadowElevation = 1.dp,
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -151,6 +182,7 @@ fun DownloadItem(
                 model = item.thumbnailUrl,
                 contentDescription = null,
                 modifier = Modifier.size(100.dp),
+                placeholder = ColorPainter(MaterialTheme.colorScheme.cardInset),
                 contentScale = ContentScale.Crop
             )
             Spacer(modifier = Modifier.width(8.dp))
