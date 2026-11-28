@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Severity
 import com.mrl.pixiv.common.analytics.FLAVOR
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.logs.AppLogEntry
 import com.mrl.pixiv.common.logs.AppLogHeader
@@ -368,7 +369,7 @@ internal fun AppLogRow(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.cardContainer,
         shape = MaterialTheme.shapes.large,
     ) {
         Column(

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.block_comments
@@ -133,7 +134,7 @@ internal fun BlockSettingsContent(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(MaterialTheme.shapes.large),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                containerColor = MaterialTheme.colorScheme.cardContainer,
                 edgePadding = 8.dp,
                 divider = {},
             ) {

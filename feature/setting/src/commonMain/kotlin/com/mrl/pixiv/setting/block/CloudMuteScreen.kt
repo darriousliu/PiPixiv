@@ -58,6 +58,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.ui.ContentErrorState
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -278,7 +280,7 @@ internal fun CloudMuteContent(
             }
             state.data?.let { data ->
                 item(key = "quota") {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.cardContainer)) {
                         Column(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -342,7 +344,7 @@ internal fun CloudMuteContent(
                     key = { "user:${it.user.id}" }) { muted ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = MaterialTheme.colorScheme.cardContainer
                     ) {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -355,7 +357,7 @@ internal fun CloudMuteContent(
                                 } else {
                                     Surface(
                                         shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                        color = MaterialTheme.colorScheme.cardInset
                                     ) {
                                         Icon(
                                             Icons.Rounded.Person,
@@ -399,7 +401,7 @@ internal fun CloudMuteContent(
                     key = { "tag:${it.tag.name}" }) { muted ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = MaterialTheme.colorScheme.cardContainer
                     ) {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

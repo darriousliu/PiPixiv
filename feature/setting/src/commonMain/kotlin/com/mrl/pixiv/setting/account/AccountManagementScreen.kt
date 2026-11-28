@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.router.NavigationManager
@@ -202,7 +203,7 @@ private fun AccountRow(
         enabled = enabled,
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
         colors = ListItemDefaults.colors(
-            containerColor = colors.surfaceContainerLow,
+            containerColor = colors.cardContainer,
             selectedContainerColor = colors.secondaryContainer,
             selectedContentColor = colors.onSecondaryContainer,
             selectedSupportingContentColor = colors.onSecondaryContainer,
@@ -299,7 +300,7 @@ private fun AddAccountRow(
         enabled = enabled,
         leadingContent = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.cardContainer),
     ) {
         Text(stringResource(RStrings.add_account))
     }
