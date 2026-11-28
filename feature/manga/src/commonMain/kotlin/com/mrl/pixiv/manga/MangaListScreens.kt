@@ -24,13 +24,13 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -45,6 +45,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -166,7 +167,7 @@ internal fun MangaListScaffold(
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             stringResource(RStrings.back)
@@ -247,9 +248,12 @@ internal fun MangaListColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = state,
                 contentPadding = PaddingValues(
+                    start = CardListSpacing.edgePadding(),
                     top = 4.dp,
-                    bottom = 24.dp
+                    end = CardListSpacing.edgePadding(),
+                    bottom = 24.dp,
                 ).withMainNavigationBottomInset(),
+                verticalArrangement = CardListSpacing.itemArrangement(),
                 content = content,
             )
             VerticalScrollbar(state = state, modifier = Modifier.align(Alignment.CenterEnd))
@@ -264,72 +268,75 @@ internal fun MangaWatchlistCard(
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Surface(
         onClick = { entry.navigableSeriesId?.let(onSeriesClick) },
+        modifier = modifier.fillMaxWidth(),
         enabled = entry.navigableSeriesId != null,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
-        if (entry.isMasked) {
-            Row(
-                Modifier.padding(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Rounded.VisibilityOff,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    entry.maskText.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                MangaCover(entry.url, Modifier.width(88.dp).height(124.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        entry.title.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+        Column {
+            if (entry.isMasked) {
+                Row(
+                    Modifier.padding(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.VisibilityOff,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    entry.user?.let { MangaAuthorLabel(it.name) }
-                    entry.publishedContentCount?.let { MangaEpisodeCount(it) }
-                    entry.lastPublishedContentDatetime?.takeIf { it.isNotBlank() }?.let { date ->
+                    Text(
+                        entry.maskText.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    MangaCover(entry.url, Modifier.width(88.dp).height(124.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            remember(date) {
-                                runCatching { convertUtcStringToLocalDateTime(date) }.getOrDefault(
-                                    date
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            entry.title.orEmpty(),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        entry.user?.let { MangaAuthorLabel(it.name) }
+                        entry.publishedContentCount?.let { MangaEpisodeCount(it) }
+                        entry.lastPublishedContentDatetime?.takeIf { it.isNotBlank() }?.let { date ->
+                            Text(
+                                remember(date) {
+                                    runCatching { convertUtcStringToLocalDateTime(date) }.getOrDefault(
+                                        date
+                                    )
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-            }
-            entry.navigableLatestId?.let { id ->
-                FilledTonalButton(
-                    onClick = { onLatestClick(id) },
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        stringResource(RStrings.reading_manga_latest),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                entry.navigableLatestId?.let { id ->
+                    FilledTonalButton(
+                        onClick = { onLatestClick(id) },
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            stringResource(RStrings.reading_manga_latest),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                    }
                 }
             }
         }
@@ -342,11 +349,12 @@ internal fun MangaSeriesCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Card(
+    Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MangaCover(entry.coverImageUrls.medium, Modifier.width(80.dp).height(112.dp))
@@ -371,14 +379,14 @@ internal fun MangaSeriesCard(
 internal fun MangaCover(url: String?, modifier: Modifier = Modifier) {
     Box(
         modifier.clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             Icons.AutoMirrored.Rounded.MenuBook,
             null,
             Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (!url.isNullOrBlank()) {
             AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

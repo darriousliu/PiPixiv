@@ -3,13 +3,13 @@ package com.mrl.pixiv.manga
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
@@ -96,70 +98,57 @@ internal fun MangaChapterCard(
     onBookmarkLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-        ) {
-            AsyncImage(
-                model = illust.imageUrls.squareMedium,
-                contentDescription = null,
-                modifier = Modifier.matchParentSize()
-                    .then(if (blocked) Modifier.blur(50.dp) else Modifier),
-                contentScale = ContentScale.Crop,
-            )
-            Row(
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Column {
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(1f)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
-                if (illust.illustAIType == AiType.AiGeneratedWorks) {
-                    Badge(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        Text(
-                            "AI",
-                            Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                AsyncImage(
+                    model = illust.imageUrls.squareMedium,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize()
+                        .then(
+                            if (blocked) Modifier.blur(50.dp, BlurredEdgeTreatment.Rectangle)
+                            else Modifier
+                        ),
+                    contentScale = ContentScale.Crop,
+                )
+                Row(
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (illust.illustAIType == AiType.AiGeneratedWorks) {
+                        MetaPill("AI")
                     }
-                }
-                if (illust.pageCount > 1) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
-                        contentColor = androidx.compose.ui.graphics.Color.White,
-                    ) {
-                        Text(
-                            illust.pageCount.toString(),
-                            Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall
-                        )
+                    if (illust.pageCount > 1) {
+                        MetaPill(illust.pageCount.toString(), leadingIcon = Icons.Rounded.FileCopy)
                     }
                 }
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                illust.title,
-                modifier = Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!blocked) {
-                IconButton(onClick = onBookmarkClick, onLongClick = onBookmarkLongClick) {
-                    BookmarkIcon(
-                        isBookmarked = bookmarked,
-                        isPrivate = privateBookmark,
-                        contentDescription = stringResource(if (bookmarked) RStrings.bookmarked else RStrings.bookmark),
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    illust.title,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!blocked) {
+                    IconButton(onClick = onBookmarkClick, onLongClick = onBookmarkLongClick) {
+                        BookmarkIcon(
+                            isBookmarked = bookmarked,
+                            isPrivate = privateBookmark,
+                            contentDescription = stringResource(if (bookmarked) RStrings.bookmarked else RStrings.bookmark),
+                        )
+                    }
                 }
             }
         }
