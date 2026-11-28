@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
@@ -139,7 +140,7 @@ internal fun BookmarkedTagsContent(
                         onClick = { onTagClick(tag) },
                         shapes = itemShapes,
                         colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            containerColor = MaterialTheme.colorScheme.cardContainer,
                         ),
                         content = { Text(text = tag.name) },
                         supportingContent = if (tag.translatedName.isNotEmpty()) {
