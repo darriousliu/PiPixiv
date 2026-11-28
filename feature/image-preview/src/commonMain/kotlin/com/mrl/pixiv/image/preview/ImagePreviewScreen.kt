@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +41,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import com.mrl.pixiv.common.compose.navigationSharedImage
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.router.PictureImageKey
+import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.strings.back
 import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
 
 private enum class ImageLoadState { Loading, Loaded, Failed }
 
@@ -126,9 +134,8 @@ fun ImagePreviewScreen(
                         },
                     )
                     when (loadState) {
-                        ImageLoadState.Loading -> CircularWavyProgressIndicator(
+                        ImageLoadState.Loading -> LoadingIndicator(
                             modifier = Modifier.align(Alignment.Center),
-                            color = Color.White,
                         )
                         ImageLoadState.Failed -> Icon(
                             imageVector = Icons.Rounded.ErrorOutline,
@@ -140,29 +147,55 @@ fun ImagePreviewScreen(
                     }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            ImagePreviewTopBar(
+                currentPage = pagerState.currentPage + 1,
+                pageCount = imageUrls.size,
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ImagePreviewTopBar(
+    currentPage: Int,
+    pageCount: Int,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalIconButton(
+            onClick = onBack,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(RStrings.back),
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (pageCount > 1) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        tint = Color.White,
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                if (imageUrls.size > 1) {
-                    Text(
-                        text = "${pagerState.currentPage + 1}/${imageUrls.size}",
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                }
+                Text(
+                    text = "$currentPage/$pageCount",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelLarge.tabularNumbers,
+                )
             }
         }
     }
