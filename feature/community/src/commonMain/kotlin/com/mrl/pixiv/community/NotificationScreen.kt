@@ -1,7 +1,5 @@
 package com.mrl.pixiv.community
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,15 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.unfilled.Notifications
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -45,9 +43,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
+import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.data.notification.PixivNotification
 import com.mrl.pixiv.common.repository.CommunityRepository
@@ -114,14 +115,21 @@ fun NotificationScreen(
             onRefresh = refresh,
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
+            val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(
+                    start = edgePadding,
+                    top = 8.dp,
+                    end = edgePadding,
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (unread.accountId == userInfo.user.id && unread.failed) {
                     item(key = "unread-error") {
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -155,6 +163,8 @@ fun NotificationScreen(
                     notifications[index]?.let { notification ->
                         NotificationRow(
                             notification = notification,
+                            index = index,
+                            count = notifications.itemCount,
                             onViewMore = onViewMore,
                             onClick = {
                                 when (val target =
@@ -183,10 +193,6 @@ fun NotificationScreen(
                                 }
                             },
                         )
-                        HorizontalDivider(
-                            Modifier.padding(start = 80.dp, end = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
                     }
                 }
                 if (notifications.itemCount > 0 && notifications.loadState.refresh is LoadState.NotLoading && notifications.loadState.append !is LoadState.NotLoading) {
@@ -206,95 +212,105 @@ fun NotificationScreen(
 @Composable
 private fun NotificationRow(
     notification: PixivNotification,
+    index: Int,
+    count: Int,
     onViewMore: (Long, String?) -> Unit,
     onClick: () -> Unit,
 ) {
     val text = remember(notification.content.text) {
         notificationTextToAnnotatedString(notification.content.text)
     }
-    Column(
-        Modifier.fillMaxWidth().background(
-            if (notification.isRead) MaterialTheme.colorScheme.surface
-            else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f)
-        )
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = ListItemDefaults.segmentedShapes(index, count).shape,
+        color = if (notification.isRead) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val avatar = notification.content.leftImage?.takeIf(String::isNotBlank)
-            if (avatar != null) {
-                LoadingImage(
-                    model = avatar,
-                    modifier = Modifier.size(48.dp).clip(CircleShape),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
-                ) {
-                    Icon(
-                        Icons.Rounded.Notifications,
-                        null,
-                        Modifier.padding(12.dp).size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val avatar = notification.content.leftImage?.takeIf(String::isNotBlank)
+                if (avatar != null) {
+                    LoadingImage(
+                        model = avatar,
+                        modifier = Modifier.size(48.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Notifications,
+                            contentDescription = null,
+                            modifier = Modifier.padding(12.dp).size(24.dp),
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text.ifBlank { AnnotatedString(stringResource(RStrings.community_notification)) },
+                        style = if (notification.isRead) {
+                            MaterialTheme.typography.bodyMedium
+                        } else {
+                            MaterialTheme.typography.bodyMediumEmphasized
+                        },
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (notification.createdDatetime.isNotBlank()) {
+                        Text(
+                            runCatching { convertUtcStringToLocalDateTime(notification.createdDatetime) }
+                                .getOrDefault(notification.createdDatetime),
+                            style = MaterialTheme.typography.labelSmall.tabularNumbers,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (!notification.isRead) {
+                    UnreadNotificationIndicator()
+                }
+                notification.content.rightImage?.takeIf(String::isNotBlank)?.let { image ->
+                    LoadingImage(
+                        model = image,
+                        modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.small),
+                        contentScale = ContentScale.Crop,
                     )
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text.ifBlank { AnnotatedString(stringResource(RStrings.community_notification)) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (notification.createdDatetime.isNotBlank()) {
+            notification.viewMore?.let { more ->
+                TextButton(
+                    onClick = { onViewMore(notification.id, more.title.takeIf(String::isNotBlank)) },
+                    modifier = Modifier.padding(start = 68.dp, bottom = 8.dp),
+                ) {
                     Text(
-                        runCatching { convertUtcStringToLocalDateTime(notification.createdDatetime) }.getOrDefault(
-                            notification.createdDatetime
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        more.title.ifBlank { stringResource(RStrings.view_more) },
+                        modifier = Modifier.weight(1f, fill = false),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Icon(
+                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 4.dp).size(18.dp),
+                    )
+                    if (more.unreadExists) UnreadNotificationIndicator(Modifier.padding(start = 8.dp))
                 }
-            }
-            if (!notification.isRead) {
-                UnreadNotificationIndicator()
-            }
-            notification.content.rightImage?.takeIf(String::isNotBlank)?.let { image ->
-                LoadingImage(
-                    model = image,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-        }
-        notification.viewMore?.let { more ->
-            TextButton(
-                onClick = { onViewMore(notification.id, more.title.takeIf(String::isNotBlank)) },
-                modifier = Modifier.padding(start = 68.dp, bottom = 8.dp),
-            ) {
-                Text(
-                    more.title.ifBlank { stringResource(RStrings.view_more) },
-                    modifier = Modifier.weight(1f, fill = false),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Icon(
-                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                    null,
-                    Modifier.padding(start = 4.dp).size(18.dp)
-                )
-                if (more.unreadExists) UnreadNotificationIndicator(Modifier.padding(start = 8.dp))
             }
         }
     }
 }
-
 
 @Composable
 private fun NotificationScaffold(
@@ -311,12 +327,12 @@ private fun NotificationScaffold(
             TopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(RStrings.back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = onRefresh) {
+                    IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Refresh, stringResource(RStrings.community_refresh))
                     }
                 },
