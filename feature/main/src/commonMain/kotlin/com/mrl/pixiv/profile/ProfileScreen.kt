@@ -65,6 +65,7 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.AppViewMode
@@ -238,7 +239,7 @@ private fun ProfileIdentityCard(user: User, onProfile: () -> Unit) {
     Surface(
         onClick = rememberThrottleClick(onClick = onProfile),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.cardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(
@@ -292,7 +293,9 @@ private fun ProfileMenuGroup(entries: List<ProfileMenuEntry>) {
             SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = entry.onClick),
                 shapes = ListItemDefaults.segmentedShapes(index, entries.size),
-                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.cardContainer,
+                ),
                 modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
                 leadingContent = {
                     Icon(entry.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
