@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.MetaPill
@@ -102,13 +104,13 @@ internal fun MangaChapterCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.cardContainer,
         shadowElevation = 1.dp,
     ) {
         Column {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(1f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(MaterialTheme.colorScheme.cardInset)
             ) {
                 AsyncImage(
                     model = illust.imageUrls.squareMedium,
