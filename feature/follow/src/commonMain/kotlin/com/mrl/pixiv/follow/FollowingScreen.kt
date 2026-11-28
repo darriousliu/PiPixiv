@@ -1,17 +1,16 @@
 package com.mrl.pixiv.follow
 
 //import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,13 +23,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -42,34 +38,33 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.analytics.trackTab
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
-import com.mrl.pixiv.common.compose.layout.isWidthCompact
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
+import com.mrl.pixiv.common.compose.ui.UserPreviewCard
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
-import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.user.UserPreview
 import com.mrl.pixiv.common.kts.itemIndexKey
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
@@ -78,6 +73,7 @@ import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.community_empty_users
 import com.mrl.pixiv.strings.followed
 import com.mrl.pixiv.strings.word_private
@@ -180,7 +176,7 @@ internal fun FollowingScreenContent(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(RStrings.back)
                         )
                     }
                 }
@@ -214,13 +210,17 @@ internal fun FollowingScreenContent(
                 .fillMaxSize(),
         ) {
             if (pages.size > 1) {
-                PrimaryTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    modifier = Modifier.fillMaxWidth(if (paneSizeClass.isWidthCompact) 1f else 0.5f),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo()),
+                            vertical = 4.dp,
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     pages.forEachIndexed { index, page ->
-                        Tab(
-                            text = { Text(text = stringResource(if (page == FollowingPage.Public) RStrings.word_public else RStrings.word_private)) },
+                        PillFilterChip(
                             selected = pagerState.currentPage == index,
                             onClick = {
                                 scope.launch {
@@ -228,6 +228,7 @@ internal fun FollowingScreenContent(
                                     pagerState.animateScrollToPage(index)
                                 }
                             },
+                            label = stringResource(if (page == FollowingPage.Public) RStrings.word_public else RStrings.word_private),
                         )
                     }
                 }
@@ -279,9 +280,9 @@ fun FollowingScreenBody(
                 state = lazyGridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
+                    start = layoutParams.edgePadding,
                     top = 10.dp,
-                    end = 16.dp,
+                    end = layoutParams.edgePadding,
                     bottom = 20.dp
                 ).withMainNavigationBottomInset(),
                 horizontalArrangement = layoutParams.horizontalArrangement,
@@ -329,12 +330,12 @@ fun FollowingScreenBody(
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
                 contentPadding = PaddingValues(
-                    start = 16.dp,
+                    start = CardListSpacing.edgePadding(),
                     top = 10.dp,
-                    end = 16.dp,
+                    end = CardListSpacing.edgePadding(),
                     bottom = 20.dp
                 ).withMainNavigationBottomInset(),
-                verticalArrangement = 10f.spaceBy,
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = followingUsers.itemCount,
@@ -409,66 +410,42 @@ fun FollowingUserCard(
     showIllusts: Boolean = true,
     isUpdatingFollow: Boolean = FollowState.isUpdating(userId),
 ) {
-    Card(
+    val preview = if (showIllusts) illusts.take(PREVIEW_SIZE) else emptyList()
+    UserPreviewCard(
+        userName = userName,
+        userAvatar = userAvatar,
+        isFollowed = isFollowed,
         onClick = navToUserProfile,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        if (showIllusts) {
-            Row {
-                val preview = illusts.take(PREVIEW_SIZE)
-                preview.forEachIndexed { index, it ->
-                    val isBookmarked = it.isBookmark
-                    SquareIllustItem(
-                        illust = it,
-                        isBookmarked = isBookmarked,
-                        onBookmarkClick = { restrict, tags, isEdit ->
-                            if (isEdit || !isBookmarked) {
-                                BookmarkState.bookmarkIllust(it.id, restrict, tags)
-                            } else {
-                                BookmarkState.deleteBookmarkIllust(it.id)
-                            }
-                        },
-                        navToPictureScreen = { cover ->
-                            navToPictureScreen(illusts, index, cover)
-                        },
-                        sharedElementSlot = "$sharedElementGroup:$index",
-                        modifier = Modifier.weight(1f),
-                        shape = RectangleShape
-                    )
-                }
-                if (preview.size < PREVIEW_SIZE) {
-                    Spacer(modifier = Modifier.weight((PREVIEW_SIZE - preview.size).toFloat()))
-                }
+        onFollowClick = {
+            if (isFollowed) {
+                FollowState.unFollowUser(userId)
+            } else {
+                FollowState.followUser(userId)
             }
-        }
-        Row(
-            modifier = Modifier.padding(8.dp),
-            horizontalArrangement = 8f.spaceBy,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UserAvatar(
-                url = userAvatar,
-                onClick = navToUserProfile,
-                modifier = Modifier.size(40.dp)
-            )
-            Text(
-                text = userName,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            FollowButton(
-                isFollowing = isFollowed,
-                isUpdating = isUpdatingFollow,
-                onClick = {
-                    if (isFollowed) {
-                        FollowState.unFollowUser(userId)
-                    } else {
-                        FollowState.followUser(userId)
-                    }
-                },
-            )
-        }
+        },
+        modifier = modifier,
+        isUpdatingFollow = isUpdatingFollow,
+        thumbnailCount = preview.size,
+    ) { index, thumbnailModifier ->
+        val illust = preview[index]
+        val isBookmarked = illust.isBookmark
+        SquareIllustItem(
+            illust = illust,
+            isBookmarked = isBookmarked,
+            onBookmarkClick = { restrict, tags, isEdit ->
+                if (isEdit || !isBookmarked) {
+                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
+                } else {
+                    BookmarkState.deleteBookmarkIllust(illust.id)
+                }
+            },
+            navToPictureScreen = { cover ->
+                navToPictureScreen(illusts, index, cover)
+            },
+            sharedElementSlot = "$sharedElementGroup:$index",
+            modifier = thumbnailModifier,
+            shape = RectangleShape,
+        )
     }
 }
 
