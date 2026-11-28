@@ -2,6 +2,7 @@ package com.mrl.pixiv.comment
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,9 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -39,16 +40,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.comment.components.CommentContentInset
+import com.mrl.pixiv.comment.components.CommentDivider
 import com.mrl.pixiv.comment.components.CommentInput
 import com.mrl.pixiv.comment.components.CommentInputPlaceholder
 import com.mrl.pixiv.comment.components.CommentItem
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
+import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.data.comment.Comment
 import com.mrl.pixiv.common.kts.VSpacer
-import com.mrl.pixiv.common.kts.hPadding
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.CommentRepository
@@ -60,8 +64,9 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.common.viewmodel.state
-import com.mrl.pixiv.strings.content_loading
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.comment_success
+import com.mrl.pixiv.strings.content_loading
 import com.mrl.pixiv.strings.delete_comment_success
 import com.mrl.pixiv.strings.no_comments
 import com.mrl.pixiv.strings.no_replies
@@ -142,11 +147,12 @@ fun CommentScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = { navigationManager.popBackStack() }
+                        onClick = { navigationManager.popBackStack() },
+                        shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null
+                            contentDescription = stringResource(RStrings.back),
                         )
                     }
                 }
@@ -185,7 +191,7 @@ fun CommentScreen(
         ) {
             LazyColumn(
                 state = listState,
-                contentPadding = 8.hPadding,
+                contentPadding = PaddingValues(horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())),
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
@@ -240,7 +246,7 @@ fun CommentScreen(
                         )
                         if (index != comments.itemCount - 1) {
                             8.VSpacer
-                            HorizontalDivider()
+                            CommentDivider()
                         }
                     }
                 }
@@ -361,7 +367,7 @@ private fun RepliesContent(
 ) {
     LazyColumn(
         state = listState,
-        contentPadding = 8.hPadding,
+        contentPadding = PaddingValues(horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())),
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
@@ -396,7 +402,7 @@ private fun RepliesContent(
                 onViewReplies = null,
                 modifier = Modifier.fillMaxWidth(),
             )
-            HorizontalDivider()
+            CommentDivider()
         }
 
         items(
@@ -407,8 +413,8 @@ private fun RepliesContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(start = CommentContentInset)
                     .padding(vertical = 8.dp)
-                    .padding(start = 32.dp)
             ) {
                 CommentItem(
                     comment = comment,
@@ -435,7 +441,7 @@ private fun RepliesContent(
                 )
                 if (index != replies.itemCount - 1) {
                     8.VSpacer
-                    HorizontalDivider()
+                    CommentDivider()
                 }
             }
         }
