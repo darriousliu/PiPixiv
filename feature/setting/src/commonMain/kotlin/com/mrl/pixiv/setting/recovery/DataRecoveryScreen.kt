@@ -15,16 +15,17 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.recovery.ItemStatus
 import com.mrl.pixiv.common.repository.recovery.MigrationItem
@@ -206,16 +208,25 @@ internal fun DataRecoveryContent(
         ) { innerPadding ->
             SettingPageColumn(innerPadding) {
                 val orderedItems = state.items.entries.sortedBy { it.value.isResolved }
-                orderedItems.forEachIndexed { index, (item, status) ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    RecoveryItemRow(
-                        item = item,
-                        status = status,
-                        isRunning = state.activeItem == item,
-                        stackActions = stackActions,
-                        canRetry = !state.isBusy,
-                        onRetry = { onRetry(item) },
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    orderedItems.forEachIndexed { index, (item, status) ->
+                        SegmentedListItem(
+                            shapes = ListItemDefaults.segmentedShapes(index, orderedItems.size),
+                            colors = ListItemDefaults.segmentedColors(
+                                containerColor = MaterialTheme.colorScheme.cardContainer,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            RecoveryItemRow(
+                                item = item,
+                                status = status,
+                                isRunning = state.activeItem == item,
+                                stackActions = stackActions,
+                                canRetry = !state.isBusy,
+                                onRetry = { onRetry(item) },
+                            )
+                        }
+                    }
                 }
                 RecoveryActions(
                     canImport = canImport,
@@ -279,7 +290,7 @@ private fun RecoveryItemRow(
         }
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (stackActions) {
