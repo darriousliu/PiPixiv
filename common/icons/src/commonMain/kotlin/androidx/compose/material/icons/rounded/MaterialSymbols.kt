@@ -75,7 +75,7 @@ import com.mrl.pixiv.common.icons.rounded.PersonAdd
 import com.mrl.pixiv.common.icons.rounded.PersonOff
 import com.mrl.pixiv.common.icons.rounded.PersonSearch
 import com.mrl.pixiv.common.icons.rounded.Photo
-import com.mrl.pixiv.common.icons.rounded.PlayCircle
+import com.mrl.pixiv.common.icons.rounded.PlayArrow
 import com.mrl.pixiv.common.icons.rounded.Refresh
 import com.mrl.pixiv.common.icons.rounded.Router
 import com.mrl.pixiv.common.icons.rounded.Save
@@ -319,8 +319,8 @@ val Icons.Rounded.PersonSearch: ImageVector
 val Icons.Rounded.Photo: ImageVector
     get() = MaterialSymbols.Rounded.Photo
 
-val Icons.Rounded.PlayCircle: ImageVector
-    get() = MaterialSymbols.Rounded.PlayCircle
+val Icons.Rounded.PlayArrow: ImageVector
+    get() = MaterialSymbols.Rounded.PlayArrow
 
 val Icons.Rounded.Refresh: ImageVector
     get() = MaterialSymbols.Rounded.Refresh

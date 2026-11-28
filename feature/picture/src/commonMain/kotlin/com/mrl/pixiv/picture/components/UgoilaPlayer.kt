@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -129,6 +129,6 @@ private fun UgoiraPlayButton(
         ),
         shapes = IconButtonDefaults.shapes(),
     ) {
-        Icon(imageVector = Icons.Rounded.PlayCircle, contentDescription = null)
+        Icon(imageVector = Icons.Rounded.PlayArrow, contentDescription = null)
     }
 }

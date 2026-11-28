@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -20,14 +19,16 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -39,8 +40,8 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.transparentIndicatorColors
@@ -210,27 +211,13 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.align(Alignment.CenterHorizontally)
     )
-    Row(
+    RestrictChips(
+        selectedRestrict = selectedRestrict,
+        onRestrictChange = onRestrictChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RestrictRadioItem(
-            restrict = Restrict.PUBLIC,
-            selectedRestrict = selectedRestrict,
-            onRestrictChange = onRestrictChange,
-            modifier = Modifier.weight(1f),
-        )
-        RestrictRadioItem(
-            restrict = Restrict.PRIVATE,
-            selectedRestrict = selectedRestrict,
-            onRestrictChange = onRestrictChange,
-            modifier = Modifier.weight(1f),
-        )
-    }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
     Row(
         modifier = Modifier
             .padding(bottom = 8.dp)
@@ -301,30 +288,34 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
             LoadingIndicator()
         }
     } else {
-        FlowRow(
-            modifier = tagAreaModifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            allTags.forEachIndexed { index, item ->
-                PillFilterChip(
-                    selected = item.second,
-                    onClick = throttleClick {
-                        if (item.second) {
-                            allTags[index] = item.first to false
-                        } else if (selectedTagsIndex.size < MAX_BOOKMARK_TAGS) {
-                            allTags[index] = item.first to true
-                        } else {
-                            ToastUtil.safeShortToast(
-                                RStrings.max_bookmark_tags_reached,
-                                MAX_BOOKMARK_TAGS
-                            )
-                        }
-                    },
-                    label = item.first,
-                )
+        // chip 默认按 48dp 最小触控尺寸占位，行距会被撑到 52dp；这里取消占位、按 chip 实际高度排布，
+        // 触控区域仍由 Compose 的触控扩展兜底。
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            FlowRow(
+                modifier = tagAreaModifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                allTags.forEachIndexed { index, item ->
+                    PillFilterChip(
+                        selected = item.second,
+                        onClick = throttleClick {
+                            if (item.second) {
+                                allTags[index] = item.first to false
+                            } else if (selectedTagsIndex.size < MAX_BOOKMARK_TAGS) {
+                                allTags[index] = item.first to true
+                            } else {
+                                ToastUtil.safeShortToast(
+                                    RStrings.max_bookmark_tags_reached,
+                                    MAX_BOOKMARK_TAGS
+                                )
+                            }
+                        },
+                        label = item.first,
+                    )
+                }
             }
         }
     }
@@ -350,6 +341,7 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
                 isBookmarked = isBookmarked,
                 isPrivate = selectedRestrict == Restrict.PRIVATE,
                 iconSize = 24.dp,
+                tint = LocalContentColor.current,
             )
             8f.HSpacer
             Text(
@@ -373,35 +365,26 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
     }
 }
 
+/** 公开 / 私人：与关注列表、收藏筛选一致的胶囊单选。 */
 @Composable
-private fun RestrictRadioItem(
-    restrict: Restrict,
+private fun RestrictChips(
     selectedRestrict: Restrict,
     onRestrictChange: (Restrict) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .selectable(
-                selected = selectedRestrict == restrict,
-                role = Role.RadioButton,
-            ) {
-                onRestrictChange(restrict)
-            }
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        RadioButton(
-            selected = selectedRestrict == restrict,
-            onClick = null,
-        )
-        8f.HSpacer
-        Text(
-            text = stringResource(
-                if (restrict == Restrict.PUBLIC) RStrings.word_public else RStrings.word_private
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+        listOf(Restrict.PUBLIC, Restrict.PRIVATE).forEach { restrict ->
+            PillFilterChip(
+                selected = selectedRestrict == restrict,
+                onClick = { onRestrictChange(restrict) },
+                label = stringResource(
+                    if (restrict == Restrict.PUBLIC) RStrings.word_public else RStrings.word_private
+                ),
+            )
+        }
     }
 }
 
