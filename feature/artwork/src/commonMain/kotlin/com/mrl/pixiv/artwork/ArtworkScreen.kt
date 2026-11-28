@@ -33,11 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -57,6 +57,7 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.artworks
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.illustrations
 import com.mrl.pixiv.strings.manga
 import com.mrl.pixiv.strings.novels
@@ -287,9 +288,12 @@ private fun UserNovelPage(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(
+                start = CardListSpacing.edgePadding(),
                 top = 8.dp,
+                end = CardListSpacing.edgePadding(),
                 bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
+            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = novels.itemCount,
@@ -344,7 +348,6 @@ private fun CollectionTopAppBar(
     onBack: () -> Unit = {},
 ) {
     TopAppBar(
-        modifier = Modifier.shadow(4.dp),
         title = {
             Text(text = stringResource(RStrings.artworks))
         },
@@ -353,7 +356,10 @@ private fun CollectionTopAppBar(
                 onClick = onBack,
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(RStrings.back),
+                )
             }
         },
     )
