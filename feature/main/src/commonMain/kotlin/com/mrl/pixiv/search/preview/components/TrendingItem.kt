@@ -52,7 +52,7 @@ fun TrendingItem(
             val scrim = MaterialTheme.colorScheme.scrim
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.7f)
-                    .background(Brush.verticalGradient(0f to Color.Transparent, 0.75f to scrim, 1f to scrim))
+                    .background(Brush.verticalGradient(0f to Color.Transparent, 1f to scrim))
             )
             Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, end = 10.dp, bottom = 8.dp)) {
                 Text(
