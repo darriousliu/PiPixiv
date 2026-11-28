@@ -1,6 +1,6 @@
 package com.mrl.pixiv.novel.readlater
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,11 +17,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -30,11 +31,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.repository.NovelReadLaterItem
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
@@ -72,7 +75,10 @@ fun NovelReadLaterScreen(
             TopAppBar(
                 title = { Text(stringResource(RStrings.read_later)) },
                 navigationIcon = {
-                    IconButton(onClick = navigationManager::popBackStack) {
+                    IconButton(
+                        onClick = navigationManager::popBackStack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(RStrings.back),
@@ -148,7 +154,13 @@ fun NovelReadLaterContent(
         } else {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(
+                    start = CardListSpacing.edgePadding(),
+                    top = 8.dp,
+                    end = CardListSpacing.edgePadding(),
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(items = items, key = { "${it.novelId}_${it.targetLanguage}" }) { item ->
                     NovelReadLaterItem(
@@ -170,11 +182,12 @@ private fun NovelReadLaterItem(
     onRetry: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clickable(onClick = onOpen),
+    Surface(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
         Row(
             modifier = Modifier
@@ -186,7 +199,10 @@ private fun NovelReadLaterItem(
             AsyncImage(
                 model = item.coverUrl,
                 contentDescription = item.novelTitle,
-                modifier = Modifier.size(width = 72.dp, height = 96.dp),
+                modifier = Modifier
+                    .size(width = 72.dp, height = 96.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentScale = ContentScale.Crop,
             )
             Column(

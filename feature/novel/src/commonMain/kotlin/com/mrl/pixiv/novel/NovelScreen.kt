@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
@@ -713,7 +714,10 @@ fun NovelScreen(
                                 alpha = if (isContentVisible && !isExit) 1f else 0f
                             },
                             navigationIcon = {
-                                IconButton(onClick = navigationManager::popBackStack) {
+                                IconButton(
+                                    onClick = navigationManager::popBackStack,
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.ArrowBack,
                                         contentDescription = stringResource(RStrings.back)

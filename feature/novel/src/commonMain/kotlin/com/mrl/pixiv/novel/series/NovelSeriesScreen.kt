@@ -1,8 +1,6 @@
 package com.mrl.pixiv.novel.series
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +13,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,7 +33,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
+import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
@@ -82,6 +82,7 @@ fun NovelSeriesScreen(
                 navigationIcon = {
                     IconButton(
                         onClick = navigationManager::popBackStack,
+                        shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -105,86 +106,83 @@ fun NovelSeriesScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listState,
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(
+                        start = CardListSpacing.edgePadding(),
+                        top = 8.dp,
+                        end = CardListSpacing.edgePadding(),
+                        bottom = 24.dp,
+                    ),
+                    verticalArrangement = CardListSpacing.itemArrangement(),
                 ) {
                     state.detail?.let { detail ->
                         item(key = "series_header") {
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
+                            InfoGroup {
+                                Text(
+                                    text = detail.title,
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
+                                if (detail.caption.isNotBlank()) {
                                     Text(
-                                        text = detail.title,
-                                        style = MaterialTheme.typography.headlineSmall,
+                                        text = detail.caption,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    if (detail.caption.isNotBlank()) {
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    UserAvatar(
+                                        url = detail.user.profileImageUrls.medium,
+                                        modifier = Modifier.size(40.dp),
+                                        onClick = {
+                                            navigationManager.navigateToProfileDetailScreen(
+                                                detail.user.id,
+                                            )
+                                        },
+                                    )
+                                    8.HSpacer
+                                    TextButton(
+                                        onClick = {
+                                            navigationManager.navigateToProfileDetailScreen(
+                                                detail.user.id,
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    ) {
                                         Text(
-                                            text = detail.caption,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            text = detail.user.name,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            textAlign = TextAlign.Start,
                                         )
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        UserAvatar(
-                                            url = detail.user.profileImageUrls.medium,
-                                            modifier = Modifier.size(40.dp),
-                                            onClick = {
-                                                navigationManager.navigateToProfileDetailScreen(
-                                                    detail.user.id,
-                                                )
-                                            },
+                                    Text(
+                                        text = stringResource(
+                                            RStrings.novel_series_chapter_count,
+                                            detail.contentCount,
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                                Button(
+                                    onClick = viewModel::toggleWatchlist,
+                                    enabled = !state.isUpdatingWatchlist,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    if (state.isUpdatingWatchlist) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
                                         )
-                                        8.HSpacer
-                                        TextButton(
-                                            onClick = {
-                                                navigationManager.navigateToProfileDetailScreen(
-                                                    detail.user.id,
-                                                )
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            Text(
-                                                text = detail.user.name,
-                                                modifier = Modifier.fillMaxWidth(),
-                                                textAlign = TextAlign.Start,
-                                            )
-                                        }
+                                    } else {
                                         Text(
                                             text = stringResource(
-                                                RStrings.novel_series_chapter_count,
-                                                detail.contentCount,
+                                                if (detail.watchlistAdded) {
+                                                    RStrings.novel_watchlist_added
+                                                } else {
+                                                    RStrings.novel_watchlist_add
+                                                },
                                             ),
-                                            style = MaterialTheme.typography.labelLarge,
                                         )
-                                    }
-                                    Button(
-                                        onClick = viewModel::toggleWatchlist,
-                                        enabled = !state.isUpdatingWatchlist,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        if (state.isUpdatingWatchlist) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(20.dp),
-                                            )
-                                        } else {
-                                            Text(
-                                                text = stringResource(
-                                                    if (detail.watchlistAdded) {
-                                                        RStrings.novel_watchlist_added
-                                                    } else {
-                                                        RStrings.novel_watchlist_add
-                                                    },
-                                                ),
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -196,9 +194,7 @@ fun NovelSeriesScreen(
                             NovelSeriesContinueReadingCard(
                                 progress = progress,
                                 onClick = { navigationManager.navigateToNovelDetailScreen(progress.novelId) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -226,7 +222,6 @@ fun NovelSeriesScreen(
                         if (state.lastRead?.novelId == novel.id) {
                             Text(
                                 stringResource(RStrings.novel_series_last_read),
-                                modifier = Modifier.padding(horizontal = 16.dp),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                             )
