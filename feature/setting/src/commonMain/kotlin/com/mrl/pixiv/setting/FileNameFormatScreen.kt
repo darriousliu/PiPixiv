@@ -41,6 +41,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.download_settings_title
 import com.mrl.pixiv.strings.download_single_folder_by_user_desc
 import com.mrl.pixiv.strings.download_single_folder_by_user_title
@@ -110,7 +111,7 @@ internal fun FileNameFormatContent(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null
+                            contentDescription = stringResource(RStrings.back),
                         )
                     }
                 },

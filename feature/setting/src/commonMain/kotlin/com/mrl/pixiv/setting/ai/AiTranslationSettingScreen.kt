@@ -97,6 +97,7 @@ import com.mrl.pixiv.strings.ai_provider_gemini
 import com.mrl.pixiv.strings.ai_provider_openai
 import com.mrl.pixiv.strings.ai_refresh_models
 import com.mrl.pixiv.strings.ai_translation_setting
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.load_failed
 import com.mrl.pixiv.strings.save
 import kotlinx.coroutines.CancellationException
@@ -227,7 +228,7 @@ internal fun AiTranslationSettingContent(
                         onClick = onBack,
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
                 actions = {

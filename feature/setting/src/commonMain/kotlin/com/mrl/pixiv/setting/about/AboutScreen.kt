@@ -68,6 +68,7 @@ import com.mrl.pixiv.strings.about
 import com.mrl.pixiv.strings.app_logs
 import com.mrl.pixiv.strings.app_logs_feedback_hint
 import com.mrl.pixiv.strings.app_name
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.check_update
 import com.mrl.pixiv.strings.current_version
@@ -237,7 +238,7 @@ internal fun AboutContent(
                 title = { Text(stringResource(RStrings.about)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )

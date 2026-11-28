@@ -67,6 +67,7 @@ import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.network.components.appApiProxyHostLabel
 import com.mrl.pixiv.strings.app_api_proxy_title
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.image_source
 import com.mrl.pixiv.strings.login_webview_route_unavailable
@@ -190,7 +191,7 @@ internal fun NetworkDiagnosticContent(
                 title = { Text(stringResource(RStrings.network_diagnostic_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )

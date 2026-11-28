@@ -49,6 +49,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.content_empty_downloads
 import com.mrl.pixiv.strings.delete
 import com.mrl.pixiv.strings.download_manager
@@ -235,7 +236,7 @@ internal fun DownloadTopAppBar(onBack: () -> Unit, onSettings: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = null
+                    contentDescription = stringResource(RStrings.back),
                 )
             }
         },

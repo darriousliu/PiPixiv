@@ -52,6 +52,7 @@ import com.mrl.pixiv.setting.components.SettingChoiceRow
 import com.mrl.pixiv.setting.components.SettingSectionTitle
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.strings.ai_generate
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.date_asc
 import com.mrl.pixiv.strings.date_desc
 import com.mrl.pixiv.strings.default_search_sort
@@ -123,7 +124,7 @@ internal fun SearchSettingContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )

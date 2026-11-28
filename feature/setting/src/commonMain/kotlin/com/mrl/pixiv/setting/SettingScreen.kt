@@ -73,6 +73,7 @@ import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.allow_open_link
 import com.mrl.pixiv.strings.app_language
 import com.mrl.pixiv.strings.appearance_setting
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.block_settings
 import com.mrl.pixiv.strings.browsing_setting
 import com.mrl.pixiv.strings.data_storage_title
@@ -214,7 +215,7 @@ internal fun SettingContent(
                 title = { Text(stringResource(RStrings.setting)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )

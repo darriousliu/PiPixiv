@@ -54,6 +54,7 @@ import com.mrl.pixiv.setting.components.SettingSectionTitle
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.strings.auto_hide_preview_controls
 import com.mrl.pixiv.strings.auto_hide_preview_controls_desc
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.browsing_setting
 import com.mrl.pixiv.strings.filter_long_novel_tags
 import com.mrl.pixiv.strings.filter_long_novel_tags_desc
@@ -125,7 +126,7 @@ internal fun BrowsingSettingContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )

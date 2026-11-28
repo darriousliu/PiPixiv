@@ -2,6 +2,7 @@ package com.mrl.pixiv.setting.block
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,13 +16,15 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,15 +35,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mrl.pixiv.common.compose.lightBlue
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.add_tags
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.block_illust
 import com.mrl.pixiv.strings.block_novel
 import com.mrl.pixiv.strings.block_tag_as_regex
@@ -159,7 +163,8 @@ fun BlockTagScreen(
                     inputTag = ""
                     isRegex = false
                     showAddDialog = true
-                }
+                },
+                shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -168,12 +173,7 @@ fun BlockTagScreen(
             }
         },
         itemContent = {
-            Text(
-                text = it.tag,
-                modifier = Modifier.weight(1f),
-                color = if (it.isRegex) lightBlue else Color.Unspecified,
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            BlockTagLabel(it.tag, it.isRegex)
         }
     )
 
@@ -225,6 +225,16 @@ fun BlockTagScreen(
 }
 
 @Composable
+private fun RowScope.BlockTagLabel(tag: String, isRegex: Boolean) {
+    Text(
+        text = tag,
+        modifier = Modifier.weight(1f),
+        color = if (isRegex) MaterialTheme.colorScheme.tertiary else LocalContentColor.current,
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
 private fun <T> BlockTextScreen(
     title: String,
     items: List<T>,
@@ -257,7 +267,10 @@ private fun <T> BlockTextScreen(
                             onClick = navigationManager::popBackStack,
                             shapes = IconButtonDefaults.shapes(),
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(RStrings.back),
+                            )
                         }
                     },
                     actions = topBarActions,
@@ -284,20 +297,31 @@ internal fun <T> BlockTextContent(
         )
         return
     }
-    LazyColumn(modifier = modifier.fillMaxSize()) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
         itemsIndexed(items = items, key = { _, item -> key(item) }) { index, item ->
-            Row(
-                modifier = Modifier.fillMaxWidth()
-                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(index, items.size),
+                colors = ListItemDefaults.segmentedColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                trailingContent = {
+                    IconButton(
+                        onClick = { onRemove(item) },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(Icons.Rounded.Delete, stringResource(RStrings.unblock_item))
+                    }
+                },
             ) {
-                itemContent(item)
-                IconButton(onClick = { onRemove(item) }) {
-                    Icon(Icons.Rounded.Delete, stringResource(RStrings.unblock_item))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    itemContent(item)
                 }
             }
-            if (index != items.lastIndex) HorizontalDivider()
         }
     }
 }
