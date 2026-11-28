@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +43,8 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.Proxy.ProxyType
 import com.mrl.pixiv.common.util.RStrings
@@ -161,10 +163,13 @@ internal fun BypassSettingContent(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.cardContainer,
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     val types = remember(supportsEch) {
                         listOfNotNull(
                             BypassSetting.System,
@@ -182,26 +187,21 @@ internal fun BypassSettingContent(
                             is BypassSetting.ECH -> type is BypassSetting.ECH
                         }
 
-                        FilterChip(
+                        PillFilterChip(
                             selected = selected,
                             onClick = {
                                 if (!selected || effectiveSetting != bypassSetting) {
                                     if (type is BypassSetting.Proxy) onEditProxy() else onUpdate(type)
                                 }
                             },
-                            label = {
-                                Text(
-                                    text = stringResource(
-                                        when (type) {
-                                            BypassSetting.System -> RStrings.use_system_proxy
-                                            BypassSetting.Direct -> RStrings.use_none
-                                            is BypassSetting.Proxy -> RStrings.use_proxy
-                                            is BypassSetting.ECH -> RStrings.use_ech
-                                        }
-                                    ),
-                                )
-                            },
-                            shape = MaterialTheme.shapes.extraLarge,
+                            label = stringResource(
+                                when (type) {
+                                    BypassSetting.System -> RStrings.use_system_proxy
+                                    BypassSetting.Direct -> RStrings.use_none
+                                    is BypassSetting.Proxy -> RStrings.use_proxy
+                                    is BypassSetting.ECH -> RStrings.use_ech
+                                },
+                            ),
                         )
                     }
                 }
@@ -281,12 +281,15 @@ private fun ProxyEditDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     ProxyType.entries.forEach { type ->
-                        FilterChip(
+                        PillFilterChip(
                             selected = proxyType == type,
                             onClick = { proxyType = type },
-                            label = { Text(stringResource(type.label)) },
+                            label = stringResource(type.label),
                         )
                     }
                 }
