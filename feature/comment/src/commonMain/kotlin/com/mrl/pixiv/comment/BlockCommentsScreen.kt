@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.comment.components.CommentItemContent
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.data.comment.Comment
 import com.mrl.pixiv.common.data.comment.Emoji
@@ -112,7 +113,7 @@ internal fun BlockCommentsContent(
         ) { index, comment ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index, blockedComments.size),
-                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.cardContainer),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 CommentItemContent(
