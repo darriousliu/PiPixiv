@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.compose.ui.novel
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material3.Badge
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -41,7 +40,9 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
 import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.Novel
@@ -161,14 +162,12 @@ internal fun NovelItemContent(
     val seriesId = validNovelSeriesId(novel.series.id)
     val coverWidthFraction = 0.24f
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+    // 与作品卡片同一种整体卡片容器；外边距和间距由列表容器负责。
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
         Row(
             modifier = Modifier
@@ -194,7 +193,8 @@ internal fun NovelItemContent(
                     contentDescription = novel.title,
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(MaterialTheme.shapes.small),
+                        .clip(MaterialTheme.shapes.small)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -211,7 +211,7 @@ internal fun NovelItemContent(
                         if (seriesId != null && !novel.series.title.isNullOrEmpty()) {
                             Text(
                                 text = novel.series.title ?: "",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -267,12 +267,12 @@ internal fun NovelItemContent(
                                     4.HSpacer
                                     Text(
                                         text = "${novel.textLength}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.tabularNumbers,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     if (isAI) {
                                         8.HSpacer
-                                        NovelAiBadge()
+                                        MetaPill("AI")
                                     }
                                 }
                             }
@@ -306,12 +306,12 @@ internal fun NovelItemContent(
                                 4.HSpacer
                                 Text(
                                     text = "${novel.textLength}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodySmall.tabularNumbers,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (isAI) {
                                     8.HSpacer
-                                    NovelAiBadge()
+                                    MetaPill("AI")
                                 }
                             }
                         }
@@ -372,7 +372,7 @@ internal fun NovelItemContent(
                         }
                         Text(
                             text = "${novel.totalBookmarks}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.tabularNumbers,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (markerPageLabel != null && onMarkerClick != null) {
@@ -400,19 +400,5 @@ internal fun NovelItemContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun NovelAiBadge() {
-    Badge(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        Text(
-            text = "AI",
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-        )
     }
 }

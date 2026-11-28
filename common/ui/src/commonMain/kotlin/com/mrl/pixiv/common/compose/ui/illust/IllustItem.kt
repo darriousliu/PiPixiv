@@ -54,6 +54,7 @@ import com.mrl.pixiv.common.compose.navigationSharedImage
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
@@ -311,37 +312,11 @@ private fun IllustInfoPills(illust: Illust, modifier: Modifier = Modifier) {
             gap(row = 4.dp, column = 4.dp)
         },
     ) {
-        if (illust.pageCount > 1) IllustInfoPill(illust.pageCount.toString(), isPageCount = true)
-        if (illust.illustAIType == AiType.AiGeneratedWorks) IllustInfoPill("AI")
-        if (illust.type == Type.Ugoira) IllustInfoPill("GIF")
-        if (illust.type == Type.Manga) IllustInfoPill(stringResource(RStrings.manga))
-        if (illust.series != null) IllustInfoPill(stringResource(RStrings.series))
-    }
-}
-
-@Composable
-private fun IllustInfoPill(text: String, isPageCount: Boolean = false) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isPageCount) {
-                Icon(Icons.Rounded.FileCopy, contentDescription = null, modifier = Modifier.size(12.dp))
-            }
-            val labelStyle = MaterialTheme.typography.labelSmall
-            Text(
-                text = text,
-                style = if (isPageCount) labelStyle.tabularNumbers else labelStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (illust.pageCount > 1) MetaPill(illust.pageCount.toString(), leadingIcon = Icons.Rounded.FileCopy)
+        if (illust.illustAIType == AiType.AiGeneratedWorks) MetaPill("AI")
+        if (illust.type == Type.Ugoira) MetaPill("GIF")
+        if (illust.type == Type.Manga) MetaPill(stringResource(RStrings.manga))
+        if (illust.series != null) MetaPill(stringResource(RStrings.series))
     }
 }
 

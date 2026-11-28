@@ -27,6 +27,18 @@ object IllustGridSpacing {
         if (paneInfo.sizeClass.isWidthAtLeastMedium) 24.dp else 16.dp
 }
 
+/** 小说、用户、漫画等整体卡片列表的页边距与条目间距，和同页的插画网格对齐。 */
+object CardListSpacing {
+    /** 列表水平内边距，按所在窗格取值。 */
+    @Composable
+    fun edgePadding(): Dp = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
+
+    /** 条目之间的垂直间距，按所在窗格宽度取值。 */
+    @Composable
+    fun itemArrangement(): Arrangement.Vertical =
+        Arrangement.spacedBy(IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width))
+}
+
 @Stable
 data class GridLayoutParams(
     val gridCells: GridCells,
@@ -111,11 +123,7 @@ object IllustGridDefaults {
     @Composable
     fun userFollowingParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
         val windowSizeClass = paneInfo.sizeClass
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
+        val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
         return GridLayoutParams(
             gridCells = when {
                 windowSizeClass.isWidthAtLeastExpanded -> ConstrainedGridCells(3, minSize = 260.dp)
@@ -123,8 +131,8 @@ object IllustGridDefaults {
                 windowSizeClass.isWidthCompact -> GridCells.Fixed(1)
                 else -> GridCells.Fixed(1)
             },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
+            horizontalArrangement = Arrangement.spacedBy(cardGap),
+            verticalArrangement = Arrangement.spacedBy(cardGap),
             edgePadding = IllustGridSpacing.edgePadding(paneInfo),
         )
     }

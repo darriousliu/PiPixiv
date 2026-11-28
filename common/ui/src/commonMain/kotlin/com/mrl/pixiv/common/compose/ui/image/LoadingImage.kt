@@ -1,9 +1,10 @@
 package com.mrl.pixiv.common.compose.ui.image
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +25,7 @@ internal enum class ImageLoadState {
  * 加载图片
  * @param model 图片资源
  * @param errorContent 加载失败时的内容
- * @param loadingContent 加载中的内容
+ * @param loadingContent 加载中的内容，默认是和容器同形状的 `surfaceContainerHigh` 占位色块
  */
 @Composable
 fun LoadingImage(
@@ -34,7 +35,7 @@ fun LoadingImage(
     contentScale: ContentScale = ContentScale.Fit,
     errorContent: @Composable BoxScope.() -> Unit = {},
     loadingContent: @Composable BoxScope.() -> Unit = {
-        CircularWavyProgressIndicator(modifier = Modifier.matchParentSize())
+        Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
     }
 ) {
     var imageLoadState by remember { mutableStateOf(ImageLoadState.LOADING) }

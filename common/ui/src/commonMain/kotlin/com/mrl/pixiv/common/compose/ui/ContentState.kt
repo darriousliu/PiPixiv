@@ -15,9 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,7 +49,7 @@ fun ContentLoadingState(
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CircularWavyProgressIndicator(Modifier.size(24.dp))
+            LoadingIndicator(Modifier.size(24.dp))
             Text(
                 message ?: stringResource(RStrings.content_loading_more),
                 style = MaterialTheme.typography.bodySmall,
@@ -58,7 +58,7 @@ fun ContentLoadingState(
         }
     } else {
         ContentStateLayout(modifier) {
-            CircularWavyProgressIndicator(Modifier.size(40.dp))
+            LoadingIndicator(Modifier.size(48.dp))
             Text(
                 message ?: stringResource(RStrings.content_loading),
                 style = MaterialTheme.typography.bodyMedium,
@@ -212,6 +212,6 @@ private fun ContentStateIcon(icon: ImageVector) {
             .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
             .padding(20.dp)
             .size(32.dp),
-        tint = MaterialTheme.colorScheme.primary,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
