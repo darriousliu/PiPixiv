@@ -40,6 +40,8 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.MetaPill
@@ -166,7 +168,7 @@ internal fun NovelItemContent(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.cardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(
@@ -194,7 +196,7 @@ internal fun NovelItemContent(
                     modifier = Modifier
                         .matchParentSize()
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        .background(MaterialTheme.colorScheme.cardInset),
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -272,7 +274,7 @@ internal fun NovelItemContent(
                                     )
                                     if (isAI) {
                                         8.HSpacer
-                                        MetaPill("AI")
+                                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.cardInset)
                                     }
                                 }
                             }
@@ -311,7 +313,7 @@ internal fun NovelItemContent(
                                 )
                                 if (isAI) {
                                     8.HSpacer
-                                    MetaPill("AI")
+                                    MetaPill("AI", containerColor = MaterialTheme.colorScheme.cardInset)
                                 }
                             }
                         }

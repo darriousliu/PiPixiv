@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -22,17 +23,19 @@ import com.mrl.pixiv.common.compose.theme.tabularNumbers
  *
  * @param text 标记文字
  * @param leadingIcon 文字前的 12dp 图标；有图标时视为数字标记，文字使用等宽数字
+ * @param containerColor 标记底色，默认用于叠放在图片上
  */
 @Composable
 fun MetaPill(
     text: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(

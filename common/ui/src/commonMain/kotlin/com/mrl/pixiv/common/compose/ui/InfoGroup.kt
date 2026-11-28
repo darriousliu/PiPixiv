@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
@@ -34,7 +35,7 @@ object InfoGroupDefaults {
 }
 
 /**
- * 信息分组：28dp 圆角、`surfaceContainerLow` 底色、1dp 阴影，内容之间按 [InfoGroupDefaults.ItemSpacing] 分隔。
+ * 信息分组：28dp 圆角、[cardContainer] 底色、1dp 阴影，内容之间按 [InfoGroupDefaults.ItemSpacing] 分隔。
  *
  * @param onClick 非空时整组可点击（带涟漪），为空时只是静态容器
  */
@@ -45,7 +46,7 @@ fun InfoGroup(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
-    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    val color = MaterialTheme.colorScheme.cardContainer
     val body: @Composable () -> Unit = {
         Column(
             modifier = Modifier.padding(InfoGroupDefaults.ContentPadding),
@@ -86,7 +87,7 @@ fun CommentEntryGroup(
         onClick = throttleClick(onClick = onClick),
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.cardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(

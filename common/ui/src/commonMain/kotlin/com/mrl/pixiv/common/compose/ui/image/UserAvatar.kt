@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.util.allowRgb565
 import com.mrl.pixiv.common.util.throttleClick
 
@@ -33,7 +34,7 @@ fun UserAvatar(
         Box(
             modifier = modifier
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.colorScheme.cardInset),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

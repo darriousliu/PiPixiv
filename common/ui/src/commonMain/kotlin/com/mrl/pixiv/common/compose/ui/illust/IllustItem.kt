@@ -51,6 +51,8 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.navigationSharedImage
+import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
@@ -241,7 +243,7 @@ internal fun IllustFrame(
         Surface(
             modifier = modifier,
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            color = MaterialTheme.colorScheme.cardContainer,
             shadowElevation = 1.dp,
         ) {
             Column(modifier = Modifier.throttleClick(onClick = onOpen)) {
@@ -272,7 +274,7 @@ private fun IllustCover(
             .fillMaxWidth()
             .aspectRatio(if (square) 1f else calculateIllustAspectRatio(illust.width, illust.height))
             .then(imageClip)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.cardInset)
     ) {
         AsyncImage(
             model = remember(context, imageUrl) {
