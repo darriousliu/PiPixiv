@@ -38,10 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
@@ -49,13 +49,13 @@ import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
+import com.mrl.pixiv.common.compose.ui.PageFloatingActions
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
-import com.mrl.pixiv.common.kts.VSpacer
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.isSelf
@@ -64,6 +64,7 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.collection
 import com.mrl.pixiv.strings.discovery_collection_filters
 import com.mrl.pixiv.strings.illusts
@@ -144,7 +145,7 @@ fun CollectionScreen(
                 lazyGridState.canScrollBackward
             else
                 lazyListState.canScrollBackward
-            Column {
+            PageFloatingActions {
                 BackToTopButton(
                     visibility = canScrollBackward,
                     modifier = Modifier,
@@ -160,7 +161,6 @@ fun CollectionScreen(
                     }
                 )
                 if (useViewModeFab) {
-                    8.VSpacer
                     ViewModeToggleButton(
                         currentMode = if (isIllustPage) AppViewMode.ILLUST else AppViewMode.NOVEL,
                         onModeChange = { mode ->
@@ -251,10 +251,13 @@ fun CollectionScreen(
                             modifier = Modifier.fillMaxSize(),
                             state = lazyListState,
                             contentPadding = PaddingValues(
+                                start = CardListSpacing.edgePadding(),
                                 top = 8.dp,
+                                end = CardListSpacing.edgePadding(),
                                 bottom = WindowInsets.navigationBars.asPaddingValues()
                                     .calculateBottomPadding()
                             ),
+                            verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
                             items(
                                 count = userBookmarksNovels.itemCount,
@@ -340,7 +343,6 @@ private fun CollectionTopAppBar(
     onBack: () -> Unit = {},
 ) {
     TopAppBar(
-        modifier = Modifier.shadow(4.dp),
         title = {
             Text(text = stringResource(RStrings.collection))
         },
@@ -349,7 +351,10 @@ private fun CollectionTopAppBar(
                 onClick = onBack,
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(RStrings.back),
+                )
             }
         },
         actions = {

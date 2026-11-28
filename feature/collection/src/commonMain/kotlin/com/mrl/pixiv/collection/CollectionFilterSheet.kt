@@ -16,12 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -42,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.collection.CollectionSearchOrder
 import com.mrl.pixiv.common.data.collection.CollectionSearchQuery
@@ -140,6 +140,7 @@ internal fun CollectionFilterSheetContent(
     onApply: () -> Unit,
 ) {
     val draft = state.draft
+    val scrollState = rememberScrollState()
     Column(Modifier.fillMaxWidth()) {
         Text(
             stringResource(RStrings.discovery_collection_filters),
@@ -148,18 +149,20 @@ internal fun CollectionFilterSheetContent(
         )
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 560.dp)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+                .verticalScroll(scrollState).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (isOwner) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    draft.restrict == Restrict.PUBLIC,
-                    { onDraftChange(draft.copy(restrict = Restrict.PUBLIC, period = null)) },
-                    label = { Text(stringResource(RStrings.word_public)) })
-                FilterChip(
-                    draft.restrict == Restrict.PRIVATE,
-                    { onDraftChange(draft.copy(restrict = Restrict.PRIVATE, period = null)) },
-                    label = { Text(stringResource(RStrings.word_private)) })
+                PillFilterChip(
+                    selected = draft.restrict == Restrict.PUBLIC,
+                    onClick = { onDraftChange(draft.copy(restrict = Restrict.PUBLIC, period = null)) },
+                    label = stringResource(RStrings.word_public),
+                )
+                PillFilterChip(
+                    selected = draft.restrict == Restrict.PRIVATE,
+                    onClick = { onDraftChange(draft.copy(restrict = Restrict.PRIVATE, period = null)) },
+                    label = stringResource(RStrings.word_private),
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(
@@ -182,13 +185,12 @@ internal fun CollectionFilterSheetContent(
                 onDraftChange(draft.copy(bookmarkTag = it.orEmpty()))
             }
             if (isOwner) {
-                HorizontalDivider()
                 when (state.sync) {
                     CollectionSyncState.CHECKING -> Box(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        LoadingIndicator(Modifier.size(32.dp))
                     }
 
                     CollectionSyncState.SYNCING, CollectionSyncState.FAILED -> {
@@ -198,6 +200,7 @@ internal fun CollectionFilterSheetContent(
                                     RStrings.discovery_collection_syncing else RStrings.discovery_collection_sync_failed
                             ),
                             onRetry = onRetrySync,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
 
@@ -206,6 +209,7 @@ internal fun CollectionFilterSheetContent(
                 if (state.sync == CollectionSyncState.READY) {
                     Text(
                         stringResource(RStrings.discovery_advanced_filters),
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -248,24 +252,21 @@ internal fun CollectionFilterSheetContent(
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CollectionSearchOrder.entries.forEach { order ->
-                            FilterChip(
-                                draft.order == order,
-                                { onDraftChange(draft.copy(order = order)) },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (order == CollectionSearchOrder.NEWEST)
-                                                RStrings.discovery_bookmarked_newest else RStrings.discovery_bookmarked_oldest
-                                        )
-                                    )
-                                })
+                            PillFilterChip(
+                                selected = draft.order == order,
+                                onClick = { onDraftChange(draft.copy(order = order)) },
+                                label = stringResource(
+                                    if (order == CollectionSearchOrder.NEWEST)
+                                        RStrings.discovery_bookmarked_newest else RStrings.discovery_bookmarked_oldest
+                                ),
+                            )
                         }
                     }
                     if (state.optionsLoading) Box(
                         Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        LoadingIndicator(Modifier.size(32.dp))
                     }
                     if (state.optionsFailed) CollectionFilterNotice(
                         message = stringResource(RStrings.discovery_options_failed),
@@ -274,10 +275,7 @@ internal fun CollectionFilterSheetContent(
                 }
             }
         }
-        HorizontalDivider(
-            Modifier.padding(top = 16.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
+        if (scrollState.maxValue > 0) HorizontalDivider()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -315,10 +313,7 @@ private fun CollectionBookmarkTagMenu(
                     onClick = { onSelect(tag.name); expanded = false })
             }
             if (page.loading) DropdownMenuItem(text = {
-                CircularProgressIndicator(
-                    Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
+                LoadingIndicator(Modifier.size(24.dp))
             }, enabled = false, onClick = {})
             if (page.failed) DropdownMenuItem(
                 text = { Text(stringResource(RStrings.discovery_retry)) },
@@ -362,7 +357,7 @@ private fun CollectionTagSuggestions(
 private fun CollectionFilterChoice(label: String, value: String? = null, onClick: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
@@ -388,10 +383,15 @@ private fun CollectionFilterChoice(label: String, value: String? = null, onClick
 }
 
 @Composable
-private fun CollectionFilterNotice(message: String, onRetry: () -> Unit) {
+private fun CollectionFilterNotice(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
+        modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
