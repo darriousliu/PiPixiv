@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -57,6 +57,7 @@ import co.touchlab.kermit.Severity
 import com.mrl.pixiv.common.analytics.FLAVOR
 import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.logs.AppLogEntry
 import com.mrl.pixiv.common.logs.AppLogHeader
 import com.mrl.pixiv.common.logs.AppLogSnapshot
@@ -242,12 +243,15 @@ internal fun AppLogContent(
                     )
                 }
                 item(key = "filters", contentType = "filters") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        modifier = Modifier.selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AppLogFilter.entries.forEach { option ->
-                            FilterChip(
+                            PillFilterChip(
                                 selected = filter == option,
                                 onClick = { filterName = option.name },
-                                label = { Text(stringResource(option.label)) },
+                                label = stringResource(option.label),
                             )
                         }
                     }
