@@ -2,12 +2,10 @@ package com.mrl.pixiv.search.result
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -23,13 +21,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,11 +41,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.analytics.trackTab
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
@@ -57,6 +56,7 @@ import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
+import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
@@ -67,7 +67,6 @@ import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.setting.SearchResultDisplayMode
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
 import com.mrl.pixiv.common.kts.itemIndexKey
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.paged.PageControls
 import com.mrl.pixiv.common.paged.PagedIllustGrid
 import com.mrl.pixiv.common.paged.PagedNovelList
@@ -100,14 +99,10 @@ import org.koin.core.parameter.parametersOf
 
 internal enum class SearchResultContentLayout(
     val compactNovelTitle: Boolean = false,
-    val novelHorizontalPadding: Int = 16,
 ) {
     SQUARE_ILLUST,
     ORIGINAL_ASPECT_RATIO_ILLUST,
-    COMPACT_NOVEL_LIST(
-        compactNovelTitle = true,
-        novelHorizontalPadding = 0,
-    ),
+    COMPACT_NOVEL_LIST(compactNovelTitle = true),
 }
 
 internal fun resolveSearchResultContentLayout(
@@ -339,6 +334,8 @@ fun SearchResultsScreen(
 
             when (pages[index]) {
                 SearchResultsPage.IllustsOrNovel -> {
+                    val density = LocalDensity.current
+                    var popularNoticeHeight by remember { mutableStateOf(0.dp) }
                     when (contentLayout) {
                         SearchResultContentLayout.SQUARE_ILLUST,
                         SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST -> {
@@ -396,7 +393,11 @@ fun SearchResultsScreen(
                                 manualIllustResults?.capability != null &&
                                         manualIllustResults.capability != FeedCapability.SINGLE_PAGE
                             val bottomContentPadding = navigationBarBottomPadding +
-                                    if (showPagingControls || showPopularPreviewNotice) 88.dp else 0.dp
+                                    when {
+                                        showPagingControls -> 88.dp
+                                        showPopularPreviewNotice -> maxOf(88.dp, popularNoticeHeight)
+                                        else -> 0.dp
+                                    }
 
                             ContentPullToRefreshBox(
                                 hasContent = (manualIllustResults?.items?.size
@@ -595,7 +596,8 @@ fun SearchResultsScreen(
                                         onSwitchToLatest = viewModel::switchToLatestSort,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding(),
+                                            .navigationBarsPadding()
+                                            .onSizeChanged { popularNoticeHeight = with(density) { it.height.toDp() } },
                                     )
                                 }
                             }
@@ -648,7 +650,11 @@ fun SearchResultsScreen(
                                 manualNovelResults?.capability != null &&
                                         manualNovelResults.capability != FeedCapability.SINGLE_PAGE
                             val bottomContentPadding = navigationBarBottomPadding +
-                                    if (showPagingControls || showPopularPreviewNotice) 88.dp else 0.dp
+                                    when {
+                                        showPagingControls -> 88.dp
+                                        showPopularPreviewNotice -> maxOf(88.dp, popularNoticeHeight)
+                                        else -> 0.dp
+                                    }
 
                             ContentPullToRefreshBox(
                                 hasContent = (manualNovelResults?.items?.size
@@ -667,11 +673,12 @@ fun SearchResultsScreen(
                                     modifier = Modifier.fillMaxSize(),
                                     state = novelsListState,
                                     contentPadding = PaddingValues(
-                                        start = contentLayout.novelHorizontalPadding.dp,
+                                        start = CardListSpacing.edgePadding(),
                                         top = 10.dp,
-                                        end = contentLayout.novelHorizontalPadding.dp,
+                                        end = CardListSpacing.edgePadding(),
                                         bottom = bottomContentPadding,
                                     ),
+                                    verticalArrangement = CardListSpacing.itemArrangement(),
                                 ) {
                                     if (manualNovelResults != null) {
                                         PagedNovelList(
@@ -771,7 +778,8 @@ fun SearchResultsScreen(
                                         onSwitchToLatest = viewModel::switchToLatestSort,
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding(),
+                                            .navigationBarsPadding()
+                                            .onSizeChanged { popularNoticeHeight = with(density) { it.height.toDp() } },
                                     )
                                 }
                             }
@@ -836,12 +844,12 @@ fun SearchResultsScreen(
                             modifier = Modifier.fillMaxSize(),
                             state = usersListState,
                             contentPadding = PaddingValues(
-                                start = 16.dp,
+                                start = CardListSpacing.edgePadding(),
                                 top = 10.dp,
-                                end = 16.dp,
+                                end = CardListSpacing.edgePadding(),
                                 bottom = bottomContentPadding,
                             ),
-                            verticalArrangement = 10f.spaceBy,
+                            verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
                             if (manualUserResults != null) {
                                 PagedUserList(
@@ -975,30 +983,20 @@ private fun ScrollToTopOnPageChange(
 }
 
 @Composable
-private fun PopularPreviewNotice(
+internal fun PopularPreviewNotice(
     onSwitchToLatest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    InfoGroup(modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(
+            text = stringResource(RStrings.popular_preview_paging_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        TextButton(
+            onClick = onSwitchToLatest,
+            modifier = Modifier.align(Alignment.End),
         ) {
-            Text(
-                text = stringResource(RStrings.popular_preview_paging_unavailable),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onClick = onSwitchToLatest) {
-                Text(text = stringResource(RStrings.switch_to_latest))
-            }
+            Text(text = stringResource(RStrings.switch_to_latest))
         }
     }
 }

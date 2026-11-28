@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -27,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.compose.ui.SearchContentFilterControls
 import com.mrl.pixiv.common.compose.ui.SearchFilterSwitch
 import com.mrl.pixiv.common.data.AppViewMode
@@ -67,7 +66,6 @@ internal fun FilterBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = bottomSheetState,
-        containerColor = MaterialTheme.colorScheme.background,
     ) {
         SearchFilterSheetContent(
             searchFilter = searchFilter,
@@ -157,27 +155,25 @@ internal fun SearchFilterSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 searchTargetMap.forEach { (key, value) ->
-                    FilterItem(
-                        text = stringResource(value),
+                    PillFilterChip(
                         selected = innerSearchFilter.searchTarget == key,
                         onClick = {
                             innerSearchFilter = innerSearchFilter.copy(searchTarget = key)
                         },
+                        label = stringResource(value),
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             FlowRow(
                 Modifier.padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 searchSortMap.forEach { (key, value) ->
-                    FilterItem(
-                        text = stringResource(value),
+                    PillFilterChip(
                         selected = innerSearchFilter.sort == key,
                         onClick = { innerSearchFilter = innerSearchFilter.copy(sort = key) },
+                        label = stringResource(value),
                     )
                 }
             }
@@ -219,17 +215,4 @@ internal fun SearchFilterSheetContent(
         }
         Spacer(modifier = Modifier.height(24.dp))
     }
-}
-
-@Composable
-private fun FilterItem(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(text, style = MaterialTheme.typography.labelLarge) },
-    )
 }

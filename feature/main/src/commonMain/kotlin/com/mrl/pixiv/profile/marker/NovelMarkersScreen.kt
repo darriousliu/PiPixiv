@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -56,7 +58,10 @@ fun NovelMarkersScreen(
             TopAppBar(
                 title = { Text(stringResource(RStrings.novel_markers)) },
                 navigationIcon = {
-                    IconButton(onClick = navigationManager::popBackStack) {
+                    IconButton(
+                        onClick = navigationManager::popBackStack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(RStrings.back),
@@ -124,7 +129,13 @@ internal fun NovelMarkersContent(
             LazyColumn(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(
+                    start = CardListSpacing.edgePadding(),
+                    top = 8.dp,
+                    end = CardListSpacing.edgePadding(),
+                    bottom = 24.dp,
+                ),
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = markers.itemCount,

@@ -28,7 +28,7 @@ class SearchResultLayoutTest {
     }
 
     @Test
-    fun novelSearchSelectsCompactLayoutWithoutOuterHorizontalPadding() {
+    fun novelSearchSelectsCompactLayout() {
         SearchResultIllustLayout.entries.forEach { illustLayout ->
             val layout = resolveSearchResultContentLayout(
                 AppViewMode.NOVEL,
@@ -37,7 +37,6 @@ class SearchResultLayoutTest {
 
             assertEquals(SearchResultContentLayout.COMPACT_NOVEL_LIST, layout)
             assertTrue(layout.compactNovelTitle)
-            assertEquals(0, layout.novelHorizontalPadding)
         }
     }
 }

@@ -1,8 +1,9 @@
 package com.mrl.pixiv.profile.detail
 
-
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,11 +26,9 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -51,24 +50,26 @@ import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BlockSurface
+import com.mrl.pixiv.common.compose.ui.InfoGroup
+import com.mrl.pixiv.common.compose.ui.InfoGroupDefaults
+import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
@@ -77,6 +78,7 @@ import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.isSelf
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
+import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.Platform
@@ -89,12 +91,14 @@ import com.mrl.pixiv.profile.detail.components.IllustWidget
 import com.mrl.pixiv.profile.detail.components.NovelBookmarkWidget
 import com.mrl.pixiv.profile.detail.components.NovelWorksWidget
 import com.mrl.pixiv.profile.detail.components.shouldShowNovelWorks
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.block_user
 import com.mrl.pixiv.strings.cancel_user_blocked
 import com.mrl.pixiv.strings.illust_and_manga_liked
 import com.mrl.pixiv.strings.illustration_count
 import com.mrl.pixiv.strings.illustration_works
 import com.mrl.pixiv.strings.manga
+import com.mrl.pixiv.strings.more
 import com.mrl.pixiv.strings.private_follow
 import com.mrl.pixiv.strings.profile_account
 import com.mrl.pixiv.strings.profile_birthday
@@ -147,9 +151,87 @@ fun ProfileDetailScreen(
     val coroutineScope = rememberCoroutineScope()
     val userInfo = state.userInfo
     val isUpdatingFollow = state.isUpdatingFollow || FollowState.isUpdating(userInfo.user.id)
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val lazyListState = rememberLazyListState()
     val isBlocked = BlockingRepositoryV2.collectUserBlockAsState(uid)
+    val isSelf = userInfo.user.isSelf
+    val isFollowing = userInfo.user.isFollowing
+
+    ProfileDetailContent(
+        state = state,
+        isBlocked = isBlocked,
+        isSelf = isSelf,
+        isFollowing = isFollowing,
+        isUpdatingFollow = isUpdatingFollow,
+        onBack = navigationManager::popBackStack,
+        onAvatarClick = { url ->
+            navigationManager.navigateToImagePreviewScreen(
+                imageUrls = listOf(url),
+                initialIndex = 0,
+            )
+        },
+        onToggleFollow = {
+            if (isFollowing) {
+                viewModel.unFollowUser(userInfo.user.id)
+            } else {
+                viewModel.followUser(userInfo.user.id)
+            }
+        },
+        onPrivateFollow = { userId ->
+            viewModel.followUser(userId, Restrict.PRIVATE)
+        },
+        onBlockUser = { userId ->
+            viewModel.blockUser(userId)
+        },
+        onRemoveBlockUser = {
+            viewModel.removeBlockUser(uid)
+        },
+        onFollowing = { navigationManager.navigateToFollowingScreen(userInfo.user.id) },
+        onCopyId = {
+            coroutineScope.launch { copyToClipboard(userInfo.user.id.toString()) }
+        },
+        onRelatedUsers = { navigationManager.navigateToRelatedUsers(userInfo.user.id) },
+        onMangaSeries = { navigationManager.navigateToUserMangaSeriesScreen(userInfo.user.id) },
+        onOpenIllustsAll = { navigationManager.navigateToUserIllustScreen(uid) },
+        onOpenMangasAll = { navigationManager.navigateToUserIllustScreen(uid, Type.Manga) },
+        onOpenNovelsAll = { navigationManager.navigateToUserNovelsScreen(uid) },
+        onOpenBookmarksIllustsAll = { navigationManager.navigateToCollectionScreen(uid) },
+        onOpenBookmarksNovelsAll = { navigationManager.navigateToCollectionScreen(uid, true) },
+        navToPictureScreen = navigationManager::navigateToPictureScreen,
+        onNovelClick = navigationManager::navigateToNovelDetailScreen,
+        onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun ProfileDetailContent(
+    state: ProfileDetailState,
+    isBlocked: Boolean,
+    isSelf: Boolean,
+    isFollowing: Boolean,
+    isUpdatingFollow: Boolean,
+    onBack: () -> Unit,
+    onAvatarClick: (String) -> Unit,
+    onToggleFollow: () -> Unit,
+    onPrivateFollow: (Long) -> Unit,
+    onBlockUser: (Long) -> Unit,
+    onRemoveBlockUser: () -> Unit,
+    onFollowing: () -> Unit,
+    onCopyId: () -> Unit,
+    onRelatedUsers: () -> Unit,
+    onMangaSeries: () -> Unit,
+    onOpenIllustsAll: () -> Unit,
+    onOpenMangasAll: () -> Unit,
+    onOpenNovelsAll: () -> Unit,
+    onOpenBookmarksIllustsAll: () -> Unit,
+    onOpenBookmarksNovelsAll: () -> Unit,
+    navToPictureScreen: NavigateToHorizontalPictureScreen,
+    onNovelClick: (Long) -> Unit,
+    onSeriesClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
+) {
+    val userInfo = state.userInfo
+    val lazyListState = rememberLazyListState()
 
     Scaffold(
         modifier = modifier
@@ -161,12 +243,12 @@ fun ProfileDetailScreen(
                     title = {},
                     navigationIcon = {
                         IconButton(
-                            onClick = { navigationManager.popBackStack() },
+                            onClick = onBack,
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
-                                contentDescription = null
+                                contentDescription = stringResource(RStrings.back),
                             )
                         }
                     }
@@ -176,24 +258,17 @@ fun ProfileDetailScreen(
                     userInfo = userInfo,
                     scrollBehavior = scrollBehavior,
                     isBlocked = isBlocked,
+                    isSelf = isSelf,
+                    isFollowing = isFollowing,
                     isUpdatingFollow = isUpdatingFollow,
-                    onBack = navigationManager::popBackStack,
-                    onAvatarClick = { url ->
-                        navigationManager.navigateToImagePreviewScreen(
-                            imageUrls = listOf(url),
-                            initialIndex = 0,
-                        )
-                    },
-                    onPrivateFollow = { userId ->
-                        viewModel.followUser(userId, Restrict.PRIVATE)
-                    },
-                    onBlockUser = { userId ->
-                        viewModel.blockUser(userId)
-                    }
+                    onBack = onBack,
+                    onAvatarClick = onAvatarClick,
+                    onPrivateFollow = onPrivateFollow,
+                    onBlockUser = onBlockUser,
                 )
             }
         },
-    ) {
+    ) { innerPadding ->
         if (isBlocked) {
             BlockSurface(
                 modifier = Modifier.fillMaxSize(),
@@ -211,52 +286,36 @@ fun ProfileDetailScreen(
                     )
                 },
                 button = {
-                    Button(
-                        onClick = {
-                            viewModel.removeBlockUser(uid)
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(RStrings.cancel_user_blocked)
-                        )
+                    Button(onClick = onRemoveBlockUser) {
+                        Text(text = stringResource(RStrings.cancel_user_blocked))
                     }
                 }
             )
         } else {
-            val contentPadding = 15.dp
-            val artworkPadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
-            val artworkModifier = Modifier.fillMaxWidth().padding(horizontal = artworkPadding - contentPadding)
+            val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 modifier = Modifier
-                    .padding(it)
+                    .padding(innerPadding)
                     .fillMaxWidth(),
                 state = lazyListState,
-                contentPadding = PaddingValues(horizontal = contentPadding)
+                contentPadding = PaddingValues(horizontal = edgePadding),
             ) {
                 item(key = KEY_USER_INFO) {
                     ProfileIdentityHeader(
                         userInfo = userInfo,
-                        isSelf = userInfo.user.isSelf,
-                        isFollowing = userInfo.user.isFollowing,
+                        isSelf = isSelf,
+                        isFollowing = isFollowing,
                         isUpdatingFollow = isUpdatingFollow,
-                        onToggleFollow = {
-                            if (userInfo.user.isFollowing) {
-                                viewModel.unFollowUser(userInfo.user.id)
-                            } else {
-                                viewModel.followUser(userInfo.user.id)
-                            }
-                        },
-                        onFollowing = { navigationManager.navigateToFollowingScreen(userInfo.user.id) },
-                        onCopyId = {
-                            coroutineScope.launch { copyToClipboard(userInfo.user.id.toString()) }
-                        },
-                        onRelatedUsers = { navigationManager.navigateToRelatedUsers(userInfo.user.id) },
-                        onMangaSeries = { navigationManager.navigateToUserMangaSeriesScreen(userInfo.user.id) },
+                        onToggleFollow = onToggleFollow,
+                        onFollowing = onFollowing,
+                        onCopyId = onCopyId,
+                        onRelatedUsers = onRelatedUsers,
+                        onMangaSeries = onMangaSeries,
                     )
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
                 item(key = KEY_USER_DETAILS) {
                     ProfileDetails(userInfo = userInfo)
-                    Spacer(modifier = Modifier.height(20.dp))
                 }
                 if (state.userIllusts.isNotEmpty()) {
                     item(key = KEY_USER_ILLUSTS) {
@@ -267,15 +326,13 @@ fun ProfileDetailScreen(
                                 RStrings.illustration_count,
                                 userInfo.profile.totalIllusts
                             ),
-                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            navToPictureScreen = navToPictureScreen,
                             illusts = state.userIllusts,
                             sharedElementGroup = KEY_USER_ILLUSTS,
-                            modifier = artworkModifier,
-                            onAllClick = {
-                                navigationManager.navigateToUserIllustScreen(uid)
-                            }
+                            modifier = Modifier.fillMaxWidth(),
+                            onAllClick = onOpenIllustsAll,
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
                 if (state.userMangas.isNotEmpty()) {
@@ -283,29 +340,25 @@ fun ProfileDetailScreen(
                         IllustWidget(
                             title = stringResource(RStrings.manga),
                             endText = stringResource(RStrings.view_all),
-                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            navToPictureScreen = navToPictureScreen,
                             illusts = state.userMangas,
                             sharedElementGroup = KEY_USER_MANGAS,
-                            modifier = artworkModifier,
-                            onAllClick = {
-                                navigationManager.navigateToUserIllustScreen(uid, Type.Manga)
-                            }
+                            modifier = Modifier.fillMaxWidth(),
+                            onAllClick = onOpenMangasAll,
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
                 if (shouldShowNovelWorks(state.userNovels)) {
                     item(key = KEY_USER_NOVELS) {
                         NovelWorksWidget(
                             novels = state.userNovels,
-                            onAllClick = {
-                                navigationManager.navigateToUserNovelsScreen(uid)
-                            },
-                            onNovelClick = navigationManager::navigateToNovelDetailScreen,
-                            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                            onAllClick = onOpenNovelsAll,
+                            onNovelClick = onNovelClick,
+                            onSeriesClick = onSeriesClick,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
                 if (state.userBookmarksIllusts.isNotEmpty()) {
@@ -314,26 +367,22 @@ fun ProfileDetailScreen(
                         IllustWidget(
                             title = stringResource(RStrings.illust_and_manga_liked),
                             endText = stringResource(RStrings.view_all),
-                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            navToPictureScreen = navToPictureScreen,
                             illusts = state.userBookmarksIllusts,
                             sharedElementGroup = KEY_USER_BOOKMARKS_ILLUSTS,
-                            modifier = artworkModifier,
-                            onAllClick = {
-                                navigationManager.navigateToCollectionScreen(uid)
-                            }
+                            modifier = Modifier.fillMaxWidth(),
+                            onAllClick = onOpenBookmarksIllustsAll,
                         )
-                        Spacer(modifier = Modifier.height(20.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
                 if (state.userBookmarksNovels.isNotEmpty()) {
                     item(key = KEY_USER_BOOKMARKS_NOVELS) {
                         NovelBookmarkWidget(
                             novels = state.userBookmarksNovels,
-                            onAllClick = {
-                                navigationManager.navigateToCollectionScreen(uid, true)
-                            },
-                            onNovelClick = navigationManager::navigateToNovelDetailScreen,
-                            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                            onAllClick = onOpenBookmarksNovelsAll,
+                            onNovelClick = onNovelClick,
+                            onSeriesClick = onSeriesClick,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -353,10 +402,11 @@ fun ProfileDetailScreen(
 private data class ProfileDetailItem(
     val label: String,
     val value: String,
+    val tabular: Boolean = false,
 )
 
 @Composable
-private fun ProfileDetails(
+internal fun ProfileDetails(
     userInfo: UserDetailResp,
     modifier: Modifier = Modifier,
 ) {
@@ -365,7 +415,7 @@ private fun ProfileDetails(
     val profileDetails = listOf(
         ProfileDetailItem(stringResource(RStrings.profile_account), userInfo.user.account),
         ProfileDetailItem(stringResource(RStrings.profile_webpage), profile.webpage),
-        ProfileDetailItem(stringResource(RStrings.profile_birthday), profile.birth),
+        ProfileDetailItem(stringResource(RStrings.profile_birthday), profile.birth, tabular = true),
         ProfileDetailItem(stringResource(RStrings.profile_region), profile.region),
         ProfileDetailItem(stringResource(RStrings.profile_job), profile.job),
         ProfileDetailItem(stringResource(RStrings.profile_twitter), profile.twitterAccount),
@@ -400,8 +450,8 @@ private fun ProfileDetails(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (profileDetails.isNotEmpty()) {
             ProfileDetailSection(
@@ -431,58 +481,41 @@ private fun ProfileDetailSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = title,
-            modifier = Modifier.padding(horizontal = 4.dp),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                if (imageUrl.isNotEmpty()) {
-                    val imageShape = MaterialTheme.shapes.medium
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalPlatformContext.current)
-                            .data(imageUrl)
-                            .allowRgb565(true)
-                            .build(),
-                        contentDescription = title,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .clip(imageShape)
-                            .border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
-                                shape = imageShape,
-                            ),
-                    )
-                }
-                if (imageUrl.isNotEmpty() && details.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-                if (details.isNotEmpty()) {
-                    SelectionContainer {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            details.forEachIndexed { index, detail ->
-                                ProfileDetailRow(
-                                    label = detail.label,
-                                    value = detail.value,
-                                )
-                                if (index < details.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 12.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant,
-                                    )
-                                }
-                            }
+        SectionHeader(text = title)
+        InfoGroup {
+            if (imageUrl.isNotEmpty()) {
+                val imageShape = MaterialTheme.shapes.medium
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalPlatformContext.current)
+                        .data(imageUrl)
+                        .allowRgb565(true)
+                        .build(),
+                    contentDescription = title,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .clip(imageShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                            shape = imageShape,
+                        ),
+                )
+            }
+            if (details.isNotEmpty()) {
+                SelectionContainer {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(InfoGroupDefaults.ItemSpacing),
+                    ) {
+                        details.forEach { detail ->
+                            ProfileDetailRow(
+                                label = detail.label,
+                                value = detail.value,
+                                tabular = detail.tabular,
+                            )
                         }
                     }
                 }
@@ -492,7 +525,11 @@ private fun ProfileDetailSection(
 }
 
 @Composable
-private fun ProfileDetailRow(label: String, value: String) {
+private fun ProfileDetailRow(
+    label: String,
+    value: String,
+    tabular: Boolean = false,
+) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -504,7 +541,11 @@ private fun ProfileDetailRow(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
+            style = if (tabular) {
+                MaterialTheme.typography.bodyMedium.tabularNumbers
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
         )
     }
 }
@@ -520,6 +561,8 @@ internal fun ProfileDetailAppBar(
     onPrivateFollow: (Long) -> Unit,
     onBlockUser: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    isSelf: Boolean = userInfo.user.isSelf,
+    isFollowing: Boolean = userInfo.user.isFollowing,
 ) {
     val avatarUrl = userInfo.user.profileImageUrls.medium
     val avatarSize = 50.dp
@@ -533,138 +576,155 @@ internal fun ProfileDetailAppBar(
     val backgroundUrl = userInfo.profile.backgroundImageURL.ifEmpty {
         userInfo.user.profileImageUrls.medium
     }
+    val hasBackground = backgroundUrl.isNotEmpty()
     var showMenu by rememberSaveable { mutableStateOf(false) }
     val progressiveBlur = remember { supportsProgressiveBlur() }
+    val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 
-    if (backgroundUrl.isNotEmpty()) {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalPlatformContext.current)
-                .data(backgroundUrl)
-                .allowRgb565(true)
-                .build(),
-            contentScale = ContentScale.FillWidth,
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(backgroundHeight)
-                .profileHeaderBlur(progressiveBlur)
-                .drawWithCache {
-                    val color = Color.Black.copy(alpha = 0.5f)
-                    onDrawWithContent {
-                        drawContent()
-                        drawRect(color)
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (hasBackground) {
+            val scrim = MaterialTheme.colorScheme.scrim
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(backgroundHeight)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalPlatformContext.current)
+                        .data(backgroundUrl)
+                        .allowRgb565(true)
+                        .build(),
+                    contentScale = ContentScale.FillWidth,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .profileHeaderBlur(progressiveBlur),
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, scrim))),
+                )
+            }
+        }
+        MediumTopAppBar(
+            title = {
+                Row(
+                    verticalAlignment = CenterVertically
+                ) {
+                    UserAvatar(
+                        url = avatarUrl,
+                        modifier = Modifier.size(avatarSize * (2 - scrollBehavior.state.collapsedFraction)),
+                        onClick = {
+                            if (avatarUrl.isNotBlank()) {
+                                onAvatarClick(avatarUrl)
+                            }
+                        },
+                        contentDescription = userInfo.user.name,
+                    )
+                    if (scrollBehavior.state.collapsedFraction == 1f) {
+                        Text(
+                            modifier = Modifier.padding(start = 10.dp),
+                            text = userInfo.user.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
                     }
                 }
+            },
+            modifier = Modifier.statusBarsPadding(),
+            navigationIcon = {
+                FilledTonalIconButton(
+                    onClick = onBack,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = buttonColors,
+                    modifier = Modifier.padding(start = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                        contentDescription = stringResource(RStrings.back),
+                    )
+                }
+            },
+            actions = {
+                if (!isBlocked) {
+                    Box(modifier = Modifier.padding(end = 4.dp)) {
+                        FilledTonalIconButton(
+                            onClick = { showMenu = true },
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = buttonColors,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(RStrings.more),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false }
+                        ) {
+                            if (!isFollowing && !isSelf) {
+                                DropdownMenuItem(
+                                    enabled = userInfo.user.id > 0 && !isUpdatingFollow,
+                                    text = {
+                                        Text(
+                                            text = stringResource(RStrings.private_follow),
+                                        )
+                                    },
+                                    onClick = {
+                                        onPrivateFollow(userInfo.user.id)
+                                        showMenu = false
+                                    }
+                                )
+                            }
+                            if (!isSelf) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(RStrings.block_user),
+                                        )
+                                    },
+                                    onClick = {
+                                        onBlockUser(userInfo.user.id)
+                                        showMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(RStrings.report_user),
+                                        )
+                                    },
+                                    onClick = {
+                                        // todo report
+                                        showMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            expandedHeight = expandedHeight,
+            windowInsets = WindowInsets(0),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+                titleContentColor = if (hasBackground) {
+                    Color.White
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            ),
+            scrollBehavior = scrollBehavior
         )
     }
-    MediumTopAppBar(
-        title = {
-            Row(
-                verticalAlignment = CenterVertically
-            ) {
-                UserAvatar(
-                    url = avatarUrl,
-                    modifier = Modifier.size(avatarSize * (2 - scrollBehavior.state.collapsedFraction)),
-                    onClick = {
-                        if (avatarUrl.isNotBlank()) {
-                            onAvatarClick(avatarUrl)
-                        }
-                    },
-                    contentDescription = userInfo.user.name,
-                )
-                if (scrollBehavior.state.collapsedFraction == 1f) {
-                    Text(
-                        modifier = Modifier.padding(start = 10.dp),
-                        text = userInfo.user.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                    )
-                }
-            }
-        },
-        modifier = modifier.statusBarsPadding(),
-        navigationIcon = {
-            IconButton(
-                onClick = onBack,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.padding(vertical = 10.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
-                    contentDescription = null
-                )
-            }
-        },
-        actions = {
-            if (!isBlocked) {
-                IconButton(
-                    onClick = { showMenu = true },
-                    shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.padding(vertical = 10.dp),
-                ) {
-                    Icon(imageVector = Icons.Rounded.MoreVert, contentDescription = null)
-                }
-            }
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false }
-            ) {
-                val isSelf = userInfo.user.isSelf
-                if (!userInfo.user.isFollowing && !isSelf) {
-                    DropdownMenuItem(
-                        enabled = userInfo.user.id > 0 && !isUpdatingFollow,
-                        text = {
-                            Text(
-                                text = stringResource(RStrings.private_follow),
-                            )
-                        },
-                        onClick = {
-                            onPrivateFollow(userInfo.user.id)
-                            showMenu = false
-                        }
-                    )
-                }
-                if (!isSelf) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(RStrings.block_user),
-                            )
-                        },
-                        onClick = {
-                            onBlockUser(userInfo.user.id)
-                            showMenu = false
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(RStrings.report_user),
-                            )
-                        },
-                        onClick = {
-                            // todo report
-                            showMenu = false
-                        }
-                    )
-                }
-            }
-        },
-        expandedHeight = expandedHeight,
-        windowInsets = WindowInsets(0),
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            scrolledContainerColor = Color.Transparent,
-            navigationIconContentColor = Color.White,
-            titleContentColor = Color.White,
-            actionIconContentColor = Color.White
-        ),
-        scrollBehavior = scrollBehavior
-    )
 }
 
 /** 头图模糊：上方保留更多画面细节，向下逐渐加深，让头像所在区域更柔和。 */

@@ -23,6 +23,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.collection.CollectionFilterSheet
 import com.mrl.pixiv.collection.CollectionResultsStatus
 import com.mrl.pixiv.collection.CollectionViewModel
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
@@ -263,7 +264,11 @@ private fun CollectionNovelPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
-                contentPadding = PaddingValues().withMainNavigationBottomInset(),
+                contentPadding = PaddingValues(
+                    horizontal = CardListSpacing.edgePadding(),
+                    vertical = 8.dp,
+                ).withMainNavigationBottomInset(),
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = userBookmarksNovels.itemCount,

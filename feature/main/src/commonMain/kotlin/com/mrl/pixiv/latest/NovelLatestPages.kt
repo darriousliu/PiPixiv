@@ -1,7 +1,6 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -35,6 +34,7 @@ import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
@@ -113,7 +113,11 @@ private fun NovelFeedPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp).withMainNavigationBottomInset(),
+                contentPadding = PaddingValues(
+                    horizontal = CardListSpacing.edgePadding(),
+                    vertical = 8.dp,
+                ).withMainNavigationBottomInset(),
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = pagingItems.itemCount,
@@ -204,7 +208,11 @@ fun NovelWatchlistPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp).withMainNavigationBottomInset(),
+                contentPadding = PaddingValues(
+                    horizontal = CardListSpacing.edgePadding(),
+                    vertical = 8.dp,
+                ).withMainNavigationBottomInset(),
+                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = watchlist.itemCount,
@@ -262,13 +270,13 @@ private fun NovelWatchlistItem(
     val seriesId = series.id?.takeIf { it > 0L }
     val canOpenSeries = seriesId != null && !series.isMasked
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clickable(enabled = canOpenSeries) {
-                seriesId?.let(onSeriesClick)
-            },
+    Surface(
+        onClick = { seriesId?.let(onSeriesClick) },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = canOpenSeries,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
         if (series.isMasked) {
             Text(
@@ -278,7 +286,7 @@ private fun NovelWatchlistItem(
                     .padding(20.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Card
+            return@Surface
         }
 
         Row(
@@ -292,7 +300,7 @@ private fun NovelWatchlistItem(
                     modifier = Modifier
                         .width(84.dp)
                         .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 )
             } else {
                 AsyncImage(

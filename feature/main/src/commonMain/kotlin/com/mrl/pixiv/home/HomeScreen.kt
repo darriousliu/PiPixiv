@@ -43,6 +43,7 @@ import com.mrl.pixiv.MainPageFloatingActions
 import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.logScreenView
 import com.mrl.pixiv.common.analytics.trackTab
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
@@ -348,7 +349,11 @@ private fun NovelMode(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = PaddingValues().withMainNavigationBottomInset(),
+            contentPadding = PaddingValues(
+                horizontal = CardListSpacing.edgePadding(),
+                vertical = 8.dp,
+            ).withMainNavigationBottomInset(),
+            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = recommendNovelList.itemCount,

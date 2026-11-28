@@ -1,5 +1,6 @@
 package com.mrl.pixiv.profile.detail.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.MetaPill
+import com.mrl.pixiv.common.compose.ui.SectionHeader
+import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
@@ -43,7 +49,6 @@ private const val MAX_PROFILE_NOVEL_PREVIEW_COUNT = 3
 internal fun <T> previewProfileNovels(novels: List<T>): List<T> =
     novels.take(MAX_PROFILE_NOVEL_PREVIEW_COUNT)
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ProfileNovelPreview(
     title: String,
@@ -55,43 +60,33 @@ internal fun ProfileNovelPreview(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            itemVerticalAlignment = Alignment.CenterVertically,
+        SectionHeader(
+            text = title,
+            action = {
+                TextButton(
+                    onClick = throttleClick(onClick = onAllClick),
+                ) {
+                    Text(text = stringResource(RStrings.view_all))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 4.dp).size(12.dp),
+                    )
+                }
+            },
+        )
+        Column(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-            )
-            TextButton(
-                onClick = throttleClick(onClick = onAllClick),
-            ) {
-                Text(
-                    text = stringResource(RStrings.view_all),
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                    contentDescription = null,
-                    modifier = Modifier.padding(start = 4.dp).size(12.dp),
+            previewProfileNovels(novels).forEach { novel ->
+                ProfileNovelPreviewItem(
+                    novel = novel,
+                    showAuthor = showAuthor,
+                    onNovelClick = onNovelClick,
+                    onSeriesClick = onSeriesClick,
                 )
             }
-        }
-        HorizontalDivider()
-        previewProfileNovels(novels).forEachIndexed { index, novel ->
-            if (index > 0) {
-                HorizontalDivider()
-            }
-            ProfileNovelPreviewItem(
-                novel = novel,
-                showAuthor = showAuthor,
-                onNovelClick = onNovelClick,
-                onSeriesClick = onSeriesClick,
-            )
         }
     }
 }
@@ -106,83 +101,98 @@ private fun ProfileNovelPreviewItem(
 ) {
     val seriesId = novel.series.id?.takeIf { it > 0L }
     val seriesTitle = novel.series.title?.takeIf { it.isNotEmpty() }
+    val isAi = novel.novelAiType == AiType.AiGeneratedWorks
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = throttleClick { onNovelClick(novel.id) })
-            .padding(vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = 1.dp,
     ) {
-        AsyncImage(
-            model = novel.imageUrls.medium,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
+        Row(
             modifier = Modifier
-                .size(width = 64.dp, height = 90.dp)
-                .clip(MaterialTheme.shapes.small),
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .fillMaxWidth()
+                .clickable(onClick = throttleClick { onNovelClick(novel.id) })
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = novel.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            AsyncImage(
+                model = novel.imageUrls.medium,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(width = 64.dp, height = 90.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             )
-            if (seriesId != null && seriesTitle != null) {
-                Text(
-                    text = seriesTitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 保留实际触摸空间，避免系列热区扩展到相邻标题或作者上。
-                        .heightIn(min = 48.dp)
-                        .clickable(
-                            onClickLabel = stringResource(RStrings.novel_table_of_contents),
-                            onClick = throttleClick { onSeriesClick(seriesId) },
-                        )
-                        .padding(vertical = 4.dp)
-                        .wrapContentHeight(Alignment.CenterVertically),
-                )
-            }
-            if (showAuthor) {
-                Text(
-                    text = novel.user.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(top = 2.dp, end = 4.dp, bottom = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                NovelStatistic(
-                    icon = Icons.Rounded.TextFields,
-                    label = stringResource(RStrings.word_count),
-                    count = novel.textLength,
-                )
-                NovelStatistic(
-                    icon = Icons.Rounded.Favorite,
-                    label = stringResource(RStrings.liked),
-                    count = novel.totalBookmarks,
-                )
-            }
-            if (novel.tags.isNotEmpty()) {
                 Text(
-                    text = novel.tags.joinToString(" ") { "#${it.name}" },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    text = novel.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (seriesId != null && seriesTitle != null) {
+                    Text(
+                        text = seriesTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // 保留实际触摸空间，避免系列热区扩展到相邻标题或作者上。
+                            .heightIn(min = 48.dp)
+                            .clickable(
+                                onClickLabel = stringResource(RStrings.novel_table_of_contents),
+                                onClick = throttleClick { onSeriesClick(seriesId) },
+                            )
+                            .padding(vertical = 4.dp)
+                            .wrapContentHeight(Alignment.CenterVertically),
+                    )
+                }
+                if (showAuthor) {
+                    Text(
+                        text = novel.user.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NovelStatistic(
+                        icon = Icons.Rounded.TextFields,
+                        label = stringResource(RStrings.word_count),
+                        count = novel.textLength,
+                    )
+                    NovelStatistic(
+                        icon = Icons.Rounded.Favorite,
+                        label = stringResource(RStrings.liked),
+                        count = novel.totalBookmarks,
+                    )
+                    if (isAi) {
+                        MetaPill("AI")
+                    }
+                }
+                if (novel.tags.isNotEmpty()) {
+                    Text(
+                        text = novel.tags.joinToString(" ") { "#${it.name}" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -208,7 +218,7 @@ private fun NovelStatistic(
         )
         Text(
             text = count.toString(),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium.tabularNumbers,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

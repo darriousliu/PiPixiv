@@ -17,11 +17,11 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PeopleOutline
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -29,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.data.user.UserDetailResp
 import com.mrl.pixiv.common.util.RDrawables
@@ -66,8 +68,7 @@ internal fun ProfileIdentityHeader(
             SelectionContainer(Modifier.weight(1f, fill = false)) {
                 Text(
                     userInfo.user.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLargeEmphasized,
                 )
             }
             if (userInfo.profile.isPremium) {
@@ -86,7 +87,7 @@ internal fun ProfileIdentityHeader(
                     .heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClick = onFollowing)
                     .padding(vertical = 14.dp, horizontal = 4.dp),
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.tabularNumbers,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (userInfo.user.id > 0 && !isSelf) {
@@ -101,7 +102,7 @@ internal fun ProfileIdentityHeader(
             SelectionContainer {
                 Text(
                     "ID: ${userInfo.user.id}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -130,7 +131,7 @@ internal fun ProfileIdentityHeader(
             enabled = userInfo.user.id > 0,
             onRelatedUsers = onRelatedUsers,
             onMangaSeries = onMangaSeries,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -142,29 +143,24 @@ private fun ProfileDiscoveryActions(
     onMangaSeries: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
-        Column {
-            ProfileDiscoveryRow(
-                Icons.AutoMirrored.Rounded.MenuBook,
-                stringResource(RStrings.reading_manga_user_series),
-                enabled,
-                onMangaSeries
-            )
-            HorizontalDivider(
-                Modifier.padding(start = 56.dp, end = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f)
-            )
-            ProfileDiscoveryRow(
-                Icons.Rounded.PeopleOutline,
-                stringResource(RStrings.community_related_users),
-                enabled,
-                onRelatedUsers
-            )
-        }
+        ProfileDiscoveryRow(
+            icon = Icons.AutoMirrored.Rounded.MenuBook,
+            label = stringResource(RStrings.reading_manga_user_series),
+            index = 0,
+            enabled = enabled,
+            onClick = onMangaSeries,
+        )
+        ProfileDiscoveryRow(
+            icon = Icons.Rounded.PeopleOutline,
+            label = stringResource(RStrings.community_related_users),
+            index = 1,
+            enabled = enabled,
+            onClick = onRelatedUsers,
+        )
     }
 }
 
@@ -172,31 +168,26 @@ private fun ProfileDiscoveryActions(
 private fun ProfileDiscoveryRow(
     icon: ImageVector,
     label: String,
+    index: Int,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val colors = MaterialTheme.colorScheme
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count = 2),
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+        enabled = enabled,
+        leadingContent = { Icon(icon, contentDescription = null) },
+        trailingContent = {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, Modifier.size(20.dp))
+        },
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = colors.surfaceContainerLow,
+            leadingContentColor = colors.onSurfaceVariant,
+            trailingContentColor = colors.onSurfaceVariant,
+        ),
     ) {
-        val color =
-            if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(
-                alpha = .38f
-            )
-        Icon(
-            icon,
-            null,
-            Modifier.size(24.dp),
-            tint = if (enabled) MaterialTheme.colorScheme.primary else color
-        )
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = color)
-        Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            null,
-            Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(label)
     }
 }

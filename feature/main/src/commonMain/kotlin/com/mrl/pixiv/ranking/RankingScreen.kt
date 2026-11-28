@@ -50,6 +50,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.MainPageFloatingActions
 import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.trackTab
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
@@ -452,7 +453,11 @@ private fun NovelMode(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = PaddingValues().withMainNavigationBottomInset(),
+            contentPadding = PaddingValues(
+                horizontal = CardListSpacing.edgePadding(),
+                vertical = 8.dp,
+            ).withMainNavigationBottomInset(),
+            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = rankingList.itemCount,
