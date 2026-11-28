@@ -77,6 +77,7 @@ import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.rememberSplitPaneState
 import com.mrl.pixiv.common.compose.navigationSharedImage
 import com.mrl.pixiv.common.compose.ui.BlockSurface
+import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
@@ -544,8 +545,8 @@ internal fun PictureScreen(
             }
         }
         item(key = KEY_VIEW_COMMENTS) {
-            ArtworkComments(
-                count = illust.totalComments,
+            CommentEntryGroup(
+                count = illust.totalComments?.toLong(),
                 onClick = { navigationManager.navigateToCommentScreen(illust.id, CommentType.ILLUST) },
                 modifier = inset.padding(top = 12.dp),
             )

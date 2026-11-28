@@ -9,22 +9,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayCircle
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.util.throttleClick
 import kotlinx.collections.immutable.ImmutableList
@@ -86,20 +83,10 @@ fun UgoiraPlayer(
                             onLongClick = downloadUgoira
                         ),
                 )
-                IconButton(
+                UgoiraPlayButton(
                     onClick = onToggleUgoira,
-                    shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.align(Alignment.Center),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayCircle,
-                        contentDescription = null,
-                        tint = Color.Gray,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .shadow(4.dp, shape = CircleShape),
-                    )
-                }
+                )
             }
         }
     } else {
@@ -115,25 +102,33 @@ fun UgoiraPlayer(
                 contentScale = ContentScale.FillWidth
             )
             if (loading) {
-                CircularWavyProgressIndicator(
+                LoadingIndicator(
                     modifier = Modifier.align(Alignment.Center)
                 )
             } else {
-                IconButton(
+                UgoiraPlayButton(
                     onClick = loadingUgoira,
-                    shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.align(Alignment.Center),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayCircle,
-                        contentDescription = null,
-                        tint = Color.Gray,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .shadow(4.dp, shape = CircleShape),
-                    )
-                }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun UgoiraPlayButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier.size(IconButtonDefaults.mediumContainerSize()),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(imageVector = Icons.Rounded.PlayCircle, contentDescription = null)
     }
 }
