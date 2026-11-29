@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.repository.NovelReadingProgress
@@ -74,7 +75,7 @@ internal data class ParagraphLayoutCacheKey(
     val novelId: Long?,
     val paragraphs: List<String>,
     val fontSize: Int,
-    val lineSpacingSp: Int,
+    val lineHeight: TextUnit,
     val contentWidthPx: Int,
     val density: Float,
     val fontScale: Float,
@@ -89,7 +90,7 @@ internal fun NovelState.paragraphLayoutCacheKey(
         novelId = novel?.id,
         paragraphs = paragraphs,
         fontSize = fontSize,
-        lineSpacingSp = lineSpacingSp,
+        lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp),
         contentWidthPx = contentWidthPx,
         density = density,
         fontScale = fontScale,

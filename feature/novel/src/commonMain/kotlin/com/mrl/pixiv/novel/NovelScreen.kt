@@ -172,9 +172,9 @@ internal fun resolveNovelTranslationListAnchorItemIndex(
 @Composable
 fun NovelScreen(
     novelId: Long,
+    modifier: Modifier = Modifier,
     markerPage: Int? = null,
     readLaterTargetLanguage: String? = null,
-    modifier: Modifier = Modifier,
     viewModel: NovelViewModel = koinViewModel {
         parametersOf(novelId, markerPage ?: 0)
     },
@@ -196,7 +196,7 @@ fun NovelScreen(
     val canScrollBack by remember(listState) { computedStateOf { listState.canScrollBackward } }
     var readerContentWidthPx by remember {
         mutableIntStateOf(with(density) {
-            (paneInfo.size.width.roundToPx() - 2 * 16.dp.roundToPx()).coerceAtLeast(0)
+            novelReaderContentWidthPx(paneInfo.size.width.roundToPx())
         })
     }
     var resizeReadingAnchor by remember(chapterStateKey) {
@@ -505,6 +505,7 @@ fun NovelScreen(
     val readerInsets = novelReaderContentInsets()
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surface,
         floatingActionButton = {
             if (!state.loading && state.novel != null && !isNovelBlocked) {
                 // 统一排列阅读操作，避免正文层的回顶按钮与章节按钮互相覆盖。
@@ -619,8 +620,7 @@ fun NovelScreen(
                             listState = listState,
                             readingProgressFraction = readingProgressFraction,
                             onParagraphTextLayout = { paragraphIndex, layout ->
-                                // Keep results isolated until the new width's cache is composed. Keep old
-                                // layouts intact until that callback captures the character anchor.
+                                // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
                                 if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
                                     paragraphLayouts[paragraphIndex] = layout
                                 }

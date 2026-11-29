@@ -1,8 +1,9 @@
 package com.mrl.pixiv.novel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -78,6 +80,15 @@ private const val KEY_TRANSLATION_WAITING = "translation_waiting"
 private const val KEY_TRANSLATION_STREAMING_LOADING = "translation_streaming_loading"
 private const val KEY_SPACER_END = "spacer_end"
 
+private val novelReaderMaxColumnWidth = 680.dp
+
+private fun Density.novelReaderColumnInsetPx(viewportWidthPx: Int): Int =
+    (viewportWidthPx - novelReaderMaxColumnWidth.roundToPx()).coerceAtLeast(0) / 2
+
+internal fun Density.novelReaderContentWidthPx(viewportWidthPx: Int): Int =
+    (viewportWidthPx - 2 * novelReaderColumnInsetPx(viewportWidthPx) -
+        2 * novelReaderParagraphHorizontalPadding.roundToPx()).coerceAtLeast(0)
+
 @Composable
 internal fun NovelReaderContent(
     state: NovelState,
@@ -101,7 +112,7 @@ internal fun NovelReaderContent(
     // 系统栏显隐时保持列表坐标稳定，避免重复进入正文时累加恢复偏移。
     val verticalContentPadding = novelReaderContentInsets().only(WindowInsetsSides.Vertical)
         .asPaddingValues()
-    // Measurement bookkeeping is deliberately not snapshot state: it must not request remeasure.
+    // 记录上次测得的正文宽度，避免在测量时触发再次测量。
     val lastMeasuredContentWidth = remember { intArrayOf(-1) }
     val displayedTitle = resolveNovelMetadataText(
         original = novel.title,
@@ -128,22 +139,26 @@ internal fun NovelReaderContent(
         else -> 0L
     }).coerceAtLeast(0L)
 
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val horizontalInset = with(density) { novelReaderColumnInsetPx(constraints.maxWidth).toDp() }
         LazyColumn(
             modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
-                val paragraphPadding = with(density) { 2 * 16.dp.roundToPx() }
-                val contentWidth = (constraints.maxWidth - paragraphPadding).coerceAtLeast(0)
+                val contentWidth = density.novelReaderContentWidthPx(constraints.maxWidth)
                 if (lastMeasuredContentWidth[0] != contentWidth) {
                     lastMeasuredContentWidth[0] = contentWidth
-                    // Capture both the old text layout and old list position before reflow can
-                    // normalize a large paragraph offset into the following paragraph.
+                    // 在换行前用旧布局和滚动位置记录字符锚点，避免段落偏移被归入下一段。
                     onContentWidthChanged(contentWidth)
                 }
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
             },
             state = listState,
-            contentPadding = verticalContentPadding,
+            contentPadding = PaddingValues(
+                start = horizontalInset,
+                top = verticalContentPadding.calculateTopPadding(),
+                end = horizontalInset,
+                bottom = verticalContentPadding.calculateBottomPadding(),
+            ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 封面图
@@ -332,7 +347,7 @@ internal fun NovelReaderContent(
                                 text = caption,
                                 style = MaterialTheme.typography.bodyMedium.copy(
                                     fontSize = state.fontSize.sp,
-                                    lineHeight = (state.fontSize + state.lineSpacingSp + 8).sp
+                                    lineHeight = novelReaderLineHeight(state.fontSize, state.lineSpacingSp)
                                 ),
                                 modifier = Modifier.padding(16.dp)
                             )
