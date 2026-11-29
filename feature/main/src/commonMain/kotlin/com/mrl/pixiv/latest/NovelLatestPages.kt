@@ -45,7 +45,9 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
+import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.novel.NovelWatchlistSeries
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -121,6 +123,9 @@ private fun NovelFeedPage(
                 ).withMainNavigationBottomInset(),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
+                if (isPagingInitialLoading(pagingItems.loadState, pagingItems.itemCount)) {
+                    novelCardPlaceholders()
+                }
                 items(
                     count = pagingItems.itemCount,
                     key = pagingItems.itemKey { it.id },
@@ -159,6 +164,7 @@ private fun NovelFeedPage(
                 loadStates = pagingItems.loadState,
                 itemCount = pagingItems.itemCount,
                 onRetry = pagingItems::retry,
+                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (pagingItems.itemCount > 0) 136.dp else 0.dp,
@@ -216,6 +222,9 @@ fun NovelWatchlistPage(
                 ).withMainNavigationBottomInset(),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
+                if (isPagingInitialLoading(watchlist.loadState, watchlist.itemCount)) {
+                    novelCardPlaceholders()
+                }
                 items(
                     count = watchlist.itemCount,
                     key = watchlist.itemIndexKey { index, item ->
@@ -249,6 +258,7 @@ fun NovelWatchlistPage(
                 loadStates = watchlist.loadState,
                 itemCount = watchlist.itemCount,
                 onRetry = watchlist::retry,
+                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (watchlist.itemCount > 0) 136.dp else 0.dp,

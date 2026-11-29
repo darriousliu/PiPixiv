@@ -51,6 +51,8 @@ import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
+import com.mrl.pixiv.common.compose.ui.segmentedPlaceholders
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.data.notification.PixivNotification
 import com.mrl.pixiv.common.repository.CommunityRepository
@@ -148,7 +150,9 @@ fun NotificationScreen(
                         }
                     }
                 }
-                if (notifications.itemCount == 0 || notifications.loadState.refresh is LoadState.Error) {
+                if (isPagingInitialLoading(notifications.loadState, notifications.itemCount)) {
+                    segmentedPlaceholders(count = 8)
+                } else if (notifications.itemCount == 0 || notifications.loadState.refresh is LoadState.Error) {
                     item(key = "refresh-state") {
                         PagingContentState(
                             loadStates = notifications.loadState,

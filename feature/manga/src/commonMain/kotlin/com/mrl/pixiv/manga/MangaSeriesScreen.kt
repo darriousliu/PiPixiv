@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.mrl.pixiv.manga
 
 import androidx.compose.foundation.clickable
@@ -19,8 +21,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -206,7 +209,7 @@ internal fun MangaSeriesHeader(
             colors = if (series.watchlistAdded) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
         ) {
             if (updating) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                LoadingIndicator(Modifier.size(18.dp))
             } else {
                 Icon(
                     if (series.watchlistAdded) Icons.Rounded.Check else Icons.Rounded.Add,

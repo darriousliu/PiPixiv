@@ -51,6 +51,8 @@ import com.mrl.pixiv.common.compose.theme.workCardContainer
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
+import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
@@ -204,7 +206,9 @@ private fun <T : Any> MangaPagedListContent(
         onRefresh = items::refresh,
     ) {
         MangaListColumn(state = listState) {
-            if (items.itemCount == 0) {
+            if (isPagingInitialLoading(items.loadState, items.itemCount)) {
+                novelCardPlaceholders()
+            } else if (items.itemCount == 0) {
                 item(key = "refresh_state") {
                     PagingContentState(
                         loadStates = items.loadState,

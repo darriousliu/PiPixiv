@@ -37,11 +37,11 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EmojiEmotions
 import androidx.compose.material3.BottomAppBarDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -410,7 +410,7 @@ private fun CommentInputContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (isSending) {
-                    CircularWavyProgressIndicator(
+                    LoadingIndicator(
                         modifier = Modifier
                             .padding(12.dp)
                             .size(24.dp)

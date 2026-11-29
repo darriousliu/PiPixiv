@@ -54,7 +54,9 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
+import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -281,6 +283,7 @@ private fun HomeImageFeedPage(
                 loadStates = recommendImageList.loadState,
                 itemCount = recommendImageList.itemCount,
                 onRetry = recommendImageList::retry,
+                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (recommendImageList.itemCount > 0) 136.dp else 0.dp,
@@ -346,6 +349,9 @@ private fun NovelMode(
             ).withMainNavigationBottomInset(),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
+            if (isPagingInitialLoading(recommendNovelList.loadState, recommendNovelList.itemCount)) {
+                novelCardPlaceholders()
+            }
             items(
                 count = recommendNovelList.itemCount,
                 key = recommendNovelList.itemIndexKey { index, item -> "${index}_${item.id}" }
@@ -387,6 +393,7 @@ private fun NovelMode(
             loadStates = recommendNovelList.loadState,
             itemCount = recommendNovelList.itemCount,
             onRetry = recommendNovelList::retry,
+            showLoading = false,
             modifier = Modifier.padding(
                 bottom = LocalMainNavigationBottomInset.current +
                         if (recommendNovelList.itemCount > 0) 136.dp else 0.dp,

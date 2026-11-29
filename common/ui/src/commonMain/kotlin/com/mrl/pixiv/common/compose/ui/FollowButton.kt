@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.mrl.pixiv.common.compose.ui
 
 import androidx.compose.foundation.layout.Spacer
@@ -8,9 +10,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,7 +66,7 @@ fun FollowButton(
 @Composable
 private fun FollowButtonContent(isFollowing: Boolean, isUpdating: Boolean) {
     if (isUpdating) {
-        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+        LoadingIndicator(modifier = Modifier.size(18.dp))
     } else {
         Icon(
             imageVector = if (isFollowing) Icons.Rounded.Check else Icons.Rounded.PersonAdd,

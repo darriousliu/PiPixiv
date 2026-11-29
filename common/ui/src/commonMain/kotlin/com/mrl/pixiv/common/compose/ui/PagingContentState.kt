@@ -43,6 +43,10 @@ internal fun pagingPresentation(states: CombinedLoadStates, itemCount: Int): Pag
     }
 }
 
+/** 当分页列表应显示整页加载状态时返回真，可用于在列表内发出首次加载占位项。 */
+fun isPagingInitialLoading(loadStates: CombinedLoadStates, itemCount: Int): Boolean =
+    pagingPresentation(loadStates, itemCount).page == PagingStatus.Loading
+
 @Composable
 fun PagingContentState(
     loadStates: CombinedLoadStates,
@@ -50,9 +54,11 @@ fun PagingContentState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     emptyMessage: String? = null,
+    showLoading: Boolean = true,
 ) {
     val presentation = pagingPresentation(loadStates, itemCount)
     if (presentation.page == PagingStatus.None && !presentation.refreshError) return
+    if (!showLoading && presentation.page == PagingStatus.Loading) return
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = if (presentation.refreshError) Alignment.BottomCenter else Alignment.Center,

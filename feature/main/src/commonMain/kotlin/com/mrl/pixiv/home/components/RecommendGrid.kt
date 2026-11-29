@@ -15,6 +15,8 @@ import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
+import com.mrl.pixiv.common.compose.ui.workCardPlaceholders
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -43,6 +45,9 @@ fun RecommendGrid(
         horizontalArrangement = layoutParams.horizontalArrangement,
         modifier = Modifier.fillMaxSize()
     ) {
+        if (isPagingInitialLoading(recommendImageList.loadState, recommendImageList.itemCount)) {
+            workCardPlaceholders()
+        }
         items(
             count = recommendImageList.itemCount,
             key = recommendImageList.itemIndexKey { index, item -> "${index}_${item.id}" }

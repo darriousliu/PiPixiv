@@ -18,9 +18,11 @@ internal fun ManualSearchResultsStatus(
     state: PagedFeedState<*>,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    showLoading: Boolean = true,
 ) {
     val hasContent = state.items.isNotEmpty()
     if (hasContent && (state.error == null || state.isLoading)) return
+    if (!showLoading && !hasContent && state.isLoading) return
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = if (hasContent) Alignment.BottomCenter else Alignment.Center,

@@ -15,12 +15,14 @@ fun CollectionResultsStatus(
     itemCount: Int,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    showLoading: Boolean = true,
 ) {
     PagingContentState(
         loadStates = loadStates,
         itemCount = itemCount,
         onRetry = onRetry,
         modifier = modifier,
+        showLoading = showLoading,
         emptyMessage = stringResource(RStrings.discovery_no_results),
     )
 }

@@ -212,7 +212,16 @@
 ### 6.7 加载、空状态与错误
 
 - 200ms–5s 的等待用 `LoadingIndicator`，下拉刷新用 `ContainedLoadingIndicator`。
-- 列表首次加载用对应形状的占位块：作品卡用 12dp，分组用分段形状。
+  - 按钮里的等待（关注、发送、书签更新）用小尺寸 `LoadingIndicator`，尺寸沿用原来图标的大小，按钮不跳宽。
+  - 有确定进度的过程（网页载入、配额用量）继续用线性进度条，不换成 `LoadingIndicator`。
+  - 时长不定、常超过 5s 的长过程（数据迁移、AI 翻译）可以用 `CircularWavyProgressIndicator`。新代码不再用 `CircularProgressIndicator`。
+- 列表首次加载用对应形状的占位块，不转圈：
+  - 作品卡占位是 12dp（`medium`）的 `surfaceContainerHighest` 色块，没有阴影和动画。瀑布流用一组固定的宽高比，方形网格用 1:1，整行作品卡（小说卡、漫画追更卡）用整行色块。
+  - 分组列表的占位用分段形状（`segmentedShapes(index, count)`），颜色 `groupContainer`，段间距 `SegmentedGap`。
+  - 占位块作为真实列表里的项发出，直接继承列表的边距、列数和间距，不另画一层。
+  - 公共实现在 `common/ui/.../compose/ui/ContentPlaceholders.kt`：`workCardPlaceholders()`（瀑布流和方形网格）、`novelCardPlaceholders()`（整行作品卡）、`segmentedPlaceholders(count)`（分组列表）。
+  - 接入方式：用 `isPagingInitialLoading(loadStates, itemCount)` 判断，为真时在列表里发出占位项，同时给 `PagingContentState` 传 `showLoading = false`，关掉中央的加载指示器。空状态、错误状态和刷新失败提示照旧由 `PagingContentState` 负责。
+  - 已接入：首页、排行、最新、搜索结果、收藏、漫画追更列表、通知。
 - 空状态是一句说明加一个 tonal 按钮。错误状态说明原因，并给一个「重试」按钮。
 
 ---
