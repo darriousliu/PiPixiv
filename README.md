@@ -145,9 +145,12 @@ Pixiv 应用
 
 仓库内含独立的 Wear OS 客户端模块 [`wearApp`](./wearApp)，可在 Galaxy Watch 7 等设备上脱离手机独立运行。
 
+<img src="./wearApp/login.png" width="220" alt="Wear OS 登录页" />
+
 - 基于 Jetpack Compose for Wear OS，包名 `com.mrl.pixiv.wear`，安装包约 2 MB。
 - 主界面横滑切换：推荐 / 收藏 / 我的；支持分类、搜索、详情与收藏。
-- 由于手表浏览器会拦截 `pixiv://` 回跳，登录改为「授权链接 + 粘贴回调地址」，授权链接同步输出到 logcat（tag: `WearLogin`）。
+- 由于手表浏览器无法解析 `pixiv://` 回跳，登录采用「获取链接 → 其他设备授权 →
+  从浏览器控制台取回调地址」的方式，授权链接同步输出到 logcat（tag: `WearLogin`）。
 
 完整的安装、登录、功能与构建说明见 **[wearApp/RELEASE.md](./wearApp/RELEASE.md)**。
 

@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.wear.compose.foundation)
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.navigation)
+    // 仅用其中的 PullToRefreshBox 实现下拉刷新，版本由 compose-bom 管理。
+    implementation(libs.compose.material3.core)
     // 用 Material 图标替代 emoji 字符，保证视觉一致。
     implementation(libs.compose.material.icons.extended)
     // 页面导航与 ViewModel 绑定

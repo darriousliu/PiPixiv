@@ -34,6 +34,8 @@ enum class LoginStage {
 data class LoginUiState(
     val stage: LoginStage = LoginStage.Idle,
     val input: String = "",
+    /** 已生成的授权链接，为空表示尚未获取。 */
+    val authUrl: String = "",
     val errorMessage: String? = null,
 ) {
     /** 输入中是否包含可解析的授权码。 */
@@ -56,16 +58,18 @@ class LoginViewModel(
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     /**
-     * 生成授权地址，同时输出到 logcat，便于在电脑上直接打开。
+     * 生成授权地址。
+     *
+     * 链接会存到 UiState 供界面显示与复制，同时写入 logcat 方便调试。
      *
      * @return 授权地址，供界面在手表浏览器中打开。
      */
     suspend fun buildAuthorizationUrl(): String {
         val url = app.authManager.buildAuthorizationUrl()
-        // 手表上复制链接不便，同时打到 logcat 方便从电脑 adb 读取。
         Log.i(TAG, "授权链接（30 分钟内有效）：$url")
         _uiState.value = _uiState.value.copy(
             stage = LoginStage.WaitingForCallback,
+            authUrl = url,
             errorMessage = null,
         )
         return url

@@ -159,34 +159,35 @@ fun ProfileContent(
 ) {
     val listState = rememberScalingLazyListState()
 
-    AppScaffold(modifier = modifier) {
-        ScreenScaffold(scrollState = listState, timeText = { TimeText() }) { contentPadding ->
-            ScalingLazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                item {
-                    Text(
-                        text = "我的",
-                        style = MaterialTheme.typography.titleSmall,
-                        textAlign = TextAlign.Center,
+    // AppScaffold 由 HomePagerScreen 统一提供，这里只用 ScreenScaffold。
+    ScreenScaffold(scrollState = listState, timeText = { TimeText() }) { contentPadding ->
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            // 页面标题。
+            item {
+                Text(
+                    text = "我的",
+                    style = MaterialTheme.typography.titleSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            when {
+                uiState.isLoading && uiState.user == null -> item {
+                    Box(
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
                 }
 
-                when {
-                    uiState.isLoading && uiState.user == null -> item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-
-                    uiState.errorMessage != null && uiState.user == null -> item {
+                uiState.errorMessage != null && uiState.user == null -> item {
                         Box(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center,
@@ -229,7 +230,6 @@ fun ProfileContent(
                         label = { Text("清除图片缓存") },
                     )
                 }
-            }
         }
     }
 }

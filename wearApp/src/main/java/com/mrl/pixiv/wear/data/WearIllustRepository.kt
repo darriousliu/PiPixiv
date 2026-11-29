@@ -169,7 +169,7 @@ class WearIllustRepository(
     suspend fun getMyUserDetail(): WearUserDetail = withTokenRetry {
         val userId = tokenStore.currentUserId()
             ?: error("缺少账号信息，请重新登录")
-        client.get("v1/user/detail") {
+        client.get("v2/user/detail") {
             parameter("user_id", userId)
             parameter("filter", "for_android")
         }.requireSuccess().body<WearUserDetail>()

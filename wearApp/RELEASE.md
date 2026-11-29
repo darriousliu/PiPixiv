@@ -55,30 +55,57 @@ adb install -r wearApp-release-signed.apk
 
 ## 登录
 
-手表浏览器普遍会拦截 `pixiv://` 自定义 scheme 的跳转，导致授权完成后停在白屏、无法回到应用。
-因此这里改用「**授权链接 + 手动粘贴回调地址**」的方式，链接同时会打印到 logcat 方便从电脑取出。
+手表浏览器普遍会拦截 `pixiv://` 自定义 scheme 的跳转：授权完成后页面会停在
+`accounts.pixiv.net/post-redirect`，不会自动回到应用（详见下方「为什么不能自动回调」）。
+
+因此登录改为「**获取链接 → 在其他设备授权 → 从浏览器控制台取回调地址**」的方式。
+
+![登录页](./login.png)
 
 ### 操作步骤
 
-1. 手表上进入「登录 Pixiv」页面，点击 **获取授权链接**。
-2. 链接会同时写入 logcat。在电脑上执行：
-
-   ```bash
-   adb logcat -s WearLogin
-   ```
-
-   输出示例：
+1. 手表进入「登录 Pixiv」页面，点 **获取授权链接**（只生成，不会自动打开浏览器）。
+2. 点 **复制授权链接**，把链接发到手机或电脑上打开。
+3. 在浏览器完成 Pixiv 登录与授权。
+4. 授权完成后页面停在下图这种位置，**不会**跳转：
 
    ```
-   WearLogin: 授权链接（30 分钟内有效）：https://app-api.pixiv.net/web/v1/login?code_challenge=...&code_challenge_method=S256&client=pixiv-android
+   https://accounts.pixiv.net/post-redirect?return_to=https%3A%2F%2Fapp-api.pixiv.net%2Fweb%2Fv1%2Fusers%2Fauth%2Fpixiv%2Fstart%3F...
    ```
 
-3. 在**任意设备的浏览器**中打开该链接，完成 Pixiv 登录与授权。
-4. 授权完成后浏览器会跳转到 `pixiv://account/login?code=...`。这一步通常显示白屏或
-   「无法打开链接」，属于正常现象 —— **复制地址栏里的完整地址**。
-5. 手表上点击 **从剪贴板粘贴**，再点 **完成登录**。
+5. 在该页面按 **F12** 打开开发者工具，切到 **Console**，找到类似下面这行：
 
-> 授权链接与对应的 `code_verifier` 是**一次性配对**，有效期 30 分钟。中途失败需要重新获取链接。
+   ```
+   Failed to launch 'pixiv://account/login?code=xxxxxxxx&via=login' because the scheme does not have a registered handler.
+   ```
+
+   授权码 `code=` 就是这里后面那一串。也可以到 **Network** 面板找 `start` 请求的
+   302 响应头 `Location`，同样包含 `pixiv://account/login?code=...`。
+6. 复制完整的 `pixiv://account/login?code=...` 地址，发回手表，点 **从剪贴板粘贴**，
+   再点 **完成登录**。
+
+> 登录页底部还有一项 **「浏览器授权（如果您的设备支持回调，可以选择这一项）」**。
+> 若你的设备能正常处理 `pixiv://` 回跳（例如已安装官方 Pixiv 客户端或第三方客户端声明了该 scheme），
+> 可以直接用它一次性完成。
+
+> 授权链接与对应的 `code_verifier` 是**一次性配对**，有效期 30 分钟。中途失败需重新获取链接。
+
+### 为什么不能自动回调
+
+在 Galaxy Watch 7 上实测：
+
+- `pixiv://account/login` 已在应用中正确注册，`am start` 能正常拉起。
+- 但默认浏览器（三星浏览器）**无法解析该 scheme**：
+
+  ```
+  pixiv://account/login -> 不可见
+  tel: / mailto: / weixin: -> 同样不可见
+  https://           -> 可见
+  ```
+
+  这是 Android 11 起的**包可见性（Package Visibility）**限制：调用方（浏览器）没有声明
+  `<queries>` 查询该 scheme，就看不到对应 Activity。被调方无法单方面让自己“被看见”，
+  因此浏览器回跳在任何应用侧改动下都走不通。
 
 ### 实现说明
 
@@ -87,6 +114,12 @@ adb install -r wearApp-release-signed.apk
   这是服务端校验的参数，与浏览器跳转用的 `pixiv://` 地址不是一回事，混用会返回
   `The redirect URI is missing or do not match`。
 - `code_verifier` 与回跳的授权码都持久化在 DataStore 中，避免跳转浏览器后进程被回收导致登录失败。
+- 授权链接同时输出到 logcat（tag: `WearLogin`），方便开发时直接取用：
+
+  ```bash
+  adb logcat -s WearLogin
+  ```
+
 - 访问令牌过期时自动用 `refresh_token` 续期；续期失败会提示重新登录。
 
 ---

@@ -18,7 +18,10 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val category: HomeCategory = HomeCategory.Recommend,
     val illusts: List<WearIllust> = emptyList(),
+    /** 首载或零数据重试，界面展示居中加载。 */
     val isLoading: Boolean = false,
+    /** 下拉刷新，界面展示顶部刷新指示器。 */
+    val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val errorMessage: String? = null,
     val hasMore: Boolean = true,
@@ -86,13 +89,17 @@ class HomeViewModel(
     }
 
     /**
-     * 首次加载或下拉刷新，重置分页。
+     * 重新加载列表，重置分页。
+     *
+     * @param fromPull 为 true 时走下拉刷新（顶部指示器），否则走首载态（居中转圈）。
      */
-    fun refresh() {
+    fun refresh(fromPull: Boolean = false) {
         loadJob?.cancel()
         currentOffset = 0
         _uiState.value = _uiState.value.copy(
-            isLoading = true,
+            // 已有内容时下拉刷新不显示居中转圈，避免与顶部指示器重复。
+            isLoading = !fromPull || _uiState.value.illusts.isEmpty(),
+            isRefreshing = fromPull,
             errorMessage = null,
             hasMore = true,
         )
@@ -106,6 +113,7 @@ class HomeViewModel(
                     _uiState.value = _uiState.value.copy(
                         illusts = list,
                         isLoading = false,
+                        isRefreshing = false,
                         hasMore = list.isNotEmpty(),
                         errorMessage = null,
                     )
@@ -114,6 +122,7 @@ class HomeViewModel(
                     if (_uiState.value.category != category) return@onFailure
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         errorMessage = error.toUserMessage(),
                     )
                 }

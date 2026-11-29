@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -46,7 +47,10 @@ import kotlinx.coroutines.launch
  */
 data class BookmarkUiState(
     val illusts: List<WearIllust> = emptyList(),
+    /** 首载或零数据重试，界面展示居中加载。 */
     val isLoading: Boolean = false,
+    /** 下拉刷新，界面展示顶部刷新指示器。 */
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
 )
 
@@ -77,17 +81,33 @@ class BookmarkViewModel(
         }
     }
 
-    fun load(force: Boolean = false) {
+    /**
+     * 加载收藏列表。
+     *
+     * @param force 忽略进行中的加载，用于登录态变化时强制重载。
+     * @param fromPull 为 true 时走下拉刷新（顶部指示器），否则走首载态（居中转圈）。
+     */
+    fun load(force: Boolean = false, fromPull: Boolean = false) {
         if (_uiState.value.isLoading && !force) return
-        _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+        _uiState.value = _uiState.value.copy(
+            // 已有内容时下拉刷新不显示居中转圈，避免与顶部指示器重复。
+            isLoading = !fromPull || _uiState.value.illusts.isEmpty(),
+            isRefreshing = fromPull,
+            errorMessage = null,
+        )
         viewModelScope.launch {
             runCatching { repository.getBookmarks() }
                 .onSuccess { list ->
-                    _uiState.value = BookmarkUiState(illusts = list, isLoading = false)
+                    _uiState.value = BookmarkUiState(
+                        illusts = list,
+                        isLoading = false,
+                        isRefreshing = false,
+                    )
                 }
                 .onFailure { error ->
-                    _uiState.value = BookmarkUiState(
+                    _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        isRefreshing = false,
                         errorMessage = error.toUserMessage(),
                     )
                 }
@@ -110,7 +130,8 @@ fun BookmarkScreen(
         modifier = modifier,
         uiState = uiState,
         onIllustClick = onIllustClick,
-        onRetry = viewModel::load,
+        onRetry = { viewModel.load() },
+        onRefresh = { viewModel.load(fromPull = true) },
     )
 }
 
@@ -122,65 +143,70 @@ fun BookmarkContent(
     uiState: BookmarkUiState,
     onIllustClick: (Long) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberScalingLazyListState()
 
-    AppScaffold(modifier = modifier) {
-        ScreenScaffold(scrollState = listState, timeText = { TimeText() }) { contentPadding ->
-            when {
-                uiState.isLoading && uiState.illusts.isEmpty() -> Box(
+    // AppScaffold 由 HomePagerScreen 统一提供，这里只用 ScreenScaffold。
+    ScreenScaffold(scrollState = listState, timeText = { TimeText() }) { contentPadding ->
+        when {
+            uiState.isLoading && uiState.illusts.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
+
+            uiState.errorMessage != null && uiState.illusts.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Button(onClick = onRetry) { Text(uiState.errorMessage) }
+            }
+
+            uiState.illusts.isEmpty() -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "还没有收藏",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            else -> PullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ScalingLazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
+                    state = listState,
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    CircularProgressIndicator()
-                }
-
-                uiState.errorMessage != null && uiState.illusts.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Button(onClick = onRetry) { Text(uiState.errorMessage) }
-                }
-
-                uiState.illusts.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "还没有收藏",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                else -> {
-                    ScalingLazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding = contentPadding,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        item {
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "收藏",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
-
-                        items(uiState.illusts, key = { it.id }) { illust ->
-                            BookmarkCard(
-                                illust = illust,
-                                onClick = { onIllustClick(illust.id) },
+                    // 页面标题。
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "收藏",
+                                style = MaterialTheme.typography.titleSmall,
+                                textAlign = TextAlign.Center,
                             )
                         }
+                    }
+
+                    items(uiState.illusts, key = { it.id }) { illust ->
+                        BookmarkCard(
+                            illust = illust,
+                            onClick = { onIllustClick(illust.id) },
+                        )
                     }
                 }
             }

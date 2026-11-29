@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -18,6 +21,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -50,8 +54,16 @@ fun LoginScreen(
     LoginContent(
         modifier = modifier,
         uiState = uiState,
+        // 仅生成链接，不打开浏览器。
+        onGenerateLink = {
+            scope.launch { viewModel.buildAuthorizationUrl() }
+        },
+        // 生成（若尚未生成）并在手表浏览器中打开。
         onOpenBrowser = {
-            scope.launch { onOpenUrl(viewModel.buildAuthorizationUrl()) }
+            scope.launch {
+                val url = uiState.authUrl.ifEmpty { viewModel.buildAuthorizationUrl() }
+                onOpenUrl(url)
+            }
         },
         onPaste = viewModel::onInputChange,
         onSubmit = viewModel::submit,
@@ -65,6 +77,7 @@ fun LoginScreen(
 @Composable
 fun LoginContent(
     uiState: LoginUiState,
+    onGenerateLink: () -> Unit,
     onOpenBrowser: () -> Unit,
     onPaste: (String) -> Unit,
     onSubmit: () -> Unit,
@@ -111,10 +124,7 @@ fun LoginContent(
                 } else {
                     item {
                         Text(
-                            text = "点下面的按钮获取授权链接。" +
-                                "链接会同时打印到 logcat（tag: WearLogin），" +
-                                "你可以在电脑上执行 adb logcat -s WearLogin 取到它，" +
-                                "并用任意浏览器打开授权。",
+                            text = "第一步：获取授权链接并复制，在手机或电脑上打开完成授权。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -122,17 +132,25 @@ fun LoginContent(
 
                     item {
                         Button(
-                            onClick = onOpenBrowser,
+                            onClick = onGenerateLink,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text("获取授权链接")
+                            Text(if (uiState.authUrl.isEmpty()) "获取授权链接" else "重新获取链接")
+                        }
+                    }
+
+                    // 生成后展示复制入口，手表上逐字输入链接不可行。
+                    if (uiState.authUrl.isNotEmpty()) {
+                        item {
+                            CopyLinkBlock(url = uiState.authUrl)
                         }
                     }
 
                     item {
                         Text(
-                            text = "授权完成后浏览器会跳到 pixiv:// 开头的地址（可能白屏）。" +
-                                "复制地址栏完整内容，粘贴到下面。",
+                            text = "第二步：授权后页面会停在 post-redirect，不会自动跳回。" +
+                                "请在浏览器控制台（F12）里找到 pixiv://account/login?code=... 的地址，" +
+                                "复制后粘贴到下面。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -149,6 +167,23 @@ fun LoginContent(
                             Text("完成登录")
                         }
                     }
+
+                    // 设备能正确处理 pixiv:// 回跳时，可直接在手表浏览器完成。
+                    item {
+                        Button(
+                            onClick = onOpenBrowser,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.filledTonalButtonColors(),
+                        ) {
+                            Text(
+                                text = "浏览器授权（如果您的设备支持回调，可以选择这一项）",
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
 
                 uiState.errorMessage?.let { message ->
@@ -163,6 +198,39 @@ fun LoginContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * 复制授权链接的区块。
+ *
+ * 手表上逐字输入过长链接不可行，统一走系统剪贴板。
+ */
+@Composable
+private fun CopyLinkBlock(
+    url: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Button(
+            onClick = {
+                val clip = context.getSystemService(android.content.ClipboardManager::class.java)
+                clip?.setPrimaryClip(
+                    android.content.ClipData.newPlainText("授权链接", url),
+                )
+                copied = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.filledTonalButtonColors(),
+        ) {
+            Text(if (copied) "已复制，发送到其他设备打开" else "复制授权链接")
         }
     }
 }

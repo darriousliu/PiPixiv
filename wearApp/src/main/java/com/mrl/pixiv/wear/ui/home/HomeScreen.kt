@@ -1,5 +1,7 @@
 package com.mrl.pixiv.wear.ui.home
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +35,7 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -65,7 +70,8 @@ fun HomeScreen(
         onLoginClick = onLoginClick,
         onCategoryClick = onCategoryClick,
         onLoadMore = viewModel::loadMore,
-        onRetry = viewModel::refresh,
+        onRetry = { viewModel.refresh() },
+        onRefresh = { viewModel.refresh(fromPull = true) },
     )
 }
 
@@ -81,69 +87,73 @@ fun HomeContent(
     onCategoryClick: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberScalingLazyListState()
 
-    AppScaffold(modifier = modifier) {
-        ScreenScaffold(
-            scrollState = listState,
-            timeText = { TimeText() },
-        ) { contentPadding ->
-            when {
-                // 登录态未确定时保持加载态，不闪登录按钮。
-                isLoggedIn == null -> CenterBox {
-                    CircularProgressIndicator()
-                }
+    // AppScaffold 由 HomePagerScreen 统一提供，这里只用 ScreenScaffold。
+    ScreenScaffold(
+        scrollState = listState,
+        timeText = { TimeText() },
+    ) { contentPadding ->
+        when {
+            // 登录态未确定时保持加载态，不闪登录按钮。
+            isLoggedIn == null -> CenterBox {
+                CircularProgressIndicator()
+            }
 
-                isLoggedIn == false -> CenterBox {
-                    Button(onClick = onLoginClick) { Text("登录 Pixiv") }
-                }
+            isLoggedIn == false -> CenterBox {
+                Button(onClick = onLoginClick) { Text("登录 Pixiv") }
+            }
 
-                uiState.isLoading && uiState.illusts.isEmpty() -> CenterBox {
-                    CircularProgressIndicator()
-                }
+            uiState.isLoading && uiState.illusts.isEmpty() -> CenterBox {
+                CircularProgressIndicator()
+            }
 
-                uiState.errorMessage != null && uiState.illusts.isEmpty() -> CenterBox {
-                    Button(onClick = onRetry) { Text(uiState.errorMessage) }
-                }
+            uiState.errorMessage != null && uiState.illusts.isEmpty() -> CenterBox {
+                Button(onClick = onRetry) { Text(uiState.errorMessage) }
+            }
 
-                else -> {
-                    ScalingLazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding = contentPadding,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        // 分类标题：点击进入分类选择页。
+            else -> PullToRefreshBox(
+                isRefreshing = uiState.isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ScalingLazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    contentPadding = contentPadding,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    // 分类标题：点击进入分类选择页。
+                    item {
+                        CategoryTitle(
+                            category = uiState.category,
+                            onClick = onCategoryClick,
+                        )
+                    }
+
+                    items(
+                        items = uiState.illusts,
+                        key = { it.id },
+                    ) { illust ->
+                        IllustCard(illust = illust, onClick = { onIllustClick(illust.id) })
+                    }
+
+                    if (uiState.isLoadingMore) {
                         item {
-                            CategoryTitle(
-                                category = uiState.category,
-                                onClick = onCategoryClick,
-                            )
-                        }
-
-                        items(
-                            items = uiState.illusts,
-                            key = { it.id },
-                        ) { illust ->
-                            IllustCard(illust = illust, onClick = { onIllustClick(illust.id) })
-                        }
-
-                        if (uiState.isLoadingMore) {
-                            item {
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                                }
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
                             }
                         }
+                    }
 
-                        if (uiState.hasMore && !uiState.isLoadingMore) {
-                            item { LoadMoreFooter(onLoadMore) }
-                        }
+                    if (uiState.hasMore && !uiState.isLoadingMore) {
+                        item { LoadMoreFooter(onLoadMore) }
                     }
                 }
             }

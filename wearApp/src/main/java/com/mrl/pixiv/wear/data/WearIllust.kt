@@ -82,9 +82,9 @@ data class WearUser(
 /** 头像各尺寸地址。 */
 @Serializable
 data class WearProfileImageUrls(
-    val px16x16: String = "",
-    val px50x50: String = "",
-    val px170x170: String = "",
+    @SerialName("px_16x16") val px16x16: String = "",
+    @SerialName("px_50x50") val px50x50: String = "",
+    @SerialName("px_170x170") val px170x170: String = "",
 )
 
 /** 当前账号的详细资料。 */
