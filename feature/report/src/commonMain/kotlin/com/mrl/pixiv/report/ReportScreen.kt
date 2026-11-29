@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.InputTransformation
@@ -37,6 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.router.ReportType
@@ -44,6 +49,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.please_select
 import com.mrl.pixiv.strings.report
 import com.mrl.pixiv.strings.report_detail
@@ -85,7 +91,7 @@ fun ReportScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null
+                            contentDescription = stringResource(RStrings.back)
                         )
                     }
                 }
@@ -112,7 +118,7 @@ fun ReportScreen(
                     text = stringResource(RStrings.report_reason),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }
                 )
 
                 val selectedTopic = state.topicList.find { it.topicId == state.selectedTopicId }
@@ -120,7 +126,9 @@ fun ReportScreen(
                     text = selectedTopic?.topicTitle ?: stringResource(RStrings.please_select),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showTopicSheet = true }
+                        .clickable(role = Role.Button) { showTopicSheet = true }
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight()
                         .padding(vertical = 12.dp),
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -129,7 +137,7 @@ fun ReportScreen(
                     text = stringResource(RStrings.report_detail),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }
                 )
 
                 OutlinedTextField(

@@ -194,6 +194,7 @@ internal fun LoginOptionContent(
             }
             Button(
                 onClick = onSignUp,
+                colors = ButtonDefaults.filledTonalButtonColors(),
                 enabled = availability == WebLoginAvailability.Available,
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),

@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -28,15 +26,13 @@ import androidx.compose.material.icons.rounded.unfilled.Cloud
 import androidx.compose.material.icons.rounded.unfilled.Delete
 import androidx.compose.material.icons.rounded.unfilled.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -47,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -253,7 +252,11 @@ internal fun CloudMuteContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (state.busy) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            if (state.busy) item(key = "loading") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.size(24.dp))
+                }
+            }
             if (state.failed) item(key = "error") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.savedRefreshFailed) {
@@ -274,57 +277,68 @@ internal fun CloudMuteContent(
                     Text(
                         stringResource(RStrings.cloud_mute_imported, count),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                 }
             }
             state.data?.let { data ->
                 item(key = "quota") {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupContainer)) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        Surface(
+                            shape = ListItemDefaults.segmentedShapes(0, 3).shape,
+                            color = MaterialTheme.colorScheme.groupContainer,
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.Cloud,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    stringResource(
-                                        RStrings.cloud_mute_quota,
-                                        data.mutedCount,
-                                        data.muteLimitCount
-                                    ), style = MaterialTheme.typography.titleSmall
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Cloud,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        stringResource(
+                                            RStrings.cloud_mute_quota,
+                                            data.mutedCount,
+                                            data.muteLimitCount
+                                        ), style = MaterialTheme.typography.titleSmall
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = {
+                                        if (data.muteLimitCount > 0) (data.mutedCount.toFloat() / data.muteLimitCount).coerceIn(
+                                            0f,
+                                            1f
+                                        ) else 0f
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
-                            LinearProgressIndicator(
-                                progress = {
-                                    if (data.muteLimitCount > 0) (data.mutedCount.toFloat() / data.muteLimitCount).coerceIn(
-                                        0f,
-                                        1f
-                                    ) else 0f
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
                         }
-                        HorizontalDivider(
-                            Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
                         val canAdd = !state.busy && data.mutedCount < data.muteLimitCount
-                        CloudMuteAddRow(
-                            stringResource(RStrings.cloud_mute_add_tag),
-                            canAdd
-                        ) { onAdd(CloudMuteInputKind.Tag) }
-                        CloudMuteAddRow(
-                            stringResource(RStrings.cloud_mute_add_user),
-                            canAdd
-                        ) { onAdd(CloudMuteInputKind.User) }
+                        Surface(
+                            shape = ListItemDefaults.segmentedShapes(1, 3).shape,
+                            color = MaterialTheme.colorScheme.groupContainer,
+                        ) {
+                            CloudMuteAddRow(
+                                stringResource(RStrings.cloud_mute_add_tag),
+                                canAdd
+                            ) { onAdd(CloudMuteInputKind.Tag) }
+                        }
+                        Surface(
+                            shape = ListItemDefaults.segmentedShapes(2, 3).shape,
+                            color = MaterialTheme.colorScheme.groupContainer,
+                        ) {
+                            CloudMuteAddRow(
+                                stringResource(RStrings.cloud_mute_add_user),
+                                canAdd
+                            ) { onAdd(CloudMuteInputKind.User) }
+                        }
                     }
                 }
                 item(key = "import") {
@@ -339,96 +353,106 @@ internal fun CloudMuteContent(
                     }
                 }
                 item(key = "users-title") { CloudMuteSectionTitle(stringResource(RStrings.block_user)) }
-                items(
-                    data.mutedUsers.distinctBy { it.user.id },
-                    key = { "user:${it.user.id}" }) { muted ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.groupContainer
-                    ) {
-                        ListItem(
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = {
-                                if (muted.user.profileImageUrls.medium.isNotBlank()) {
-                                    UserAvatar(
-                                        muted.user.profileImageUrls.medium,
-                                        Modifier.size(40.dp)
-                                    )
-                                } else {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.groupInset
+                if (data.mutedUsers.isNotEmpty()) item(key = "users") {
+                    val mutedUsers = data.mutedUsers.distinctBy { it.user.id }
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        mutedUsers.forEachIndexed { index, muted ->
+                            key(muted.user.id) {
+                                Surface(
+                                    shape = ListItemDefaults.segmentedShapes(index, mutedUsers.size).shape,
+                                    color = MaterialTheme.colorScheme.groupContainer
+                                ) {
+                                    ListItem(
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        leadingContent = {
+                                            if (muted.user.profileImageUrls.medium.isNotBlank()) {
+                                                UserAvatar(
+                                                    muted.user.profileImageUrls.medium,
+                                                    Modifier.size(40.dp)
+                                                )
+                                            } else {
+                                                Surface(
+                                                    shape = CircleShape,
+                                                    color = MaterialTheme.colorScheme.groupInset
+                                                ) {
+                                                    Icon(
+                                                        Icons.Rounded.Person,
+                                                        null,
+                                                        Modifier.padding(8.dp).size(24.dp),
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        supportingContent = {
+                                            Text(
+                                                "ID: ${muted.user.id}",
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        },
+                                        trailingContent = {
+                                            IconButton(
+                                                onClick = { onRemoveUser(muted.user.id) },
+                                                enabled = !state.busy
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Delete,
+                                                    stringResource(RStrings.cloud_mute_remove)
+                                                )
+                                            }
+                                        },
                                     ) {
-                                        Icon(
-                                            Icons.Rounded.Person,
-                                            null,
-                                            Modifier.padding(8.dp).size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        Text(
+                                            muted.user.name.ifBlank { muted.user.id.toString() },
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                            },
-                            supportingContent = {
-                                Text(
-                                    "ID: ${muted.user.id}",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = { onRemoveUser(muted.user.id) },
-                                    enabled = !state.busy
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Delete,
-                                        stringResource(RStrings.cloud_mute_remove)
-                                    )
-                                }
-                            },
-                        ) {
-                            Text(
-                                muted.user.name.ifBlank { muted.user.id.toString() },
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            }
                         }
                     }
                 }
                 if (data.mutedUsers.isEmpty()) item(key = "users-empty") { CloudMuteEmptySection() }
                 item(key = "tags-title") { CloudMuteSectionTitle(stringResource(RStrings.block_tags)) }
-                items(
-                    data.mutedTags.distinctBy { it.tag.name },
-                    key = { "tag:${it.tag.name}" }) { muted ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.groupContainer
-                    ) {
-                        ListItem(
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = {
-                                Icon(
-                                    Icons.Rounded.Tag,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = { onRemoveTag(muted.tag.name) },
-                                    enabled = !state.busy
+                if (data.mutedTags.isNotEmpty()) item(key = "tags") {
+                    val mutedTags = data.mutedTags.distinctBy { it.tag.name }
+                    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                        mutedTags.forEachIndexed { index, muted ->
+                            key(muted.tag.name) {
+                                Surface(
+                                    shape = ListItemDefaults.segmentedShapes(index, mutedTags.size).shape,
+                                    color = MaterialTheme.colorScheme.groupContainer
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.Delete,
-                                        stringResource(RStrings.cloud_mute_remove)
-                                    )
+                                    ListItem(
+                                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        leadingContent = {
+                                            Icon(
+                                                Icons.Rounded.Tag,
+                                                null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        },
+                                        trailingContent = {
+                                            IconButton(
+                                                onClick = { onRemoveTag(muted.tag.name) },
+                                                enabled = !state.busy
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.Delete,
+                                                    stringResource(RStrings.cloud_mute_remove)
+                                                )
+                                            }
+                                        },
+                                    ) {
+                                        Text(
+                                            muted.tag.name,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
-                            },
-                        ) {
-                            Text(
-                                muted.tag.name,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            }
                         }
                     }
                 }
@@ -448,9 +472,7 @@ private fun CloudMuteAddRow(label: String, enabled: Boolean, onClick: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val color =
-            if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                alpha = 0.38f
-            )
+            if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         Icon(Icons.Rounded.Add, null, tint = color)
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = color)
         Icon(
@@ -466,7 +488,7 @@ private fun CloudMuteAddRow(label: String, enabled: Boolean, onClick: () -> Unit
 private fun CloudMuteSectionTitle(title: String) {
     Text(
         title,
-        Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
+        Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary
     )

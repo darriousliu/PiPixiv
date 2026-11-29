@@ -1,6 +1,5 @@
 package com.mrl.pixiv.login
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import com.mrl.pixiv.common.analytics.logException
 import com.mrl.pixiv.common.analytics.recordCrashOperation
 import com.mrl.pixiv.common.compose.ui.ContentCrashState
@@ -204,9 +204,10 @@ private fun LoginLoadingOverlay(
     modifier: Modifier = Modifier.fillMaxSize(),
     showIndicator: Boolean = true,
 ) {
+    val scrim = MaterialTheme.colorScheme.scrim
     Box(
         modifier = modifier
-            .background(color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+            .drawBehind { drawRect(scrim, alpha = 0.5f) }
             .throttleClick(),
     ) {
         if (showIndicator) {

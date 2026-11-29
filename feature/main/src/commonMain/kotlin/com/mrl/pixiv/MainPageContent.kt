@@ -3,11 +3,12 @@ package com.mrl.pixiv
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +35,7 @@ import com.mrl.pixiv.common.router.MainPage
  * 复用失活槽位，跨页切换时可能在同一测量阶段将已失活槽位中的 movableContent 重新挂载到新页，
  * 触发 ApplyOnDeactivatedNodeAssertion 崩溃。
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MainPageContent(
     selectedPage: MainPage,
@@ -55,6 +57,7 @@ internal fun MainPageContent(
         deferredPage = selectedPage
     }
 
+    val motionScheme = MaterialTheme.motionScheme
     val displayedPage = if (usePager) deferredPage else selectedPage
 
     AnimatedContent(
@@ -71,16 +74,17 @@ internal fun MainPageContent(
                 }
                 slideIntoContainer(
                     towards = direction,
-                    animationSpec = tween(300),
+                    animationSpec = motionScheme.slowSpatialSpec(),
                 ).togetherWith(
                     slideOutOfContainer(
                         towards = direction,
-                        animationSpec = tween(300),
+                        animationSpec = motionScheme.slowSpatialSpec(),
                     )
                 )
             } else {
-                fadeIn(animationSpec = tween(220, delayMillis = 90))
-                    .togetherWith(fadeOut(animationSpec = tween(90)))
+                // 旧页面快速淡出，新页面以默认节奏淡入。
+                fadeIn(animationSpec = motionScheme.defaultEffectsSpec())
+                    .togetherWith(fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
             }
             transform.using(null)
         },
