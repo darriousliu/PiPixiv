@@ -89,7 +89,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
@@ -931,7 +931,7 @@ private fun NovelBottomSheetContent(
             .verticalScroll(rememberScrollState()),
     ) {
         val colors =
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.cardContainer)
+            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupContainer)
 
         // 字号调整
         ListItem(

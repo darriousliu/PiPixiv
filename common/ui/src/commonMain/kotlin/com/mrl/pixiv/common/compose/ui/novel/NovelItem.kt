@@ -40,9 +40,9 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
@@ -167,8 +167,8 @@ internal fun NovelItemContent(
     // 与作品卡片同一种整体卡片容器；外边距和间距由列表容器负责。
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(
@@ -196,7 +196,7 @@ internal fun NovelItemContent(
                     modifier = Modifier
                         .matchParentSize()
                         .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.cardInset),
+                        .background(MaterialTheme.colorScheme.workCardInset),
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -274,7 +274,7 @@ internal fun NovelItemContent(
                                     )
                                     if (isAI) {
                                         8.HSpacer
-                                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.cardInset)
+                                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
                                     }
                                 }
                             }
@@ -313,7 +313,7 @@ internal fun NovelItemContent(
                                 )
                                 if (isAI) {
                                     8.HSpacer
-                                    MetaPill("AI", containerColor = MaterialTheme.colorScheme.cardInset)
+                                    MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
                                 }
                             }
                         }

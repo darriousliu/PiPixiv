@@ -66,7 +66,7 @@ import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.ColorPickerController
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.workCardContainer
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.apply
@@ -179,7 +179,7 @@ internal fun CustomColorPicker(
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.cardContainer,
+            color = MaterialTheme.colorScheme.workCardContainer,
             content = body,
         )
     } else {

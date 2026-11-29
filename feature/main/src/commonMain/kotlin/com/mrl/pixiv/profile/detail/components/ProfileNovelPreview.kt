@@ -31,9 +31,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.data.AiType
@@ -107,8 +107,8 @@ private fun ProfileNovelPreviewItem(
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(
@@ -125,7 +125,7 @@ private fun ProfileNovelPreviewItem(
                 modifier = Modifier
                     .size(width = 64.dp, height = 90.dp)
                     .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.cardInset),
+                    .background(MaterialTheme.colorScheme.workCardInset),
             )
             Column(
                 modifier = Modifier
@@ -183,7 +183,7 @@ private fun ProfileNovelPreviewItem(
                         count = novel.totalBookmarks,
                     )
                     if (isAi) {
-                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.cardInset)
+                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
                     }
                 }
                 if (novel.tags.isNotEmpty()) {

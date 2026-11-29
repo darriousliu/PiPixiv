@@ -51,9 +51,9 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.navigationSharedImage
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.MetaPill
@@ -92,7 +92,7 @@ fun SquareIllustItem(
     sharedElementSlot: String,
     modifier: Modifier = Modifier,
     shouldShowTip: Boolean = false,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = MaterialTheme.shapes.medium,
     enableTransition: Boolean = !currentWindowAdaptiveInfoV2().isWidthAtLeastExpanded,
     showLabel: Boolean = false,
 ) {
@@ -134,7 +134,7 @@ fun RectangleIllustItem(
         square = false,
         showLabel = true,
         rank = rank,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         enableTransition = enableTransition,
         shouldShowTip = shouldShowTip,
     )
@@ -208,7 +208,7 @@ internal fun IllustFrame(
     modifier: Modifier = Modifier,
     showLabel: Boolean = !square,
     rank: Int? = null,
-    shape: Shape = MaterialTheme.shapes.large,
+    shape: Shape = MaterialTheme.shapes.medium,
     sharedImage: PictureImageKey? = null,
     shouldShowTip: Boolean = false,
 ) {
@@ -242,8 +242,8 @@ internal fun IllustFrame(
     if (showLabel) {
         Surface(
             modifier = modifier,
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.cardContainer,
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.workCardContainer,
             shadowElevation = 1.dp,
         ) {
             Column(modifier = Modifier.throttleClick(onClick = onOpen)) {
@@ -274,7 +274,7 @@ private fun IllustCover(
             .fillMaxWidth()
             .aspectRatio(if (square) 1f else calculateIllustAspectRatio(illust.width, illust.height))
             .then(imageClip)
-            .background(MaterialTheme.colorScheme.cardInset)
+            .background(MaterialTheme.colorScheme.workCardInset)
     ) {
         AsyncImage(
             model = remember(context, imageUrl) {

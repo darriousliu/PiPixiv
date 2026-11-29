@@ -113,12 +113,7 @@ object IllustGridDefaults {
         )
     }
 
-    fun userWorkCells(paneWidth: Dp, isSplit: Boolean): GridCells =
-        if (paneWidth < 600.dp) {
-            ConstrainedGridCells(preferredCount = 3, minSize = if (isSplit) 120.dp else 96.dp)
-        } else {
-            GridCells.Adaptive(minSize = 120.dp)
-        }
+    fun userWorkCells(): GridCells = GridCells.Adaptive(minSize = 96.dp)
 
     @Composable
     fun userFollowingParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {

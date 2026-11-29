@@ -1,7 +1,7 @@
 package com.mrl.pixiv.common.compose.ui
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,7 +50,7 @@ fun TagItem(
     Box(
         modifier = modifier
             .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .throttleClick(
                 indication = ripple(),
                 onLongClick = { showCollectionDialog = true },
@@ -131,7 +131,7 @@ private fun TagText(tag: Tag) {
                 Text(
                     text = tag.translatedName,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

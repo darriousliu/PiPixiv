@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.recovery.ItemStatus
 import com.mrl.pixiv.common.repository.recovery.MigrationItem
@@ -213,7 +213,7 @@ internal fun DataRecoveryContent(
                         SegmentedListItem(
                             shapes = ListItemDefaults.segmentedShapes(index, orderedItems.size),
                             colors = ListItemDefaults.segmentedColors(
-                                containerColor = MaterialTheme.colorScheme.cardContainer,
+                                containerColor = MaterialTheme.colorScheme.groupContainer,
                             ),
                             modifier = Modifier.fillMaxWidth(),
                         ) {

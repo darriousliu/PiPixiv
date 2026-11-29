@@ -211,7 +211,6 @@ internal fun PictureScreen(
     val userSpanCount = artworkAuthorColumnCount(
         paneWidth = paneLayoutInfo.size.width,
         edgePadding = detailMargin,
-        isSplit = paneLayoutInfo.isSplit,
     )
     val relatedSpanCount = with(relatedLayoutParams.gridCells) {
         with(density) {
@@ -692,7 +691,7 @@ internal fun PictureScreen(
                                 ).size
                             }
                         }
-                        val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin, isSplit = true)
+                        val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin)
                         val rightRelatedRowCount =
                             if (relatedIllusts.itemCount % rightRelatedSpanCount == 0) {
                                 relatedIllusts.itemCount / rightRelatedSpanCount
@@ -966,7 +965,7 @@ private fun DetailWorkItem(
         navToPictureScreen = onOpen,
         sharedElementSlot = sharedElementSlot,
         modifier = modifier,
-        shape = if (showLabel) MaterialTheme.shapes.large else MaterialTheme.shapes.medium,
+        shape = if (showLabel) MaterialTheme.shapes.medium else MaterialTheme.shapes.small,
         showLabel = showLabel,
         shouldShowTip = shouldShowTip,
     )

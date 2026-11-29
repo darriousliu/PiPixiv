@@ -77,6 +77,8 @@ fun NovelMetadataBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
+        // 使用页面底色，让简介和评论分组与弹层背景区分开。
+        containerColor = MaterialTheme.colorScheme.surface,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),

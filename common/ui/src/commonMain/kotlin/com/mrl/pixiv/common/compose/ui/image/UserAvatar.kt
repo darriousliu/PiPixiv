@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.util.allowRgb565
 import com.mrl.pixiv.common.util.throttleClick
 
@@ -34,7 +34,7 @@ fun UserAvatar(
         Box(
             modifier = modifier
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.cardInset),
+                .background(MaterialTheme.colorScheme.groupInset),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -52,6 +52,7 @@ fun UserAvatar(
                 .build(),
             contentDescription = contentDescription,
             contentScale = contentScale,
+            loadingContent = { Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.groupInset)) },
             modifier = modifier
                 .throttleClick(onClick = onClick)
                 .clip(CircleShape),

@@ -3,16 +3,14 @@ package com.mrl.pixiv.common.compose.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
-/**
- * 铺在页面底色上的内容容器：整体卡片、信息分组、分段列表、设置分组。
- *
- * 用 `surfaceContainerHigh`，浅色和深色下都和页面底色明显分开；卡片的 1dp 阴影照旧，只做轻微托起。
- */
-val ColorScheme.cardContainer: Color get() = surfaceContainerHigh
+/** 插画、漫画、小说和外观样机等展示卡片的底色，搭配 1dp 阴影。 */
+val ColorScheme.workCardContainer: Color get() = surfaceContainerHigh
 
-/**
- * 内容容器里需要再高一级的底色：封面和缩略图的加载占位、头像占位、容器内的中性胶囊、容器内的强调行。
- *
- * 保证容器里的元素始终比容器高一级，不会看起来像在卡片上挖了个坑。
- */
-val ColorScheme.cardInset: Color get() = surfaceContainerHighest
+/** 作品卡内高一级的底色，用于页数或 AI 徽标以及封面加载占位。 */
+val ColorScheme.workCardInset: Color get() = surfaceContainerHighest
+
+/** 设置行、信息分组、我的页身份卡及菜单的底色，无阴影。 */
+val ColorScheme.groupContainer: Color get() = surfaceContainerLow
+
+/** 分组内高一级的底色，用于缩略图、头像占位及组内强调行。 */
+val ColorScheme.groupInset: Color get() = surfaceContainer

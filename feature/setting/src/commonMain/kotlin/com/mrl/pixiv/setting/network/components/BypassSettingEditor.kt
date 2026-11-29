@@ -43,7 +43,7 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.Proxy.ProxyType
@@ -163,7 +163,7 @@ internal fun BypassSettingContent(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.cardContainer,
+            color = MaterialTheme.colorScheme.groupContainer,
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 FlowRow(

@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.data.user.UserDetailResp
@@ -184,7 +184,7 @@ private fun ProfileDiscoveryRow(
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, Modifier.size(20.dp))
         },
         colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.cardContainer,
+            containerColor = colors.groupContainer,
             leadingContentColor = colors.onSurfaceVariant,
             trailingContentColor = colors.onSurfaceVariant,
         ),

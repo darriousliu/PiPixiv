@@ -47,8 +47,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.theme.groupInset
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 
 /** 对应 feature/main/.../home/HomeScreen.kt 的 HomeScaffold；修改其框架时同步此骨架。 */
 @Composable
@@ -182,12 +184,12 @@ private fun ArtworkGrid(spanCount: Int, showRank: Boolean = false, topPadding: D
 private fun ArtworkCard(height: Dp, rank: Int?) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = MaterialTheme.shapes.large,
-        color = colors.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = colors.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Column {
-            Spacer(Modifier.fillMaxWidth().height(height).background(colors.cardInset))
+            Spacer(Modifier.fillMaxWidth().height(height).background(colors.workCardInset))
             Row(
                 modifier = Modifier.fillMaxWidth()
                     .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 6.dp)
@@ -289,13 +291,13 @@ internal fun SearchSkeleton(navigationInset: Dp) {
                             Surface(
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
                                 shape = MaterialTheme.shapes.large,
-                                color = colors.cardContainer,
+                                color = colors.workCardContainer,
                                 shadowElevation = 1.dp,
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(colors.cardInset)
+                                        .background(colors.workCardInset)
                                         .padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
                                     contentAlignment = Alignment.BottomStart,
                                 ) {
@@ -326,15 +328,14 @@ internal fun ProfileSkeleton(navigationInset: Dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = colors.cardContainer,
-                    shadowElevation = 1.dp,
+                    color = colors.groupContainer,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(20.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Spacer(Modifier.size(64.dp).background(colors.cardInset, CircleShape))
+                        Spacer(Modifier.size(64.dp).background(colors.groupInset, CircleShape))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             PlaceholderBar(76.dp, 16.dp)
                             PlaceholderBar(56.dp, 8.dp)
@@ -382,7 +383,7 @@ private fun ProfileMenu(vararg icons: ImageVector) {
         icons.forEachIndexed { index, icon ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index, icons.size),
-                colors = ListItemDefaults.segmentedColors(containerColor = colors.cardContainer),
+                colors = ListItemDefaults.segmentedColors(containerColor = colors.groupContainer),
                 leadingContent = {
                     Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant)
                 },

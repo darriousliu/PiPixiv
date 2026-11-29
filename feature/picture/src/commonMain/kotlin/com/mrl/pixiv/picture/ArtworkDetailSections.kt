@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +58,10 @@ internal fun LazyListScope.artworkInfoItems(
     series: @Composable (Modifier) -> Unit,
 ) {
     item(key = KEY_ILLUST_TITLE) {
-        InfoGroup(modifier = inset.padding(top = 12.dp)) {
+        Column(
+            modifier = inset.padding(top = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             ArtworkTitleSection(illust)
             if (illust.caption.isNotBlank()) {
                 ArtworkCaption(illust.caption)
@@ -148,15 +152,20 @@ internal fun ArtworkAuthorGroup(
     author: @Composable () -> Unit,
     work: @Composable (Int, Modifier) -> Unit,
 ) {
-    InfoGroup(modifier) {
-        author()
+    val segmentCount = if (workCount > 0) 2 else 1
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        InfoGroup(index = 0, count = segmentCount) {
+            author()
+        }
         if (workCount > 0) {
-            ArtworkWorkRow(
-                columns = columns,
-                itemCount = workCount,
-                spacing = IllustGridSpacing.Thumbnail,
-                item = work,
-            )
+            InfoGroup(index = 1, count = 2) {
+                ArtworkWorkRow(
+                    columns = columns,
+                    itemCount = workCount,
+                    spacing = IllustGridSpacing.Thumbnail,
+                    item = work,
+                )
+            }
         }
     }
 }
@@ -201,9 +210,9 @@ internal fun ArtworkAuthor(
 }
 
 @Composable
-internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp, isSplit: Boolean): Int {
+internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int {
     val density = LocalDensity.current
-    val cells = IllustGridDefaults.userWorkCells(paneWidth, isSplit)
+    val cells = IllustGridDefaults.userWorkCells()
     return with(cells) {
         with(density) {
             val inset = edgePadding.roundToPx() + InfoGroupDefaults.ContentPadding.roundToPx()

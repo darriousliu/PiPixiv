@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.repository.NovelSeriesReadingProgress
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.novel_series_continue_reading
@@ -30,8 +30,7 @@ internal fun NovelSeriesContinueReadingCard(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
-        shadowElevation = 1.dp,
+        color = MaterialTheme.colorScheme.groupContainer,
     ) {
         Column(
             modifier = Modifier.padding(16.dp),

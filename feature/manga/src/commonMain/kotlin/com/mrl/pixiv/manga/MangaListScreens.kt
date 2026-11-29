@@ -47,8 +47,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -274,8 +274,8 @@ internal fun MangaWatchlistCard(
         onClick = { entry.navigableSeriesId?.let(onSeriesClick) },
         modifier = modifier.fillMaxWidth(),
         enabled = entry.navigableSeriesId != null,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Column {
@@ -354,8 +354,8 @@ internal fun MangaSeriesCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -381,7 +381,7 @@ internal fun MangaSeriesCard(
 internal fun MangaCover(url: String?, modifier: Modifier = Modifier) {
     Box(
         modifier.clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.cardInset),
+            .background(MaterialTheme.colorScheme.workCardInset),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

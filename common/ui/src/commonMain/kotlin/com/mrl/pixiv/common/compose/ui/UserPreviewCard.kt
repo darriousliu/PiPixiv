@@ -17,8 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 
 /** 卡片上部最多展示的作品缩略图数量。 */
@@ -53,7 +53,7 @@ fun UserPreviewCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Column {
@@ -71,7 +71,7 @@ fun UserPreviewCard(
                             Modifier
                                 .weight(1f)
                                 .aspectRatio(1f)
-                                .background(MaterialTheme.colorScheme.cardInset)
+                                .background(MaterialTheme.colorScheme.workCardInset)
                         )
                     }
                 }

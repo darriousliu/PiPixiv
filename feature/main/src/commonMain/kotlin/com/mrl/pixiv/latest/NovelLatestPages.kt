@@ -39,8 +39,8 @@ import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -276,8 +276,8 @@ private fun NovelWatchlistItem(
         onClick = { seriesId?.let(onSeriesClick) },
         modifier = Modifier.fillMaxWidth(),
         enabled = canOpenSeries,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         if (series.isMasked) {
@@ -302,7 +302,7 @@ private fun NovelWatchlistItem(
                     modifier = Modifier
                         .width(84.dp)
                         .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.cardInset),
+                        .background(MaterialTheme.colorScheme.workCardInset),
                 )
             } else {
                 AsyncImage(

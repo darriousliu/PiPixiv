@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
@@ -172,8 +172,7 @@ fun DownloadItem(
         onClick = rememberThrottleClick(onClick = onClick),
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
-        shadowElevation = 1.dp,
+        color = MaterialTheme.colorScheme.groupContainer,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically
@@ -182,7 +181,7 @@ fun DownloadItem(
                 model = item.thumbnailUrl,
                 contentDescription = null,
                 modifier = Modifier.size(100.dp),
-                placeholder = ColorPainter(MaterialTheme.colorScheme.cardInset),
+                placeholder = ColorPainter(MaterialTheme.colorScheme.groupInset),
                 contentScale = ContentScale.Crop
             )
             Spacer(modifier = Modifier.width(8.dp))

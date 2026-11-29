@@ -23,8 +23,8 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.data.search.TrendingTag
 import com.mrl.pixiv.common.util.throttleClick
 
@@ -39,7 +39,7 @@ fun TrendingItem(
     Surface(
         modifier = modifier.aspectRatio(1f),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.cardContainer,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shadowElevation = 1.dp,
     ) {
         Box(Modifier.throttleClick { onSearch(trendingTag.tag) }) {
@@ -51,7 +51,7 @@ fun TrendingItem(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .background(MaterialTheme.colorScheme.cardInset),
+                    .background(MaterialTheme.colorScheme.workCardInset),
             )
             val scrim = MaterialTheme.colorScheme.scrim
             Box(

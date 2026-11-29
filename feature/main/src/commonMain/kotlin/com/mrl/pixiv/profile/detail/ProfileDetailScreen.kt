@@ -65,7 +65,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.InfoGroup
@@ -497,7 +497,7 @@ private fun ProfileDetailSection(
                         .fillMaxWidth()
                         .heightIn(max = 320.dp)
                         .clip(imageShape)
-                        .background(MaterialTheme.colorScheme.cardInset)
+                        .background(MaterialTheme.colorScheme.groupInset)
                         .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,

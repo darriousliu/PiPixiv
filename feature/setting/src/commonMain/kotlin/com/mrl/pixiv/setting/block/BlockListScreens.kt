@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -307,7 +307,7 @@ internal fun <T> BlockTextContent(
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index, items.size),
                 colors = ListItemDefaults.segmentedColors(
-                    containerColor = MaterialTheme.colorScheme.cardContainer,
+                    containerColor = MaterialTheme.colorScheme.groupContainer,
                 ),
                 modifier = Modifier.fillMaxWidth(),
                 trailingContent = {

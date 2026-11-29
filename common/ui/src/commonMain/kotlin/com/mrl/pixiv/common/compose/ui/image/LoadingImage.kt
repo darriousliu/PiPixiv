@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.workCardInset
 
 internal enum class ImageLoadState {
     LOADING,
@@ -26,7 +26,7 @@ internal enum class ImageLoadState {
  * 加载图片
  * @param model 图片资源
  * @param errorContent 加载失败时的内容
- * @param loadingContent 加载中的内容，默认是和容器同形状的 [cardInset] 占位色块
+ * @param loadingContent 加载中的内容，默认是和容器同形状的 [workCardInset] 占位色块
  */
 @Composable
 fun LoadingImage(
@@ -36,7 +36,7 @@ fun LoadingImage(
     contentScale: ContentScale = ContentScale.Fit,
     errorContent: @Composable BoxScope.() -> Unit = {},
     loadingContent: @Composable BoxScope.() -> Unit = {
-        Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.cardInset))
+        Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.workCardInset))
     }
 ) {
     var imageLoadState by remember { mutableStateOf(ImageLoadState.LOADING) }

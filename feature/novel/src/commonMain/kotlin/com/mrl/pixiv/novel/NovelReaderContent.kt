@@ -17,18 +17,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -48,6 +47,8 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
@@ -60,8 +61,6 @@ import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.cover
-import com.mrl.pixiv.strings.view_comments
-import com.mrl.pixiv.strings.view_comments_count
 import com.mrl.pixiv.strings.word_count
 import org.jetbrains.compose.resources.stringResource
 
@@ -324,7 +323,9 @@ internal fun NovelReaderContent(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp)
+                            .padding(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupContainer),
+                        shape = MaterialTheme.shapes.large,
                     ) {
                         SelectionContainer {
                             Text(
@@ -341,33 +342,11 @@ internal fun NovelReaderContent(
             }
 
             item(key = KEY_VIEW_COMMENTS) {
-                Row(
-                    modifier = Modifier
-                        .padding(vertical = 10.dp)
-                        .fillMaxWidth()
-                        .throttleClick(indication = ripple()) {
-                            onCommentClick()
-                        },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Comment,
-                        contentDescription = stringResource(RStrings.view_comments)
-                    )
-                    5.HSpacer
-                    Text(
-                        text = if (novel.totalComments != null) {
-                            stringResource(
-                                RStrings.view_comments_count,
-                                novel.totalComments!!
-                            )
-                        } else {
-                            stringResource(RStrings.view_comments)
-                        },
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
+                CommentEntryGroup(
+                    count = novel.totalComments?.toLong(),
+                    onClick = onCommentClick,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
 
             // 正文分隔线

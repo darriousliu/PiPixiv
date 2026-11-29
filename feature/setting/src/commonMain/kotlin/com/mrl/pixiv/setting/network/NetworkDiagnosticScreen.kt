@@ -52,8 +52,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
@@ -388,7 +388,7 @@ private fun DiagnosticSection(
     statusLabel: StringResource? = null,
     details: @Composable ColumnScope.() -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.cardContainer
+    val containerColor = MaterialTheme.colorScheme.groupContainer
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(section.ordinal, NetworkDiagnosticSection.entries.size).shape,
@@ -497,7 +497,7 @@ private fun DiagnosticDetails(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.cardInset,
+        color = MaterialTheme.colorScheme.groupInset,
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

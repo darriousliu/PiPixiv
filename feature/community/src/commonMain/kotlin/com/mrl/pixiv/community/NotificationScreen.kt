@@ -45,8 +45,8 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
-import com.mrl.pixiv.common.compose.theme.cardContainer
-import com.mrl.pixiv.common.compose.theme.cardInset
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -227,9 +227,9 @@ private fun NotificationRow(
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(index, count).shape,
         color = if (notification.isRead) {
-            MaterialTheme.colorScheme.cardContainer
+            MaterialTheme.colorScheme.groupContainer
         } else {
-            MaterialTheme.colorScheme.cardInset
+            MaterialTheme.colorScheme.groupInset
         },
     ) {
         Column {

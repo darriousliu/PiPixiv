@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.cardContainer
+import com.mrl.pixiv.common.compose.theme.groupContainer
 
 @Composable
 internal fun SettingSectionTitle(title: String) {
@@ -50,7 +50,7 @@ internal fun SettingRow(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large)
-    val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.cardContainer)
+    val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupContainer)
     val headline: @Composable () -> Unit = { Text(title) }
     val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
     if (onClick == null) {

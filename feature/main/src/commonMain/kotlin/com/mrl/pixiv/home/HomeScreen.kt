@@ -14,7 +14,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PersonSearch
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -147,19 +146,11 @@ internal fun HomeScaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 HomeSkeleton。
     Scaffold(
         modifier = modifier,
         topBar = {
-            HomeTopBar(
-                onRecommendedUsers = onRecommendedUsers,
-                onRefresh = {
-                    scope.launch { onBackToTop() }
-                    onRefresh()
-                },
-            )
+            HomeTopBar(onRecommendedUsers = onRecommendedUsers)
         },
         floatingActionButton = {
             MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
@@ -405,7 +396,7 @@ private fun NovelMode(
 }
 
 @Composable
-internal fun HomeTopBar(onRecommendedUsers: () -> Unit, onRefresh: () -> Unit) {
+internal fun HomeTopBar(onRecommendedUsers: () -> Unit) {
     TopAppBar(
         title = { Text(text = stringResource(RStrings.app_name)) },
         actions = {
@@ -414,9 +405,6 @@ internal fun HomeTopBar(onRecommendedUsers: () -> Unit, onRefresh: () -> Unit) {
                     Icons.Rounded.PersonSearch,
                     contentDescription = stringResource(RStrings.community_recommended_users)
                 )
-            }
-            IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
-                Icon(Icons.Rounded.Refresh, contentDescription = null)
             }
         },
     )

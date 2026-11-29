@@ -58,9 +58,9 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.mrl.pixiv.common.compose.theme.baselineColorScheme
-import com.mrl.pixiv.common.compose.theme.cardContainer
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
 import com.mrl.pixiv.common.compose.theme.rememberAppColorSchemeState
+import com.mrl.pixiv.common.compose.theme.workCardContainer
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
 import com.mrl.pixiv.common.data.setting.ResolvedThemeColor
@@ -360,7 +360,7 @@ private fun PreviewCard(
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.cardContainer,
+        color = MaterialTheme.colorScheme.workCardContainer,
         shape = MaterialTheme.shapes.extraLarge,
     ) {
         BoxWithConstraints(
