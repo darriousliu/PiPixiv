@@ -40,6 +40,7 @@ Pixiv 应用
 - **Windows**: x86_64
 - **macOS**: arm64 (Apple Silicon)
 - **Linux**: x86_64
+- **Wear OS**: Wear OS 3.0 或更高版本（独立应用，详见 [wearApp/RELEASE.md](./wearApp/RELEASE.md)）
 
 </div>
 
@@ -135,6 +136,20 @@ Pixiv 应用
 * 主要依赖包括 AndroidX Compose BOM Beta **2026.11.00**、Navigation 3（Android **1.2.1**、JetBrains **1.2.0**）、Ktor **3.6.1**、Koin **4.2.2** 和 Coil **3.6.3**。
 
 依赖版本以 [版本目录](./gradle/libs.versions.toml) 为准，应用版本见 [gradle.properties](./gradle.properties) 与 [iOS 配置](./iosApp/Configuration/Config.xcconfig)。
+
+</div>
+
+## ⌚ Wear OS
+
+<div align="left">
+
+仓库内含独立的 Wear OS 客户端模块 [`wearApp`](./wearApp)，可在 Galaxy Watch 7 等设备上脱离手机独立运行。
+
+- 基于 Jetpack Compose for Wear OS，包名 `com.mrl.pixiv.wear`，安装包约 2 MB。
+- 主界面横滑切换：推荐 / 收藏 / 我的；支持分类、搜索、详情与收藏。
+- 由于手表浏览器会拦截 `pixiv://` 回跳，登录改为「授权链接 + 粘贴回调地址」，授权链接同步输出到 logcat（tag: `WearLogin`）。
+
+完整的安装、登录、功能与构建说明见 **[wearApp/RELEASE.md](./wearApp/RELEASE.md)**。
 
 </div>
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">PiPixiv</string>
+    <string name="home_title">推荐</string>
+    <string name="login">登录 Pixiv</string>
+    <string name="error_network">网络异常，请稍后重试</string>
+    <string name="error_token_expired">登录已过期，请重新登录</string>
+    <string name="action_retry">重试</string>
+    <string name="action_bookmark">收藏</string>
+    <string name="detail_loading">加载中</string>
+</resources>

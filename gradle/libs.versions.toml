@@ -17,6 +17,7 @@ composeMultiplatform = "1.13.0-rc01"
 conscrypt = "2.9.0"
 core-ktx = "1.19.1"
 coroutines = "1.11.0"
+datastore = "1.3.0"
 datetime = "0.8.0"
 filekit = "0.17.1"
 firebase-bom = "35.2.0"
@@ -49,6 +50,7 @@ mmkv-kotlin = "1.5.2"
 mp_stools = "1.6.3"
 navigation-event = "1.2.0"
 navigation3 = "1.2.2"
+navigation-compose = "2.10.2"
 nucleus = "2.5.18"
 okhttp = "5.5.1"
 okio = "3.18.2"
@@ -64,6 +66,8 @@ splashscreen = "1.2.0"
 sqlite = "2.7.1"
 tracing = "2.0.5"
 uiautomator = "2.4.1"
+wear-compose = "1.7.2"
+wear = "1.4.0"
 webkit = "1.18.0"
 webview = "1.0.3"
 window = "1.5.1"
@@ -77,10 +81,12 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-lifecycle-common = { module = "androidx.lifecycle:lifecycle-common", version.ref = "lifecycle" }
 androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation-compose" }
 androidx-paging = { module = "androidx.paging:paging-common", version.ref = "paging" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "paging" }
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
@@ -132,6 +138,7 @@ compose-material3-adaptive-layout = { module = "androidx.compose.material3.adapt
 compose-material3-adaptive-navigation = { module = "androidx.compose.material3.adaptive:adaptive-navigation" }
 compose-material3-adaptive-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3" }
 compose-material3-core = { module = "androidx.compose.material3:material3", version.ref = "material3" }
+compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 compose-material3-window-size = { module = "androidx.compose.material3:material3-window-size-class" }
 compose-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigation-event" }
 compose-ui = { module = "androidx.compose.ui:ui" }
@@ -203,6 +210,11 @@ sentry-compose = { module = "io.sentry:sentry-compose-android" }
 sentry-multiplatform = { module = "io.sentry:sentry-kotlin-multiplatform", version.ref = "sentry-kmp" }
 sonner = { module = "io.github.brdominguez:compose-sonner", version.ref = "sonner" }
 uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
+wear = { module = "androidx.wear:wear", version.ref = "wear" }
+wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
+wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
+wear-compose-navigation = { module = "androidx.wear.compose:compose-navigation", version.ref = "wear-compose" }
+wear-compose-ui-tooling = { module = "androidx.wear.compose:compose-ui-tooling", version.ref = "wear-compose" }
 zoomimage-compose-coil3 = { module = "io.github.panpf.zoomimage:zoomimage-compose-coil3", version.ref = "zoomimage" }
 zoomimage-core = { module = "io.github.panpf.zoomimage:zoomimage-core", version.ref = "zoomimage" }
 

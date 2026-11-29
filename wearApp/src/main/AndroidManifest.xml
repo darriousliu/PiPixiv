@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 声明为 Wear OS 独立应用（standalone），不依赖手机端配套应用。 -->
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <application
+        android:name=".WearApplication"
+        android:allowBackup="true"
+        android:icon="@drawable/ic_launcher_wear"
+        android:label="@string/wear_app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PiPixiv.Wear">
+
+        <uses-library
+            android:name="com.google.android.wearable"
+            android:required="false" />
+
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="true"
+            android:label="@string/wear_app_name"
+            android:theme="@style/Theme.PiPixiv.Wear">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- OAuth2 PKCE 回调：pixiv://account/login 由浏览器重定向回应用。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="account"
+                    android:pathPrefix="/login"
+                    android:scheme="pixiv" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

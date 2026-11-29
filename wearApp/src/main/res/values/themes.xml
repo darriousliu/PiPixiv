@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      手表端主题：纯黑背景省电，且避免启动瞬间白屏闪烁。
+      必须使用 Wear 专用父主题，否则窗口不会铺满圆屏（表现为内容区被压缩成小方块）。
+    -->
+    <style name="Theme.PiPixiv.Wear" parent="android:Theme.DeviceDefault">
+        <item name="android:windowBackground">@android:color/black</item>
+        <!-- Wear 端不需要系统状态栏/导航栏，交给 Compose 处理边距。 -->
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+</resources>

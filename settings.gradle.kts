@@ -42,6 +42,7 @@ include(":desktopApp")
 include(":iosExport")
 include(":lib_strings")
 include(":baselineprofile")
+include(":wearApp")
 
 file("./common").listFiles()?.filter { it.isDirectory }?.forEach {
     include(":common:${it.name}")
