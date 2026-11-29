@@ -141,7 +141,7 @@
 
 | 意图 | 控件 | 外形 | 示例 |
 | --- | --- | --- | --- |
-| 内容标记，点了跳转，没有选中态 | **Tag** | `surfaceContainerHigh` 实底、8dp、无描边、无对勾；「#原名」用 `primary`，译名用 `onSurfaceVariant` | 详情页标签、小说标签、热门标签 |
+| 内容标记，点了跳转，没有选中态 | **Tag** | `surfaceContainerHigh` 实底、8dp、无描边、无对勾；「#原名」用 `primary`，译名用 `onSurfaceVariant` | 详情页标签、小说标签、搜索页的收藏标签 |
 | 筛选当前列表的内容（单选或多选） | **FilterChip** | 现有 `PillFilterChip`：胶囊形，未选中带描边，选中为 `secondaryContainer` 加前置对勾 | 最新页筛选、搜索筛选弹层、收藏标签、日志级别 |
 | 设置行里的单选 | **弹出菜单** | 现有 `SettingChoiceRow`：行尾显示当前值（8dp `secondaryContainer` 小胶囊加下拉箭头），点开 `DropdownMenu`（`surfaceContainerHigh`），选中项尾部打勾 | 浏览、搜索、AI 翻译等设置页的大多数选项 |
 | 少量选项需要并排对比，切换后立刻能看到效果 | **连接式 ToggleButton 组** | 现有 `ConnectedChoices`：`ButtonGroupDefaults.connectedLeading/Middle/TrailingButtonShapes()`，选中项为 `primary` 填充；作为独立区块放在分组标题下，不塞进列表行 | 外观页的配色风格、深色模式 |
@@ -303,7 +303,10 @@
 
 ### 9.2 搜索
 
-- 热门标签和搜索历史用 Tag 外形，点了直接搜索。
+- 标签入口按内容选外形，点了都直接搜索：
+  - 收藏标签（搜索页顶部）用 Tag 外形。
+  - 热门标签沿用现有的封面方块：一张代表作配「#原名」和译名，底部渐变压字。它带作品封面，容器按作品卡处理（`workCardContainer` 加 1dp 阴影）。
+  - 搜索历史和联想词用分段列表：`SegmentedListItem` 加 `segmentedShapes(index, count)`，颜色 `groupContainer`。历史每行尾部有删除按钮，可以逐条删除；条目多时按行扫读比一片 Tag 更快，不要改成 Tag。
 - 结果页的作品网格和首页一致：卡片规则、列数和间距都相同。
 - 筛选弹层（`FilterBottomSheet`、`SearchContentFilterControls`）保持现有控件，只检查容器色。
 

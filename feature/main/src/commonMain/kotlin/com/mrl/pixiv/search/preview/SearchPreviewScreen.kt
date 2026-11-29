@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +57,7 @@ import com.mrl.pixiv.common.compose.ui.ContentErrorState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.SectionHeader
+import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
@@ -259,25 +259,19 @@ private fun BookmarkedTagsSection(
         } else {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val chipMaxWidth = maxWidth
+                // Tag 没有 SuggestionChip 自带的 48dp 触控留白，用外边距和行间距补足间隔。
                 FlexBox(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     config = {
                         wrap(FlexWrap.Wrap)
-                        gap(row = 0.dp, column = 8.dp)
+                        gap(row = 8.dp, column = 8.dp)
                     },
                 ) {
                     tags.take(6).forEach { tag ->
-                        SuggestionChip(
+                        TagItem(
+                            tag = tag,
                             onClick = { onSearch(tag.name) },
                             modifier = Modifier.widthIn(max = chipMaxWidth),
-                            label = {
-                                Text(
-                                    text = "#${tag.name}",
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
                         )
                     }
                 }
