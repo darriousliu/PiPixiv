@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">حساب Pixiv</string>
+    <string name="block_local">الحظر على هذا الجهاز</string>
+    <string name="block_cloud_sync_description">تتم مزامنة إعدادات الكتم مع حسابك في Pixiv</string>
+    <string name="block_add_user">حظر مستخدم</string>
+    <string name="block_add_tag">حظر وسم</string>
+    <string name="block_removed">تم إلغاء الحظر</string>
+</resources>

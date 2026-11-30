@@ -24,10 +24,10 @@
     <string name="unknown_error">未知错误</string>
     <string name="revoke">撤销</string>
     <string name="revoke_cancel_like">撤销取消收藏</string>
-    <string name="refresh_token_success">刷新token成功</string>
+    <string name="refresh_token_success">刷新 Token 成功</string>
     <string name="sign_up">注册</string>
     <string name="sign_in">登录</string>
-    <string name="sign_in_with_token">使用Token登录</string>
+    <string name="sign_in_with_token">使用 Token 登录</string>
     <string name="download_with_size">下载 (%1$s)</string>
     <string name="followed">已关注</string>
     <string name="follow">关注</string>
@@ -44,19 +44,19 @@
     <string name="novel_collection">小说收藏</string>
     <string name="novel_markers">小说阅读书签</string>
     <string name="novel_marker">阅读书签</string>
-    <string name="novel_marker_page">第%1$d页</string>
+    <string name="novel_marker_page">第 %1$d 页</string>
     <string name="novel_markers_empty">暂无小说阅读书签</string>
     <string name="novel_marker_add_success">已添加阅读书签</string>
     <string name="novel_marker_delete_success">已删除阅读书签</string>
     <string name="novel_marker_update_failed">更新阅读书签失败：%1$s</string>
-    <string name="novel_description">%1$s字 %2$s</string>
+    <string name="novel_description">%1$s 字 %2$s</string>
     <string name="theme_system">跟随系统</string>
     <string name="theme_light">浅色</string>
     <string name="theme_dark">深色</string>
     <string name="illustration_works">插画作品</string>
     <string name="illustrations">插画</string>
     <string name="manga">漫画</string>
-    <string name="illustration_count">%1$d件作品</string>
+    <string name="illustration_count">%1$d 件作品</string>
     <string name="history">历史记录</string>
     <string name="collection">收藏</string>
     <string name="tags_partially_match">标签部分一致</string>
@@ -77,12 +77,12 @@
     <string name="network_setting">网络设置</string>
     <string name="network_plan">网络方案</string>
     <string name="use_system_proxy">系统代理</string>
-    <string name="use_system_proxy_desc">使用系统配置的代理；系统未设置代理时直接连接。</string>
+    <string name="use_system_proxy_desc">使用系统配置的代理；系统未设置代理时直接连接</string>
     <string name="use_none">直连</string>
     <string name="use_proxy">手动代理</string>
     <string name="use_ech">使用 ECH</string>
-    <string name="use_none_desc">直接连接，不使用系统或手动代理。</string>
-    <string name="use_proxy_desc">使用手动配置的 HTTP 或 SOCKS 代理。</string>
+    <string name="use_none_desc">直接连接，不使用系统或手动代理</string>
+    <string name="use_proxy_desc">使用手动配置的 HTTP 或 SOCKS 代理</string>
     <string name="use_ech_desc">通过加密连接直接访问 Pixiv</string>
     <string name="proxy_host">代理地址</string>
     <string name="proxy_port">代理端口</string>
@@ -101,7 +101,7 @@
     <string name="sign_out">登出</string>
     <string name="sign_out_confirmation">确定要登出吗？</string>
     <string name="copy_to_clipboard">复制到剪切板</string>
-    <string name="export_token">导出Token</string>
+    <string name="export_token">导出 Token</string>
     <string name="new_artworks">新作</string>
     <string name="latest_tab_trend">动态</string>
     <string name="latest_tab_following">关注</string>
@@ -110,7 +110,7 @@
     <string name="block_settings">屏蔽设定</string>
     <string name="block_user">屏蔽用户</string>
     <string name="block_tags">屏蔽标签</string>
-    <string name="block_comments">屏蔽的评论</string>
+    <string name="block_comments">屏蔽评论</string>
     <string name="hide_illust">隐藏该作品</string>
     <string name="illust_hidden">该作品已隐藏</string>
     <string name="show_illust">显示该作品</string>
@@ -120,7 +120,7 @@
     <string name="cancel_user_blocked">取消屏蔽用户</string>
     <string name="app_data">应用数据</string>
     <string name="clear_cache">清除缓存 (%1$s)</string>
-    <string name="cache_cleared">已清除%1$s空间</string>
+    <string name="cache_cleared">已清除 %1$s 空间</string>
     <string name="migrate_data_title">发现旧版数据</string>
     <string name="migrate_data_desc">旧目录检测到 %1$d 张图片，建议迁移至新目录</string>
     <string name="migrate_confirm_title">确认迁移？</string>
@@ -130,6 +130,7 @@
     <string name="migration_failed">迁移失败</string>
     <string name="migration_manually_delete">迁移完成，部分旧文件需手动删除。</string>
     <string name="cancel">取消</string>
+    <string name="undo">撤销</string>
     <string name="confirm">确认</string>
     <string name="permission_rationale">需要存储权限以迁移旧数据</string>
     <string name="download_single_folder_by_user_title">单独文件夹</string>
@@ -145,11 +146,11 @@
     <string name="rookie">新人</string>
     <string name="every_week">每周</string>
     <string name="every_month">每月</string>
-    <string name="ai_generate">AI生成</string>
+    <string name="ai_generate">AI 生成</string>
     <string name="past">过去</string>
     <string name="every_week_r18g">每周(猎奇)</string>
     <string name="r18" translatable="false">R18</string>
-    <string name="r18_alert_message">需要在Pixiv网站&lt;a href=&quot;https://www.pixiv.net/settings/viewing&quot;&gt;https://www.pixiv.net/settings/viewing&lt;/a&gt;中打开R18开关，否则无效</string>
+    <string name="r18_alert_message">需要在 Pixiv 网站 &lt;a href=&quot;https://www.pixiv.net/settings/viewing&quot;&gt;https://www.pixiv.net/settings/viewing&lt;/a&gt; 中打开 R18 开关，否则无效</string>
     <string name="tips">提示</string>
     <string name="download_manager">下载管理</string>
     <string name="download_add_to_queue">添加到下载队列</string>
@@ -175,12 +176,12 @@
     <string name="feedback">反馈</string>
     <string name="feedback_content">欢迎反馈问题和共同开发</string>
     <string name="share_app">分享应用</string>
-    <string name="recommend_this_app">推荐这个app</string>
-    <string name="recommend_content">第三方Pixiv客户端\n%1$s</string>
+    <string name="recommend_this_app">推荐这个 App</string>
+    <string name="recommend_content">第三方 Pixiv 客户端\n%1$s</string>
     <string name="new_version_available">有新版本</string>
     <string name="current_version">当前版本：%1$s</string>
     <string name="download">下载</string>
-    <string name="premium_required">需要Pixiv Premium</string>
+    <string name="premium_required">需要 Pixiv Premium</string>
     <string name="export_data">导出数据</string>
     <string name="import_data">导入数据</string>
     <string name="exporting">正在导出…</string>
@@ -214,7 +215,7 @@
     <string name="send">发送</string>
     <string name="report_success">举报成功</string>
     <string name="report_failed">举报失败</string>
-    <string name="jetbrains_runtime_error">JetBrains运行时环境不支持当前库所使用的JCEF嵌入式浏览器，请使用Token登陆</string>
+    <string name="jetbrains_runtime_error">JetBrains 运行时环境不支持当前库所使用的 JCEF 嵌入式浏览器，请使用 Token 登陆</string>
     <string name="init_browser">初始化浏览器...</string>
     <string name="downloading_browser">下载浏览器: %1$s</string>
     <string name="unzipping_browser">解压浏览器...</string>
@@ -223,11 +224,11 @@
     <string name="installing_browser">安装浏览器...</string>
     <string name="locating_browser">定位浏览器...</string>
     <string name="download_browser">下载浏览器</string>
-    <string name="browser_reason">在首次通过网页登录前，需要下载嵌入式浏览器以提供完整的登录体验，这会占用您大约300M的磁盘空间，如果介意大小，可以下载手机版PiPixiv，登陆后点击"我的 -> 导出Token"，粘贴到电脑使用token登陆</string>
+    <string name="browser_reason">在首次通过网页登录前，需要下载嵌入式浏览器以提供完整的登录体验，这会占用您大约 300M 的磁盘空间，如果介意大小，可以下载手机版 PiPixiv，登陆后点击"我的 -> 导出 Token"，粘贴到电脑使用 Token 登陆</string>
     <string name="users">用户</string>
     <string name="illusts">插画</string>
-    <string name="id_search">ID搜索</string>
-    <string name="max_bookmark_tags_reached">最多选择%1$d个标签</string>
+    <string name="id_search">ID 搜索</string>
+    <string name="max_bookmark_tags_reached">最多选择 %1$d 个标签</string>
     <string name="default_private_bookmark">默认私人收藏</string>
     <string name="save_as">另存为</string>
     <string name="copy_link">复制链接</string>
@@ -237,7 +238,7 @@
     <string name="series">系列</string>
     <string name="word_count">字数</string>
     <string name="view_count">阅读量</string>
-    <string name="export_txt">导出为TXT</string>
+    <string name="export_txt">导出为 TXT</string>
     <string name="font_size">字号</string>
     <string name="line_spacing">行间距</string>
     <string name="chapter_previous">上一章</string>
@@ -252,7 +253,7 @@
     <string name="novel_watchlist">追更</string>
     <string name="novel_watchlist_add">追更</string>
     <string name="novel_watchlist_added">已追更</string>
-    <string name="novel_series_chapter_count">%1$d章</string>
+    <string name="novel_series_chapter_count">%1$d 章</string>
     <string name="novel_watchlist_empty">暂无追更系列</string>
     <string name="switch_to_novel_mode">切换到小说模式</string>
     <string name="switch_to_illust_mode">切换到插画模式</string>
@@ -271,40 +272,49 @@
     <string name="load_failed">加载失败: %1$s</string>
     <string name="bookmarked">已收藏</string>
     <string name="bookmark">收藏</string>
-    <string name="export_txt_button">导出TXT</string>
+    <string name="export_txt_button">导出 TXT</string>
     <string name="font_size_value">字号: %1$dsp</string>
     <string name="line_spacing_value">行间距: %1$ssp</string>
     <string name="share_link">分享链接</string>
     <string name="novel_history_import_user_mismatch_title">小说历史记录用户不一致</string>
-    <string name="novel_history_import_user_mismatch_desc">当前用户ID: %1$d，导入数据用户ID: %2$d。确认继续将把小说历史导入到当前用户，取消将跳过该部分导入。</string>
+    <string name="novel_history_import_user_mismatch_desc">当前用户 ID: %1$d，导入数据用户 ID: %2$d。确认继续将把小说历史导入到当前用户，取消将跳过该部分导入。</string>
     <string name="history_import_user_mismatch_title">历史记录用户不一致</string>
-    <string name="history_import_user_mismatch_desc">当前用户ID: %1$d，导入数据用户ID: %2$d。确认继续将历史记录导入到当前用户，取消将跳过该部分导入。</string>
-    <string name="sign_in_with_cookie">使用Cookie登录</string>
+    <string name="history_import_user_mismatch_desc">当前用户 ID: %1$d，导入数据用户 ID: %2$d。确认继续将历史记录导入到当前用户，取消将跳过该部分导入。</string>
+    <string name="sign_in_with_cookie">使用 Cookie 登录</string>
     <string name="cookies" translatable="false">Cookies</string>
-    <string name="cookies_parse_error">Cookie解析错误</string>
-    <string name="recommend_cookie_export_plugin">推荐使用Chrome插件商店Cookie导出插件 &lt;a href="https://chromewebstore.google.com/detail/cookie-editor/hlkenndednhfkekhgcdicdfddnkalmdm"&gt;EditThisCookie&lt;/a&gt; 或 &lt;a href="https://chromewebstore.google.com/detail/editthiscookie-v3/ojfebgpkimhlhcblbalbfjblapadhbol"&gt;Cookie-Editor&lt;/a&gt;，保证Cookie中含有 PHPSESSID 字段，一定要以Json格式导出</string>
+    <string name="cookies_parse_error">Cookie 解析错误</string>
+    <string name="recommend_cookie_export_plugin">推荐使用 Chrome 插件商店 Cookie 导出插件 &lt;a href="https://chromewebstore.google.com/detail/cookie-editor/hlkenndednhfkekhgcdicdfddnkalmdm"&gt;EditThisCookie&lt;/a&gt; 或 &lt;a href="https://chromewebstore.google.com/detail/editthiscookie-v3/ojfebgpkimhlhcblbalbfjblapadhbol"&gt;Cookie-Editor&lt;/a&gt;，保证 Cookie 中含有 PHPSESSID 字段，一定要以 JSON 格式导出</string>
     <string name="translate_novel">翻译正文</string>
     <string name="regenerate_translation">重新生成翻译</string>
     <string name="delete_translation">删除翻译</string>
     <string name="show_original_text">显示原文</string>
     <string name="show_translated_text">显示译文</string>
-    <string name="ai_translation_setting">AI翻译设置</string>
-    <string name="ai_provider">AI提供商</string>
+    <string name="ai_translation_setting">AI 翻译设置</string>
+    <string name="ai_provider">AI 提供商</string>
     <string name="ai_provider_openai" translatable="false">OpenAI</string>
     <string name="ai_provider_claude" translatable="false">Claude</string>
     <string name="ai_provider_gemini" translatable="false">Gemini</string>
     <string name="ai_endpoint">接口地址</string>
     <string name="ai_api_key" translatable="false">API Key</string>
     <string name="ai_model">模型</string>
-    <string name="ai_generation_timeout_seconds">生成超时（秒）</string>
+    <string name="ai_connection_group">连接</string>
+    <string name="ai_request_group">请求</string>
+    <string name="ai_advanced_group">高级</string>
+    <string name="ai_not_set">未设置</string>
+    <string name="ai_generation_timeout">生成超时</string>
+    <string name="ai_timeout_unit_seconds">秒</string>
+    <string name="ai_timeout_value_seconds">%1$d 秒</string>
+    <string name="ai_provider_change_message">切换到 %1$s 会恢复默认接口地址和模型，并清空 API Key 和额外请求参数。</string>
     <string name="ai_generation_timeout_desc">每次 AI 生成请求的超时时间，可设置为 %1$d–%2$d 秒</string>
+    <string name="ai_generation_timeout_summary">单次生成请求的最长等待时间</string>
     <string name="ai_generation_timeout_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="ai_max_concurrent_requests">最大并发请求数</string>
     <string name="ai_max_concurrent_requests_desc">即时翻译与稍后阅读共用的并发上限，最小为 %1$d，请按服务商额度设置</string>
+    <string name="ai_max_concurrent_requests_summary">即时翻译与稍后阅读共用的并发上限</string>
     <string name="ai_max_concurrent_requests_invalid">请输入不小于 %1$d 的有效整数</string>
-    <string name="ai_refresh_models">刷新模型</string>
+    <string name="ai_refresh_models">刷新模型列表</string>
     <string name="ai_openai_use_response_api">使用 Response API</string>
-    <string name="ai_extra_body" translatable="false">extra_body JSON</string>
+    <string name="ai_extra_body">额外请求参数（JSON）</string>
     <string name="ai_extra_body_hint">例如 {"thinking":{"type":"disabled"}}</string>
     <string name="ai_extra_body_invalid">请输入有效的 JSON 对象</string>
     <string name="ai_extra_body_presets">常用扩展字段</string>
@@ -319,7 +329,7 @@
     <string name="ai_extra_preset_gemini_dynamic_thinking">Gemini: 动态思考</string>
     <string name="ai_extra_preset_gemini_thinking_budget">Gemini: 思考预算 %1$s</string>
     <string name="ai_model_suggestions">推荐模型</string>
-    <string name="ai_translation_config_required">请先在设置中完成AI翻译配置</string>
+    <string name="ai_translation_config_required">请先在设置中完成 AI 翻译配置</string>
     <string name="ai_translation_failed">翻译失败: %1$s</string>
     <string name="ai_translation_success">翻译完成</string>
     <string name="ai_translation_in_progress">AI 翻译中…</string>

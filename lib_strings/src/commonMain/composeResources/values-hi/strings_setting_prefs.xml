@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">%1$d से %2$d तक की कोई पूर्ण संख्या दर्ज करें।</string>
+    <string name="setting_prefs_required">यह फ़ील्ड भरना ज़रूरी है।</string>
+    <string name="file_name_format_preview">उदाहरण: %1$s</string>
+    <string name="file_name_format_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="setting_prefs_proxy_host_invalid">स्कीम या पोर्ट के बिना होस्टनाम या IPv4 पता दर्ज करें।</string>
+    <string name="setting_prefs_doh_https">पूरा HTTPS यूआरएल दर्ज करें।</string>
+</resources>

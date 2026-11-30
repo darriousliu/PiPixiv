@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">%1$d から %2$d までの整数を入力してください。</string>
+    <string name="setting_prefs_required">この項目は必須です。</string>
+    <string name="file_name_format_preview">例：%1$s</string>
+    <string name="file_name_format_reset">デフォルトに戻す</string>
+    <string name="setting_prefs_proxy_host_invalid">スキームやポートを付けずに、ホスト名または IPv4 アドレスを入力してください。</string>
+    <string name="setting_prefs_doh_https">完全な HTTPS URL を入力してください。</string>
+</resources>

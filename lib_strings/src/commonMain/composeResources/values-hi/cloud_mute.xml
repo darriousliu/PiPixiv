@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">कार्रवाई विफल रही। रिफ्रेश करके फिर से प्रयास करें।</string>
     <string name="cloud_mute_saved_refresh_failed">आपका बदलाव Pixiv पर सहेजा गया, लेकिन सूची रिफ्रेश नहीं हो सकी। दोबारा सबमिट किए बिना सूची रिफ्रेश करें।</string>
     <string name="cloud_mute_quota">%2$d में से %1$d स्थान इस्तेमाल किए गए</string>
-    <string name="cloud_mute_add_tag">टैग ब्लॉक करें</string>
-    <string name="cloud_mute_add_user">उपयोगकर्ता को ब्लॉक करें</string>
     <string name="cloud_mute_import">क्लाउड ब्लॉक स्थानीय रूप से आयात करें</string>
     <string name="cloud_mute_imported">%1$d स्थानीय ब्लॉक नियम जोड़े गए</string>
     <string name="cloud_mute_remove">क्लाउड ब्लॉक हटाएँ</string>

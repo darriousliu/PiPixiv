@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">작업에 실패했습니다. 새로고침 후 다시 시도하세요.</string>
     <string name="cloud_mute_saved_refresh_failed">변경 사항은 Pixiv에 저장되었지만 목록을 새로고침하지 못했습니다. 다시 제출하지 말고 목록을 새로고침하세요.</string>
     <string name="cloud_mute_quota">%2$d개 중 %1$d개 사용 중</string>
-    <string name="cloud_mute_add_tag">태그 차단</string>
-    <string name="cloud_mute_add_user">사용자 차단</string>
     <string name="cloud_mute_import">클라우드 차단을 로컬로 가져오기</string>
     <string name="cloud_mute_imported">로컬 차단 규칙 %1$d개를 추가했습니다</string>
     <string name="cloud_mute_remove">클라우드 차단 해제</string>

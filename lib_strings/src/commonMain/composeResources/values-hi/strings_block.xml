@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv खाता</string>
+    <string name="block_local">इस डिवाइस पर ब्लॉक</string>
+    <string name="block_cloud_sync_description">म्यूट सेटिंग आपके Pixiv खाते के साथ सिंक होती हैं</string>
+    <string name="block_add_user">उपयोगकर्ता को ब्लॉक करें</string>
+    <string name="block_add_tag">टैग ब्लॉक करें</string>
+    <string name="block_removed">ब्लॉक हटाया गया</string>
+</resources>

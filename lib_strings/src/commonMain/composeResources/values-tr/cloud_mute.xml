@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">İşlem tamamlanamadı. Yenileyip tekrar deneyin.</string>
     <string name="cloud_mute_saved_refresh_failed">Değişikliğiniz Pixiv’e kaydedildi ancak liste yenilenemedi. Değişikliği yeniden göndermeden listeyi yenileyin.</string>
     <string name="cloud_mute_quota">%2$d hakkın %1$d adedi kullanıldı</string>
-    <string name="cloud_mute_add_tag">Bulutta etiket engelle</string>
-    <string name="cloud_mute_add_user">Bulutta kullanıcı engelle</string>
     <string name="cloud_mute_import">Bulut engellemelerini yerele aktar</string>
     <string name="cloud_mute_imported">%1$d yerel engelleme kuralı eklendi</string>
     <string name="cloud_mute_remove">Bulut engelini kaldır</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">أدخل عددًا صحيحًا من %1$d إلى %2$d.</string>
+    <string name="setting_prefs_required">هذا الحقل مطلوب.</string>
+    <string name="file_name_format_preview">مثال: %1$s</string>
+    <string name="file_name_format_reset">استعادة القيمة الافتراضية</string>
+    <string name="setting_prefs_proxy_host_invalid">أدخل اسم مضيف أو عنوان IPv4 دون مخطط أو منفذ.</string>
+    <string name="setting_prefs_doh_https">أدخل عنوان HTTPS كاملًا.</string>
+</resources>

@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">تعذر إكمال العملية. حدّث ثم أعد المحاولة.</string>
     <string name="cloud_mute_saved_refresh_failed">تم حفظ التغيير في Pixiv، لكن تعذر تحديث القائمة. حدّث القائمة دون إرسال التغيير مجددًا.</string>
     <string name="cloud_mute_quota">تم استخدام %1$d من أصل %2$d</string>
-    <string name="cloud_mute_add_tag">حظر وسم سحابيًا</string>
-    <string name="cloud_mute_add_user">حظر مستخدم سحابيًا</string>
     <string name="cloud_mute_import">استيراد عمليات الحظر السحابية محليًا</string>
     <string name="cloud_mute_imported">تمت إضافة %1$d من قواعد الحظر المحلية</string>
     <string name="cloud_mute_remove">إلغاء الحظر السحابي</string>

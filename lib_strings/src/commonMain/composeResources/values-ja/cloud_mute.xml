@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">操作に失敗しました。更新してからもう一度お試しください。</string>
     <string name="cloud_mute_saved_refresh_failed">変更は Pixiv に保存されましたが、リストを更新できませんでした。再送信せずにリストを更新してください。</string>
     <string name="cloud_mute_quota">%2$d 件中 %1$d 件を使用中</string>
-    <string name="cloud_mute_add_tag">タグをミュート</string>
-    <string name="cloud_mute_add_user">ユーザーをミュート</string>
     <string name="cloud_mute_import">クラウドミュートをローカルにインポート</string>
     <string name="cloud_mute_imported">ローカルのブロックルールを %1$d 件追加しました</string>
     <string name="cloud_mute_remove">クラウドミュートを解除</string>

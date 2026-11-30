@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">Die Aktion ist fehlgeschlagen. Bitte aktualisieren und erneut versuchen.</string>
     <string name="cloud_mute_saved_refresh_failed">Deine Änderung wurde bei Pixiv gespeichert, aber die Liste konnte nicht aktualisiert werden. Aktualisiere die Liste, ohne die Änderung erneut zu senden.</string>
     <string name="cloud_mute_quota">%1$d von %2$d Einträgen belegt</string>
-    <string name="cloud_mute_add_tag">Tag in der Cloud blockieren</string>
-    <string name="cloud_mute_add_user">Benutzer in der Cloud blockieren</string>
     <string name="cloud_mute_import">Cloud-Blockierungen lokal importieren</string>
     <string name="cloud_mute_imported">%1$d lokale Blockierungsregeln hinzugefügt</string>
     <string name="cloud_mute_remove">Cloud-Blockierung aufheben</string>

@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">A operação falhou. Atualize e tente novamente.</string>
     <string name="cloud_mute_saved_refresh_failed">Sua alteração foi salva no Pixiv, mas não foi possível atualizar a lista. Atualize a lista sem enviar a alteração novamente.</string>
     <string name="cloud_mute_quota">%1$d de %2$d espaços utilizados</string>
-    <string name="cloud_mute_add_tag">Bloquear tag na nuvem</string>
-    <string name="cloud_mute_add_user">Bloquear usuário na nuvem</string>
     <string name="cloud_mute_import">Importar bloqueios da nuvem para o dispositivo</string>
     <string name="cloud_mute_imported">%1$d regras de bloqueio locais adicionadas</string>
     <string name="cloud_mute_remove">Remover bloqueio na nuvem</string>

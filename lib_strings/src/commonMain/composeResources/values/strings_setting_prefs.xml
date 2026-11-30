@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">请输入 %1$d 到 %2$d 之间的整数。</string>
+    <string name="setting_prefs_required">此项不能为空。</string>
+    <string name="file_name_format_preview">示例：%1$s</string>
+    <string name="file_name_format_reset">恢复默认</string>
+    <string name="setting_prefs_proxy_host_invalid">请输入主机名或 IPv4 地址，不含协议或端口。</string>
+    <string name="setting_prefs_doh_https">请输入完整的 HTTPS 地址。</string>
+</resources>
