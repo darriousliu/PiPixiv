@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -112,6 +113,7 @@ import com.mrl.pixiv.setting.block.BlockTagScreen
 import com.mrl.pixiv.setting.block.BlockUserScreen
 import com.mrl.pixiv.setting.block.CloudMuteScreen
 import com.mrl.pixiv.setting.download.DownloadScreen
+import com.mrl.pixiv.setting.gallery.ComponentGalleryScreen
 import com.mrl.pixiv.setting.network.NetworkDiagnosticScreen
 import com.mrl.pixiv.setting.network.NetworkSettingScreen
 import com.mrl.pixiv.setting.recovery.DataRecoveryScreen
@@ -359,11 +361,7 @@ fun Navigation3MainGraph(
             )
         }
         entry<Destination.BlockSettings> {
-            BlockSettingsScreen(
-                blockedCommentsContent = { modifier ->
-                    BlockCommentsScreen(modifier = modifier, embedded = true)
-                },
-            )
+            BlockSettingsScreen()
         }
         entry<Destination.BlockIllust> {
             BlockIllustScreen()
@@ -398,6 +396,9 @@ fun Navigation3MainGraph(
 
         entry<Destination.AppLog> {
             AppLogScreen()
+        }
+        entry<Destination.ComponentGallery> {
+            ComponentGalleryScreen()
         }
         entry<Destination.Comment> {
             CommentScreen(
@@ -477,13 +478,15 @@ fun Navigation3MainGraph(
                         }
                         if (!showsSidePane) inputState.dividerFocused = false
                     }
+                    val motionScheme = MaterialTheme.motionScheme
                     val strategy = remember(
                         maxWidth,
                         maxHeight,
                         allowSplit,
                         splitState,
                         inputState,
-                        paneTransitionState
+                        paneTransitionState,
+                        motionScheme,
                     ) {
                         AdaptiveSceneStrategy(
                             availableWidth = maxWidth,
@@ -492,6 +495,7 @@ fun Navigation3MainGraph(
                             inputState = inputState,
                             paneTransitionState = paneTransitionState,
                             allowSplit = allowSplit,
+                            motionScheme = motionScheme,
                         )
                     }
                     PredictiveBackNavDisplay(

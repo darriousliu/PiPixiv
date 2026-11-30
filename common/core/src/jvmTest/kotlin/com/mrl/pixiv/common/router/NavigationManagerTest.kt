@@ -338,7 +338,27 @@ class NavigationManagerTest {
             listOf(Destination.Main, Destination.Setting, Destination.BlockSettings),
             navigation.backStack.map { it.destination },
         )
+        val index = navigation.backStack.last()
+        val blockSettings = navigation.forEntry(index.entryId)
+        blockSettings.navigateToBlockComments()
+        val comments = navigation.backStack.last()
+        assertEquals(Destination.BlockComments, comments.destination)
+        assertEquals(index.entryId, comments.ownerEntryId)
+
+        navigation.forEntry(comments.entryId).navigateToProfileDetailScreen(42)
+        assertEquals(index.entryId, navigation.backStack.last().ownerEntryId)
         navigation.popBackStack()
+        assertEquals(comments, navigation.backStack.last())
+
+        blockSettings.navigateToCloudMute()
+        val cloudMute = navigation.backStack.last()
+        assertEquals(Destination.CloudMute, cloudMute.destination)
+        assertEquals(index.entryId, cloudMute.ownerEntryId)
+        assertFalse(navigation.backStack.contains(comments))
+
+        navigation.forEntry(cloudMute.entryId).popBackStack()
+        assertEquals(index, navigation.backStack.last())
+        blockSettings.popBackStack()
         assertEquals(Destination.Setting, navigation.currentDestination)
         navigation.popBackStack()
         assertEquals(MainPage.Profile, navigation.currentMainPage)

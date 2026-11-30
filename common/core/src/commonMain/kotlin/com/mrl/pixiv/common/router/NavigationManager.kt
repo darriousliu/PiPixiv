@@ -282,6 +282,30 @@ class NavigationManager(
         navigate(destination = Destination.BlockSettings)
     }
 
+    fun navigateToCloudMute() {
+        navigate(destination = Destination.CloudMute)
+    }
+
+    fun navigateToBlockIllust() {
+        navigate(destination = Destination.BlockIllust)
+    }
+
+    fun navigateToBlockNovel() {
+        navigate(destination = Destination.BlockNovel)
+    }
+
+    fun navigateToBlockUser() {
+        navigate(destination = Destination.BlockUser)
+    }
+
+    fun navigateToBlockTag() {
+        navigate(destination = Destination.BlockTag)
+    }
+
+    fun navigateToBlockComments() {
+        navigate(destination = Destination.BlockComments)
+    }
+
     fun navigateToAppDataScreen() {
         navigate(destination = Destination.AppData)
     }
@@ -332,6 +356,10 @@ class NavigationManager(
 
     fun navigateToAppLogScreen() {
         navigate(destination = Destination.AppLog)
+    }
+
+    fun navigateToComponentGalleryScreen() {
+        navigate(destination = Destination.ComponentGallery)
     }
 
     fun navigateToCommentScreen(id: Long, type: CommentType) {

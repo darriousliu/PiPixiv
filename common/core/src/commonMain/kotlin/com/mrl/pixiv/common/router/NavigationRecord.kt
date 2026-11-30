@@ -118,5 +118,6 @@ val Destination.paneSpec: DestinationPaneSpec
         Destination.AccountManagement,
         Destination.AppData,
         Destination.AppLog,
+        Destination.ComponentGallery,
         Destination.About -> detailPaneSpec
     }

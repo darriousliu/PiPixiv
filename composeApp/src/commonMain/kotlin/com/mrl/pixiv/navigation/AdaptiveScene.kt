@@ -4,12 +4,12 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -116,6 +116,7 @@ internal class AdaptiveSceneStrategy(
     private val inputState: PaneInputState,
     private val paneTransitionState: AdaptivePaneTransitionState,
     private val allowSplit: Boolean = true,
+    private val motionScheme: MotionScheme = MotionScheme.expressive(),
 ) : SceneStrategy<NavigationRecord> {
     override fun SceneStrategyScope<NavigationRecord>.calculateScene(
         entries: List<NavEntry<NavigationRecord>>,
@@ -141,6 +142,7 @@ internal class AdaptiveSceneStrategy(
             splitState = splitState,
             inputState = inputState,
             paneTransitionState = paneTransitionState,
+            motionScheme = motionScheme,
         )
     }
 }
@@ -152,14 +154,19 @@ internal data class AdaptiveScene(
     val splitState: SplitPaneState,
     val inputState: PaneInputState,
     val paneTransitionState: AdaptivePaneTransitionState,
+    private val motionScheme: MotionScheme,
 ) : Scene<NavigationRecord> {
     override val key: Any = Pair(source?.contentKey, top.contentKey)
     override val entries = listOfNotNull(source, top)
     override val metadata =
-        NavDisplay.transitionSpec { adaptiveTransform(TransitionKind.Forward, paneTransitionState) } +
-            NavDisplay.popTransitionSpec { adaptiveTransform(TransitionKind.Back, paneTransitionState) } +
+        NavDisplay.transitionSpec {
+            adaptiveTransform(TransitionKind.Forward, paneTransitionState, motionScheme)
+        } +
+            NavDisplay.popTransitionSpec {
+                adaptiveTransform(TransitionKind.Back, paneTransitionState, motionScheme)
+            } +
             NavDisplay.predictivePopTransitionSpec { edge ->
-                adaptiveTransform(TransitionKind.Predictive, paneTransitionState, edge)
+                adaptiveTransform(TransitionKind.Predictive, paneTransitionState, motionScheme, edge)
             }
 
     override val content: @Composable () -> Unit = {
@@ -190,7 +197,8 @@ internal data class AdaptiveScene(
                         modifier = with(scope) {
                             Modifier.fillMaxSize().animateEnterExit(
                                 enter = if (suppressAnimation) EnterTransition.None else {
-                                    fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 16 }
+                                    fadeIn(motionScheme.defaultEffectsSpec()) +
+                                        slideInHorizontally(motionScheme.defaultSpatialSpec()) { it / 16 }
                                 },
                                 // 返回手势推进时，详情面板保持不透明。
                                 exit = ExitTransition.None,
@@ -219,6 +227,7 @@ internal fun Scene<*>.returnsWithSharedImage(target: Scene<*>?): Boolean {
 private fun AnimatedContentTransitionScope<Scene<*>>.adaptiveTransform(
     transitionKind: TransitionKind,
     paneTransitionState: AdaptivePaneTransitionState,
+    motionScheme: MotionScheme,
     swipeEdge: Int = 0,
 ): ContentTransform {
     val initial = initialState as? AdaptiveScene
@@ -257,5 +266,6 @@ private fun AnimatedContentTransitionScope<Scene<*>>.adaptiveTransform(
         TransitionKind.Predictive ->
             entryMetadata?.get(NavDisplay.PredictivePopTransitionKey)?.invoke(this, swipeEdge)
     }
-    return entryTransform ?: (fadeIn(tween(220)) togetherWith fadeOut(tween(140)))
+    return entryTransform ?: (fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+        fadeOut(motionScheme.fastEffectsSpec()))
 }
