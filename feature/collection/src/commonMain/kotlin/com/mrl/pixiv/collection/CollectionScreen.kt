@@ -54,10 +54,7 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
-import com.mrl.pixiv.common.compose.ui.workCardPlaceholders
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -206,9 +203,6 @@ fun CollectionScreen(
                                     .calculateBottomPadding()
                             ),
                         ) {
-                            if (isPagingInitialLoading(userBookmarksIllusts.loadState, userBookmarksIllusts.itemCount)) {
-                                workCardPlaceholders()
-                            }
                             illustGrid(
                                 illusts = userBookmarksIllusts,
                                 navToPictureScreen = navigationManager::navigateToPictureScreen,
@@ -234,7 +228,6 @@ fun CollectionScreen(
                             loadStates = userBookmarksIllusts.loadState,
                             itemCount = userBookmarksIllusts.itemCount,
                             onRetry = userBookmarksIllusts::retry,
-                            showLoading = false,
                             modifier = Modifier.padding(bottom = if (userBookmarksIllusts.itemCount > 0) if (useViewModeFab) 136.dp else 72.dp else 0.dp),
                         )
                         VerticalScrollbar(
@@ -266,9 +259,6 @@ fun CollectionScreen(
                             ),
                             verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
-                            if (isPagingInitialLoading(userBookmarksNovels.loadState, userBookmarksNovels.itemCount)) {
-                                novelCardPlaceholders()
-                            }
                             items(
                                 count = userBookmarksNovels.itemCount,
                                 key = userBookmarksNovels.itemIndexKey { index, item ->
@@ -316,7 +306,6 @@ fun CollectionScreen(
                             loadStates = userBookmarksNovels.loadState,
                             itemCount = userBookmarksNovels.itemCount,
                             onRetry = userBookmarksNovels::retry,
-                            showLoading = false,
                             modifier = Modifier.padding(bottom = if (userBookmarksNovels.itemCount > 0) if (useViewModeFab) 136.dp else 72.dp else 0.dp),
                         )
                         VerticalScrollbar(
