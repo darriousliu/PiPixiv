@@ -16,9 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.SectionHeader
@@ -105,11 +105,10 @@ private fun ProfileNovelPreviewItem(
     val seriesTitle = novel.series.title?.takeIf { it.isNotEmpty() }
     val isAi = novel.novelAiType == AiType.AiGeneratedWorks
 
-    Surface(
+    ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Row(
             modifier = Modifier

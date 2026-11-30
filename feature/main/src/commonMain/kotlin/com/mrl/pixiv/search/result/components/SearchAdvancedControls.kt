@@ -8,15 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,9 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.sheetMenu
+import com.mrl.pixiv.common.compose.ui.ListTrailingDropdownMenu
 import com.mrl.pixiv.common.compose.ui.SearchFilterSwitch
 import com.mrl.pixiv.common.data.search.SearchNumberRange
 import com.mrl.pixiv.common.data.search.SearchRatio
@@ -293,42 +291,48 @@ private fun <T> SearchOptionMenu(
     onSelect: (T?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        Surface(
-            onClick = { expanded = true },
-            shape = ListItemDefaults.segmentedShapes(index, count).shape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Surface(
+        onClick = { expanded = true },
+        shape = ListItemDefaults.segmentedShapes(index, count).shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Box(
+                modifier = Modifier.weight(1.2f),
+                contentAlignment = Alignment.CenterEnd,
             ) {
-                Text(label, Modifier.weight(0.8f), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    choices.firstOrNull { it.first == selected }?.second
+                ListTrailingDropdownMenu(
+                    text = choices.firstOrNull { it.first == selected }?.second
                         ?: stringResource(RStrings.all),
-                    Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis,
-                )
-                Icon(
-                    Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(RStrings.all)) },
-                onClick = { onSelect(null); expanded = false })
-            choices.forEach { (value, text) ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = { onSelect(value); expanded = false })
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    val options = listOf(null to stringResource(RStrings.all)) + choices
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        containerColor = MaterialTheme.colorScheme.sheetMenu,
+                    ) {
+                        options.forEachIndexed { optionIndex, (value, text) ->
+                            val isSelected = value == selected
+                            SelectableDropdownMenuItem(
+                                selected = isSelected,
+                                onClick = {
+                                    onSelect(value)
+                                    expanded = false
+                                },
+                                text = { Text(text) },
+                                shapes = MenuDefaults.itemShape(optionIndex, options.size),
+                                colors = MenuDefaults.selectableItemColors(containerColor = MaterialTheme.colorScheme.sheetMenu),
+                                trailingContent = menuCheckMark(isSelected),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

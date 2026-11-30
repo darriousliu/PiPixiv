@@ -1,5 +1,9 @@
 package com.mrl.pixiv.search.preview
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -125,6 +129,7 @@ internal fun SearchPreviewContent(
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
+    val hasContent = bookmarkedTags.isNotEmpty() || state.trendingTags.isNotEmpty()
     val pullRefreshState = rememberPullToRefreshState()
     val paneInfo = currentPaneLayoutInfo()
     val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
@@ -182,7 +187,7 @@ internal fun SearchPreviewContent(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
     ) { innerPadding ->
         ContentPullToRefreshBox(
-            hasContent = bookmarkedTags.isNotEmpty() || state.trendingTags.isNotEmpty(),
+            hasContent = hasContent,
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
             modifier = Modifier.padding(innerPadding),
@@ -217,7 +222,7 @@ internal fun SearchPreviewContent(
                         modifier = Modifier.padding(top = 24.dp),
                     )
                 }
-                if (state.trendingTags.isEmpty() || state.failed && !state.refreshing) {
+                if (!state.refreshing && (state.trendingTags.isEmpty() || state.failed)) {
                     item(key = "trending_status", span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.padding(vertical = cardGap)) {
                             TrendingTagsStatus(state = state, onRetry = onRefresh)
@@ -231,6 +236,15 @@ internal fun SearchPreviewContent(
                         modifier = Modifier.padding(bottom = cardGap),
                     )
                 }
+            }
+            // 居中加载自带出现延迟和淡入，这里只补上消失时的淡出。
+            AnimatedVisibility(
+                visible = !hasContent && state.refreshing,
+                modifier = Modifier.align(Alignment.Center),
+                enter = EnterTransition.None,
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            ) {
+                ContentLoadingState(reveal = transition.targetState == EnterExitState.Visible)
             }
         }
     }
@@ -286,8 +300,7 @@ private fun TrendingTagsStatus(
     onRetry: () -> Unit,
 ) {
     when {
-        state.trendingTags.isEmpty() && state.refreshing -> ContentLoadingState()
-        state.failed && !state.refreshing -> ContentErrorState(onRetry = onRetry, compact = true)
+        state.failed -> ContentErrorState(onRetry = onRetry, compact = true)
         state.trendingTags.isEmpty() -> ContentEmptyState()
     }
 }

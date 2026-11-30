@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -39,15 +39,13 @@ import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.novel.NovelWatchlistSeries
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -123,9 +121,6 @@ private fun NovelFeedPage(
                 ).withMainNavigationBottomInset(),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
-                if (isPagingInitialLoading(pagingItems.loadState, pagingItems.itemCount)) {
-                    novelCardPlaceholders()
-                }
                 items(
                     count = pagingItems.itemCount,
                     key = pagingItems.itemKey { it.id },
@@ -164,7 +159,6 @@ private fun NovelFeedPage(
                 loadStates = pagingItems.loadState,
                 itemCount = pagingItems.itemCount,
                 onRetry = pagingItems::retry,
-                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (pagingItems.itemCount > 0) 136.dp else 0.dp,
@@ -222,9 +216,6 @@ fun NovelWatchlistPage(
                 ).withMainNavigationBottomInset(),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
-                if (isPagingInitialLoading(watchlist.loadState, watchlist.itemCount)) {
-                    novelCardPlaceholders()
-                }
                 items(
                     count = watchlist.itemCount,
                     key = watchlist.itemIndexKey { index, item ->
@@ -258,7 +249,6 @@ fun NovelWatchlistPage(
                 loadStates = watchlist.loadState,
                 itemCount = watchlist.itemCount,
                 onRetry = watchlist::retry,
-                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (watchlist.itemCount > 0) 136.dp else 0.dp,
@@ -282,13 +272,12 @@ private fun NovelWatchlistItem(
     val seriesId = series.id?.takeIf { it > 0L }
     val canOpenSeries = seriesId != null && !series.isMasked
 
-    Surface(
+    ElevatedCard(
         onClick = { seriesId?.let(onSeriesClick) },
         modifier = Modifier.fillMaxWidth(),
         enabled = canOpenSeries,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         if (series.isMasked) {
             Text(
@@ -298,7 +287,7 @@ private fun NovelWatchlistItem(
                     .padding(20.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Surface
+            return@ElevatedCard
         }
 
         Row(

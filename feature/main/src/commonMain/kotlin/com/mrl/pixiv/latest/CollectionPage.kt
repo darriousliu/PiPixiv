@@ -34,10 +34,7 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
-import com.mrl.pixiv.common.compose.ui.workCardPlaceholders
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -145,9 +142,6 @@ private fun CollectionIllustPage(
                 verticalItemSpacing = layoutParams.verticalArrangement.spacing,
                 horizontalArrangement = layoutParams.horizontalArrangement,
             ) {
-                if (isPagingInitialLoading(userBookmarksIllusts.loadState, userBookmarksIllusts.itemCount)) {
-                    workCardPlaceholders()
-                }
                 items(
                     count = userBookmarksIllusts.itemCount,
                     key = userBookmarksIllusts.itemIndexKey { index, item -> "${index}_${item.id}" }
@@ -194,7 +188,6 @@ private fun CollectionIllustPage(
                 loadStates = userBookmarksIllusts.loadState,
                 itemCount = userBookmarksIllusts.itemCount,
                 onRetry = userBookmarksIllusts::retry,
-                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (userBookmarksIllusts.itemCount > 0) 136.dp else 0.dp,
@@ -277,9 +270,6 @@ private fun CollectionNovelPage(
                 ).withMainNavigationBottomInset(),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
-                if (isPagingInitialLoading(userBookmarksNovels.loadState, userBookmarksNovels.itemCount)) {
-                    novelCardPlaceholders()
-                }
                 items(
                     count = userBookmarksNovels.itemCount,
                     key = userBookmarksNovels.itemIndexKey { index, item -> "${index}_${item.id}" }
@@ -321,7 +311,6 @@ private fun CollectionNovelPage(
                 loadStates = userBookmarksNovels.loadState,
                 itemCount = userBookmarksNovels.itemCount,
                 onRetry = userBookmarksNovels::retry,
-                showLoading = false,
                 modifier = Modifier.padding(
                     bottom = LocalMainNavigationBottomInset.current +
                             if (userBookmarksNovels.itemCount > 0) 136.dp else 0.dp,

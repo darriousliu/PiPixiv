@@ -62,10 +62,7 @@ import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
-import com.mrl.pixiv.common.compose.ui.workCardPlaceholders
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.setting.SearchResultDisplayMode
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
@@ -387,12 +384,6 @@ fun SearchResultsScreen(
                                 }
                             }
 
-                            val showInitialLoading = if (manualIllustResults != null) {
-                                manualIllustResults.items.isEmpty() && manualIllustResults.isLoading
-                            } else {
-                                searchResults != null &&
-                                    isPagingInitialLoading(searchResults.loadState, searchResults.itemCount)
-                            }
                             val isRefreshing = manualIllustResults?.isLoading
                                 ?: (searchResults?.loadState?.refresh is LoadState.Loading)
                             val showPopularPreviewNotice =
@@ -438,9 +429,6 @@ fun SearchResultsScreen(
                                                 bottom = bottomContentPadding,
                                             ),
                                         ) {
-                                            if (showInitialLoading) {
-                                                workCardPlaceholders()
-                                            }
                                             if (manualIllustResults != null) {
                                                 PagedIllustGrid(
                                                     state = manualIllustResults,
@@ -499,9 +487,6 @@ fun SearchResultsScreen(
                                                 bottom = bottomContentPadding,
                                             ),
                                         ) {
-                                            if (showInitialLoading) {
-                                                workCardPlaceholders()
-                                            }
                                             if (manualIllustResults != null) {
                                                 PagedIllustGrid(
                                                     state = manualIllustResults,
@@ -578,7 +563,6 @@ fun SearchResultsScreen(
                                     ManualSearchResultsStatus(
                                         state = manualIllustResults,
                                         onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        showLoading = false,
                                         modifier = Modifier.padding(
                                             bottom = maxOf(
                                                 bottomContentPadding,
@@ -591,7 +575,6 @@ fun SearchResultsScreen(
                                         loadStates = searchResults.loadState,
                                         itemCount = searchResults.itemCount,
                                         onRetry = searchResults::retry,
-                                        showLoading = false,
                                         modifier = Modifier.padding(
                                             bottom = maxOf(
                                                 bottomContentPadding,
@@ -658,12 +641,6 @@ fun SearchResultsScreen(
                                 }
                             }
 
-                            val showInitialLoading = if (manualNovelResults != null) {
-                                manualNovelResults.items.isEmpty() && manualNovelResults.isLoading
-                            } else {
-                                novelSearchResults != null &&
-                                    isPagingInitialLoading(novelSearchResults.loadState, novelSearchResults.itemCount)
-                            }
                             val isNovelRefreshing = manualNovelResults?.isLoading
                                 ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
                             val showPopularPreviewNotice =
@@ -703,9 +680,6 @@ fun SearchResultsScreen(
                                     ),
                                     verticalArrangement = CardListSpacing.itemArrangement(),
                                 ) {
-                                    if (showInitialLoading) {
-                                        novelCardPlaceholders()
-                                    }
                                     if (manualNovelResults != null) {
                                         PagedNovelList(
                                             state = manualNovelResults,
@@ -771,7 +745,6 @@ fun SearchResultsScreen(
                                     ManualSearchResultsStatus(
                                         state = manualNovelResults,
                                         onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        showLoading = false,
                                         modifier = Modifier.padding(
                                             bottom = maxOf(
                                                 bottomContentPadding,
@@ -784,7 +757,6 @@ fun SearchResultsScreen(
                                         loadStates = novelSearchResults.loadState,
                                         itemCount = novelSearchResults.itemCount,
                                         onRetry = novelSearchResults::retry,
-                                        showLoading = false,
                                         modifier = Modifier.padding(
                                             bottom = maxOf(
                                                 bottomContentPadding,

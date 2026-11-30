@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -22,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
@@ -92,6 +92,7 @@ internal fun SearchFilterSheetContent(
 ) {
     var innerSearchFilter by remember { mutableStateOf(searchFilter) }
     var rangesValid by remember { mutableStateOf(true) }
+    val scrollState = rememberScrollState()
     LaunchedEffect(innerSearchFilter.searchTarget, innerSearchFilter.searchAiType) {
         onLoadOptions(innerSearchFilter.searchTarget, innerSearchFilter.searchAiType)
     }
@@ -129,26 +130,17 @@ internal fun SearchFilterSheetContent(
             }
         }
 
-        Row(
+        Text(
+            text = stringResource(RStrings.filter),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = stringResource(RStrings.filter),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Button(enabled = rangesValid, onClick = { onApply(innerSearchFilter) }) {
-                Text(stringResource(RStrings.apply))
-            }
-        }
+            style = MaterialTheme.typography.titleLarge,
+        )
 
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState),
         ) {
             FlowRow(
                 Modifier.padding(horizontal = 24.dp),
@@ -212,7 +204,17 @@ internal fun SearchFilterSheetContent(
                 modifier = Modifier.padding(horizontal = 24.dp),
                 horizontalContentPadding = 0.dp,
             )
+            Spacer(modifier = Modifier.height(16.dp))
         }
-        Spacer(modifier = Modifier.height(24.dp))
+        if (scrollState.maxValue > 0) HorizontalDivider()
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)) {
+            Button(
+                enabled = rangesValid,
+                onClick = { onApply(innerSearchFilter) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(RStrings.apply))
+            }
+        }
     }
 }

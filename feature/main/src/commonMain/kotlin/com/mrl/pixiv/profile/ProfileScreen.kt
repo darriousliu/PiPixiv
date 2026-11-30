@@ -31,17 +31,19 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -65,7 +67,6 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.AppViewMode
@@ -239,7 +240,8 @@ private fun ProfileIdentityCard(user: User, onProfile: () -> Unit) {
     Surface(
         onClick = rememberThrottleClick(onClick = onProfile),
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.groupContainer,
+        // 与设置分段卡片一致。
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -292,8 +294,9 @@ private fun ProfileMenuGroup(entries: List<ProfileMenuEntry>) {
             SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = entry.onClick),
                 shapes = ListItemDefaults.segmentedShapes(index, entries.size),
+                // 与设置分段卡片一致。
                 colors = ListItemDefaults.segmentedColors(
-                    containerColor = MaterialTheme.colorScheme.groupContainer,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
                 leadingContent = {
@@ -325,18 +328,23 @@ private fun ProfileAppBar(currentTheme: String, onChangeTheme: (SettingTheme) ->
                         )
                     )
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    themeOptions.forEach { (theme, label) ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
-                            trailingIcon = if (currentTheme == theme.name) {
-                                { Icon(Icons.Rounded.Check, contentDescription = null) }
-                            } else null,
-                            onClick = {
-                                onChangeTheme(theme)
-                                expanded = false
-                            },
-                        )
+                DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                        themeOptions.entries.forEachIndexed { index, (theme, label) ->
+                            val selected = currentTheme == theme.name
+                            SelectableDropdownMenuItem(
+                                selected = selected,
+                                text = { Text(stringResource(label)) },
+                                shapes = MenuDefaults.itemShape(index, themeOptions.size),
+                                trailingContent = if (selected) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = null) }
+                                } else null,
+                                onClick = {
+                                    onChangeTheme(theme)
+                                    expanded = false
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -13,15 +13,17 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -260,7 +262,7 @@ private fun PremiumBookmarkRangeSelector(
     bookmarkNumRange: IntRange?,
     onBookmarkNumRangeChanged: (IntRange?) -> Unit
 ) {
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest
     ) {
@@ -278,23 +280,20 @@ private fun PremiumBookmarkRangeSelector(
             ">50000" to (50000..Int.MAX_VALUE)
         )
 
-        ranges.forEach { (label, range) ->
-            val isSelected = range == bookmarkNumRange
-            DropdownMenuItem(
-                text = { Text(text = label) },
-                trailingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null
-                        )
-                    }
-                } else null,
-                onClick = {
-                    onBookmarkNumRangeChanged(range)
-                    onDismissRequest()
-                }
-            )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            ranges.forEachIndexed { index, (label, range) ->
+                val isSelected = range == bookmarkNumRange
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = {
+                        onBookmarkNumRangeChanged(range)
+                        onDismissRequest()
+                    },
+                    text = { Text(text = label) },
+                    shapes = MenuDefaults.itemShape(index, ranges.size),
+                    trailingContent = menuCheckMark(isSelected),
+                )
+            }
         }
     }
 }
@@ -306,7 +305,7 @@ private fun NonPremiumBookmarkRangeSelector(
     selectedRange: String?,
     onBookmarkStringRangeChanged: (String?) -> Unit
 ) {
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
     ) {
@@ -324,23 +323,27 @@ private fun NonPremiumBookmarkRangeSelector(
             "50000 users入り" to "50000 users入り",
         )
 
-        ranges.forEach { (label, range) ->
-            val isSelected = range == selectedRange
-            DropdownMenuItem(
-                text = { Text(text = label) },
-                trailingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null
-                        )
-                    }
-                } else null,
-                onClick = {
-                    onBookmarkStringRangeChanged(range)
-                    onDismissRequest()
-                }
-            )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            ranges.forEachIndexed { index, (label, range) ->
+                val isSelected = range == selectedRange
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = {
+                        onBookmarkStringRangeChanged(range)
+                        onDismissRequest()
+                    },
+                    text = { Text(text = label) },
+                    shapes = MenuDefaults.itemShape(index, ranges.size),
+                    trailingContent = menuCheckMark(isSelected),
+                )
+            }
         }
     }
 }
+
+internal fun menuCheckMark(selected: Boolean): (@Composable () -> Unit)? =
+    if (selected) {
+        { Icon(Icons.Rounded.Check, contentDescription = null) }
+    } else {
+        null
+    }

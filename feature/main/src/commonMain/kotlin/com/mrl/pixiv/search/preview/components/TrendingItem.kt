@@ -5,10 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,7 +24,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.data.search.TrendingTag
 import com.mrl.pixiv.common.util.throttleClick
@@ -36,13 +37,11 @@ fun TrendingItem(
 ) {
     val context = LocalPlatformContext.current
     val imageUrl = trendingTag.illust.imageUrls.squareMedium
-    Surface(
+    ElevatedCard(
         modifier = modifier.aspectRatio(1f),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        colors = workCardColors(),
     ) {
-        Box(Modifier.throttleClick { onSearch(trendingTag.tag) }) {
+        Box(Modifier.fillMaxSize().throttleClick { onSearch(trendingTag.tag) }) {
             AsyncImage(
                 model = remember(context, imageUrl) {
                     ImageRequest.Builder(context).data(imageUrl).crossfade(1000).build()

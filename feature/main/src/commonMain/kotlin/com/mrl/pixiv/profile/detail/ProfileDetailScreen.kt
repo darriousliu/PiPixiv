@@ -22,18 +22,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -248,7 +250,7 @@ internal fun ProfileDetailContent(
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(RStrings.back),
                             )
                         }
@@ -580,6 +582,7 @@ internal fun ProfileDetailAppBar(
     val hasBackground = backgroundUrl.isNotEmpty()
     var showMenu by rememberSaveable { mutableStateOf(false) }
     val progressiveBlur = remember { supportsProgressiveBlur() }
+    // 浮在主页背景图上的控件按规范使用中性底色作为例外，避免与背景图配色冲突。
     val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -648,7 +651,7 @@ internal fun ProfileDetailAppBar(
                     modifier = Modifier.padding(start = 4.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(RStrings.back),
                     )
                 }
@@ -666,47 +669,46 @@ internal fun ProfileDetailAppBar(
                                 contentDescription = stringResource(RStrings.more),
                             )
                         }
-                        DropdownMenu(
-                            expanded = showMenu,
-                            onDismissRequest = { showMenu = false }
-                        ) {
-                            if (!isFollowing && !isSelf) {
-                                DropdownMenuItem(
-                                    enabled = userInfo.user.id > 0 && !isUpdatingFollow,
-                                    text = {
-                                        Text(
-                                            text = stringResource(RStrings.private_follow),
-                                        )
-                                    },
-                                    onClick = {
-                                        onPrivateFollow(userInfo.user.id)
-                                        showMenu = false
-                                    }
-                                )
+                        DropdownMenuPopup(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            val showPrivateFollow = !isFollowing && !isSelf
+                            val groupCount = when {
+                                isSelf -> 0
+                                showPrivateFollow -> 2
+                                else -> 1
+                            }
+                            if (showPrivateFollow) {
+                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groupCount)) {
+                                    DropdownMenuItem(
+                                        enabled = userInfo.user.id > 0 && !isUpdatingFollow,
+                                        text = { Text(stringResource(RStrings.private_follow)) },
+                                        shape = MenuDefaults.itemShape(0, 1).shape,
+                                        onClick = {
+                                            onPrivateFollow(userInfo.user.id)
+                                            showMenu = false
+                                        },
+                                    )
+                                }
+                                Spacer(Modifier.height(MenuDefaults.GroupSpacing))
                             }
                             if (!isSelf) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(RStrings.block_user),
-                                        )
-                                    },
-                                    onClick = {
-                                        onBlockUser(userInfo.user.id)
-                                        showMenu = false
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(RStrings.report_user),
-                                        )
-                                    },
-                                    onClick = {
-                                        // todo report
-                                        showMenu = false
-                                    }
-                                )
+                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupCount - 1, groupCount)) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(RStrings.block_user)) },
+                                        shape = MenuDefaults.itemShape(0, 2).shape,
+                                        onClick = {
+                                            onBlockUser(userInfo.user.id)
+                                            showMenu = false
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(RStrings.report_user)) },
+                                        shape = MenuDefaults.itemShape(1, 2).shape,
+                                        onClick = {
+                                            // todo report
+                                            showMenu = false
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

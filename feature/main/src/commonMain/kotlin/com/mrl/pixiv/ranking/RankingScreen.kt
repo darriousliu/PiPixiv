@@ -63,10 +63,7 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
-import com.mrl.pixiv.common.compose.ui.workCardPlaceholders
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.HSpacer
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -375,9 +372,6 @@ private fun IllustMode(
             horizontalArrangement = layoutParams.horizontalArrangement,
             modifier = Modifier.fillMaxSize()
         ) {
-            if (isPagingInitialLoading(rankingList.loadState, rankingList.itemCount)) {
-                workCardPlaceholders()
-            }
             illustGrid(
                 illusts = rankingList,
                 navToPictureScreen = navigateToPictureScreen,
@@ -404,7 +398,6 @@ private fun IllustMode(
             loadStates = rankingList.loadState,
             itemCount = rankingList.itemCount,
             onRetry = rankingList::retry,
-            showLoading = false,
             modifier = Modifier.padding(
                 bottom = LocalMainNavigationBottomInset.current +
                         if (rankingList.itemCount > 0) 136.dp else 0.dp,
@@ -466,9 +459,6 @@ private fun NovelMode(
             ).withMainNavigationBottomInset(),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
-            if (isPagingInitialLoading(rankingList.loadState, rankingList.itemCount)) {
-                novelCardPlaceholders()
-            }
             items(
                 count = rankingList.itemCount,
                 key = rankingList.itemIndexKey { index, item -> "${index}_${item.id}" }
@@ -510,7 +500,6 @@ private fun NovelMode(
             loadStates = rankingList.loadState,
             itemCount = rankingList.itemCount,
             onRetry = rankingList::retry,
-            showLoading = false,
             modifier = Modifier.padding(
                 bottom = LocalMainNavigationBottomInset.current +
                         if (rankingList.itemCount > 0) 136.dp else 0.dp,

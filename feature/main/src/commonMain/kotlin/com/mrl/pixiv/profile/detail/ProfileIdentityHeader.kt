@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PeopleOutline
@@ -180,13 +179,9 @@ private fun ProfileDiscoveryRow(
         modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
         enabled = enabled,
         leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, Modifier.size(20.dp))
-        },
         colors = ListItemDefaults.segmentedColors(
             containerColor = colors.groupContainer,
             leadingContentColor = colors.onSurfaceVariant,
-            trailingContentColor = colors.onSurfaceVariant,
         ),
     ) {
         Text(label)
