@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -334,6 +335,17 @@ private fun CommentInputContent(
                         }
 
                         Box(modifier = Modifier.padding(8.dp)) {
+                            if (text.isEmpty()) {
+                                Text(
+                                    text = stringResource(
+                                        if (replyTarget != null) RStrings.reply else RStrings.add_comment
+                                    ),
+                                    style = mergedTextStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                             innerTextField()
 
                             if (layout != null) {

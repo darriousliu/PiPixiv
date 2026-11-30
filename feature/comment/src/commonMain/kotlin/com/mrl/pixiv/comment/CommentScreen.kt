@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -47,6 +48,7 @@ import com.mrl.pixiv.comment.components.CommentInputPlaceholder
 import com.mrl.pixiv.comment.components.CommentItem
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.sheetMenu
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -381,6 +383,7 @@ private fun RepliesContent(
         item(key = parentComment.id) {
             CommentItem(
                 comment = parentComment,
+                menuContainerColor = MaterialTheme.colorScheme.sheetMenu,
                 onReplyComment = {
                     onReply(parentComment, 0)
                 },
@@ -418,6 +421,7 @@ private fun RepliesContent(
             ) {
                 CommentItem(
                     comment = comment,
+                    menuContainerColor = MaterialTheme.colorScheme.sheetMenu,
                     onReplyComment = {
                         onReply(comment, index + 1)
                     },

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.unfilled.Notifications
 import androidx.compose.material3.Icon
@@ -51,8 +50,6 @@ import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
-import com.mrl.pixiv.common.compose.ui.segmentedPlaceholders
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.data.notification.PixivNotification
 import com.mrl.pixiv.common.repository.CommunityRepository
@@ -150,15 +147,12 @@ fun NotificationScreen(
                         }
                     }
                 }
-                if (isPagingInitialLoading(notifications.loadState, notifications.itemCount)) {
-                    segmentedPlaceholders(count = 8)
-                } else if (notifications.itemCount == 0 || notifications.loadState.refresh is LoadState.Error) {
+                if (notifications.itemCount > 0 && notifications.loadState.refresh is LoadState.Error) {
                     item(key = "refresh-state") {
                         PagingContentState(
                             loadStates = notifications.loadState,
                             itemCount = notifications.itemCount,
                             onRetry = notifications::retry,
-                            emptyMessage = stringResource(RStrings.community_empty_notifications),
                         )
                     }
                 }
@@ -210,6 +204,14 @@ fun NotificationScreen(
                         )
                     }
                 }
+            }
+            if (notifications.itemCount == 0) {
+                PagingContentState(
+                    loadStates = notifications.loadState,
+                    itemCount = notifications.itemCount,
+                    onRetry = notifications::retry,
+                    emptyMessage = stringResource(RStrings.community_empty_notifications),
+                )
             }
         }
     }
@@ -305,11 +307,6 @@ private fun NotificationRow(
                         modifier = Modifier.weight(1f, fill = false),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                    )
-                    Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(18.dp),
                     )
                     if (more.unreadExists) UnreadNotificationIndicator(Modifier.padding(start = 8.dp))
                 }

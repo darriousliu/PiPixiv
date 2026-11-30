@@ -95,17 +95,12 @@ fun CommunityUsersScreen(
                 horizontalArrangement = Arrangement.spacedBy(cardGap),
                 verticalArrangement = Arrangement.spacedBy(cardGap),
             ) {
-                if (users.itemCount == 0 || users.loadState.refresh is LoadState.Error) {
+                if (users.itemCount > 0 && users.loadState.refresh is LoadState.Error) {
                     item(key = "refresh-state", span = { GridItemSpan(maxLineSpan) }) {
                         PagingContentState(
                             loadStates = users.loadState,
                             itemCount = users.itemCount,
                             onRetry = users::retry,
-                            emptyMessage = stringResource(
-                                if (kind == CommunityUsersKind.FOLLOWERS) {
-                                    RStrings.community_empty_followers
-                                } else RStrings.community_empty_users
-                            ),
                         )
                     }
                 }
@@ -120,6 +115,18 @@ fun CommunityUsersScreen(
                         PagingAppendState(users.loadState, users.itemCount, users::retry)
                     }
                 }
+            }
+            if (users.itemCount == 0) {
+                PagingContentState(
+                    loadStates = users.loadState,
+                    itemCount = users.itemCount,
+                    onRetry = users::retry,
+                    emptyMessage = stringResource(
+                        if (kind == CommunityUsersKind.FOLLOWERS) {
+                            RStrings.community_empty_followers
+                        } else RStrings.community_empty_users
+                    ),
+                )
             }
         }
     }
@@ -201,7 +208,7 @@ private fun CommunityUsersScaffold(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onRefresh) {
+                    IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Refresh, stringResource(RStrings.community_refresh))
                     }
                 },
