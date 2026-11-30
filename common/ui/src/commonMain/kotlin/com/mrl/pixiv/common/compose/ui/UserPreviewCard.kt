@@ -9,15 +9,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 
@@ -25,7 +25,7 @@ import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 const val USER_PREVIEW_CARD_MAX_THUMBNAILS = 3
 
 /**
- * 用户预览卡片：整体卡片容器，整卡点击打开用户主页。
+ * 用户预览卡片：标准 ElevatedCard 独立内容卡片，整卡点击打开用户主页。
  *
  * 上部是最多 [USER_PREVIEW_CARD_MAX_THUMBNAILS] 张方形缩略图，贴卡片顶部、等宽、间隔 2dp，
  * 不单独裁切，由卡片圆角裁切；不足三张时用同尺寸占位方块补齐，[thumbnailCount] 为 0 时不显示这一行。下部是头像、用户名和关注按钮。
@@ -49,12 +49,11 @@ fun UserPreviewCard(
     thumbnailCount: Int = 0,
     thumbnail: @Composable (index: Int, modifier: Modifier) -> Unit = { _, _ -> },
 ) {
-    Surface(
+    ElevatedCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        colors = workCardColors(),
     ) {
         Column {
             val count = thumbnailCount.coerceIn(0, USER_PREVIEW_CARD_MAX_THUMBNAILS)
@@ -85,6 +84,7 @@ fun UserPreviewCard(
                     url = userAvatar,
                     modifier = Modifier.size(40.dp),
                     onClick = onClick,
+                    placeholderColor = MaterialTheme.colorScheme.workCardInset,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(

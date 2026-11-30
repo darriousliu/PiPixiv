@@ -31,6 +31,7 @@ import com.mrl.pixiv.common.icons.rounded.CollectionsBookmark
 import com.mrl.pixiv.common.icons.rounded.Colorize
 import com.mrl.pixiv.common.icons.rounded.ContentCopy
 import com.mrl.pixiv.common.icons.rounded.ContentPaste
+import com.mrl.pixiv.common.icons.rounded.DataObject
 import com.mrl.pixiv.common.icons.rounded.Delete
 import com.mrl.pixiv.common.icons.rounded.Deselect
 import com.mrl.pixiv.common.icons.rounded.Dns
@@ -186,6 +187,9 @@ val Icons.Rounded.ContentCopy: ImageVector
 
 val Icons.Rounded.ContentPaste: ImageVector
     get() = MaterialSymbols.Rounded.ContentPaste
+
+val Icons.Rounded.DataObject: ImageVector
+    get() = MaterialSymbols.Rounded.DataObject
 
 val Icons.Rounded.Delete: ImageVector
     get() = MaterialSymbols.Rounded.Delete

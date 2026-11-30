@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -29,12 +30,13 @@ fun UserAvatar(
     onClick: () -> Unit = {},
     contentDescription: String = "",
     contentScale: ContentScale = ContentScale.Crop,
+    placeholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     if (url.isEmpty()) {
         Box(
             modifier = modifier
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.groupInset),
+                .background(placeholderColor),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -52,7 +54,7 @@ fun UserAvatar(
                 .build(),
             contentDescription = contentDescription,
             contentScale = contentScale,
-            loadingContent = { Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.groupInset)) },
+            loadingContent = { Box(Modifier.matchParentSize().background(placeholderColor)) },
             modifier = modifier
                 .throttleClick(onClick = onClick)
                 .clip(CircleShape),

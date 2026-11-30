@@ -16,11 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
@@ -41,7 +41,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.MetaPill
@@ -164,12 +164,11 @@ internal fun NovelItemContent(
     val seriesId = validNovelSeriesId(novel.series.id)
     val coverWidthFraction = 0.24f
 
-    // 与作品卡片同一种整体卡片容器；外边距和间距由列表容器负责。
-    Surface(
+    // 与作品卡片同一种独立内容卡片（标准 ElevatedCard）；外边距和间距由列表容器负责。
+    ElevatedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Row(
             modifier = Modifier

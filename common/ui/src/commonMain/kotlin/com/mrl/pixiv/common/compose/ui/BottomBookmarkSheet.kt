@@ -40,6 +40,8 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,6 +67,7 @@ import com.mrl.pixiv.strings.bookmark_tags
 import com.mrl.pixiv.strings.cancel_favorite
 import com.mrl.pixiv.strings.edit_favorite
 import com.mrl.pixiv.strings.max_bookmark_tags_reached
+import com.mrl.pixiv.strings.select_all
 import com.mrl.pixiv.strings.word_private
 import com.mrl.pixiv.strings.word_public
 import org.jetbrains.compose.resources.stringResource
@@ -237,10 +240,12 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
                 text = "${selectedTagsIndex.size} / $MAX_BOOKMARK_TAGS",
                 style = MaterialTheme.typography.labelMedium.tabularNumbers
             )
+            val selectAllLabel = stringResource(RStrings.select_all)
             Checkbox(
                 checked = allTags.count { it.second }.let {
                     it != 0 && (it == MAX_BOOKMARK_TAGS || it == allTags.size)
                 },
+                modifier = Modifier.semantics { contentDescription = selectAllLabel },
                 onCheckedChange = { checked ->
                     if (checked) {
                         (0..<minOf(allTags.size, MAX_BOOKMARK_TAGS)).forEach { index ->
@@ -277,7 +282,10 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
                 inputTag = inputTag.copy(text = "")
             },
         ) {
-            Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
+            Icon(
+                imageVector = Icons.Rounded.Add,
+                contentDescription = stringResource(RStrings.add_tags),
+            )
         }
     }
     val tagAreaModifier = Modifier

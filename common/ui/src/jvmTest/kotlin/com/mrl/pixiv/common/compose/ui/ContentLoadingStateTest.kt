@@ -56,8 +56,7 @@ class ContentLoadingStateTest {
             onNodeWithTag("loading-list").performTouchInput { swipeDown() }
         }
         runOnIdle { assertEquals(0, refreshes) }
-        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-            .assertCountEquals(1)
+        onAllNodes(progress).assertCountEquals(1)
     }
 
     @Test
@@ -88,14 +87,95 @@ class ContentLoadingStateTest {
                     }
                 }
             }
-            val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+            mainClock.advanceTimeBy(ContentLoadingRevealDelay.inWholeMilliseconds + 100)
             onAllNodes(progress).assertCountEquals(1)
+            // 条目先于 loadState 到达：居中加载淡出，这一轮从空列表开始，顶部也不出指示器。
             runOnIdle { count = 12 }
             onNodeWithTag("retained-content").assertExists()
-            onAllNodes(progress).assertCountEquals(1)
+            onAllNodes(progress).assertCountEquals(0)
             runOnIdle { loads = states(idle, LoadState.Loading) }
             onAllNodes(progress).assertCountEquals(1)
             runOnIdle { loads = states(idle, idle) }
+            onAllNodes(progress).assertCountEquals(0)
+        }
+
+    @Test
+    fun centeredLoadingAppearsOnlyAfterTheRevealDelay() = runDesktopComposeUiTest(
+        width = 390,
+        height = 640,
+        testTimeout = 30.seconds,
+    ) {
+        mainClock.autoAdvance = false
+        setContent {
+            MaterialExpressiveTheme { ContentLoadingState() }
+        }
+        mainClock.advanceTimeBy(100)
+        onAllNodes(progress).assertCountEquals(0)
+        mainClock.advanceTimeBy(100)
+        onAllNodes(progress).assertCountEquals(1)
+    }
+
+    @Test
+    fun listArrivingWithinTheRevealDelayNeverShowsAnyIndicator() = runDesktopComposeUiTest(
+        width = 390,
+        height = 640,
+        testTimeout = 30.seconds,
+    ) {
+        mainClock.autoAdvance = false
+        var count by mutableStateOf(0)
+        var loads by mutableStateOf(states(LoadState.Loading, idle))
+        setContent {
+            MaterialExpressiveTheme {
+                ContentPullToRefreshBox(
+                    isRefreshing = loads.refresh is LoadState.Loading,
+                    hasContent = count > 0,
+                    onRefresh = {},
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (count > 0) Text("Existing content")
+                    PagingContentState(loads, count, {})
+                }
+            }
+        }
+        mainClock.advanceTimeBy(100)
+        onAllNodes(progress).assertCountEquals(0)
+        // 条目先到、loadState 晚一帧，再到请求结束，整个过程都不应出现任何进度指示。
+        runOnIdle { count = 12 }
+        repeat(4) {
+            mainClock.advanceTimeBy(50)
+            onAllNodes(progress).assertCountEquals(0)
+        }
+        runOnIdle { loads = states(idle, idle) }
+        repeat(10) {
+            mainClock.advanceTimeBy(50)
+            onAllNodes(progress).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun refreshStartedWithContentShowsTopIndicatorOnlyWhileTheRequestRuns() =
+        runDesktopComposeUiTest(
+            width = 390,
+            height = 640,
+            testTimeout = 30.seconds,
+        ) {
+            var refreshing by mutableStateOf(false)
+            setContent {
+                MaterialExpressiveTheme {
+                    ContentPullToRefreshBox(
+                        isRefreshing = refreshing,
+                        hasContent = true,
+                        onRefresh = {},
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Text("Existing content")
+                    }
+                }
+            }
+            onAllNodes(progress).assertCountEquals(0)
+            runOnIdle { refreshing = true }
+            onAllNodes(progress).assertCountEquals(1)
+            runOnIdle { refreshing = false }
             onAllNodes(progress).assertCountEquals(0)
         }
 
@@ -129,5 +209,6 @@ class ContentLoadingStateTest {
 
     private companion object {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
+        val progress = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
     }
 }

@@ -12,7 +12,6 @@ class PagingContentStateTest {
     @Test
     fun initialLoadOwnsThePageEvenWhenAppendIsAlsoLoading() {
         val presentation = pagingPresentation(states(LoadState.Loading, LoadState.Loading), 0)
-        assertTrue(isPagingInitialLoading(states(LoadState.Loading, LoadState.Loading), 0))
         assertEquals(PagingStatus.Loading, presentation.page)
         assertEquals(PagingStatus.None, presentation.append)
         assertFalse(presentation.refreshError)
@@ -21,7 +20,6 @@ class PagingContentStateTest {
     @Test
     fun refreshWithCachedItemsDoesNotShowPageOrAppendLoading() {
         val presentation = pagingPresentation(states(LoadState.Loading, LoadState.Loading), 12)
-        assertFalse(isPagingInitialLoading(states(LoadState.Loading, LoadState.Loading), 12))
         assertEquals(PagingStatus.None, presentation.page)
         assertEquals(PagingStatus.None, presentation.append)
     }
@@ -60,6 +58,16 @@ class PagingContentStateTest {
             PagingStatus.Loading,
             pagingPresentation(states(idle, LoadState.Loading), 0).page
         )
+    }
+
+    @Test
+    fun overlayFollowsThePageStatusAndKeepsTheListClearOtherwise() {
+        assertEquals(PagingOverlay.Loading, pagingPresentation(states(LoadState.Loading, idle), 0).overlay())
+        assertEquals(PagingOverlay.Empty, pagingPresentation(states(idle, idle), 0).overlay())
+        assertEquals(PagingOverlay.Error, pagingPresentation(states(failure, idle), 0).overlay())
+        assertEquals(PagingOverlay.RefreshError, pagingPresentation(states(failure, idle), 12).overlay())
+        assertEquals(PagingOverlay.None, pagingPresentation(states(LoadState.Loading, idle), 12).overlay())
+        assertEquals(PagingOverlay.None, pagingPresentation(states(idle, LoadState.Loading), 12).overlay())
     }
 
     private fun states(refresh: LoadState, append: LoadState): CombinedLoadStates {

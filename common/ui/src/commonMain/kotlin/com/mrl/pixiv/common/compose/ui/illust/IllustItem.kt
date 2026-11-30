@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileCopy
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -52,7 +52,7 @@ import coil3.request.crossfade
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.navigationSharedImage
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
@@ -240,11 +240,11 @@ internal fun IllustFrame(
     }
 
     if (showLabel) {
-        Surface(
+        // 独立内容卡片：ElevatedCard，底色 workCard（surfaceContainerHigh）+ 默认 1dp，16dp 圆角。
+        ElevatedCard(
             modifier = modifier,
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.workCardContainer,
-            shadowElevation = 1.dp,
+            shape = MaterialTheme.shapes.large,
+            colors = workCardColors(),
         ) {
             Column(modifier = Modifier.throttleClick(onClick = onOpen)) {
                 cover(Modifier)

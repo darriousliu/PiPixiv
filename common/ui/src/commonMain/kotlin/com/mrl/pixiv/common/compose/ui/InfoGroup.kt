@@ -15,10 +15,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.groupContainer
-import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.view_comments
@@ -40,6 +40,7 @@ object InfoGroupDefaults {
  * @param onClick 非空时整组可点击（带涟漪），为空时为静态容器
  * @param index 当前段的位置，从 0 开始
  * @param count 列表的总段数
+ * @param color 分组底色，可在底部面板中提高一级
  */
 @Composable
 fun InfoGroup(
@@ -47,10 +48,10 @@ fun InfoGroup(
     onClick: (() -> Unit)? = null,
     index: Int = 0,
     count: Int = 1,
+    color: Color = MaterialTheme.colorScheme.groupContainer,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = ListItemDefaults.segmentedShapes(index, count).shape
-    val color = MaterialTheme.colorScheme.groupContainer
     val body: @Composable () -> Unit = {
         Column(
             modifier = Modifier.padding(InfoGroupDefaults.ContentPadding),
@@ -84,13 +85,14 @@ fun CommentEntryGroup(
     count: Long?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.groupContainer,
 ) {
     SegmentedListItem(
         onClick = throttleClick(onClick = onClick),
         modifier = modifier.fillMaxWidth(),
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.groupContainer,
+            containerColor = color,
         ),
         leadingContent = {
             Icon(
@@ -99,15 +101,7 @@ fun CommentEntryGroup(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        trailingContent = count?.let { commentCount ->
-            {
-                Text(
-                    text = commentCount.toString(),
-                    style = MaterialTheme.typography.labelLarge.tabularNumbers,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
+        trailingContent = count?.let { commentCount -> { ListTrailingMeta(commentCount.toString()) } },
     ) {
         Text(stringResource(RStrings.view_comments))
     }

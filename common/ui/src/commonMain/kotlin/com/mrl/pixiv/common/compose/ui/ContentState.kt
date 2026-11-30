@@ -1,5 +1,9 @@
 package com.mrl.pixiv.common.compose.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +27,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,13 +41,22 @@ import com.mrl.pixiv.strings.content_error_title
 import com.mrl.pixiv.strings.content_loading
 import com.mrl.pixiv.strings.content_loading_more
 import com.mrl.pixiv.strings.retry
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * 加载态。非 compact 的居中加载先隐藏 [ContentLoadingRevealDelay]，请求在此之前返回就不出现，之后淡入。
+ *
+ * [reveal] 为 false 时尚未出现的加载不再出现、已出现的保持不变；放在退场动画里时传入，
+ * 避免数据很快返回、加载态淡出的过程中又冒出来。
+ */
 @Composable
 fun ContentLoadingState(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     message: String? = null,
+    reveal: Boolean = true,
 ) {
     if (compact) {
         Row(
@@ -57,16 +72,38 @@ fun ContentLoadingState(
             )
         }
     } else {
+        // 快网下请求在延迟内返回时不出现，避免一闪而过；占位尺寸不变，出现时淡入。
+        val visibleState = remember { MutableTransitionState(false) }
+        LaunchedEffect(visibleState, reveal) {
+            if (!reveal) return@LaunchedEffect
+            delay(ContentLoadingRevealDelay)
+            visibleState.targetState = true
+        }
+        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
         ContentStateLayout(modifier) {
-            LoadingIndicator(Modifier.size(48.dp))
-            Text(
-                message ?: stringResource(RStrings.content_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            AnimatedVisibility(
+                visibleState = visibleState,
+                enter = fadeIn(effects),
+                exit = fadeOut(effects),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    LoadingIndicator(Modifier.size(48.dp))
+                    Text(
+                        message ?: stringResource(RStrings.content_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
+
+/** 居中加载态的出现延迟。 */
+internal val ContentLoadingRevealDelay = 150.milliseconds
 
 @Composable
 fun ContentEmptyState(

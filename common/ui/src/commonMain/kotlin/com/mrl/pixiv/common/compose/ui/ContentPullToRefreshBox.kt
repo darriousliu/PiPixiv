@@ -6,15 +6,18 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
-/** 空列表也显示下拉手势进度，松手触发刷新后由页面展示加载状态。 */
+/**
+ * 列表的下拉刷新容器。
+ *
+ * [isRefreshing] 只传列表请求本身的状态，[hasContent] 传列表里是否已有条目。
+ * 顶部指示器只在「刷新开始时列表已有内容」的那一轮出现，请求结束立即收回；
+ * 列表为空时由页面的居中加载负责，整轮都不拉出顶部指示器，数据中途到达也一样。
+ * 空列表也显示下拉手势进度，松手触发刷新后手势指示器直接收回。
+ */
 @Composable
 fun ContentPullToRefreshBox(
     isRefreshing: Boolean,
@@ -24,22 +27,21 @@ fun ContentPullToRefreshBox(
     state: PullToRefreshState = rememberPullToRefreshState(),
     content: @Composable BoxScope.() -> Unit,
 ) {
+    // 只在刷新开始（isRefreshing 变化）时记下当时有没有内容。
+    val startedWithContent = remember(isRefreshing) { hasContent }
+    val showIndicator = showsRefreshIndicator(isRefreshing, hasContent, startedWithContent)
     PullToRefreshBox(
-        isRefreshing = isRefreshing,
+        isRefreshing = showIndicator,
         onRefresh = onRefresh,
         modifier = modifier,
         state = state,
+        // 空列表加载期间不接受下拉：避免重复请求，也避免和居中加载同时出现。
+        enabled = !isRefreshing || showIndicator,
         indicator = {
-            if (!isRefreshing && state.distanceFraction <= 0f) return@PullToRefreshBox
-
-            // 空页加载结束后，等下拉位移归零再显示下一次手势，避免回弹时闪出指示器。
-            var hideEmptyRefresh by remember(state) { mutableStateOf(false) }
-            if (isRefreshing && !hasContent) {
-                SideEffect { hideEmptyRefresh = true }
-            } else if (hasContent || !hideEmptyRefresh) {
+            if (showIndicator || state.distanceFraction > 0f) {
                 PullToRefreshDefaults.LoadingIndicator(
                     state = state,
-                    isRefreshing = isRefreshing,
+                    isRefreshing = showIndicator,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
@@ -47,3 +49,10 @@ fun ContentPullToRefreshBox(
         content = content,
     )
 }
+
+/** 顶部指示器是否处于刷新态：本轮刷新开始时已有内容，且内容仍在。 */
+internal fun showsRefreshIndicator(
+    isRefreshing: Boolean,
+    hasContent: Boolean,
+    startedWithContent: Boolean,
+): Boolean = isRefreshing && hasContent && startedWithContent
