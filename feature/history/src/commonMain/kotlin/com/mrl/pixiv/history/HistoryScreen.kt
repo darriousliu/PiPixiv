@@ -70,6 +70,7 @@ import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PageFloatingActions
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -331,7 +332,12 @@ private fun IllustHistoryPage(
     }
 
     val layoutParams = IllustGridDefaults.relatedLayoutParameters()
-    Box(modifier = Modifier.fillMaxSize()) {
+    ContentPullToRefreshBox(
+        isRefreshing = illusts.loadState.refresh is LoadState.Loading,
+        hasContent = illusts.itemCount > 0,
+        onRefresh = illusts::refresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         LazyVerticalGrid(
             state = lazyGridState,
             modifier = Modifier.fillMaxSize(),
@@ -395,7 +401,12 @@ private fun NovelHistoryPage(
         KeyEventListener(controller)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    ContentPullToRefreshBox(
+        isRefreshing = novels.loadState.refresh is LoadState.Loading,
+        hasContent = novels.itemCount > 0,
+        onRefresh = novels::refresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,

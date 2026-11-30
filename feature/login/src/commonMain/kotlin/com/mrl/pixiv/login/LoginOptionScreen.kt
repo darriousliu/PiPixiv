@@ -153,7 +153,11 @@ internal fun LoginOptionContent(
         },
         floatingActionButton = {
             if (onBack == null) {
-                FloatingActionButton(onClick = onNetworkSettings) {
+                FloatingActionButton(
+                    onClick = onNetworkSettings,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = stringResource(RStrings.network_setting),

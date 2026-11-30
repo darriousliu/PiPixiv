@@ -171,6 +171,7 @@ private fun ImagePreviewTopBar(
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 浮在全屏图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
         FilledTonalIconButton(
             onClick = onBack,
             shapes = IconButtonDefaults.shapes(),
