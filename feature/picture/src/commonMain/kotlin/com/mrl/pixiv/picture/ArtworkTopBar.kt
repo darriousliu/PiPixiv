@@ -48,6 +48,7 @@ internal fun ArtworkTopBar(
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 浮在作品图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
     val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -62,10 +63,18 @@ internal fun ArtworkTopBar(
             modifier = Modifier.align(Alignment.CenterStart),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilledTonalIconButton(onClick = throttleClick(onClick = onBack), colors = buttonColors) {
+            FilledTonalIconButton(
+                onClick = throttleClick(onClick = onBack),
+                colors = buttonColors,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
             }
-            FilledTonalIconButton(onClick = throttleClick(onClick = onHome), colors = buttonColors) {
+            FilledTonalIconButton(
+                onClick = throttleClick(onClick = onHome),
+                colors = buttonColors,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 Icon(Icons.Rounded.Home, contentDescription = stringResource(RStrings.home))
             }
         }
@@ -92,6 +101,7 @@ internal fun ArtworkTopBar(
                 onClick = throttleClick(onClick = onMore),
                 modifier = Modifier.align(Alignment.CenterEnd),
                 colors = buttonColors,
+                shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(RStrings.more))
             }

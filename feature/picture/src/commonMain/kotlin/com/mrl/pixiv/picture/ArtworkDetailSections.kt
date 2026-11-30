@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.InfoGroup
@@ -178,6 +180,7 @@ internal fun ArtworkAuthor(
     onOpen: () -> Unit,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
+    avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -189,6 +192,7 @@ internal fun ArtworkAuthor(
             modifier = Modifier.size(48.dp),
             onClick = onOpen,
             contentDescription = user.name,
+            placeholderColor = avatarPlaceholderColor,
         )
         SelectionContainer(Modifier.weight(1f)) {
             Column {
@@ -205,7 +209,7 @@ internal fun ArtworkAuthor(
                 )
             }
         }
-        FollowButton(isFollowing = isFollowed, onClick = onFollow, isUpdating = isUpdating, emphasized = false)
+        FollowButton(isFollowing = isFollowed, onClick = onFollow, isUpdating = isUpdating)
     }
 }
 

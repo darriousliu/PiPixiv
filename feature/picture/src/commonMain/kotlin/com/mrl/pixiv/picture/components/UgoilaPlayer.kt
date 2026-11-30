@@ -123,6 +123,7 @@ private fun UgoiraPlayButton(
     FilledTonalIconButton(
         onClick = onClick,
         modifier = modifier.size(IconButtonDefaults.mediumContainerSize()),
+        // 浮在作品图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,

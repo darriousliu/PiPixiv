@@ -289,6 +289,7 @@ class PictureViewModel(
     ) {
         viewModelScope.launchImageOperation("Unable to enqueue original page") {
             val illust = state.illust ?: return@launchImageOperation
+            closeBottomSheet()
             val subFolder = if (requireUserPreferenceValue.downloadSubFolderByUser) {
                 illust.user.id.toString()
             } else {
@@ -296,7 +297,6 @@ class PictureViewModel(
             }
             val enqueued = enqueueOriginalPage(illust, illustId, index, originalUrl, subFolder)
 
-            closeBottomSheet()
             if (enqueued) ToastUtil.safeShortToast(RStrings.download_add_to_queue)
         }
     }
@@ -549,6 +549,7 @@ class PictureViewModel(
     fun downloadUgoiraAsGIF() {
         viewModelScope.launchImageOperation("Unable to enqueue Ugoira") {
             val illust = state.illust ?: return@launchImageOperation
+            closeBottomSheet()
             showLoading(true)
             try {
                 val subFolder = if (requireUserPreferenceValue.downloadSubFolderByUser) {
@@ -571,7 +572,6 @@ class PictureViewModel(
                     subFolder = subFolder,
                 )
 
-                closeBottomSheet()
                 if (enqueued) ToastUtil.safeShortToast(RStrings.download_add_to_queue)
             } catch (error: CancellationException) {
                 throw error

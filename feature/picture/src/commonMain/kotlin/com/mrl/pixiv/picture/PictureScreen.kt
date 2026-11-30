@@ -4,16 +4,15 @@ import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,20 +24,28 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HideImage
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PersonOff
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -60,11 +68,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -76,9 +82,11 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.rememberSplitPaneState
 import com.mrl.pixiv.common.compose.navigationSharedImage
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
+import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
 import com.mrl.pixiv.common.data.AppViewMode
@@ -86,7 +94,6 @@ import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
@@ -107,7 +114,6 @@ import com.mrl.pixiv.common.util.ShareUtil
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.util.conditionally
 import com.mrl.pixiv.common.util.copyToClipboard
-import com.mrl.pixiv.common.util.getScreenHeight
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.util.selectSaveFile
@@ -260,6 +266,7 @@ internal fun PictureScreen(
 
     var showAdvancedBookmark by rememberSaveable { mutableStateOf(false) }
     var showDownloadPicker by rememberSaveable(illust.id) { mutableStateOf(false) }
+    var showBottomMenu by rememberSaveable(illust.id) { mutableStateOf(false) }
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -268,6 +275,7 @@ internal fun PictureScreen(
     var contextMenuOffset by remember { mutableStateOf(Offset.Zero) }
     val showPreviewControls = !browsingSettings.autoHidePreviewControls ||
             !isBarVisible ||
+            showBottomMenu ||
             arePreviewControlsVisible
 
     fun revealPreviewControls() {
@@ -276,13 +284,30 @@ internal fun PictureScreen(
             previewControlsInteractionVersion++
         }
     }
+
+    fun openBottomMenu() {
+        if (!isAnyBlocked) showBottomMenu = true
+    }
+
+    fun dismissBottomMenu() {
+        if (!showBottomMenu) return
+        showBottomMenu = false
+        revealPreviewControls()
+    }
+
     LaunchedEffect(
         browsingSettings.autoHidePreviewControls,
         isBarVisible,
         arePreviewControlsVisible,
         currPage,
         previewControlsInteractionVersion,
+        showBottomMenu,
+        isAnyBlocked,
     ) {
+        if (showBottomMenu) {
+            if (isAnyBlocked) dismissBottomMenu()
+            return@LaunchedEffect
+        }
         if (!browsingSettings.autoHidePreviewControls) {
             arePreviewControlsVisible = true
             return@LaunchedEffect
@@ -600,13 +625,10 @@ internal fun PictureScreen(
                         illust = illust,
                         currPage = currPage,
                         isBarVisible = isBarVisible,
-                        isIllustBlocked = isIllustBlocked,
-                        isUserBlocked = isUserBlocked,
+                        isBlocked = isAnyBlocked,
                         onBack = onBack,
                         popBackToHomeScreen = popBackToHomeScreen,
-                        navToUserDetailScreen = navToUserDetailScreen,
-                        onBlock = pictureViewModel::blockIllust,
-                        onRemoveBlock = pictureViewModel::removeBlockIllust
+                        onMore = ::openBottomMenu,
                     )
                 }
             }
@@ -665,13 +687,10 @@ internal fun PictureScreen(
                                 illust = illust,
                                 currPage = currPage,
                                 isBarVisible = isBarVisible,
-                                isIllustBlocked = isIllustBlocked,
-                                isUserBlocked = isUserBlocked,
+                                isBlocked = isAnyBlocked,
                                 onBack = onBack,
                                 popBackToHomeScreen = popBackToHomeScreen,
-                                navToUserDetailScreen = navToUserDetailScreen,
-                                onBlock = pictureViewModel::blockIllust,
-                                onRemoveBlock = pictureViewModel::removeBlockIllust
+                                onMore = ::openBottomMenu,
                             )
                         }
                     }
@@ -776,8 +795,27 @@ internal fun PictureScreen(
                     .fillMaxSize()
                     .throttleClick {},
             ) {
-                CircularWavyProgressIndicator(
+                LoadingIndicator(
                     modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+    }
+
+    if (showBottomMenu && !isAnyBlocked) {
+        ModalBottomSheet(onDismissRequest = ::dismissBottomMenu) {
+            ArtworkMoreSheetContent(
+                isIllustBlocked = isIllustBlocked,
+                onToggleBlock = {
+                    if (isIllustBlocked) pictureViewModel.removeBlockIllust() else pictureViewModel.blockIllust()
+                    dismissBottomMenu()
+                },
+            ) {
+                UserFollowInfo(
+                    illust = illust,
+                    navToUserDetailScreen = navToUserDetailScreen,
+                    isFollowed = isFollowed,
+                    avatarPlaceholderColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
             }
         }
@@ -837,34 +875,43 @@ private fun ImageContextMenuDropdown(
     onCopyLink: (url: String) -> Unit,
 ) {
     val density = LocalDensity.current
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        offset = with(density) {
-            DpOffset(offset.x.toDp(), offset.y.toDp())
-        }
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+            offset = with(density) { DpOffset(offset.x.toDp(), offset.y.toDp()) },
+        ),
     ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.download)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { onDownload(it) }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.save_as)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { url -> onSaveAs(url) }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.copy_link)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { onCopyLink(it) }
-            }
-        )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.download)) },
+                leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                shape = MenuDefaults.itemShape(0, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onDownload)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.save_as)) },
+                leadingIcon = { Icon(Icons.Rounded.Save, contentDescription = null) },
+                shape = MenuDefaults.itemShape(1, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onSaveAs)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.copy_link)) },
+                leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+                shape = MenuDefaults.itemShape(2, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onCopyLink)
+                },
+            )
+        }
     }
 }
 
@@ -881,17 +928,19 @@ private fun extractFileNameAndExtension(url: String): Pair<String, String> {
 private val PREVIEW_CONTROLS_HIDE_DELAY_MS = 3.seconds
 
 @Composable
-internal expect fun Modifier.clickWithPermission(
-    onClick: () -> Unit
-): Modifier
+internal expect fun rememberClickWithPermission(onClick: () -> Unit): () -> Unit
+
+@Composable
+private fun sheetSegmentColors() =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
 
 @Composable
 private fun BottomMenu(
     onDismissRequest: () -> Unit,
     downloadSize: String,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    onDownload: () -> Unit = {},
-    onShare: () -> Unit = {}
 ) {
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -900,44 +949,51 @@ private fun BottomMenu(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.heightIn(getScreenHeight() / 2),
+        modifier = modifier,
         sheetState = bottomSheetState,
-        containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+        ImageActionSheetContent(
+            downloadSize = downloadSize,
+            onDownload = throttleClick(onClick = onDownload),
+            onShare = rememberClickWithPermission(onShare),
+        )
+    }
+}
+
+@Composable
+private fun ImageActionSheetContent(
+    downloadSize: String,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        BoxWithConstraints {
+            val showSizeInTitle = maxWidth < 240.dp * LocalDensity.current.fontScale
+            SegmentedListItem(
+                onClick = onDownload,
+                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                colors = sheetSegmentColors(),
+                leadingContent = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                trailingContent = if (showSizeInTitle) null else {
+                    { ListTrailingMeta(downloadSize) }
+                },
+            ) {
+                Text(
+                    if (showSizeInTitle) stringResource(RStrings.download_with_size, downloadSize)
+                    else stringResource(RStrings.download)
+                )
+            }
+        }
+        SegmentedListItem(
+            onClick = onShare,
+            shapes = ListItemDefaults.segmentedShapes(1, 2),
+            colors = sheetSegmentColors(),
+            leadingContent = { Icon(Icons.Rounded.Share, contentDescription = null) },
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .throttleClick(onClick = onDownload)
-                    .padding(vertical = 10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Download,
-                    contentDescription = null
-                )
-                Text(
-                    text = stringResource(RStrings.download_with_size, downloadSize),
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickWithPermission {
-                        onShare()
-                    }
-                    .padding(vertical = 10.dp)
-            ) {
-                Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
-                Text(
-                    text = stringResource(RStrings.share),
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-            }
+            Text(stringResource(RStrings.share))
         }
     }
 }
@@ -977,6 +1033,7 @@ private fun UserFollowInfo(
     navToUserDetailScreen: (Long) -> Unit,
     isFollowed: Boolean,
     modifier: Modifier = Modifier,
+    avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     val user = illust.user
     ArtworkAuthor(
@@ -988,6 +1045,7 @@ private fun UserFollowInfo(
             if (isFollowed) FollowState.unFollowUser(user.id) else FollowState.followUser(user.id)
         },
         modifier = modifier,
+        avatarPlaceholderColor = avatarPlaceholderColor,
     )
 }
 
@@ -996,82 +1054,54 @@ private fun PictureTopBar(
     illust: Illust,
     currPage: Int,
     isBarVisible: Boolean,
-    isIllustBlocked: Boolean,
-    isUserBlocked: Boolean,
+    isBlocked: Boolean,
     onBack: () -> Unit,
     popBackToHomeScreen: () -> Unit,
-    navToUserDetailScreen: (Long) -> Unit,
-    onBlock: () -> Unit,
-    onRemoveBlock: () -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showBottomMenu by rememberSaveable { mutableStateOf(false) }
     ArtworkTopBar(
         currentPage = currPage + 1,
         pageCount = illust.pageCount,
         showPage = isBarVisible,
-        isBlocked = isIllustBlocked || isUserBlocked,
+        isBlocked = isBlocked,
         onBack = onBack,
         onHome = popBackToHomeScreen,
-        onMore = { showBottomMenu = true },
+        onMore = onMore,
         modifier = modifier,
     )
-    if (showBottomMenu) {
-        ModalBottomSheet(
-            onDismissRequest = { showBottomMenu = false }
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp),
-            ) {
-                UserFollowInfo(
-                    illust = illust,
-                    navToUserDetailScreen = navToUserDetailScreen,
-                    isFollowed = illust.user.isFollowing
-                )
-                BottomMenuItem(
-                    onClick = {
-                        if (isIllustBlocked) onRemoveBlock() else onBlock()
-                        showBottomMenu = false
-                    },
-                    text = stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust),
-                    modifier = Modifier.padding(vertical = 15.dp),
-                    icon = {
-                        Icon(
-                            imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
-                            contentDescription = null,
-                        )
-                    }
-                )
-            }
-        }
-    }
 }
 
 @Composable
-private fun BottomMenuItem(
-    onClick: () -> Unit,
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit = {},
+private fun ArtworkMoreSheetContent(
+    isIllustBlocked: Boolean,
+    onToggleBlock: () -> Unit,
+    author: @Composable () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .throttleClick(
-                indication = ripple(),
-                onClick = onClick
-            )
-            .fillMaxWidth()
-            .then(modifier),
-        horizontalArrangement = 10f.spaceBy,
-        verticalAlignment = Alignment.CenterVertically,
+    val shapes = ListItemDefaults.segmentedShapes(0, 1)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        icon()
-        Text(
-            text = text,
-            style = TextStyle(fontSize = 16.sp),
-            modifier = Modifier.weight(1f)
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shapes.shape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Box(Modifier.padding(16.dp)) { author() }
+        }
+        SegmentedListItem(
+            onClick = throttleClick(onClick = onToggleBlock),
+            shapes = shapes,
+            colors = sheetSegmentColors(),
+            leadingContent = {
+                Icon(
+                    imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
+                    contentDescription = null,
+                )
+            },
+        ) {
+            Text(stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust))
+        }
     }
 }
