@@ -5,6 +5,7 @@ import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -45,13 +46,13 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
@@ -90,7 +91,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
@@ -526,6 +526,8 @@ fun NovelScreen(
                     ) {
                         FloatingActionButton(
                             onClick = { scrollScope.launch { listState.animateScrollToItem(0) } },
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
                             Icon(
                                 Icons.Rounded.ArrowUpward,
@@ -548,6 +550,8 @@ fun NovelScreen(
                                         saveReadingProgress()
                                         viewModel.dispatch(NovelIntent.NavigateToChapter(state.prevNovelId))
                                     },
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.ArrowBack,
@@ -561,6 +565,8 @@ fun NovelScreen(
                                         saveReadingProgress()
                                         viewModel.dispatch(NovelIntent.NavigateToChapter(state.nextNovelId))
                                     },
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.ArrowForward,
@@ -732,7 +738,8 @@ fun NovelScreen(
                                         IconButton(
                                             onClick = {
                                                 viewModel.dispatch(NovelIntent.CancelTranslation)
-                                            }
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
@@ -740,7 +747,10 @@ fun NovelScreen(
                                             )
                                         }
                                     } else if (!state.isTranslated) {
-                                        IconButton(onClick = requestTranslation) {
+                                        IconButton(
+                                            onClick = requestTranslation,
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Translate,
                                                 contentDescription = stringResource(
@@ -771,6 +781,7 @@ fun NovelScreen(
                                                     seriesId
                                                 )
                                             },
+                                            shapes = IconButtonDefaults.shapes(),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Rounded.List,
@@ -781,7 +792,8 @@ fun NovelScreen(
                                         }
                                     }
                                     IconButton(
-                                        onClick = { showMetadataBottomSheet = true }
+                                        onClick = { showMetadataBottomSheet = true },
+                                        shapes = IconButtonDefaults.shapes(),
                                     ) {
                                         Icon(
                                             Icons.Rounded.Info,
@@ -791,7 +803,8 @@ fun NovelScreen(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) }
+                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) },
+                                        shapes = IconButtonDefaults.shapes(),
                                     ) {
                                         Icon(
                                             Icons.Rounded.MoreVert,
@@ -909,6 +922,10 @@ private fun SteppedSlider(
     Slider(state = sliderState, onValueChange = onValueChange)
 }
 
+@Composable
+private fun sheetSegmentColors() =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NovelBottomSheetContent(
@@ -930,201 +947,229 @@ private fun NovelBottomSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val colors =
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupContainer)
+        val colors = sheetSegmentColors()
 
-        // 字号调整
-        ListItem(
-            supportingContent = {
-                SteppedSlider(
-                    value = state.fontSize.toFloat(),
-                    onValueChange = { onFontSizeChange(it.roundToInt()) },
-                    valueRange = 10f..32f,
-                    steps = 21
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            // 字号调整
+            SegmentedListItem(
+                supportingContent = {
+                    SteppedSlider(
+                        value = state.fontSize.toFloat(),
+                        onValueChange = { onFontSizeChange(it.roundToInt()) },
+                        valueRange = 10f..32f,
+                        steps = 21
+                    )
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                colors = colors
+            ) {
+                Text(
+                    text = stringResource(RStrings.font_size_value, state.fontSize),
+                    style = MaterialTheme.typography.titleMedium
                 )
-            },
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            colors = colors
-        ) {
-            Text(
-                text = stringResource(RStrings.font_size_value, state.fontSize),
-                style = MaterialTheme.typography.titleMedium
-            )
+            }
+
+            // 行间距调整
+            SegmentedListItem(
+                supportingContent = {
+                    SteppedSlider(
+                        value = state.lineSpacingSp.toFloat(),
+                        onValueChange = { onLineSpacingChange(it.roundToInt()) },
+                        valueRange = -10f..10f,
+                        steps = 19
+                    )
+                },
+                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                colors = colors
+            ) {
+                Text(
+                    text = stringResource(
+                        RStrings.line_spacing_value,
+                        (if (state.lineSpacingSp >= 0) "+" else "") + state.lineSpacingSp.toString()
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
         }
 
-        // 行间距调整
-        ListItem(
-            supportingContent = {
-                SteppedSlider(
-                    value = state.lineSpacingSp.toFloat(),
-                    onValueChange = { onLineSpacingChange(it.roundToInt()) },
-                    valueRange = -10f..10f,
-                    steps = 19
-                )
-            },
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            colors = colors
-        ) {
-            Text(
-                text = stringResource(
-                    RStrings.line_spacing_value,
-                    (if (state.lineSpacingSp >= 0) "+" else "") + state.lineSpacingSp.toString()
-                ),
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            val articleCount = if (state.novel == null) 3 else 4
 
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onToggleMarker),
-            enabled = !state.markerUpdating && !state.isTranslating,
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = {
-                Column {
-                    Text(text = stringResource(RStrings.novel_marker))
-                    state.markerPage?.let { page ->
-                        Text(
-                            text = stringResource(RStrings.novel_marker_page, page),
-                            style = MaterialTheme.typography.bodySmall,
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onToggleMarker),
+                enabled = !state.markerUpdating && !state.isTranslating,
+                shapes = ListItemDefaults.segmentedShapes(0, articleCount),
+                content = {
+                    Column {
+                        Text(text = stringResource(RStrings.novel_marker))
+                        state.markerPage?.let { page ->
+                            Text(
+                                text = stringResource(RStrings.novel_marker_page, page),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                leadingContent = {
+                    if (state.markerUpdating) {
+                        LoadingIndicator(
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (state.markerPage == currentMarkerPage) {
+                                Icons.Rounded.Bookmark
+                            } else {
+                                Icons.Rounded.BookmarkBorder
+                            },
+                            contentDescription = null,
                         )
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            leadingContent = {
-                if (state.markerUpdating) {
-                    LoadingIndicator(
-                        modifier = Modifier.size(24.dp),
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (state.markerPage == currentMarkerPage) {
-                            Icons.Rounded.Bookmark
-                        } else {
-                            Icons.Rounded.BookmarkBorder
-                        },
-                        contentDescription = null,
-                    )
-                }
-            },
-            colors = colors,
-        )
+                },
+                colors = colors,
+            )
 
-        // 导出按钮
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onExport),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.export_txt_button)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.FileDownload,
-                    contentDescription = stringResource(RStrings.export_txt_button)
+            state.novel?.let { novel ->
+                NovelReadLaterListItem(
+                    novel = novel,
+                    shapes = ListItemDefaults.segmentedShapes(1, articleCount),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = colors,
                 )
-            },
-            colors = colors,
-        )
+            }
 
-        // 分享按钮
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onShare),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.share_link)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = stringResource(RStrings.share_link)
-                )
-            },
-            colors = colors,
-        )
-
-        state.novel?.let { novel ->
-            NovelReadLaterListItem(
-                novel = novel,
-                modifier = Modifier.fillMaxWidth(),
-                colors = colors,
-            )
-        }
-
-        if (state.isTranslated && !state.isTranslating) {
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onRegenerateTranslation),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(text = stringResource(RStrings.regenerate_translation))
-                },
+            // 导出按钮
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onExport),
+                shapes = ListItemDefaults.segmentedShapes(articleCount - 2, articleCount),
+                content = { Text(text = stringResource(RStrings.export_txt_button)) },
                 modifier = Modifier
                     .fillMaxWidth(),
                 leadingContent = {
                     Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(RStrings.regenerate_translation)
+                        imageVector = Icons.Rounded.FileDownload,
+                        contentDescription = stringResource(RStrings.export_txt_button)
                     )
                 },
                 colors = colors,
             )
 
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onToggleDisplayedText),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(
-                        text = stringResource(
-                            if (state.isShowingOriginalText) {
-                                RStrings.show_translated_text
-                            } else {
-                                RStrings.show_original_text
-                            }
-                        )
-                    )
-                },
+            // 分享按钮
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onShare),
+                shapes = ListItemDefaults.segmentedShapes(articleCount - 1, articleCount),
+                content = { Text(text = stringResource(RStrings.share_link)) },
                 modifier = Modifier
                     .fillMaxWidth(),
                 leadingContent = {
                     Icon(
-                        imageVector = if (state.isShowingOriginalText) {
-                            Icons.Rounded.Translate
-                        } else {
-                            Icons.Rounded.Visibility
-                        },
-                        contentDescription = stringResource(
-                            if (state.isShowingOriginalText) {
-                                RStrings.show_translated_text
-                            } else {
-                                RStrings.show_original_text
-                            }
-                        )
-                    )
-                },
-                colors = colors,
-            )
-
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onDeleteTranslation),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(text = stringResource(RStrings.delete_translation))
-                },
-                modifier = Modifier
-                    .fillMaxWidth(),
-                leadingContent = {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = stringResource(RStrings.delete_translation)
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = stringResource(RStrings.share_link)
                     )
                 },
                 colors = colors,
             )
         }
 
-        ListItem(
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            val showTranslationActions = state.isTranslated && !state.isTranslating
+            val translationCount = if (showTranslationActions) 4 else 1
+
+            if (showTranslationActions) {
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onRegenerateTranslation),
+                    shapes = ListItemDefaults.segmentedShapes(0, translationCount),
+                    content = {
+                        Text(text = stringResource(RStrings.regenerate_translation))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(RStrings.regenerate_translation)
+                        )
+                    },
+                    colors = colors,
+                )
+
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onToggleDisplayedText),
+                    shapes = ListItemDefaults.segmentedShapes(1, translationCount),
+                    content = {
+                        Text(
+                            text = stringResource(
+                                if (state.isShowingOriginalText) {
+                                    RStrings.show_translated_text
+                                } else {
+                                    RStrings.show_original_text
+                                }
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = if (state.isShowingOriginalText) {
+                                Icons.Rounded.Translate
+                            } else {
+                                Icons.Rounded.Visibility
+                            },
+                            contentDescription = stringResource(
+                                if (state.isShowingOriginalText) {
+                                    RStrings.show_translated_text
+                                } else {
+                                    RStrings.show_original_text
+                                }
+                            )
+                        )
+                    },
+                    colors = colors,
+                )
+
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onDeleteTranslation),
+                    shapes = ListItemDefaults.segmentedShapes(2, translationCount),
+                    content = {
+                        Text(text = stringResource(RStrings.delete_translation))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = stringResource(RStrings.delete_translation)
+                        )
+                    },
+                    colors = colors,
+                )
+            }
+
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onAiSetting),
+                shapes = ListItemDefaults.segmentedShapes(translationCount - 1, translationCount),
+                content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
+                modifier = Modifier
+                    .fillMaxWidth(),
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(RStrings.ai_translation_setting)
+                    )
+                },
+                colors = colors,
+            )
+        }
+
+        SegmentedListItem(
             onClick = rememberThrottleClick(onClick = onBlockNovel),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
             content = {
                 Text(
                     text = stringResource(
@@ -1140,21 +1185,6 @@ private fun NovelBottomSheetContent(
                     contentDescription = stringResource(
                         if (isNovelBlocked) RStrings.show_novel else RStrings.hide_novel
                     )
-                )
-            },
-            colors = colors,
-        )
-
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onAiSetting),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = stringResource(RStrings.ai_translation_setting)
                 )
             },
             colors = colors,

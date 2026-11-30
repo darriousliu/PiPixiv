@@ -19,18 +19,17 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -47,12 +46,10 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingContentState
-import com.mrl.pixiv.common.compose.ui.isPagingInitialLoading
-import com.mrl.pixiv.common.compose.ui.novelCardPlaceholders
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
@@ -179,7 +176,7 @@ internal fun MangaListScaffold(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onRefresh) {
+                    IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Refresh, stringResource(RStrings.reading_refresh))
                     }
                 },
@@ -206,9 +203,7 @@ private fun <T : Any> MangaPagedListContent(
         onRefresh = items::refresh,
     ) {
         MangaListColumn(state = listState) {
-            if (isPagingInitialLoading(items.loadState, items.itemCount)) {
-                novelCardPlaceholders()
-            } else if (items.itemCount == 0) {
+            if (items.itemCount == 0) {
                 item(key = "refresh_state") {
                     PagingContentState(
                         loadStates = items.loadState,
@@ -274,13 +269,12 @@ internal fun MangaWatchlistCard(
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    ElevatedCard(
         onClick = { entry.navigableSeriesId?.let(onSeriesClick) },
         modifier = modifier.fillMaxWidth(),
         enabled = entry.navigableSeriesId != null,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Column {
             if (entry.isMasked) {
@@ -337,11 +331,7 @@ internal fun MangaWatchlistCard(
                             .fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     ) {
-                        Text(
-                            stringResource(RStrings.reading_manga_latest),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                        Text(stringResource(RStrings.reading_manga_latest))
                     }
                 }
             }
@@ -355,12 +345,11 @@ internal fun MangaSeriesCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Surface(
+    ElevatedCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.workCardContainer,
-        shadowElevation = 1.dp,
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MangaCover(entry.coverImageUrls.medium, Modifier.width(80.dp).height(112.dp))

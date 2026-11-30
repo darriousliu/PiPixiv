@@ -2,6 +2,8 @@
 
 package com.mrl.pixiv.novel.series
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,14 +28,14 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
@@ -44,7 +49,6 @@ import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
-import com.mrl.pixiv.common.kts.HSpacer
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -134,29 +138,32 @@ fun NovelSeriesScreen(
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    UserAvatar(
-                                        url = detail.user.profileImageUrls.medium,
-                                        modifier = Modifier.size(40.dp),
-                                        onClick = {
-                                            navigationManager.navigateToProfileDetailScreen(
-                                                detail.user.id,
-                                            )
-                                        },
-                                    )
-                                    8.HSpacer
-                                    TextButton(
-                                        onClick = {
-                                            navigationManager.navigateToProfileDetailScreen(
-                                                detail.user.id,
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f),
+                                    val onAuthorClick = {
+                                        navigationManager.navigateToProfileDetailScreen(detail.user.id)
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f, fill = false)
+                                            .padding(end = 12.dp)
+                                            .clip(MaterialTheme.shapes.small)
+                                            .clickable(onClick = onAuthorClick)
+                                            .padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
+                                        UserAvatar(
+                                            url = detail.user.profileImageUrls.medium,
+                                            modifier = Modifier.size(28.dp),
+                                            onClick = onAuthorClick,
+                                        )
                                         Text(
                                             text = detail.user.name,
-                                            modifier = Modifier.fillMaxWidth(),
-                                            textAlign = TextAlign.Start,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                     Text(
@@ -171,22 +178,32 @@ fun NovelSeriesScreen(
                                     onClick = viewModel::toggleWatchlist,
                                     enabled = !state.isUpdatingWatchlist,
                                     modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                    colors = if (detail.watchlistAdded) {
+                                        ButtonDefaults.filledTonalButtonColors()
+                                    } else {
+                                        ButtonDefaults.buttonColors()
+                                    },
                                 ) {
                                     if (state.isUpdatingWatchlist) {
-                                        LoadingIndicator(
-                                            modifier = Modifier.size(20.dp),
-                                        )
+                                        LoadingIndicator(Modifier.size(18.dp))
                                     } else {
-                                        Text(
-                                            text = stringResource(
-                                                if (detail.watchlistAdded) {
-                                                    RStrings.novel_watchlist_added
-                                                } else {
-                                                    RStrings.novel_watchlist_add
-                                                },
-                                            ),
+                                        Icon(
+                                            imageVector = if (detail.watchlistAdded) Icons.Rounded.Check else Icons.Rounded.Add,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
                                         )
                                     }
+                                    Text(
+                                        text = stringResource(
+                                            if (detail.watchlistAdded) {
+                                                RStrings.novel_watchlist_added
+                                            } else {
+                                                RStrings.novel_watchlist_add
+                                            },
+                                        ),
+                                        modifier = Modifier.padding(start = 8.dp),
+                                    )
                                 }
                             }
                         }

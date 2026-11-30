@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -119,11 +118,9 @@ internal fun MangaSeriesContextContent(
             }
             TextButton(
                 onClick = onSeriesClick,
-                modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(stringResource(RStrings.reading_manga_view_directory), Modifier.weight(1f))
-                Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp))
+                Text(stringResource(RStrings.reading_manga_view_directory))
             }
             if (previousId != null || nextId != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
