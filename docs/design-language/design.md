@@ -1,10 +1,10 @@
 # PiPixiv 设计语言
 
-本规范用于 Android、iOS 和桌面端的新页面设计与现有页面评审。整体遵循标准 Material 3 Expressive，配色沿用现有主题和生成规则，本规范不改任何色值。
+本规范用于 Android、iOS 和桌面端的新页面设计与现有页面评审。整体遵循 Material 3 Expressive，沿用现有主题配色和生成规则。
 
-视觉稿在 `design/pipixiv-expressive.explore.kt` 的「定稿」方向，包括首页、作品详情（画面与信息区两个状态）和外观设置（页顶与滚到「显示」两个状态）。下文的关键规则都以这几页为例。
+容器、菜单、底部弹层和设置控件统一按本规范使用。落地样例见调试包「关于」里的「组件样张」页（`ComponentGalleryScreen`）。
 
-外观设置稿照搬现有外观页，只把「显示」下两行开关的底色从作品卡色改为分组色。它是设置类页面的基准：本规范只纠正容器颜色这类明显的问题，不为了统一而替换现有控件。
+首页、作品详情和外观设置的早期视觉稿在 `design/pipixiv-expressive.explore.kt` 的「定稿」方向。
 
 ---
 
@@ -13,18 +13,17 @@
 1. **作品优先。** 插画、漫画和小说正文是每个页面的主角，其他元素都给它让位。
    - 作品详情的画面占满宽度，不加圆角、描边、阴影或渐变，页与页之间无缝。
    - 顶栏和操作条浮在画面上，不操作时自动隐藏。
-2. **用色阶分层，不靠到处加卡片。**
-   - 页面底色是 `surface`，分组用低一级的 `surfaceContainerLow`。
-   - 只有「一件作品」才用 `surfaceContainerHigh` 加轻阴影的卡片。
-   - 一个页面里只有需要把作品一个个分开的地方，才出现最深的容器色。
+2. **用色阶和阴影区分容器。**
+   - 页面底色用 `surface`。
+   - 独立内容卡用 `ElevatedCard`，底色统一用 `workCard`（`surfaceContainerHigh`），阴影取组件默认 1dp。
+   - 设置分组和详情信息块用纯平分段容器，底色用 `groupContainer`。
 3. **圆角按标准 M3 刻度取值，不刻意放大。**
    - 圆角用来表达「这是一个可点的块或控件」，不是装饰。
    - 列表行、信息分组和作品卡最大 16dp。28dp 只用于 M3 组件自带的对话框、弹层，以及少数整块展示容器（外观页样机卡、我的页身份卡）。
-4. **控件按意图区分，不追求统一换新。**
+4. **控件按意图选用。**
    - 标签和筛选的外形必须能一眼分开。
-   - 设置行里的单选沿用弹出菜单。
-   - 只有少量需要并排对比的选项，才单独做成 ToggleButton 组（见第 6 节）。
-   - 现有页面里用得顺手的控件保留，不批量替换。
+   - 设置单选按选项数量和文案长度选择相连按钮组或菜单行（见 6.1）。
+   - 菜单和底部弹层分别按 6.8 和 6.9 组织内容。
 5. **Expressive 用在交互和状态上，不用在作品上。**
    - 这些地方可以用：按压和选中时的形变、连接式按钮组、浮动工具栏、弹簧动效、Emphasized 字重。
    - 作品画面不做任何形状遮罩或装饰。
@@ -35,21 +34,23 @@
 
 ## 2. 形状与圆角 Token
 
-应用不覆盖 `Shapes`，直接使用 M3 默认刻度。
+应用不覆盖 `Shapes`，直接使用 M3 默认刻度。代码里用 `MaterialTheme.shapes.*`，不写死 `RoundedCornerShape(x.dp)`；非 Composable 的默认值用 `ShapeDefaults.*`。
+
+不在刻度上的值才写死，例如外观页手机样机的 24dp 屏幕圆角、预测返回动画的过渡圆角。
 
 | Token | 值 | 用在 | 不要用在 |
 | --- | --- | --- | --- |
 | 无圆角 | 0dp | 详情页作品画面、全屏图片预览、小说阅读正文页 | 任何作品卡 |
 | `extraSmall` | 4dp | 分段列表的内侧角（`ListItemDefaults.segmentedShapes` 自带） | 自定义容器 |
-| `small` | 8dp | 标签 Tag、设置行弹出菜单的当前值（`DropDownSelector`）、缩略图（作者其他作品、搜索联想图）、封面小图 | 作品卡、分组 |
-| `medium` | 12dp | 所有「一件作品」的卡片：瀑布流插画卡、小说卡、漫画章节卡、相关作品；外观页色板的点按范围 | 设置分组、信息分组 |
-| `large` | 16dp | 设置行（`SettingRow`，每行独立 16dp）；分段列表的外侧角 | 作品卡 |
-| `extraLarge` | 28dp | M3 组件自带的对话框、底部弹层、搜索栏；整块展示容器：外观页样机卡、我的页身份卡 | 设置行、信息分组、作品卡 |
+| `small` | 8dp | Tag、封面小图、通知缩略图 | 独立内容卡、分段容器 |
+| `medium` | 12dp | 窄图网格卡（热门标签，`ElevatedCard` 默认值）、无标题方形插画封面的默认圆角、外观页色板的点按范围、下载选页缩略图 | 带信息区的作品卡、分段容器 |
+| `large` | 16dp | 带信息区的独立内容卡、分段列表的外侧角 | 分段列表的内侧角、窄图网格卡 |
+| `extraLarge` | 28dp | 组件自带的对话框和底部弹层、外观页样机卡、我的页身份卡、自定义配色弹层 | 分段列表行、普通作品卡 |
 | `full` | 胶囊或圆形 | 按钮、ToggleButton 组两端、FilterChip（现有 `PillFilterChip`）、页码胶囊、作品徽标（页数、AI）、浮动工具栏、液态玻璃悬浮导航栏、头像 | 承载多行文字的容器 |
 
 补充规则：
 
-- **嵌套圆角 = 外圆角 − 内边距。** 作品卡里的图片顶部跟随卡片的 12dp，底部直角，直接接标题区。
+- **嵌套圆角 = 外圆角 − 内边距。** 带标题的插画卡由卡片裁切顶部 16dp 圆角，封面底部直角接标题区。
 - **形变交给组件。** Button、ToggleButton 和 SegmentedListItem 的按压、选中形变用组件的 `shapes` 参数默认值，不要自定义动画。
 - **不用 `MaterialShapes` 做作品遮罩。** 异形只可用于空状态插画或成就类装饰。
 
@@ -86,12 +87,12 @@
 | 页面左右边距 | 16dp | 24dp |
 | 瀑布流卡片间距（`IllustGridSpacing.cardGap`） | 8dp | 12dp |
 | 分段列表项间距 | `ListItemDefaults.SegmentedGap` | 同左 |
-| 设置行间距 | 4dp | 同左 |
 | 分组与分组之间 | 8–16dp | 16–24dp |
 | 区块标题 | 上 16dp，下 4dp | 同左 |
 | 设置分组标题 | 左 16dp，上 20dp，下 8dp | 同左 |
-| 作品卡标题区内边距 | 左 12dp，右 4dp（留给收藏按钮），上下 4dp | 同左 |
+| 作品卡标题区内边距 | 左 12dp，右 4dp（留给收藏按钮），上 4dp，下 6dp | 同左 |
 | 内容被浮动工具栏或右下角按钮组遮住的部分 | 列表底部留出它们的高度（详情页浮动工具栏约 104dp） | 同左 |
+| 长列表末尾 | `contentPadding` 底部取导航栏高度加 16dp，末行停在手势条上方 | 同左 |
 
 网格列数（都按最小尺寸自适应，不写死列数）：
 
@@ -118,20 +119,23 @@
 
 | 角色 | 用途 | 不要用在 |
 | --- | --- | --- |
-| `surface` | 所有页面底色、顶栏底色；详情页标题区直接铺在它上面 | — |
-| `surfaceContainerLow` | 分组：设置行、我的页菜单与身份卡、详情页作者与评论分组。不加阴影 | 作品卡 |
-| `surfaceContainer` | 导航：贴底导航栏（`ShortNavigationBar` 默认底色） | 内容容器 |
-| `surfaceContainerHigh` | 作品卡（加 1dp 阴影）、Tag 底色、详情浮层按钮和页码胶囊、弹出菜单底色、外观页样机卡 | 设置行、信息分组 |
-| `surfaceContainerHighest` | 作品卡内部再高一级的元素：页数和 AI 徽标、图片加载占位 | 页面级容器 |
-| `primary` / `onPrimary` | 全屏唯一的强填充：详情页收藏 FAB；组件默认的选中态（选中的 ToggleButton、开启的 Switch、Tab 指示条） | 装饰、普通按钮 |
-| `primaryContainer` | Main 页面右下角的主 FAB（插画 / 小说切换，FAB 默认色） | 普通按钮 |
-| `secondaryContainer` | 辅助强调：回到顶部 FAB、选中的 FilterChip（组件默认）、弹出菜单的当前值胶囊、导航选中指示、关注按钮（FilledTonalButton） | 大面积底色 |
+| `surface` | 页面底色、详情页标题区 | — |
+| `surfaceContainerLow` | `ModalBottomSheet` 的默认底色 | 页面分段行、独立内容卡 |
+| `surfaceContainer` | 页面分段卡与设置行（`groupContainer`）、贴底导航栏 | 作品卡底色 |
+| `surfaceContainerHigh` | 独立内容卡底色（`workCard`）；分组内缩略图、头像占位和强调行（`groupInset`）；底部弹层的分段行和菜单组（`sheetMenu`）、Tag、图片上的浮层按钮与页码胶囊 | 普通页面分段行、卡内元素、不在弹层里的菜单 |
+| `surfaceContainerHighest` | 卡内元素（`workCardInset`）：封面加载占位、小说卡的 AI 等徽标、用户卡头像占位 | 页面级容器 |
+| `primary` / `onPrimary` | 一屏最多一个主填充按钮（`FollowButton` 的未关注态不计入）；开启的 `Switch`、Tab 指示条等组件默认状态色 | 装饰、普通按钮 |
+| `primaryContainer` | 内容类型切换 FAB（Main、收藏、历史、搜索结果共用）的默认底色 | 普通按钮 |
+| `secondaryContainer` / `onSecondaryContainer` | 回到顶部、小说上一章和下一章、登录页网络设置等辅助 FAB；组件默认的未选 tonal 按钮、选中筛选项和导航指示 | 大面积底色 |
+| `secondary` / `onSecondary` | 相连按钮组的选中按钮 | 页面级容器 |
 | `primary`（文字） | Tag 原名、设置分组标题、链接 | 正文 |
-| `onSurfaceVariant` | 次要文字和图标、数字 | 主标题 |
-| `tertiary` | 状态提示，例如下载中、新内容；保持全局一致 | 装饰 |
-| `error` | 失败、删除等破坏性操作 | 其他提示 |
+| `onSurfaceVariant` | 次要文字、图标和图片浮层按钮的内容 | 主标题 |
+| `tertiary` | 状态提示，例如下载中、新内容 | 装饰 |
+| `error` | 失败、输入校验错误 | 危险菜单项 |
 
-**分层速记：** 页面 `surface` → 分组 `Low` → 作品卡 `High` 加阴影 → 卡内元素 `Highest`。容器里的元素永远比所在容器高一级：Low 分组里的缩略图占位用 `surfaceContainer`，High 作品卡里的徽标用 `Highest`。
+**分层速记。** 页面用 `surface`。独立卡用 `workCard`（`surfaceContainerHigh`）和默认 1dp 阴影，卡内元素用 `workCardInset`。页面分段行用 `groupContainer`，组内强调用 `groupInset`。底部弹层用组件默认底色，操作行和弹层里的菜单组用 `surfaceContainerHigh`。其他菜单和对话框用组件默认配色。
+
+**组件颜色覆盖只有卡片和底部弹层两处。** `ElevatedCard` 默认的 `surfaceContainerLow` 在深色模式下和页面背景几乎一样，所以所有 `ElevatedCard` 都传 `colors = workCardColors()`。`ModalBottomSheet` 和 `DropdownMenuGroup` 的默认底色同为 `surfaceContainerLow`，弹层里的菜单会融进面板，所以弹层内的菜单组传 `containerColor = sheetMenu`（`surfaceContainerHigh`，与对话框同级），单选项的项底色同步传 `sheetMenu`。亮暗模式用同一个角色，不加分支。
 
 ---
 
@@ -143,60 +147,62 @@
 | --- | --- | --- | --- |
 | 内容标记，点了跳转，没有选中态 | **Tag** | `surfaceContainerHigh` 实底、8dp、无描边、无对勾；「#原名」用 `primary`，译名用 `onSurfaceVariant` | 详情页标签、小说标签、搜索页的收藏标签 |
 | 筛选当前列表的内容（单选或多选） | **FilterChip** | 现有 `PillFilterChip`：胶囊形，未选中带描边，选中为 `secondaryContainer` 加前置对勾 | 最新页筛选、搜索筛选弹层、收藏标签、日志级别 |
-| 设置行里的单选 | **弹出菜单** | 现有 `SettingChoiceRow`：行尾显示当前值（8dp `secondaryContainer` 小胶囊加下拉箭头），点开 `DropdownMenu`（`surfaceContainerHigh`），选中项尾部打勾 | 浏览、搜索、AI 翻译等设置页的大多数选项 |
-| 少量选项需要并排对比，切换后立刻能看到效果 | **连接式 ToggleButton 组** | 现有 `ConnectedChoices`：`ButtonGroupDefaults.connectedLeading/Middle/TrailingButtonShapes()`，选中项为 `primary` 填充；作为独立区块放在分组标题下，不塞进列表行 | 外观页的配色风格、深色模式 |
+| 设置单选，多于 4 个选项或文案较长 | **菜单行** | `SettingChoiceRow` 整行可点，行尾用 `ListTrailingDropdown` 显示当前值和下拉三角，点开单组菜单 | 设置首页的应用语言 |
+| 设置单选，2–4 个短选项 | **相连按钮组** | `SettingConnectedChoices` 使用 `FilledTonalToggleButton` 和默认 tonal 配色，未选用 `secondaryContainer`，选中用 `secondary`。按钮高 40dp、等宽、单行省略 | 外观页的配色风格、深色模式，搜索设置的结果显示模式 |
 | 并列的内容页 | **Tabs** | `PrimaryTabRow` 或 `SecondaryTabRow` | 首页的插画/漫画 |
 
 - **开关**只用 Switch，交互放在整行上（`role = Switch`），Switch 本身的 `onCheckedChange` 传 `null`。
-- **弹出菜单是设置里单选的默认做法。** ToggleButton 组只在像外观页那样「选项很少、值得并排看、选了马上有反馈」时使用，不推广到所有设置项。
+- 整节只有一个选择时，相连按钮组直接放在页面背景上。多行分组内用 `SettingChoiceGroupRow`。外层卡片不可点，按钮组放在标题下方，左缘与图标对齐。
+- 菜单行的当前值用 `labelLarge` + `primary`，单行省略，最宽 160dp。后面隔 4dp 接 20dp 同色实心三角，展开时用 `fastSpatialSpec()` 旋转 180°。搜索筛选和收藏筛选弹层里的选择行也这样显示，没有当前值时只显示三角。
 - **Tag 和 FilterChip 的区分**：Tag 实底、8dp、无描边、无对勾；FilterChip 胶囊形、有描边或对勾。两者不能长得一样。
 
-禁止：Tag 加描边或对勾（会像未选中的 FilterChip）；FilterChip 用来跳转；为了统一把现有弹出菜单批量改成 ToggleButton 组；Tabs 和 ToggleButton 组互换。
+禁止给 Tag 加描边或对勾。筛选用 `FilterChip`，并列内容页用 `Tabs`，短选项用相连按钮组。
 
 ### 6.2 作品卡 WorkCard
 
-- `Surface(shape = medium, color = surfaceContainerHigh, shadowElevation = 1.dp)`，图片保持原始比例。
-- 左上角徽标是 `full` 胶囊，底色 `Highest`，显示页数和 AI。
-- 标题区是 `titleSmall` 标题、`labelMedium` 作者，加一个收藏 IconButton。
-- 状态：
-  - 按压：组件水波纹。
-  - 已收藏：实心心形，`primary`。
-  - 未收藏：描边心形，`onSurfaceVariant`。
-  - 加载：`Highest` 色块占位，不放转圈。
-- 用户关闭「卡片显示标题与作者」后，卡片只剩图片，仍保留 12dp 圆角和阴影。
+- 独立内容卡用 `ElevatedCard`，`colors` 传 `workCardColors()`（底色 `surfaceContainerHigh`），阴影用默认 1dp。
+- 带信息区的卡片圆角用 `MaterialTheme.shapes.large`（16dp）。热门标签这类单卡很窄的方图网格用 `ElevatedCard` 默认的 `shapes.medium`（12dp），不传 `shape`。
+- 作品卡、小说卡、用户卡、漫画章节卡和稍后读卡都用这套容器。卡片间距取 8–12dp。
+- 横向 `LazyRow` 用 `contentPadding` 为阴影留出空间。
+- 瀑布流封面保持原比例，方形网格用方图。底部信息区沿用卡片底色。
+- 插画卡标题用 `titleSmall`，作者用 `labelMedium`。收藏用 `IconButton`。
+- 封面加载占位用 `workCardInset`，不放转圈。插画卡左上角的页数、AI 等徽标浮在封面图上，按 6.5 浮于图片的控件处理，用 `MetaPill` 默认的中性 `surfaceContainerHigh`。卡片信息区里的元素（小说卡徽标、用户卡头像占位、缩略图空位）用 `workCardInset`，不用 `groupInset`，否则和卡片同色。
+- 已收藏用实心心形和 `primary`。未收藏用描边心形和 `onSurfaceVariant`。
+- 关闭「卡片显示标题与作者」后直接显示圆角封面，收藏按钮叠在右下角。封面使用调用方传入的形状，没有卡片阴影。
 
 ### 6.3 分组 Group
 
-两种分组，颜色相同，形状沿用各自现有的做法：
-
-- **设置行**（设置各页、外观页「显示」）：沿用现有 `SettingRow` / `SettingSwitchRow` / `SettingChoiceRow`。
-  - 每行是独立的 16dp 圆角 `ListItem`，行间 4dp，前置普通图标，不加图标底圆，不加 chevron。
-  - 只改一处：容器色由 `cardContainer`（High）改为 `surfaceContainerLow`，不加阴影。
-- **信息分组**（详情页作者、评论入口，我的页菜单）：`SegmentedListItem`，形状用 `ListItemDefaults.segmentedShapes(index, count)`（外 16dp，内 4dp），颜色用 `segmentedColors(containerColor = surfaceContainerLow)`，项间距 `SegmentedGap`。
-- 状态：
-  - 可点击行：水波纹。
-  - 禁用：交给组件默认的不可用样式。
-  - 只读信息行：不传 `onClick`。
-
-**展示容器**不算分组：外观页样机卡用 28dp、`surfaceContainerHigh`，承托样机，和下方选项区分开。这是有意为之，保持现状。
+- 设置分组、详情页信息、评论入口和我的页菜单用分段容器。外侧大圆角，内侧小圆角，项间用 `ListItemDefaults.SegmentedGap`。
+- 标准行用 `SegmentedListItem` 和 `ListItemDefaults.segmentedShapes(index, count)`。底色用 `groupContainer`，无阴影。
+- `SettingGroup` 提供组内位置，设置行通过 `settingSegmentShapes()` 取形状。组外按单行处理。
+- 设置行用普通前置图标。站内跳转省略行尾箭头，外部链接用 `OpenInNew`。开关行显示 `Switch`。
+- 行尾文字统一用 `common/ui` 的三个组件，左侧都留 8dp，避免副标题换行后贴住行尾：
+  - `ListTrailingValue`：可编辑的当前值，如「180 秒」。`labelLarge` + `primary`，单行，最宽 160dp。
+  - `ListTrailingDropdown`：下拉的当前值加三角，规则见 6.1。
+  - `ListTrailingMeta`：只读计数和元信息，如屏蔽条数、评论数、文件大小。`bodyMedium` + `onSurfaceVariant`，单行。
+- 开关、图标按钮、外链图标、徽标、勾选标记和展开箭头不用这三个组件。
+- 可点击行用组件水波纹，禁用态交给组件。只读行省略 `onClick`。
+- 同组里首行是图标、其余行是头像时（如云端屏蔽的「添加屏蔽用户」），把图标包进与头像同宽（40dp）的透明 `Box` 居中，各行文字左缘对齐。
+- 长列表的单行删除立即生效，底部弹出带「撤销」的 `Snackbar`（`showUndoSnackbar`），不弹确认框。再删一行时新提示替换旧提示。即时写入服务器的删除（云端屏蔽）保留确认框，不做撤销。
+- 自定义信息内容可以用纯平 `Surface`，例如 `InfoGroup` 复用分段形状和底色。
+- 外观页样机卡用 28dp 的 `ElevatedCard`，配色和其他独立卡一样用 `workCardColors()`，阴影取默认值。
 
 ### 6.4 按钮
 
-- **收藏**是全 App 唯一的 `primary` 填充 FAB，只出现在作品详情的浮动工具栏里。
-- **Main 页面右下角按钮组**（首页、排行、最新、搜索四页共用，沿用现状）：
-  - 主 FAB 是插画 / 小说切换，`primaryContainer`（FAB 默认色）。
-  - 回到顶部 FAB 在主 FAB 上方，间距 12dp，`secondaryContainer`，列表能向上滚动时才出现。
-  - 两者颜色不同是有意的：主 FAB 负责切换内容类型，回到顶部是辅助操作。
-  - 按钮组位于内容区右下角，在导航栏之上。
-- **关注**：未关注时用 `FilledTonalButton`「关注」，已关注时用 `OutlinedButton`「已关注」。
-- **下载、分享**放在浮动工具栏里，用标准 IconButton。
-- 同一组按钮同尺寸；只有作品详情的收藏 FAB 靠填充色领先。
+- 一屏最多一个 `primary` 填充按钮，`FollowButton` 的未关注态不计入。小说系列页的整宽「追更」按钮用主色，已追更时用 tonal 配色。
+- 内容类型切换 FAB（插画 / 小说）是所在页面的主操作，用默认 `primaryContainer`。Main、收藏、历史和搜索结果共用这一按钮。
+- 回到顶部 FAB 在 Main 主 FAB 上方，间距 12dp，列表能向上滚动时才出现。按钮组位于导航栏之上。
+- 回到顶部和小说阅读页的上一章、下一章 FAB 用 `secondaryContainer` / `onSecondaryContainer`。
+- 登录入口无返回按钮时，网络设置 FAB 是辅助操作，用 `secondaryContainer` / `onSecondaryContainer`。有返回按钮时，网络设置放在顶栏。
+- 关注按钮统一用 `FollowButton`。未关注用 `Button`（默认 `primary`），已关注用 `OutlinedButton`，不用 tonal 变体。两态的高度、内边距、字阶和宽度一致，切换时不跳动。
+- 详情工具栏的收藏 FAB 用工具栏默认配色，下载和分享用标准 `IconButton`。
+- 夹在分段卡片之间的通栏次要按钮用 `FilledTonalButton`，不用 `OutlinedButton`，例如云端屏蔽的「将云端屏蔽导入本地」。
 
 ### 6.5 详情浮层
 
 - 顶栏高 64dp，包括返回、回到首页、页码胶囊和更多。
-  - 按钮用 `FilledTonalIconButton`，底色 `surfaceContainerHigh`，内容色 `onSurfaceVariant`。
-  - 页码胶囊是 `full` 形状，底色 `surfaceContainerHigh`，数字等宽。
+  - 详情顶栏和图片预览的浮层按钮用 `FilledTonalIconButton`，保留中性的 `surfaceContainerHigh` 底色和 `onSurfaceVariant` 图标。
+  - 详情和预览的页码胶囊用 `full` 形状和 `surfaceContainerHigh` 底色，数字等宽，文字用 `onSurface`。
 - 操作条用 `HorizontalFloatingToolbar`，带收藏 FAB 和下载、分享按钮。
   - 各宽度都悬浮在内容之上，不占布局高度：窄屏在屏幕底部居中，宽屏在右侧信息栏底部居中。
   - 列表底部留出工具栏的高度，滚到底时内容不被遮住。
@@ -215,15 +221,32 @@
   - 按钮里的等待（关注、发送、书签更新）用小尺寸 `LoadingIndicator`，尺寸沿用原来图标的大小，按钮不跳宽。
   - 有确定进度的过程（网页载入、配额用量）继续用线性进度条，不换成 `LoadingIndicator`。
   - 时长不定、常超过 5s 的长过程（数据迁移、AI 翻译）可以用 `CircularWavyProgressIndicator`。新代码不再用 `CircularProgressIndicator`。
-- 列表首次加载用对应形状的占位块，不转圈：
-  - 作品卡占位是 12dp（`medium`）的 `surfaceContainerHighest` 色块，没有阴影和动画。瀑布流用一组固定的宽高比，方形网格用 1:1，整行作品卡（小说卡、漫画追更卡）用整行色块。
-  - 分组列表的占位用分段形状（`segmentedShapes(index, count)`），颜色 `groupContainer`，段间距 `SegmentedGap`。
-  - 占位块作为真实列表里的项发出，直接继承列表的边距、列数和间距，不另画一层。
-  - 公共实现在 `common/ui/.../compose/ui/ContentPlaceholders.kt`：`workCardPlaceholders()`（瀑布流和方形网格）、`novelCardPlaceholders()`（整行作品卡）、`segmentedPlaceholders(count)`（分组列表）。
-  - 接入方式：用 `isPagingInitialLoading(loadStates, itemCount)` 判断，为真时在列表里发出占位项，同时给 `PagingContentState` 传 `showLoading = false`，关掉中央的加载指示器。空状态、错误状态和刷新失败提示照旧由 `PagingContentState` 负责。
-  - 已接入：首页、排行、最新、搜索结果、收藏、漫画追更列表、通知。
-- 空状态是一句说明加一个 tonal 按钮。错误状态说明原因，并给一个「重试」按钮。
+- 内容列表不画骨架占位。列表为空且正在加载时，用 `PagingContentState` 在页面中央显示加载指示器。已有内容时刷新，只显示顶部下拉指示器。
+  - 居中加载先隐藏 150ms 再淡入，请求在这之前返回就不出现；数据到达时随列表出现淡出。
+  - 顶部下拉指示器只跟随列表请求，请求返回就收起，不等缩略图加载。从空列表开始的那一轮加载只用居中加载，不出现顶部指示器。
+- 信息类页面首次加载时使用居中的 `LoadingIndicator`。
+- 空状态是一句说明。用户能自己添加内容的页面，在说明下方放一个首次添加的 `FilledTonalButton`（`ContentEmptyState(action = …)`），例如屏蔽标签页的「添加屏蔽标签」。有内容后只保留顶栏的 `+`。
+- 错误状态说明原因，并给一个「重试」按钮。
 - 半透明压暗遮罩（例如登录提交时盖住网页）用 `scrim` 角色，透明度在绘制时给（`drawRect(scrim, alpha = …)`），不用 `onBackground.copy(alpha = …)`，深色模式下才不会变成泛白。
+
+### 6.8 菜单
+
+- 用 `DropdownMenuPopup` 承载菜单。每组用 `DropdownMenuGroup(shapes = MenuDefaults.groupShape(index, count))`。
+- 单选用 `SelectableDropdownMenuItem`，多选用 `CheckableDropdownMenuItem`，纯操作用 `DropdownMenuItem`。项形状取 `MenuDefaults.itemShape(index, count)`。
+- 纯文字选择项省略前置图标，文字从同一左缘起排。选中时才在行尾放对勾。
+- 同类操作放一组。常规与危险操作分两组，组间用 `MenuDefaults.GroupSpacing`。
+- 菜单和对话框用组件默认配色。例外是嵌在底部弹层里的菜单：弹层默认底色与菜单组相同，深色下会融在一起，所以菜单组传 `containerColor = sheetMenu`（`surfaceContainerHigh`）。`SelectableDropdownMenuItem` 自带与默认菜单组同色的项底色，组升色后要同时传 `colors = MenuDefaults.selectableItemColors(containerColor = sheetMenu)`，否则选项会裂成一块块；`DropdownMenuItem` 项底色透明，不用传。顶栏、设置页等不在弹层里的菜单不改。危险菜单项沿用默认文字色，图标用 `onSurfaceVariant`。
+- 菜单锚定在触发点上。行尾下拉用 `ListTrailingDropdownMenu`，菜单从行尾的当前值和三角下方右对齐弹出，不贴着整行左缘盖住下方各行的标题。按钮触发的菜单锚定在按钮上。
+- 面板内随数据增长的长列表菜单（收藏标签、收藏月份等）用 `ScrollableDropdownMenuGroup`，组高限约 320dp，超出部分在组内滚动，加载更多、重试等操作组留在滚动组外。行尾下拉同时传 `fitBelow = true`：下方剩余空间够放一段列表时菜单按剩余空间收短往下弹，不够时往上翻，底边停在触发点上缘，不盖住当前值。
+
+### 6.9 底部弹层
+
+- 面板用 `ModalBottomSheet` 的默认底色 `surfaceContainerLow`。
+- 操作行用 `SegmentedListItem` 和 `ListItemDefaults.segmentedShapes(index, count)`，底色用 `segmentedColors(containerColor = surfaceContainerHigh)`。
+- 弹层里的下拉菜单组同样升到 `surfaceContainerHigh`（`sheetMenu`），锚定在行尾触发点上，见 6.8。
+- 内容左右和底部各留 16dp。导航栏空间由默认 `contentWindowInsets` 处理。
+- 组内用 `SegmentedGap`，组间留 16dp。示例见 `ImageActionSheetContent` 和 `NovelBottomSheetContent`。
+- 单选面板点按即选中并收起，省略确认按钮。需要提交的多选或复杂筛选在底部放确认按钮。
 
 ---
 
@@ -243,7 +266,7 @@
   - 顶级目的地之间先淡出再淡入，不横向滑动：旧页用 `fastEffectsSpec()` 淡出，新页用 `defaultEffectsSpec()` 淡入。
   - 用户开启「滑动切页」时，顶级目的地之间改为横向滑动，这是用户自选的效果，保留；滑动用 `slowSpatialSpec()`。
   - 底部弹层只滑动，不淡入淡出。
-  - 若从作品卡到详情做共享元素，只让图片过渡（12dp → 0dp），文字不参与。
+  - 从作品卡到详情的共享元素只绑定封面，详情画面用直角。
 - **收藏切换：**心形在描边和实心之间切换，加 FAB 按压形变（组件自带），不额外做弹跳。
 - 系统开启减少动效时，使用 `ReducedMotionScheme` 或退化为淡入淡出。
 
@@ -259,7 +282,7 @@
 | 作品详情 | 单栏：画面 → 信息区 → 相关作品 `Adaptive(150dp)` | 单栏：信息区铺满内容列，作者作品一行张数随宽度增加，相关作品 `Adaptive(150dp)` | 两栏：左侧画面，右侧信息栏（宽度 34%，限制在 400–480dp） |
 | 设置 | 单列 | 单列，`SettingPageColumn` 最宽 640dp 居中 | 同中等 |
 | 外观设置 | 单列：样机卡高 468dp，下面是选项 | 右栏放得下 320dp 时双栏：左样机卡，右选项（320–400dp） | 同中等；样机卡里并排显示浅色和深色两台样机 |
-| 小说阅读 | 全宽正文 | 正文列居中，最宽约 680dp | 同中等；目录可作为左侧栏常驻 |
+| 小说阅读 | 全宽正文 | 正文列居中，最宽约 680dp | 同中等，章节目录打开独立系列页 |
 
 宽屏作品详情的细节：
 
@@ -278,48 +301,42 @@
 
 ## 9. 迁移指南
 
-原则：只改容器颜色和明显的混用问题，现有控件和布局能留就留。
+按内容和交互选择容器与控件。公共组件先对齐，再核对各页面的具体用法。
 
 ### 9.1 先改公共层
 
-1. **拆分 `cardContainer`**（`common/ui/.../theme/SurfaceTones.kt`）。
-   - 现在作品卡、信息分组、设置行都用 `surfaceContainerHigh`，这正是设置、我的、详情信息块「颜色和背景对比很怪」的原因。
-   - 拆成两个 token：
-     - `workCardContainer = surfaceContainerHigh`：给作品卡，以及外观页样机卡这类展示容器。
-     - `groupContainer = surfaceContainerLow`：给设置行和信息分组，不带阴影。
-   - `cardInset` 改为「所在容器再高一级」：Low 分组内用 `surfaceContainer`，High 作品卡内用 `Highest`。
-2. **`SettingRows`**：`SettingRow` 的容器色改为 `groupContainer`。形状、4dp 行距、普通图标、`SettingChoiceRow` 的弹出菜单都不变。
-3. **`InfoGroup` / `CommentEntryGroup`**（详情页）：从 28dp 卡片改为分段列表，外 16dp、内 4dp，使用 `groupContainer`，去掉阴影。
-4. **`TagItem`**：从 8dp 描边改为 8dp 实底（`surfaceContainerHigh`），去掉描边。「#原名」用 `primary`，译名用 `onSurfaceVariant`。这样它和胶囊形的 FilterChip 一眼可分。
-5. **`PillFilterChip`**：保持不变。
-6. **作者「其他作品」列数**（`IllustGridDefaults.userWorkCells` / `artworkAuthorColumnCount`）：
-   - 现在窄屏固定 3 列（最小 96 或 120dp），600dp 起 `Adaptive(120dp)`，同一张缩略图在不同宽度下大小差别明显。
-   - 改为各宽度统一按最小 96dp 自适应。`ArtworkWorkRow` 现有的 `weight(1f)` 平分和空位补齐保持不变。
-7. **首页顶栏的刷新按钮**可以去掉：用处不大，下拉刷新仍然保留。推荐用户按钮保留。
-8. 以下文件按「是不是一件作品」决定用 `workCardContainer` 还是 `groupContainer`，只换颜色，不改结构：
-   - `UserPreviewCard`、`PageControls`
-   - `BookmarkedTagsScreen`、`BlockCommentsScreen`
-   - `MangaSeriesContextCard`、`NovelSeriesContinueReadingCard`
-   - `NotificationScreen`、`SearchSettingScreen`、`FileNameFormatScreen`
-   - 外观页的 `MainPageSkeletons`（样机里的我的页、设置骨架随实际页面同步）
+1. **颜色角色。** `SurfaceTones.kt` 定义 `groupContainer = surfaceContainer`、`groupInset = surfaceContainerHigh`、`workCard = surfaceContainerHigh` 和 `workCardInset = surfaceContainerHighest`，并提供 `workCardColors()`。所有 `ElevatedCard` 都用这组配色。
+2. **`SettingRows`。** `SettingRow`、`SettingSwitchRow` 和 `SettingChoiceRow` 复用分段形状与配色。选择行打开 6.8 的单组菜单。
+3. **`InfoGroup` / `CommentEntryGroup`。** 使用分段形状和 `groupContainer`，无阴影。评论入口用单行分段组件。
+4. **`TagItem`。** 用 8dp 圆角和 `surfaceContainerHigh` 实底。「#原名」用 `primary`，译名用 `onSurfaceVariant`。
+5. **`PillFilterChip`。** 用胶囊形状和前置选中对勾，见 6.1。
+6. **作者其他作品。** `IllustGridDefaults.userWorkCells()` 和 `artworkAuthorColumnCount()` 按最小 96dp 自适应。缩略图等宽，空位补齐。
+7. **首页顶栏。** 保留推荐用户入口。刷新用下拉操作。
+8. **按用途选容器。**
+   - `UserPreviewCard` 用 `ElevatedCard` 加 `workCardColors()`，头像占位用 `workCardInset`。
+   - `BookmarkedTagsScreen` 和 `BlockCommentsScreen` 的条目用分段列表。
+   - `MangaSeriesContextCard` 和 `NovelSeriesContinueReadingCard` 用 `groupContainer` 的纯平 `Surface`。
+   - `NotificationScreen` 按位置取分段形状，未读行用 `groupInset`。
+   - `PageControls` 的分页胶囊用 `surfaceContainerHigh`。
+   - `MainPageSkeletons` 里的作品、我的页和设置样机按实际页面取容器。
 
 ### 9.2 搜索
 
 - 标签入口按内容选外形，点了都直接搜索：
   - 收藏标签（搜索页顶部）用 Tag 外形。
-  - 热门标签沿用现有的封面方块：一张代表作配「#原名」和译名，底部渐变压字。它带作品封面，容器按作品卡处理（`workCardContainer` 加 1dp 阴影）。
+  - 热门标签沿用现有的封面方块：一张代表作配「#原名」和译名，底部渐变压字。单卡很窄，容器用 `ElevatedCard` 默认的 12dp 圆角加 `workCardColors()`，封面占位用 `workCardInset`。
   - 搜索历史和联想词用分段列表：`SegmentedListItem` 加 `segmentedShapes(index, count)`，颜色 `groupContainer`。历史每行尾部有删除按钮，可以逐条删除；条目多时按行扫读比一片 Tag 更快，不要改成 Tag。
 - 结果页的作品网格和首页一致：卡片规则、列数和间距都相同。
-- 筛选弹层（`FilterBottomSheet`、`SearchContentFilterControls`）保持现有控件，只检查容器色。
+- 搜索筛选弹层用 `ModalBottomSheet` 默认底色，「应用」按钮固定在弹层底部，内容可滚动时上方加分隔线（与收藏筛选弹层一致）。
 
 ### 9.3 收藏
 
 - 收藏网格的卡片和首页一致。
-- 公开/非公开、收藏标签筛选、收藏弹层 `BottomBookmarkSheet` 保持现有控件。
+- `BottomBookmarkSheet` 一次编辑公开状态和收藏标签，最后提交。
 
 ### 9.4 小说
 
-- 小说列表卡 `NovelItem` 按作品卡处理：`High`、12dp、1dp 阴影。封面小图用 8dp。
+- 小说列表卡 `NovelItem` 用 16dp 的 `ElevatedCard` 加 `workCardColors()`。封面小图用 8dp。
 - 小说详情、元数据弹层和 `NovelReaderContent` 里的标签用 Tag 外形。
 - **阅读器的正文就是这一页的「画面」，规则和作品详情相同：**
   - 正文直接铺在 `surface` 上，没有卡片，也没有圆角；控制栏浮层不操作时隐藏。
@@ -333,28 +350,36 @@
   - 封面、标题、标签、简介卡、评论入口、分隔线和正文都在这一列里对齐。两侧露出 `surface`。
   - 滚动区域仍然铺满视口，滚动条在屏幕右缘。
   - 进度缓存用的正文宽度和实际排版宽度共用同一个计算（`novelReaderContentWidthPx()`），两边必须一致，否则阅读位置恢复会失效。
-- 阅读设置和章节目录沿用现有控件。章节目录目前是独立的系列页，宽屏常驻侧栏要先把它拆成可嵌入的组件，暂未做。
+- 阅读设置用 `NovelBottomSheetContent`，按以下顺序排列四组。
+  1. 阅读。字号和行距各占一个不可点的滑块行。
+  2. 本篇。书签、稍后读、导出和分享。作品数据可用时显示稍后读。
+  3. 翻译。已有译文且未在翻译时显示重新翻译、切换原文或译文、删除翻译。AI 翻译设置始终放在组尾。
+  4. 隐藏或显示该小说。单独一组。
+- 章节目录目前是独立的系列页。
 
 ### 9.5 设置与我的
 
-- 设置各页：只把 `SettingRow` 的容器色换成 `groupContainer`（见 9.1），其余不动。
-  - 单选继续用弹出菜单（`SettingChoiceRow`）。
-  - 开关继续用 `SettingSwitchRow`。
-  - `AppLogScreen`、`BypassSettingEditor` 里的 `PillFilterChip` 保留。
-- 外观页：保持现状，只改「显示」两行开关的容器色（视觉稿 `display` 屏）。
-- 「我的」页：身份卡和功能菜单的容器色换成 `groupContainer`，形状和布局不变。
-- 新增设置项时：先用弹出菜单或开关；只有符合 6.1 条件的少量选项才考虑 ToggleButton 组。
+- 设置首页用 `LargeFlexibleTopAppBar` 和 `exitUntilCollapsedScrollBehavior()`。二级设置页用标准 `TopAppBar`。顶栏 `IconButton` 传 `shapes = IconButtonDefaults.shapes()`。
+- 设置项按 6.1 选择相连按钮组、菜单行或开关。外观页的配色风格和深色模式用相连按钮组，「显示」项用分段开关行。
+- AI 翻译、网络代理和文件名格式用分段值行逐项编辑。文本项副标题显示格式化后的值，密钥脱敏。带说明的数值项副标题只留一句短说明，当前值用 `ListTrailingValue` 放行尾。
+- 点值行打开编辑对话框。数值字段用数字键盘。字段说明和允许范围放在输入框下方，不放进列表副标题。
+- 文件名格式的变量说明是一张不可点的信息卡，双栏列出变量和含义，不加图标。快捷插入 Chip、实时示例和「恢复默认」放在编辑对话框的输入框下方。Chip 插在光标处，有选区时替换选区。
+- 下载管理的状态页签用通栏均分的 `PrimaryTabRow`，和首页一致。缩略图用 `shapes.medium`。列表底部的 `contentPadding` 计入导航栏高度，末行停在手势条上方。
+- 在对话框确认时校验。输入无效时标红并保留对话框，校验通过后立即保存该项。
+- 「我的」页身份卡是 28dp 的纯平 `Surface`，底色 `surfaceContainer`。功能菜单用同色分段行。
 
 ### 9.6 其他页面
 
-- 漫画章节卡和系列卡按作品卡处理；评论入口用分段列表。
-- 其余页面的 FilterChip、Tabs、弹出菜单保持现状，评审时只检查是否出现 Tag 和 FilterChip 长得一样的情况。
-- 他人主页、评论、历史、关注、举报、登录、云屏蔽和 Main 页外壳按第 10 节评审过一轮，定下这些规则：
-  - **一屏只有一个 `primary` 填充按钮。** 并列的次要操作（例如登录页的「注册」、空状态的「立即开启」）用 tonal。
-  - **一组相关的设置或条目放进同一组分段列表**，不用 `Card` 加分隔线拼出分组。例如云屏蔽的配额和「添加标签 / 添加用户」是一组，已屏蔽的用户和标签各是一组。
+- 漫画章节卡和系列列表卡用 `ElevatedCard` 加 `workCardColors()`。详情中的系列信息块用纯平容器，评论入口用分段行。
+- 标签、筛选和页签按 6.1 选择。弹出菜单按 6.8 分组。
+- 其他页面也遵循以下规则。
+  - **一屏只有一个 `primary` 填充按钮。** 并列的次要操作（例如登录页的「注册」、空状态的「立即开启」）用 tonal。`FollowButton` 的未关注态例外。
+  - **一组相关的设置或条目放进同一组分段列表**，不用 `Card` 加分隔线拼出分组。例如云屏蔽的配额单独一组，「添加屏蔽用户」和已屏蔽的用户是一组，「添加屏蔽标签」和已屏蔽的标签是一组。
   - **自绘行的禁用态**优先交给组件的 `enabled`。做不到时用 `outline` 色，不用透明度。
   - **操作结果提示**（例如「已导入 N 条」）用 `tertiary`，和下载中、新内容这类状态提示一致。
+  - **自绘输入框**（如评论页底部输入栏）为空时显示占位提示，和输入文字同一字阶，颜色用 `onSurfaceVariant`，不改变输入框高度。
   - **页面里的小标题**（举报原因、云屏蔽分组标题）补 `heading()` 语义。只有图标的按钮补上可读的 `contentDescription`。
+  - **文案：** 列表行副标题写成一句话，末尾不加句号。对话框正文、校验错误和多句说明照常带句号。中文与英文、数字之间加半角空格，中文标点两侧不加，如「AI 翻译设置」「Pixiv 账号」；日文不加。平行的入口用同一句式，如「屏蔽插画」「屏蔽评论」。
   - **有意保留的效果：** 他人主页背景图上的模糊、渐变遮罩和白字标题，热门标签封面上的渐变压字，液态玻璃导航，图片预览的黑底。这些是压在图片上的效果，文字颜色不随主题变化，不算违反第 5 节。
 
 ---
@@ -364,13 +389,18 @@
 新页面或改动页面，提交前逐条确认：
 
 - [ ] 一眼能看出这页的主角；作品画面没有被圆角、描边或常驻控件盖住。
-- [ ] 只有「一件作品」用 `High` 加阴影的卡片；分组用 `Low`，不加阴影。
-- [ ] 圆角都在第 2 节的刻度内；列表行、信息分组和作品卡不超过 16dp。
-- [ ] Tag 和 FilterChip 外形能一眼分开；设置行单选用弹出菜单，ToggleButton 组只用于少量需要并排对比的选项。
-- [ ] 没有为了统一而替换现有页面里用得顺手的控件。
-- [ ] 全屏最多一个 `primary` 填充元素。
+- [ ] 独立内容卡用 `ElevatedCard` 加 `workCardColors()`，阴影用默认 1dp，卡内元素用 `workCardInset`。页面分段容器用 `groupContainer`，无阴影。
+- [ ] 圆角按第 2 节选取，用 `MaterialTheme.shapes.*`。带信息区的作品卡用 16dp，窄图网格用 12dp，分段行按组内位置取形状。
+- [ ] Tag 和 FilterChip 外形能一眼分开。设置单选用相连按钮组或菜单行，按选项数量和文案长度决定。
+- [ ] 菜单按操作分组，纯文字选择项左齐，对勾只出现在选中项行尾。行尾下拉的菜单从触发点下方右对齐弹出。
+- [ ] 底部弹层用默认底色，操作行用分段样式，菜单组用 `sheetMenu`，单选点按即收起。
+- [ ] 内容类型切换用默认主 FAB 色，回到顶部和阅读翻章用辅助色，图片浮层保留中性色。
+- [ ] 设置和功能菜单的站内跳转行省略箭头，外链行用 `OpenInNew`。
+- [ ] 一屏最多一个 `primary` 填充按钮（`FollowButton` 的未关注态除外）。
 - [ ] 没有十六进制色值，也没有 `.copy(alpha = …)`；自定义动画用 `motionScheme`。
 - [ ] 小字对比度至少 4.5:1，图标和控件至少 3:1；触控目标至少 48dp。
 - [ ] 分别检查窄屏、600dp、840dp 和桌面宽度：宽屏展示的是更多内容，而不是被拉长的手机布局。
 - [ ] 网格和缩略图行按最小尺寸自适应列数，不写死列数，也不给详情信息区加宽度上限。
-- [ ] 区块标题带 `heading()` 语义；开关和单选的交互放在整行上。
+- [ ] 区块标题带 `heading()` 语义。开关和菜单选择行整行可点。
+- [ ] 长列表的单行删除用 Snackbar 撤销，不弹确认框；末行停在手势条上方 16dp。
+- [ ] 列表副标题是一句话，末尾无句号；中英文之间有空格。
