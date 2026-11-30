@@ -2,6 +2,7 @@ package com.mrl.pixiv.setting.appearance
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.BottomSheet
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -30,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
@@ -60,7 +61,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.mrl.pixiv.common.compose.theme.baselineColorScheme
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
 import com.mrl.pixiv.common.compose.theme.rememberAppColorSchemeState
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
 import com.mrl.pixiv.common.data.setting.ResolvedThemeColor
@@ -229,7 +230,7 @@ private val SidePanelMinWidth = 320.dp
 /** 双栏时样机卡片的最小宽度，扣除内边距后样机约 168dp。 */
 private val PreviewMinWidth = 200.dp
 
-/** 双栏的左右边距和栏间距。 */
+/** 双栏的栏间距。 */
 private val WideSpacing = 24.dp
 
 /** 单栏布局中样机卡片的高度。 */
@@ -273,11 +274,11 @@ private fun AppearanceLayout(
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             // 先给样机卡片留出最小宽度，右栏在剩余空间内伸缩；右栏也放不下时改用单栏。
             // 选项和取色器共用同一判断，打开取色器时不切换布局。
-            val sidePanelWidth = (maxWidth - WideSpacing * 3 - PreviewMinWidth).coerceAtMost(SidePanelMaxWidth)
+            val sidePanelWidth = (maxWidth - 32.dp - WideSpacing - PreviewMinWidth).coerceAtMost(SidePanelMaxWidth)
             if (sidePanelWidth >= SidePanelMinWidth) {
                 Row(
                     Modifier.fillMaxSize().navigationBarsPadding()
-                        .padding(horizontal = WideSpacing, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(WideSpacing),
                 ) {
                     preview(true, Modifier.weight(1f).fillMaxHeight())
@@ -342,7 +343,8 @@ private fun CompactPickerSheet(
         // 比后面的样机卡片高一级，没有遮罩时也能看清弹窗边缘。
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        content(close)
+        // 取色器按钮区已有 12dp 底部留白，补足弹窗所需的 16dp。
+        Box(Modifier.padding(bottom = 4.dp)) { content(close) }
     }
 }
 
@@ -358,10 +360,10 @@ private fun PreviewCard(
     onSelectPage: (MainPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    ElevatedCard(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.workCardContainer,
         shape = MaterialTheme.shapes.extraLarge,
+        colors = workCardColors(),
     ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize().padding(if (wide) 16.dp else 24.dp),

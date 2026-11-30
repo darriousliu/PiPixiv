@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -47,9 +48,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.groupInset
-import com.mrl.pixiv.common.compose.theme.workCardContainer
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 
 /** 对应 feature/main/.../home/HomeScreen.kt 的 HomeScaffold；修改其框架时同步此骨架。 */
@@ -163,7 +163,7 @@ private fun ArtworkGrid(spanCount: Int, showRank: Boolean = false, topPadding: D
     val columns = if (spanCount == -1) 2 else spanCount.coerceIn(1, 4)
     Row(
         modifier = Modifier.fillMaxWidth().clipToBounds()
-            .padding(start = 16.dp, top = topPadding, end = 16.dp),
+            .padding(start = 16.dp, top = topPadding, end = 16.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         repeat(columns) { column ->
@@ -183,10 +183,9 @@ private fun ArtworkGrid(spanCount: Int, showRank: Boolean = false, topPadding: D
 @Composable
 private fun ArtworkCard(height: Dp, rank: Int?) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = colors.workCardContainer,
-        shadowElevation = 1.dp,
+    ElevatedCard(
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Column {
             Spacer(Modifier.fillMaxWidth().height(height).background(colors.workCardInset))
@@ -286,13 +285,14 @@ internal fun SearchSkeleton(navigationInset: Dp) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(5) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         repeat(2) {
-                            Surface(
+                            ElevatedCard(
                                 modifier = Modifier.weight(1f).aspectRatio(1f),
-                                shape = MaterialTheme.shapes.large,
-                                color = colors.workCardContainer,
-                                shadowElevation = 1.dp,
+                                colors = workCardColors(),
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -328,7 +328,7 @@ internal fun ProfileSkeleton(navigationInset: Dp) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = colors.groupContainer,
+                    color = colors.surfaceContainer,
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -383,7 +383,7 @@ private fun ProfileMenu(vararg icons: ImageVector) {
         icons.forEachIndexed { index, icon ->
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(index, icons.size),
-                colors = ListItemDefaults.segmentedColors(containerColor = colors.groupContainer),
+                colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainer),
                 leadingContent = {
                     Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant)
                 },

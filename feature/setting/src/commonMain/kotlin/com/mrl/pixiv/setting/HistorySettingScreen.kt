@@ -1,25 +1,5 @@
 package com.mrl.pixiv.setting
 
-import androidx.compose.animation.CapturedAnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -28,30 +8,28 @@ import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.HistorySettings
 import com.mrl.pixiv.common.repository.BrowsingHistoryRepository
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -60,9 +38,14 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.cancel
+import com.mrl.pixiv.strings.clear
 import com.mrl.pixiv.strings.clear_local_history
 import com.mrl.pixiv.strings.clear_local_history_desc
 import com.mrl.pixiv.strings.enable_cloud_history
@@ -77,6 +60,7 @@ import com.mrl.pixiv.strings.history_setting
 import com.mrl.pixiv.strings.history_unlimited
 import com.mrl.pixiv.strings.history_unlimited_desc
 import com.mrl.pixiv.strings.local_history_cleared
+import com.mrl.pixiv.strings.setting_prefs_integer_range
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -112,6 +96,7 @@ internal fun HistorySettingContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var confirmingClear by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -136,33 +121,21 @@ internal fun HistorySettingContent(
             )
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).imePadding(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                SettingSwitchRow(
-                    title = stringResource(RStrings.enable_history),
-                    icon = Icons.Rounded.History,
-                    checked = historySettings.enabled,
-                    onCheckedChange = { checked ->
-                        onHistorySettingsChange(historySettings.copy(enabled = checked))
-                    },
-                    supportingText = stringResource(RStrings.enable_history_desc),
-                )
-                CapturedAnimatedVisibility(
-                    visible = historySettings.enabled,
-                    enter = slideInVertically { -it / 3 } + expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                    exit = slideOutVertically { -it / 3 } + shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SettingPageColumn(innerPadding) {
+            SettingGroup {
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.enable_history),
+                        icon = Icons.Rounded.History,
+                        checked = historySettings.enabled,
+                        onCheckedChange = { checked ->
+                            onHistorySettingsChange(historySettings.copy(enabled = checked))
+                        },
+                        supportingText = stringResource(RStrings.enable_history_desc),
+                    )
+                }
+                if (historySettings.enabled) {
+                    item {
                         SettingSwitchRow(
                             title = stringResource(RStrings.enable_cloud_history),
                             icon = Icons.Rounded.Cloud,
@@ -172,6 +145,8 @@ internal fun HistorySettingContent(
                             },
                             supportingText = stringResource(RStrings.enable_cloud_history_desc),
                         )
+                    }
+                    item {
                         SettingSwitchRow(
                             title = stringResource(RStrings.history_auto_clean),
                             icon = Icons.Rounded.AutoDelete,
@@ -181,6 +156,8 @@ internal fun HistorySettingContent(
                             },
                             supportingText = stringResource(RStrings.history_auto_clean_desc),
                         )
+                    }
+                    item {
                         SettingSwitchRow(
                             title = stringResource(RStrings.history_unlimited),
                             icon = Icons.Rounded.AllInclusive,
@@ -190,13 +167,9 @@ internal fun HistorySettingContent(
                             },
                             supportingText = stringResource(RStrings.history_unlimited_desc),
                         )
-                        CapturedAnimatedVisibility(
-                            visible = !historySettings.unlimited,
-                            enter = slideInVertically { -it / 3 } +
-                                expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                            exit = slideOutVertically { -it / 3 } +
-                                shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-                        ) {
+                    }
+                    if (!historySettings.unlimited) {
+                        item {
                             HistoryLimitSetting(
                                 selectedLimit = historySettings.maxEntries,
                                 onLimitChange = { limit ->
@@ -204,18 +177,42 @@ internal fun HistorySettingContent(
                                 },
                             )
                         }
+                    }
+                }
+            }
+            if (historySettings.enabled) {
+                SettingGroup {
+                    item {
                         SettingRow(
                             title = stringResource(RStrings.clear_local_history),
                             icon = Icons.Rounded.Delete,
-                            onClick = rememberThrottleClick(onClick = onClearLocalHistory),
-                            supportingContent = {
-                                Text(text = stringResource(RStrings.clear_local_history_desc))
-                            },
+                            onClick = { confirmingClear = true },
+                            supportingContent = { Text(stringResource(RStrings.clear_local_history_desc)) },
                         )
                     }
                 }
             }
         }
+    }
+    if (confirmingClear && historySettings.enabled) {
+        AlertDialog(
+            onDismissRequest = { confirmingClear = false },
+            title = { Text(stringResource(RStrings.clear_local_history)) },
+            text = { Text(stringResource(RStrings.clear_local_history_desc)) },
+            confirmButton = {
+                TextButton(onClick = rememberThrottleClick(onClick = {
+                    confirmingClear = false
+                    onClearLocalHistory()
+                })) {
+                    Text(stringResource(RStrings.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingClear = false }) {
+                    Text(stringResource(RStrings.cancel))
+                }
+            },
+        )
     }
 }
 
@@ -224,51 +221,33 @@ private fun HistoryLimitSetting(
     selectedLimit: Int,
     onLimitChange: (Int) -> Unit,
 ) {
-    var input by remember(selectedLimit) { mutableStateOf(selectedLimit.toString()) }
-    val validLimitRange = HistorySettings.MIN_ENTRIES..HistorySettings.MAX_ENTRIES
-    val inputLimit = input.toIntOrNull()
-    val isInputError = inputLimit == null || inputLimit !in validLimitRange
-    val onInputChange: (String) -> Unit = { value ->
-        val digits = value
-            .filter { it.isDigit() }
-            .take(HistorySettings.MAX_ENTRIES.toString().length)
-        input = digits
-        digits.toIntOrNull()
-            ?.takeIf { it in validLimitRange }
-            ?.let(onLimitChange)
-    }
-
-    val field = remember {
-        movableContentOf<String, Boolean, (String) -> Unit> { value, isError, onValueChange ->
-            OutlinedTextField(
-                modifier = Modifier.width(128.dp),
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                isError = isError,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-        }
-    }
-    BoxWithConstraints {
-        val stackField = maxWidth < 350.dp * LocalDensity.current.fontScale
-        val inputField: @Composable () -> Unit = { field(input, isInputError, onInputChange) }
-        SettingRow(
-            title = stringResource(RStrings.history_max_entries),
-            icon = Icons.AutoMirrored.Rounded.ViewList,
-            supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(
-                            RStrings.history_max_entries_desc,
-                            validLimitRange.first,
-                            validLimitRange.last,
-                        )
-                    )
-                    if (stackField) inputField()
-                }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val validRange = HistorySettings.MIN_ENTRIES..HistorySettings.MAX_ENTRIES
+    val title = stringResource(RStrings.history_max_entries)
+    val description = stringResource(RStrings.history_max_entries_desc, validRange.first, validRange.last)
+    SettingRow(
+        title = title,
+        icon = Icons.AutoMirrored.Rounded.ViewList,
+        onClick = { editing = true },
+        supportingContent = { Text(description) },
+        trailingContent = { ListTrailingValue(selectedLimit.toString()) },
+    )
+    if (editing) {
+        val invalid = stringResource(RStrings.setting_prefs_integer_range, validRange.first, validRange.last)
+        SettingTextFieldDialog(
+            title = title,
+            initialValue = selectedLimit.toString(),
+            onConfirm = {
+                onLimitChange(it.toInt())
+                editing = false
             },
-            trailingContent = if (stackField) null else inputField,
+            onDismissRequest = { editing = false },
+            supportingText = description,
+            keyboardType = KeyboardType.Number,
+            validate = {
+                val limit = it.toIntOrNull()
+                if (limit != null && limit in validRange) null else invalid
+            },
         )
     }
 }

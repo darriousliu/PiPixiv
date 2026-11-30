@@ -6,7 +6,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,17 +41,20 @@ class AppApiProxySettingTest {
                     }
                 }
 
-                onNodeWithText("app-api.pixiv.net").performClick()
+                onNodeWithText("App API 代理").performClick()
                 onNodeWithText("自定义域名").performClick()
                 onNode(hasSetTextAction()).performTextReplacement("http://proxy.example.net")
-                onNodeWithText("保存").assertIsNotEnabled()
+                onNodeWithText("保存").performClick()
+                onNodeWithText("请输入域名，不含协议、端口或路径。", substring = true).assertExists()
+                runOnIdle { assertEquals(emptyList(), updates) }
                 onNode(hasSetTextAction()).performTextReplacement("PROXY.example.net.")
                 runOnIdle { assertEquals(emptyList(), updates) }
 
                 onNodeWithText("保存").performClick()
                 runOnIdle { assertEquals(listOf("proxy.example.net"), updates) }
 
-                onNodeWithText("proxy.example.net").performClick()
+                onNodeWithText("proxy.example.net").assertExists()
+                onNodeWithText("App API 代理").performClick()
                 onNodeWithText("默认 · app-api.pixiv.net").performClick()
                 runOnIdle { assertEquals(listOf("proxy.example.net", ""), updates) }
             }

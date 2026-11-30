@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -25,13 +24,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.collapse
@@ -52,9 +49,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mrl.pixiv.common.compose.theme.groupContainer
-import com.mrl.pixiv.common.compose.theme.groupInset
-import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.network.NetworkDiagnosticEvent
@@ -76,7 +70,11 @@ import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isIOS
 import com.mrl.pixiv.common.util.platform
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingPageColumn
+import com.mrl.pixiv.setting.components.settingSegmentColors
+import com.mrl.pixiv.setting.components.settingSegmentShapes
 import com.mrl.pixiv.setting.network.components.appApiProxyHostLabel
 import com.mrl.pixiv.strings.app_api_proxy_title
 import com.mrl.pixiv.strings.back
@@ -220,11 +218,10 @@ internal fun NetworkDiagnosticContent(
     ) { innerPadding ->
         SettingPageColumn(innerPadding) {
             DiagnosticRunCard(state, settings, currentSettings, currentPlatform, onStart, onCancel)
-            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            SettingGroup {
                 val dnsSummary = dnsSummary(state)
-                DiagnosticSection(
-                    section = NetworkDiagnosticSection.DNS,
-                    title = stringResource(RStrings.network_diagnostic_dns),
+                diagnosticSection(
+                    title = RStrings.network_diagnostic_dns,
                     icon = Icons.Rounded.Dns,
                     status = when (dnsSummary) {
                         RStrings.status_running -> DiagnosticSectionStatus.RUNNING
@@ -246,9 +243,8 @@ internal fun NetworkDiagnosticContent(
                     }
                 }
                 val apiRun = runFor(NetworkDiagnosticTarget.APP_API)
-                DiagnosticSection(
-                    section = NetworkDiagnosticSection.API,
-                    title = stringResource(RStrings.network_diagnostic_api),
+                diagnosticSection(
+                    title = RStrings.network_diagnostic_api,
                     icon = Icons.Rounded.Cloud,
                     status = resultStatus(apiRun, api),
                     expanded = NetworkDiagnosticSection.API.name in expandedSections,
@@ -259,9 +255,8 @@ internal fun NetworkDiagnosticContent(
                 }
                 val webRun = runFor(NetworkDiagnosticTarget.WEB)
                 val loginRun = runFor(NetworkDiagnosticTarget.LOGIN)
-                DiagnosticSection(
-                    section = NetworkDiagnosticSection.WEB,
-                    title = stringResource(RStrings.network_diagnostic_web),
+                diagnosticSection(
+                    title = RStrings.network_diagnostic_web,
                     icon = Icons.Rounded.Language,
                     status = resultStatus(if (webRun == NetworkDiagnosticRun.RUNNING) webRun else loginRun, web, login),
                     expanded = NetworkDiagnosticSection.WEB.name in expandedSections,
@@ -281,9 +276,8 @@ internal fun NetworkDiagnosticContent(
                     login?.let { DiagnosticDetails { ResultDetails(it) } }
                 }
                 val imageRun = runFor(NetworkDiagnosticTarget.IMAGE)
-                DiagnosticSection(
-                    section = NetworkDiagnosticSection.IMAGE,
-                    title = stringResource(RStrings.network_diagnostic_image),
+                diagnosticSection(
+                    title = RStrings.network_diagnostic_image,
                     icon = Icons.Rounded.Photo,
                     status = resultStatus(imageRun, image),
                     expanded = NetworkDiagnosticSection.IMAGE.name in expandedSections,
@@ -309,52 +303,58 @@ private fun DiagnosticRunCard(
 ) {
     val running = state.run == NetworkDiagnosticRun.RUNNING
     val iosEch = currentPlatform.isIOS() && settings.bypassSetting is BypassSetting.ECH
-    InfoGroup {
-        Text(
-            text = stringResource(
-                if (state.settings == null) RStrings.network_plan else RStrings.network_diagnostic_snapshot
-            ),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            DiagnosticPlanRow(Icons.Rounded.Router, configuredRouteLabel(settings.bypassSetting))
-            val imageSource = stringResource(RStrings.image_source)
-            val imageHost = settings.imageHost.ifEmpty { IMAGE_HOST }
-            DiagnosticPlanRow(Icons.Rounded.Photo, "$imageSource · $imageHost")
-            val apiProxyTitle = stringResource(RStrings.app_api_proxy_title)
-            val apiProxyHost = appApiProxyHostLabel(settings.appApiProxyHost)
-            DiagnosticPlanRow(Icons.Rounded.Cloud, "$apiProxyTitle · $apiProxyHost")
-        }
-        if (iosEch) {
-            Text(stringResource(RStrings.network_diagnostic_effective_direct))
-        }
-        if (settings != currentSettings) {
+    SegmentedListItem(
+        modifier = Modifier.fillMaxWidth(),
+        shapes = ListItemDefaults.segmentedShapes(0, 1),
+        colors = settingSegmentColors(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
-                text = stringResource(RStrings.network_diagnostic_settings_changed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                text = stringResource(
+                    if (state.settings == null) RStrings.network_plan else RStrings.network_diagnostic_snapshot
+                ),
+                style = MaterialTheme.typography.titleMedium,
             )
-        }
-        if (running) {
-            LinearWavyProgressIndicator(
-                progress = { state.results.size.toFloat() / NetworkDiagnosticTarget.entries.size },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(RStrings.cancel))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DiagnosticPlanRow(Icons.Rounded.Router, configuredRouteLabel(settings.bypassSetting))
+                val imageSource = stringResource(RStrings.image_source)
+                val imageHost = settings.imageHost.ifEmpty { IMAGE_HOST }
+                DiagnosticPlanRow(Icons.Rounded.Photo, "$imageSource · $imageHost")
+                val apiProxyTitle = stringResource(RStrings.app_api_proxy_title)
+                val apiProxyHost = appApiProxyHostLabel(settings.appApiProxyHost)
+                DiagnosticPlanRow(Icons.Rounded.Cloud, "$apiProxyTitle · $apiProxyHost")
             }
-        } else {
-            Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+            if (iosEch) {
+                Text(stringResource(RStrings.network_diagnostic_effective_direct))
+            }
+            if (settings != currentSettings) {
                 Text(
-                    stringResource(
-                        if (state.run == NetworkDiagnosticRun.IDLE) {
-                            RStrings.network_diagnostic_start
-                        } else {
-                            RStrings.network_diagnostic_retry
-                        }
-                    )
+                    text = stringResource(RStrings.network_diagnostic_settings_changed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
+            }
+            if (running) {
+                LinearWavyProgressIndicator(
+                    progress = { state.results.size.toFloat() / NetworkDiagnosticTarget.entries.size },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(RStrings.cancel))
+                }
+            } else {
+                Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(
+                            if (state.run == NetworkDiagnosticRun.IDLE) {
+                                RStrings.network_diagnostic_start
+                            } else {
+                                RStrings.network_diagnostic_retry
+                            }
+                        )
+                    )
+                }
             }
         }
     }
@@ -376,10 +376,8 @@ private fun DiagnosticPlanRow(icon: ImageVector, label: String) {
     }
 }
 
-@Composable
-private fun DiagnosticSection(
-    section: NetworkDiagnosticSection,
-    title: String,
+private fun SettingGroupScope.diagnosticSection(
+    title: StringResource,
     icon: ImageVector,
     status: DiagnosticSectionStatus?,
     expanded: Boolean,
@@ -388,79 +386,94 @@ private fun DiagnosticSection(
     statusLabel: StringResource? = null,
     details: @Composable ColumnScope.() -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.groupContainer
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = ListItemDefaults.segmentedShapes(section.ordinal, NetworkDiagnosticSection.entries.size).shape,
-        color = containerColor,
-    ) {
-        Column {
-            val shapes = ListItemDefaults.shapes(shape = RectangleShape)
-            val colors = ListItemDefaults.segmentedColors(containerColor = containerColor)
-            val headline: @Composable () -> Unit = { Text(title) }
-            val leading: @Composable () -> Unit = {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    item {
+        DiagnosticSection(
+            title = stringResource(title),
+            icon = icon,
+            status = status,
+            expanded = expanded,
+            onToggle = onToggle,
+            summary = summary,
+            statusLabel = statusLabel,
+        )
+    }
+    if (expanded && onToggle != null) {
+        item {
+            SegmentedListItem(
+                modifier = Modifier.fillMaxWidth(),
+                shapes = settingSegmentShapes(),
+                colors = settingSegmentColors(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = details)
             }
-            val supporting: @Composable () -> Unit = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = summary)
-            }
-            val trailing: (@Composable () -> Unit)? = if (status != null || onToggle != null) {
-                {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (status != null) {
-                            DiagnosticStatusIcon(status, stringResource(statusLabel ?: status.label))
-                        }
-                        if (onToggle != null) {
-                            Icon(
-                                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticSection(
+    title: String,
+    icon: ImageVector,
+    status: DiagnosticSectionStatus?,
+    expanded: Boolean,
+    onToggle: (() -> Unit)?,
+    summary: @Composable ColumnScope.() -> Unit,
+    statusLabel: StringResource?,
+) {
+    val shapes = settingSegmentShapes()
+    val colors = settingSegmentColors()
+    val headline: @Composable () -> Unit = { Text(title) }
+    val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
+    val supporting: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), content = summary)
+    }
+    val trailing: (@Composable () -> Unit)? = if (status != null || onToggle != null) {
+        {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (status != null) {
+                    DiagnosticStatusIcon(status, stringResource(statusLabel ?: status.label))
                 }
-            } else null
-            if (onToggle == null) {
-                ListItem(
-                    leadingContent = leading,
-                    supportingContent = supporting,
-                    trailingContent = trailing,
-                    verticalAlignment = Alignment.CenterVertically,
-                    shapes = shapes,
-                    colors = colors,
-                    content = headline,
-                )
-            } else {
-                ListItem(
-                    onClick = onToggle,
-                    modifier = Modifier.semantics {
-                        val toggle = {
-                            onToggle()
-                            true
-                        }
-                        if (expanded) collapse(action = toggle) else expand(action = toggle)
-                    },
-                    leadingContent = leading,
-                    supportingContent = supporting,
-                    trailingContent = trailing,
-                    verticalAlignment = Alignment.CenterVertically,
-                    shapes = shapes,
-                    colors = colors,
-                    content = headline,
-                )
-                if (expanded) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        content = details,
+                if (onToggle != null) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
         }
+    } else null
+    if (onToggle == null) {
+        SegmentedListItem(
+            leadingContent = leading,
+            supportingContent = supporting,
+            trailingContent = trailing,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = shapes,
+            colors = colors,
+            content = headline,
+        )
+    } else {
+        SegmentedListItem(
+            onClick = onToggle,
+            modifier = Modifier.semantics {
+                val toggle = {
+                    onToggle()
+                    true
+                }
+                if (expanded) collapse(action = toggle) else expand(action = toggle)
+            },
+            leadingContent = leading,
+            supportingContent = supporting,
+            trailingContent = trailing,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = shapes,
+            colors = colors,
+            content = headline,
+        )
     }
 }
 
@@ -494,17 +507,11 @@ private fun DiagnosticStatusIcon(status: DiagnosticSectionStatus, description: S
 
 @Composable
 private fun DiagnosticDetails(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.groupInset,
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            content = content,
-        )
-    }
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
 }
 
 @Composable

@@ -2,71 +2,70 @@
 
 package com.mrl.pixiv.setting.ai
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.ai.AiEndpointError
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessGate
 import com.mrl.pixiv.common.ai.AiModelCatalogService
 import com.mrl.pixiv.common.ai.validateAiEndpoint
-import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.icons.rounded.History
+import com.mrl.pixiv.common.icons.rounded.NetworkCheck
+import com.mrl.pixiv.common.icons.rounded.Storage
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.setting.components.SettingChoiceRow
+import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
+import com.mrl.pixiv.setting.components.SettingPreset
 import com.mrl.pixiv.setting.components.SettingRow
-import com.mrl.pixiv.setting.components.SettingSectionTitle
+import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.setting.components.SettingTextFieldDialog
+import com.mrl.pixiv.setting.components.maskSecret
+import com.mrl.pixiv.strings.ai_advanced_group
 import com.mrl.pixiv.strings.ai_api_key
+import com.mrl.pixiv.strings.ai_connection_group
 import com.mrl.pixiv.strings.ai_endpoint
 import com.mrl.pixiv.strings.ai_endpoint_credentials_not_allowed
 import com.mrl.pixiv.strings.ai_endpoint_invalid
@@ -85,32 +84,39 @@ import com.mrl.pixiv.strings.ai_extra_preset_gemini_thinking_budget
 import com.mrl.pixiv.strings.ai_extra_preset_reasoning_effort
 import com.mrl.pixiv.strings.ai_extra_preset_temperature
 import com.mrl.pixiv.strings.ai_extra_preset_top_p
+import com.mrl.pixiv.strings.ai_generation_timeout
 import com.mrl.pixiv.strings.ai_generation_timeout_desc
 import com.mrl.pixiv.strings.ai_generation_timeout_invalid
-import com.mrl.pixiv.strings.ai_generation_timeout_seconds
+import com.mrl.pixiv.strings.ai_generation_timeout_summary
 import com.mrl.pixiv.strings.ai_max_concurrent_requests
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_desc
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_invalid
+import com.mrl.pixiv.strings.ai_max_concurrent_requests_summary
 import com.mrl.pixiv.strings.ai_model
 import com.mrl.pixiv.strings.ai_model_suggestions
+import com.mrl.pixiv.strings.ai_not_set
 import com.mrl.pixiv.strings.ai_openai_use_response_api
 import com.mrl.pixiv.strings.ai_provider
+import com.mrl.pixiv.strings.ai_provider_change_message
 import com.mrl.pixiv.strings.ai_provider_claude
 import com.mrl.pixiv.strings.ai_provider_gemini
 import com.mrl.pixiv.strings.ai_provider_openai
 import com.mrl.pixiv.strings.ai_refresh_models
+import com.mrl.pixiv.strings.ai_request_group
+import com.mrl.pixiv.strings.ai_timeout_unit_seconds
+import com.mrl.pixiv.strings.ai_timeout_value_seconds
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.cancel
+import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
-import com.mrl.pixiv.strings.save
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 
 @Composable
 fun AiTranslationSettingScreen(
@@ -123,16 +129,19 @@ fun AiTranslationSettingScreen(
     AiTranslationSettingContent(
         currentConfig = userPreference.aiTranslationConfig,
         onBack = navigationManager::popBackStack,
-        onSave = { config, isLocalNetwork ->
+        onSave = { config, requestLocalAccess ->
             SettingRepository.setAiTranslationConfig(config)
-            if (isLocalNetwork) {
+            if (requestLocalAccess) {
                 AiLocalNetworkAccessGate.requestAccess(retryDenied = true)
             }
-            navigationManager.popBackStack()
         },
         fetchModels = modelCatalogService::fetchModels,
         modifier = modifier,
     )
+}
+
+private enum class AiTranslationField {
+    Endpoint, ApiKey, Model, Timeout, Concurrency, ExtraBody,
 }
 
 @Composable
@@ -143,69 +152,33 @@ internal fun AiTranslationSettingContent(
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
     modifier: Modifier = Modifier,
 ) {
-    var providerName by rememberSaveable { mutableStateOf(currentConfig.provider.name) }
-    var endpoint by rememberSaveable { mutableStateOf(currentConfig.endpoint) }
-    val apiKeyState = rememberTextFieldState(currentConfig.apiKey)
-    var model by rememberSaveable { mutableStateOf(currentConfig.model) }
-    var generationTimeoutInput by rememberSaveable {
-        mutableStateOf(currentConfig.generationTimeoutSeconds.toString())
-    }
-    var maxConcurrentRequestsInput by rememberSaveable {
-        mutableStateOf(currentConfig.maxConcurrentRequests.toString())
-    }
-    var responseApi by rememberSaveable { mutableStateOf(currentConfig.responseApi) }
-    var extraBody by rememberSaveable { mutableStateOf(currentConfig.extraBody) }
-    var extraBodyError by rememberSaveable { mutableStateOf(false) }
-    var endpointError by remember { mutableStateOf<AiEndpointError?>(null) }
-    var fetchedModels by remember { mutableStateOf<List<String>?>(null) }
-    var modelRefreshError by remember { mutableStateOf<String?>(null) }
-    var isRefreshingModels by remember { mutableStateOf(false) }
-    var modelRefreshJob by remember { mutableStateOf<Job?>(null) }
-    var modelRefreshVersion by remember { mutableStateOf(0L) }
-    val coroutineScope = rememberCoroutineScope()
+    var editing by rememberSaveable { mutableStateOf<AiTranslationField?>(null) }
+    var pendingProvider by rememberSaveable { mutableStateOf<AiProvider?>(null) }
+    val provider = currentConfig.provider
+    val timeoutMin = AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS
+    val timeoutMax = AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS
+    val concurrencyMin = AiTranslationConfig.MAX_CONCURRENT_REQUESTS_MIN
+    val timeoutDescription = stringResource(RStrings.ai_generation_timeout_desc, timeoutMin, timeoutMax)
+    val concurrencyDescription = stringResource(RStrings.ai_max_concurrent_requests_desc, concurrencyMin)
+    val model = currentConfig.model.trim().ifEmpty { AiTranslationConfig.defaultModel(provider).modelId }
 
-    fun resetModelCatalog() {
-        modelRefreshVersion += 1L
-        modelRefreshJob?.cancel()
-        modelRefreshJob = null
-        fetchedModels = null
-        modelRefreshError = null
-        isRefreshingModels = false
+    fun save(config: AiTranslationConfig, requestLocalAccess: Boolean = false) {
+        val endpoint = validateAiEndpoint(config.endpoint)
+        onSave(
+            config.copy(
+                endpoint = endpoint.normalizedEndpoint ?: config.endpoint,
+                apiKey = config.apiKey.trim(),
+                model = config.model.trim().ifEmpty {
+                    AiTranslationConfig.defaultModel(config.provider).modelId
+                },
+                responseApi = config.provider == AiProvider.OPENAI && config.responseApi,
+                extraBody = config.extraBody.trim(),
+            ),
+            requestLocalAccess && endpoint.isLocalNetwork,
+        )
+        editing = null
     }
 
-    LaunchedEffect(apiKeyState) {
-        // API Key 变化后已拉取的模型列表不再可信，与其他字段编辑时的行为保持一致
-        snapshotFlow { apiKeyState.text.toString() }
-            .drop(1)
-            .collect { resetModelCatalog() }
-    }
-
-    LaunchedEffect(currentConfig) {
-        resetModelCatalog()
-        providerName = currentConfig.provider.name
-        endpoint = currentConfig.endpoint
-        apiKeyState.setTextAndPlaceCursorAtEnd(currentConfig.apiKey)
-        model = currentConfig.model
-        generationTimeoutInput = currentConfig.generationTimeoutSeconds.toString()
-        maxConcurrentRequestsInput = currentConfig.maxConcurrentRequests.toString()
-        responseApi = currentConfig.responseApi
-        extraBody = currentConfig.extraBody
-        extraBodyError = false
-        endpointError = null
-    }
-
-    val selectedProvider = remember(providerName) {
-        runCatching { enumValueOf<AiProvider>(providerName) }
-            .getOrDefault(AiProvider.OPENAI)
-    }
-    val generationTimeoutSeconds = remember(generationTimeoutInput) {
-        parseGenerationTimeoutSeconds(generationTimeoutInput)
-    }
-    val maxConcurrentRequests = remember(maxConcurrentRequestsInput) {
-        maxConcurrentRequestsInput.toIntOrNull()?.takeIf {
-            it >= AiTranslationConfig.MAX_CONCURRENT_REQUESTS_MIN
-        }
-    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -227,325 +200,321 @@ internal fun AiTranslationSettingContent(
                     }
                 },
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(RStrings.back),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 },
-                actions = {
-                    TextButton(
-                        onClick = {
-                            if (
-                                generationTimeoutSeconds == null ||
-                                maxConcurrentRequests == null
-                            ) {
-                                return@TextButton
-                            }
-                            val endpointValidation = validateAiEndpoint(endpoint)
-                            if (!endpointValidation.isValid) {
-                                endpointError = endpointValidation.error
-                                return@TextButton
-                            }
-                            if (!extraBody.isValidExtraBodyJson()) {
-                                extraBodyError = true
-                                return@TextButton
-                            }
-                            onSave(
-                                AiTranslationConfig(
-                                    provider = selectedProvider,
-                                    endpoint = requireNotNull(
-                                        endpointValidation.normalizedEndpoint
-                                    ),
-                                    apiKey = apiKeyState.text.toString().trim(),
-                                    model = model.trim().ifEmpty {
-                                        AiTranslationConfig.defaultModel(selectedProvider).modelId
-                                    },
-                                    responseApi = selectedProvider == AiProvider.OPENAI && responseApi,
-                                    extraBody = extraBody.trim(),
-                                    generationTimeoutSeconds = generationTimeoutSeconds,
-                                    maxConcurrentRequests = maxConcurrentRequests,
-                                ),
-                                endpointValidation.isLocalNetwork,
-                            )
-                        }
-                    ) {
-                        Text(text = stringResource(RStrings.save))
-                    }
-                }
             )
-        }
+        },
     ) { paddingValues ->
         SettingPageColumn(paddingValues) {
-            val fieldShape = MaterialTheme.shapes.medium
-            SettingChoiceRow(
-                title = stringResource(RStrings.ai_provider),
-                icon = Icons.Rounded.Translate,
-                selected = selectedProvider,
-                options = AiProvider.entries,
-                onSelectionChange = change@{ nextProvider ->
-                    if (nextProvider == selectedProvider) return@change
-                    resetModelCatalog()
-                    providerName = nextProvider.name
-                    endpoint = AiTranslationConfig.defaultEndpoint(nextProvider)
-                    model = AiTranslationConfig.defaultModel(nextProvider).modelId
-                    apiKeyState.clearText()
-                    extraBody = ""
-                    extraBodyError = false
-                },
-                optionLabel = { it.toDisplayName() },
-            )
-
-            Column(
-                modifier = Modifier.padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = fieldShape,
-                    value = endpoint,
-                    onValueChange = {
-                        resetModelCatalog()
-                        endpoint = it
-                        endpointError = null
-                    },
-                    label = { Text(text = stringResource(RStrings.ai_endpoint)) },
-                    supportingText = endpointError?.let { error ->
-                        {
-                            Text(text = error.label())
-                        }
-                    },
-                    isError = endpointError != null,
-                    singleLine = true,
-                )
-
-                OutlinedSecureTextField(
-                    state = apiKeyState,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = fieldShape,
-                    label = { Text(text = stringResource(RStrings.ai_api_key)) },
-                    textObfuscationMode = TextObfuscationMode.Hidden,
-                )
-
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = fieldShape,
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text(stringResource(RStrings.ai_model)) },
-                    singleLine = true,
-                )
-
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = fieldShape,
-                    value = generationTimeoutInput,
-                    onValueChange = { generationTimeoutInput = it },
-                    label = {
-                        Text(text = stringResource(RStrings.ai_generation_timeout_seconds))
-                    },
-                    supportingText = {
-                        Text(
-                            text = stringResource(
-                                if (generationTimeoutSeconds == null) {
-                                    RStrings.ai_generation_timeout_invalid
-                                } else {
-                                    RStrings.ai_generation_timeout_desc
-                                },
-                                AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS,
-                                AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS,
+            SettingGroup(title = stringResource(RStrings.ai_connection_group)) {
+                item {
+                    SettingChoiceGroupRow(
+                        title = stringResource(RStrings.ai_provider),
+                        icon = Icons.Rounded.Translate,
+                        options = AiProvider.entries,
+                        selected = provider,
+                        onSelect = { if (it != provider) pendingProvider = it },
+                        label = { it.toDisplayName() },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_endpoint),
+                        icon = Icons.Rounded.Link,
+                        onClick = { editing = AiTranslationField.Endpoint },
+                        supportingContent = { Text(currentConfig.endpoint) },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_api_key),
+                        icon = Icons.Rounded.Lock,
+                        onClick = { editing = AiTranslationField.ApiKey },
+                        supportingContent = {
+                            Text(
+                                currentConfig.apiKey.trim().takeIf { it.isNotEmpty() }?.let(::maskSecret)
+                                    ?: stringResource(RStrings.ai_not_set)
                             )
-                        )
-                    },
-                    isError = generationTimeoutSeconds == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                )
-
-                OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = fieldShape,
-                    value = maxConcurrentRequestsInput,
-                    onValueChange = { maxConcurrentRequestsInput = it },
-                    label = {
-                        Text(text = stringResource(RStrings.ai_max_concurrent_requests))
-                    },
-                    supportingText = {
-                        Text(
-                            text = stringResource(
-                                if (maxConcurrentRequests == null) {
-                                    RStrings.ai_max_concurrent_requests_invalid
-                                } else {
-                                    RStrings.ai_max_concurrent_requests_desc
-                                },
-                                AiTranslationConfig.MAX_CONCURRENT_REQUESTS_MIN,
-                            )
-                        )
-                    },
-                    isError = maxConcurrentRequests == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                )
-            }
-
-            if (selectedProvider == AiProvider.OPENAI) {
-                SettingRow(
-                    title = stringResource(RStrings.ai_openai_use_response_api),
-                    icon = Icons.Rounded.Code,
-                    modifier = Modifier.padding(top = 8.dp),
-                    onClick = rememberThrottleClick {
-                        responseApi = !responseApi
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = responseApi,
-                            onCheckedChange = { checked ->
-                                responseApi = checked
-                            }
-                        )
-                    },
-                )
-            }
-
-            OutlinedTextField(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = fieldShape,
-                value = extraBody,
-                onValueChange = {
-                    extraBody = it
-                    extraBodyError = false
-                },
-                label = { Text(text = stringResource(RStrings.ai_extra_body)) },
-                placeholder = { Text(text = stringResource(RStrings.ai_extra_body_hint)) },
-                supportingText = {
-                    if (extraBodyError) {
-                        Text(text = stringResource(RStrings.ai_extra_body_invalid))
-                    }
-                },
-                isError = extraBodyError,
-                minLines = 6,
-                maxLines = 12,
-            )
-
-            SettingSectionTitle(stringResource(RStrings.ai_extra_body_presets))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                extraBodyPresets(
-                    provider = selectedProvider,
-                    responseApi = responseApi,
-                ).forEach { preset ->
-                    FilterChip(
-                        selected = false,
-                        onClick = {
-                            val merged = extraBody.mergeExtraBodyPreset(preset)
-                            if (merged == null) {
-                                extraBodyError = true
-                            } else {
-                                extraBody = merged
-                                extraBodyError = false
-                            }
                         },
-                        label = { Text(text = preset.label()) },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_model),
+                        icon = ProjectIcons.Rounded.Storage,
+                        onClick = { editing = AiTranslationField.Model },
+                        supportingContent = { Text(model) },
                     )
                 }
             }
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(RStrings.ai_model_suggestions),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 16.dp, end = 8.dp),
-                )
-                TextButton(
-                    enabled = !isRefreshingModels,
-                    onClick = {
-                        val endpointValidation = validateAiEndpoint(endpoint)
-                        if (!endpointValidation.isValid) {
-                            endpointError = endpointValidation.error
-                            return@TextButton
-                        }
-                        endpointError = null
-                        modelRefreshError = null
-                        isRefreshingModels = true
-                        modelRefreshVersion += 1L
-                        val refreshVersion = modelRefreshVersion
-                        val refreshConfig = AiTranslationConfig(
-                            provider = selectedProvider,
-                            endpoint = requireNotNull(endpointValidation.normalizedEndpoint),
-                            apiKey = apiKeyState.text.toString().trim(),
-                        )
-                        modelRefreshJob?.cancel()
-                        modelRefreshJob = coroutineScope.launch {
-                            try {
-                                val models = fetchModels(refreshConfig)
-                                if (modelRefreshVersion == refreshVersion) {
-                                    fetchedModels = models
-                                }
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (error: Throwable) {
-                                if (modelRefreshVersion == refreshVersion) {
-                                    modelRefreshError = error.message ?: error.toString()
-                                }
-                            } finally {
-                                if (modelRefreshVersion == refreshVersion) {
-                                    isRefreshingModels = false
-                                    modelRefreshJob = null
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    if (isRefreshingModels) {
-                        LoadingIndicator(
-                            modifier = Modifier.size(16.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
+            SettingGroup(title = stringResource(RStrings.ai_request_group)) {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_generation_timeout),
+                        icon = ProjectIcons.Rounded.History,
+                        onClick = { editing = AiTranslationField.Timeout },
+                        supportingContent = { Text(stringResource(RStrings.ai_generation_timeout_summary)) },
+                        trailingContent = {
+                            ListTrailingValue(
+                                stringResource(
+                                    RStrings.ai_timeout_value_seconds,
+                                    currentConfig.generationTimeoutSeconds,
+                                ),
+                            )
+                        },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_max_concurrent_requests),
+                        icon = ProjectIcons.Rounded.NetworkCheck,
+                        onClick = { editing = AiTranslationField.Concurrency },
+                        supportingContent = { Text(stringResource(RStrings.ai_max_concurrent_requests_summary)) },
+                        trailingContent = { ListTrailingValue(currentConfig.maxConcurrentRequests.toString()) },
+                    )
+                }
+            }
+
+            SettingGroup(title = stringResource(RStrings.ai_advanced_group)) {
+                if (provider == AiProvider.OPENAI) {
+                    item {
+                        SettingSwitchRow(
+                            title = stringResource(RStrings.ai_openai_use_response_api),
+                            icon = Icons.Rounded.Code,
+                            checked = currentConfig.responseApi,
+                            onCheckedChange = { save(currentConfig.copy(responseApi = it)) },
                         )
                     }
-                    Text(
-                        text = stringResource(RStrings.ai_refresh_models),
-                        modifier = Modifier.padding(start = 4.dp),
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_extra_body),
+                        icon = Icons.Rounded.DataObject,
+                        onClick = { editing = AiTranslationField.ExtraBody },
+                        supportingContent = {
+                            Text(
+                                text = currentConfig.extraBody
+                                    .lineSequence()
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" ")
+                                    .ifEmpty { stringResource(RStrings.ai_not_set) },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }
+        }
+    }
 
-            modelRefreshError?.let { error ->
+    pendingProvider?.let { nextProvider ->
+        val dismiss = { pendingProvider = null }
+        AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(RStrings.ai_provider)) },
+            text = {
+                Text(stringResource(RStrings.ai_provider_change_message, nextProvider.toDisplayName()))
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    save(
+                        currentConfig.copy(
+                            provider = nextProvider,
+                            endpoint = AiTranslationConfig.defaultEndpoint(nextProvider),
+                            apiKey = "",
+                            model = AiTranslationConfig.defaultModel(nextProvider).modelId,
+                            extraBody = "",
+                        )
+                    )
+                    dismiss()
+                }) {
+                    Text(stringResource(RStrings.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = dismiss) { Text(stringResource(RStrings.cancel)) }
+            },
+        )
+    }
+
+    val dismissEditor = { editing = null }
+    // 模型目录随连接配置失效，关闭编辑框后仍可保留同一连接的拉取结果。
+    key(provider, currentConfig.endpoint, currentConfig.apiKey) {
+        AiModelEditor(
+            visible = editing == AiTranslationField.Model,
+            config = currentConfig,
+            initialValue = model,
+            fetchModels = fetchModels,
+            onConfirm = { save(currentConfig.copy(model = it)) },
+            onDismissRequest = dismissEditor,
+        )
+    }
+    when (editing) {
+        AiTranslationField.Endpoint -> {
+            val endpointErrors = AiEndpointError.entries.associateWith { it.label() }
+            SettingTextFieldDialog(
+                title = stringResource(RStrings.ai_endpoint),
+                initialValue = currentConfig.endpoint,
+                onConfirm = { save(currentConfig.copy(endpoint = it), requestLocalAccess = true) },
+                onDismissRequest = dismissEditor,
+                keyboardType = KeyboardType.Uri,
+                validate = { validateAiEndpoint(it).error?.let(endpointErrors::get) },
+            )
+        }
+
+        AiTranslationField.ApiKey -> SettingTextFieldDialog(
+            title = stringResource(RStrings.ai_api_key),
+            initialValue = currentConfig.apiKey,
+            onConfirm = { save(currentConfig.copy(apiKey = it)) },
+            onDismissRequest = dismissEditor,
+            secret = true,
+        )
+
+        AiTranslationField.Timeout -> {
+            val invalid = stringResource(RStrings.ai_generation_timeout_invalid, timeoutMin, timeoutMax)
+            SettingTextFieldDialog(
+                title = stringResource(RStrings.ai_generation_timeout),
+                initialValue = currentConfig.generationTimeoutSeconds.toString(),
+                onConfirm = { save(currentConfig.copy(generationTimeoutSeconds = it.toInt())) },
+                onDismissRequest = dismissEditor,
+                supportingText = timeoutDescription,
+                suffix = stringResource(RStrings.ai_timeout_unit_seconds),
+                keyboardType = KeyboardType.Number,
+                presets = listOf(60, 180, 300, 600)
+                    .filter { it in timeoutMin..timeoutMax }
+                    .map { SettingPreset(stringResource(RStrings.ai_timeout_value_seconds, it), it.toString()) },
+                validate = { if (parseGenerationTimeoutSeconds(it) == null) invalid else null },
+            )
+        }
+
+        AiTranslationField.Concurrency -> {
+            val invalid = stringResource(RStrings.ai_max_concurrent_requests_invalid, concurrencyMin)
+            SettingTextFieldDialog(
+                title = stringResource(RStrings.ai_max_concurrent_requests),
+                initialValue = currentConfig.maxConcurrentRequests.toString(),
+                onConfirm = { save(currentConfig.copy(maxConcurrentRequests = it.toInt())) },
+                onDismissRequest = dismissEditor,
+                supportingText = concurrencyDescription,
+                keyboardType = KeyboardType.Number,
+                validate = {
+                    val count = it.toIntOrNull()
+                    if (count == null || count < concurrencyMin) invalid else null
+                },
+            )
+        }
+
+        AiTranslationField.ExtraBody -> {
+            val invalid = stringResource(RStrings.ai_extra_body_invalid)
+            SettingTextFieldDialog(
+                title = stringResource(RStrings.ai_extra_body),
+                initialValue = currentConfig.extraBody,
+                onConfirm = { save(currentConfig.copy(extraBody = it)) },
+                onDismissRequest = dismissEditor,
+                placeholder = stringResource(RStrings.ai_extra_body_hint),
+                presets = extraBodyPresets(provider, currentConfig.responseApi).map { preset ->
+                    SettingPreset(
+                        label = preset.label(),
+                        value = preset.json,
+                        transform = { it.mergeExtraBodyPreset(preset) },
+                    )
+                },
+                singleLine = false,
+                presetTitle = stringResource(RStrings.ai_extra_body_presets),
+                validate = { if (it.isValidExtraBodyJson()) null else invalid },
+            )
+        }
+
+        AiTranslationField.Model, null -> Unit
+    }
+}
+
+@Composable
+private fun AiModelEditor(
+    visible: Boolean,
+    config: AiTranslationConfig,
+    initialValue: String,
+    fetchModels: suspend (AiTranslationConfig) -> List<String>,
+    onConfirm: (String) -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var fetchedModels by remember { mutableStateOf<List<String>?>(null) }
+    var refreshError by remember { mutableStateOf<String?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+
+    if (!visible) return
+
+    val endpoint = remember(config.endpoint) { validateAiEndpoint(config.endpoint) }
+    val endpointError = endpoint.error?.label()
+    val suggestions = fetchedModels ?: AiTranslationConfig.suggestedModels(config.provider).map { it.modelId }
+    SettingTextFieldDialog(
+        title = stringResource(RStrings.ai_model),
+        initialValue = initialValue,
+        onConfirm = onConfirm,
+        onDismissRequest = onDismissRequest,
+        presets = suggestions.map { SettingPreset(it, it) },
+        presetTitle = stringResource(RStrings.ai_model_suggestions),
+        extraContent = {
+            TextButton(
+                enabled = !isRefreshing,
+                onClick = refresh@{
+                    if (isRefreshing) return@refresh
+                    if (endpointError != null) {
+                        refreshError = endpointError
+                        return@refresh
+                    }
+                    refreshError = null
+                    isRefreshing = true
+                    val refreshConfig = AiTranslationConfig(
+                        provider = config.provider,
+                        endpoint = requireNotNull(endpoint.normalizedEndpoint),
+                        apiKey = config.apiKey.trim(),
+                    )
+                    coroutineScope.launch {
+                        try {
+                            fetchedModels = fetchModels(refreshConfig)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Throwable) {
+                            refreshError = error.message ?: error.toString()
+                        } finally {
+                            isRefreshing = false
+                        }
+                    }
+                },
+            ) {
+                if (isRefreshing) {
+                    LoadingIndicator(modifier = Modifier.size(16.dp))
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = stringResource(RStrings.ai_refresh_models),
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            refreshError?.let { error ->
                 Text(
                     text = stringResource(RStrings.load_failed, error),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val modelSuggestions = fetchedModels
-                    ?: AiTranslationConfig.suggestedModels(selectedProvider).map { it.modelId }
-                modelSuggestions.forEach { modelId ->
-                    FilterChip(
-                        selected = modelId == model,
-                        onClick = { model = modelId },
-                        label = { Text(text = modelId) },
-                    )
-                }
-            }
-        }
-    }
+        },
+    )
 }
 
 @Composable

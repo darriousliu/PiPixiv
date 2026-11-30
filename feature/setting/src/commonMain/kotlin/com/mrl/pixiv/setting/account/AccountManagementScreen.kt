@@ -4,14 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -19,17 +20,18 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -46,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.rememberThrottleClick
-import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
@@ -56,6 +57,9 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.SideEffect
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.settingSegmentColors
+import com.mrl.pixiv.setting.components.settingSegmentShapes
 import com.mrl.pixiv.strings.account_current
 import com.mrl.pixiv.strings.account_management
 import com.mrl.pixiv.strings.account_needs_relogin
@@ -64,6 +68,8 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.more
 import com.mrl.pixiv.strings.remove_account
 import com.mrl.pixiv.strings.remove_account_confirmation
+import com.mrl.pixiv.strings.sign_in
+import com.mrl.pixiv.strings.switch_account
 import com.mrl.pixiv.strings.unknown_error
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
@@ -146,7 +152,7 @@ internal fun AccountManagementContent(
                         }
                     },
                 )
-                if (state.busy) {
+                if (state.busy && state.accounts.isNotEmpty()) {
                     LinearWavyProgressIndicator(Modifier.fillMaxWidth().align(Alignment.BottomCenter))
                 }
             }
@@ -156,6 +162,10 @@ internal fun AccountManagementContent(
             modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
+            if (state.busy && state.accounts.isEmpty()) {
+                LoadingIndicator(Modifier.align(Alignment.Center))
+                return@Box
+            }
             LazyColumn(
                 modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -165,23 +175,33 @@ internal fun AccountManagementContent(
                     item("empty_accounts", contentType = "empty") {
                         ContentEmptyState(
                             icon = Icons.Rounded.Person,
-                            action = { AddAccountRow(enabled = !state.busy, onAdd = onAdd) },
+                            action = {
+                                SettingGroup {
+                                    item { AddAccountRow(enabled = !state.busy, onAdd = onAdd) }
+                                }
+                            },
                         )
                     }
                 } else {
-                    items(state.accounts, key = { it.userId }, contentType = { "account" }) { account ->
-                        AccountRow(
-                            account = account,
-                            enabled = !state.busy,
-                            onSelect = {
-                                if (account.needsRelogin) onAdd()
-                                else if (!account.isCurrent) onSwitch(account.userId)
-                            },
-                            onRemove = { removeUserId = account.userId },
-                        )
-                    }
-                    item("add_account", contentType = "action") {
-                        AddAccountRow(enabled = !state.busy, onAdd = onAdd, modifier = Modifier.padding(top = 8.dp))
+                    item("accounts", contentType = "accounts") {
+                        SettingGroup {
+                            state.accounts.forEach { account ->
+                                item {
+                                    key(account.userId) {
+                                        AccountRow(
+                                            account = account,
+                                            enabled = !state.busy,
+                                            onSelect = {
+                                                if (account.needsRelogin) onAdd()
+                                                else if (!account.isCurrent) onSwitch(account.userId)
+                                            },
+                                            onRemove = { removeUserId = account.userId },
+                                        )
+                                    }
+                                }
+                            }
+                            item { AddAccountRow(enabled = !state.busy, onAdd = onAdd) }
+                        }
                     }
                 }
             }
@@ -197,19 +217,17 @@ private fun AccountRow(
     onRemove: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    ListItem(
+    val selectLabel = when {
+        account.needsRelogin -> RStrings.sign_in
+        !account.isCurrent -> RStrings.switch_account
+        else -> null
+    }
+    SegmentedListItem(
         selected = account.isCurrent,
         onClick = onSelect,
         enabled = enabled,
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
-        colors = ListItemDefaults.colors(
-            containerColor = colors.groupContainer,
-            selectedContainerColor = colors.secondaryContainer,
-            selectedContentColor = colors.onSecondaryContainer,
-            selectedSupportingContentColor = colors.onSecondaryContainer,
-            selectedTrailingContentColor = colors.onSecondaryContainer,
-        ),
+        shapes = settingSegmentShapes(),
+        colors = settingSegmentColors(),
         leadingContent = { AccountAvatar(account.avatarUrl, isCurrent = account.isCurrent) },
         supportingContent = {
             Column {
@@ -217,26 +235,44 @@ private fun AccountRow(
                     Text("@${account.account}")
                 }
                 if (account.needsRelogin) {
-                    Text(
-                        stringResource(RStrings.account_needs_relogin),
-                        color = if (enabled) colors.error else LocalContentColor.current,
-                    )
+                    Text(stringResource(RStrings.account_needs_relogin))
                 }
             }
         },
         trailingContent = {
             Box {
-                IconButton(enabled = enabled, onClick = { expanded = true }) {
+                IconButton(
+                    enabled = enabled,
+                    onClick = { expanded = true },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
                     Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(RStrings.more))
                 }
-                DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(RStrings.remove_account)) },
-                        onClick = {
-                            expanded = false
-                            onRemove()
-                        },
-                    )
+                DropdownMenuPopup(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
+                    val groupCount = if (selectLabel == null) 1 else 2
+                    if (selectLabel != null) {
+                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groupCount)) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(selectLabel)) },
+                                shape = MenuDefaults.itemShape(0, 1).shape,
+                                onClick = {
+                                    expanded = false
+                                    onSelect()
+                                },
+                            )
+                        }
+                        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                    }
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupCount - 1, groupCount)) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(RStrings.remove_account)) },
+                            shape = MenuDefaults.itemShape(0, 1).shape,
+                            onClick = {
+                                expanded = false
+                                onRemove()
+                            },
+                        )
+                    }
                 }
             }
         },
@@ -295,13 +331,13 @@ private fun AddAccountRow(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ListItem(
+    SegmentedListItem(
         onClick = onAdd,
         modifier = modifier,
         enabled = enabled,
         leadingContent = { Icon(Icons.Rounded.PersonAdd, contentDescription = null) },
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.large),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.groupContainer),
+        shapes = settingSegmentShapes(),
+        colors = settingSegmentColors(),
     ) {
         Text(stringResource(RStrings.add_account))
     }

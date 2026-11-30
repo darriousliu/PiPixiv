@@ -21,6 +21,7 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isIOS
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.SettingViewModel
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.network.components.AppApiProxySetting
@@ -85,11 +86,15 @@ internal fun NetworkSettingContent(
         },
     ) { innerPadding ->
         SettingPageColumn(innerPadding) {
-            SettingRow(
-                title = stringResource(RStrings.network_diagnostic_title),
-                icon = Icons.Rounded.NetworkCheck,
-                onClick = onOpenDiagnostic,
-            )
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.network_diagnostic_title),
+                        icon = Icons.Rounded.NetworkCheck,
+                        onClick = onOpenDiagnostic,
+                    )
+                }
+            }
             BypassSettingEditor(
                 bypassSetting = bypassSetting,
                 onUpdate = onBypassSettingChange,

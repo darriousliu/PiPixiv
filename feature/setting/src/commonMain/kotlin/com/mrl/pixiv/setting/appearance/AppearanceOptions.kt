@@ -8,13 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlexAlignItems
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -26,13 +21,11 @@ import androidx.compose.material.icons.rounded.BrightnessMedium
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -67,6 +60,8 @@ import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.LiquidGlassNavigationSetting
+import com.mrl.pixiv.setting.components.SettingConnectedChoices
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingSectionTitle
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.strings.amoled_dark
@@ -209,7 +204,7 @@ internal fun AppearanceOptions(
     }
     SettingSectionTitle(stringResource(RStrings.appearance_section_palette_style))
     val styleEnabled = resolved is ResolvedThemeColor.Seeded && resolved.style != null
-    ConnectedChoices(
+    SettingConnectedChoices(
         options = AppPaletteStyle.entries,
         selected = appearance.resolvedPaletteStyle,
         enabled = styleEnabled,
@@ -224,10 +219,9 @@ internal fun AppearanceOptions(
     }
     if (styleHint != null) OptionDescription(stringResource(styleHint))
     SettingSectionTitle(stringResource(RStrings.appearance_section_dark_mode))
-    ConnectedChoices(
+    SettingConnectedChoices(
         options = listOf(SettingTheme.SYSTEM, SettingTheme.LIGHT, SettingTheme.DARK),
         selected = theme,
-        enabled = true,
         label = {
             stringResource(when (it) {
                 SettingTheme.SYSTEM -> RStrings.theme_system
@@ -237,16 +231,17 @@ internal fun AppearanceOptions(
         },
         onSelect = onThemeChange,
     )
-    SettingSectionTitle(stringResource(RStrings.appearance_section_display))
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SettingSwitchRow(
-            title = stringResource(RStrings.amoled_dark),
-            icon = Icons.Rounded.BrightnessMedium,
-            checked = appearance.amoledDark,
-            onCheckedChange = { onAppearanceChange(appearance.copy(amoledDark = it)) },
-            supportingText = stringResource(RStrings.amoled_dark_desc),
-        )
-        LiquidGlassNavigationSetting(useLiquidGlassNavigation, onGlassChange)
+    SettingGroup(title = stringResource(RStrings.appearance_section_display)) {
+        item {
+            SettingSwitchRow(
+                title = stringResource(RStrings.amoled_dark),
+                icon = Icons.Rounded.BrightnessMedium,
+                checked = appearance.amoledDark,
+                onCheckedChange = { onAppearanceChange(appearance.copy(amoledDark = it)) },
+                supportingText = stringResource(RStrings.amoled_dark_desc),
+            )
+        }
+        item { LiquidGlassNavigationSetting(useLiquidGlassNavigation, onGlassChange) }
     }
 }
 
@@ -330,35 +325,4 @@ private fun OptionDescription(text: String) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun <T> ConnectedChoices(
-    options: List<T>,
-    selected: T,
-    enabled: Boolean,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        options.forEachIndexed { index, choice ->
-            ToggleButton(
-                checked = selected == choice,
-                onCheckedChange = { onSelect(choice) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                enabled = enabled,
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-            ) {
-                Text(label(choice), textAlign = TextAlign.Center)
-            }
-        }
-    }
 }

@@ -1,0 +1,156 @@
+package com.mrl.pixiv.setting.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** 设置行在分段列表中的位置，由 [SettingGroup] 提供。 */
+internal data class SettingSegment(val index: Int, val count: Int)
+
+internal val LocalSettingSegment = staticCompositionLocalOf<SettingSegment?> { null }
+
+internal class SettingGroupScope {
+    internal val rows = mutableListOf<@Composable () -> Unit>()
+
+    fun item(content: @Composable () -> Unit) {
+        rows += content
+    }
+}
+
+/** 带可选标题的分段设置列表，首尾外侧使用大圆角。 */
+@Composable
+internal fun SettingGroup(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    content: SettingGroupScope.() -> Unit,
+) {
+    val rows = SettingGroupScope().apply(content).rows
+    Column(modifier.fillMaxWidth()) {
+        if (title != null) SettingSectionTitle(title)
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            rows.forEachIndexed { index, row ->
+                CompositionLocalProvider(LocalSettingSegment provides SettingSegment(index, rows.size)) {
+                    row()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 用相连按钮展示 2–4 个互斥的短选项。
+ *
+ * 使用 [FilledTonalToggleButton] 的默认配色；按钮视觉高度 40dp，触控范围仍由命中测试扩展到 48dp。
+ * 选项超过 4 个或文案较长时改用 [SettingChoiceRow] 的分组菜单。
+ */
+@Composable
+internal fun <T> SettingConnectedChoices(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        Row(
+            modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            options.forEachIndexed { index, choice ->
+                FilledTonalToggleButton(
+                    checked = selected == choice,
+                    onCheckedChange = { onSelect(choice) },
+                    modifier = Modifier.weight(1f).height(ConnectedChoiceHeight),
+                    enabled = enabled,
+                    shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    },
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) {
+                    Text(label(choice), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+private val ConnectedChoiceHeight = 40.dp
+
+/**
+ * 分段卡片里的一项：上半是图标与标题，下半是相连按钮组。
+ *
+ * 外层是不可点击的 [Surface]，避免与按钮组的点击嵌套；按钮组左右各留 16dp，与卡片左侧图标边缘对齐。
+ */
+@Composable
+internal fun <T> SettingChoiceGroupRow(
+    title: String,
+    icon: ImageVector,
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = settingSegmentShapes().shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(bottom = 16.dp)) {
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                colors = settingSegmentColors(),
+                leadingContent = { Icon(icon, contentDescription = null) },
+                supportingContent = description?.let { { Text(it) } },
+                content = { Text(title) },
+            )
+            SettingConnectedChoices(
+                options = options,
+                selected = selected,
+                onSelect = onSelect,
+                label = label,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+    }
+}
+
+/** 分段设置卡片的配色：容器统一为 surfaceContainer，其余沿用默认映射。 */
+@Composable
+internal fun settingSegmentColors(): ListItemColors =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+
+/** 取当前分段行的形状，组外按单行处理。 */
+@Composable
+internal fun settingSegmentShapes(): ListItemShapes {
+    val segment = LocalSettingSegment.current ?: SettingSegment(0, 1)
+    return ListItemDefaults.segmentedShapes(segment.index, segment.count)
+}

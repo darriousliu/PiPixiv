@@ -1,21 +1,17 @@
 package com.mrl.pixiv.setting
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportExport
@@ -29,13 +25,13 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Badge
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,9 +40,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,9 +59,10 @@ import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.SideEffect
 import com.mrl.pixiv.setting.account.RemoveAccountDialog
 import com.mrl.pixiv.setting.appearance.labelResource
-import com.mrl.pixiv.setting.components.SettingDropdownRow
+import com.mrl.pixiv.setting.components.SettingChoiceRow
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingRow
-import com.mrl.pixiv.setting.components.SettingSectionTitle
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.strings.about
 import com.mrl.pixiv.strings.ai_translation_setting
@@ -102,8 +98,6 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-const val KEY_DEFAULT_OPEN_LINK = "default_open_link"
-
 internal enum class SettingPage {
     Appearance, Network, Browsing, Search, History, Privacy, Download, AiTranslation, Block, AppData, About,
     AccountManagement,
@@ -116,7 +110,7 @@ fun SettingScreen(
     viewModel: SettingViewModel = koinViewModel(),
 ) {
     val labelDefault = stringResource(RStrings.label_default)
-    val languages = remember { getLanguages() }
+    val languages = remember(labelDefault) { getLanguages(labelDefault) }
     val hasNewVersion by VersionManager.hasNewVersion.collectAsStateWithLifecycle()
     val hasPendingRecovery by viewModel.hasPendingRecovery.collectAsStateWithLifecycle()
     val userPreference by requireUserPreferenceFlow.collectAsStateWithLifecycle()
@@ -187,7 +181,7 @@ internal fun SettingContent(
     onSignOut: (Boolean) -> Unit,
     topEntryId: String?,
     modifier: Modifier = Modifier,
-    appLinks: LazyListScope.() -> Unit = {},
+    appLinks: SettingGroupScope.() -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
 ) {
     // 设置页在分栏导航中可能一直可见，弹窗只属于打开时的导航位置。
@@ -208,10 +202,12 @@ internal fun SettingContent(
         )
     }
 
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            LargeFlexibleTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = { Text(stringResource(RStrings.setting)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
@@ -223,146 +219,146 @@ internal fun SettingContent(
     ) { innerPadding ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.padding(innerPadding).padding(horizontal = 16.dp),
+            modifier = Modifier.padding(innerPadding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            item("general_header") { SettingSectionTitle(stringResource(RStrings.settings_section_general)) }
-            item("language") {
-                LanguageSettingItem(
-                    currentLanguage = currentLanguage,
-                    languages = languages,
-                    onLanguageChange = onLanguageChange,
-                )
-            }
-            item("appearance") {
-                SettingDestinationItem(
-                    title = stringResource(RStrings.appearance_setting),
-                    icon = Icons.Rounded.Palette,
-                    supportingText = themeColorName,
-                ) { onNavigate(SettingPage.Appearance) }
-            }
-            item("network") {
-                SettingDestinationItem(
-                    stringResource(RStrings.network_setting),
-                    Icons.Rounded.NetworkWifi
-                ) {
-                    onNavigate(SettingPage.Network)
+            item("general") {
+                SettingGroup(title = stringResource(RStrings.settings_section_general)) {
+                    item {
+                        val selected = languages.firstOrNull { it.langTag == currentLanguage }
+                        SettingChoiceRow(
+                            title = stringResource(RStrings.app_language),
+                            icon = Icons.Rounded.Translate,
+                            selected = selected,
+                            options = languages,
+                            onSelectionChange = { it?.let { language -> onLanguageChange(language.langTag) } },
+                            optionLabel = { it?.displayName ?: currentLanguage },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.appearance_setting),
+                            icon = Icons.Rounded.Palette,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Appearance) },
+                            supportingContent = { Text(themeColorName) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.network_setting),
+                            icon = Icons.Rounded.NetworkWifi,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Network) },
+                        )
+                    }
+                    appLinks()
                 }
             }
-            appLinks()
-            item("content_header") { SettingSectionTitle(stringResource(RStrings.settings_section_content)) }
-            item("browsing") {
-                SettingDestinationItem(
-                    stringResource(RStrings.browsing_setting),
-                    Icons.Rounded.Image
-                ) {
-                    onNavigate(SettingPage.Browsing)
+            item("content") {
+                SettingGroup(title = stringResource(RStrings.settings_section_content)) {
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.browsing_setting),
+                            icon = Icons.Rounded.Image,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Browsing) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.search_setting),
+                            icon = Icons.Rounded.Search,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Search) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.history_setting),
+                            icon = Icons.Rounded.History,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.History) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.privacy_setting),
+                            icon = Icons.Rounded.Lock,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Privacy) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.block_settings),
+                            icon = Icons.Rounded.Block,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Block) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.ai_translation_setting),
+                            icon = Icons.Rounded.Translate,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.AiTranslation) },
+                        )
+                    }
                 }
             }
-            item("search") {
-                SettingDestinationItem(
-                    stringResource(RStrings.search_setting),
-                    Icons.Rounded.Search
-                ) {
-                    onNavigate(SettingPage.Search)
+            item("app") {
+                SettingGroup(title = stringResource(RStrings.settings_section_app)) {
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.download_settings_title),
+                            icon = Icons.Rounded.Save,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.Download) },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.data_storage_title),
+                            icon = Icons.Rounded.Storage,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.AppData) },
+                            trailingContent = if (hasPendingRecovery) {
+                                {
+                                    val description = stringResource(RStrings.recovery_pending_notice)
+                                    Badge(Modifier.semantics { contentDescription = description })
+                                }
+                            } else null,
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.about),
+                            icon = Icons.Rounded.Info,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.About) },
+                            supportingContent = if (hasNewVersion) {
+                                { Badge { Text(stringResource(RStrings.new_version_available), Modifier.padding(horizontal = 4.dp)) } }
+                            } else null,
+                        )
+                    }
                 }
             }
-            item("history") {
-                SettingDestinationItem(
-                    stringResource(RStrings.history_setting),
-                    Icons.Rounded.History
-                ) {
-                    onNavigate(SettingPage.History)
+            item("account") {
+                SettingGroup(title = stringResource(RStrings.settings_section_account)) {
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.export_token),
+                            icon = Icons.Rounded.ImportExport,
+                            onClick = rememberThrottleClick(onClick = onExportToken),
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.sign_out),
+                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            onClick = rememberThrottleClick { showSignOutConfirmation = true },
+                        )
+                    }
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.switch_account),
+                            icon = Icons.Rounded.People,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.AccountManagement) },
+                        )
+                    }
                 }
             }
-            item("privacy") {
-                SettingDestinationItem(
-                    stringResource(RStrings.privacy_setting),
-                    Icons.Rounded.Lock
-                ) {
-                    onNavigate(SettingPage.Privacy)
-                }
-            }
-            item("blocking") {
-                SettingDestinationItem(
-                    stringResource(RStrings.block_settings),
-                    Icons.Rounded.Block
-                ) {
-                    onNavigate(SettingPage.Block)
-                }
-            }
-            item("ai_translation") {
-                SettingDestinationItem(
-                    stringResource(RStrings.ai_translation_setting),
-                    Icons.Rounded.Translate
-                ) {
-                    onNavigate(SettingPage.AiTranslation)
-                }
-            }
-            item("app_header") { SettingSectionTitle(stringResource(RStrings.settings_section_app)) }
-            item("downloads") {
-                SettingDestinationItem(
-                    stringResource(RStrings.download_settings_title),
-                    Icons.Rounded.Save
-                ) {
-                    onNavigate(SettingPage.Download)
-                }
-            }
-            item("data") {
-                SettingDestinationItem(
-                    title = stringResource(RStrings.data_storage_title),
-                    icon = Icons.Rounded.Storage,
-                    trailingContent = if (hasPendingRecovery) {
-                        {
-                            val pendingDescription = stringResource(RStrings.recovery_pending_notice)
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Badge(Modifier.semantics { contentDescription = pendingDescription })
-                                Icon(Icons.AutoMirrored.Rounded.ArrowForwardIos, contentDescription = null)
-                            }
-                        }
-                    } else null,
-                ) {
-                    onNavigate(SettingPage.AppData)
-                }
-            }
-            item("about") {
-                SettingDestinationItem(
-                    title = stringResource(RStrings.about),
-                    icon = Icons.Rounded.Info,
-                    badge = if (hasNewVersion) stringResource(RStrings.new_version_available) else null,
-                ) { onNavigate(SettingPage.About) }
-            }
-            item("account_header") { SettingSectionTitle(stringResource(RStrings.settings_section_account)) }
-            item("export_token") {
-                SettingDestinationItem(
-                    stringResource(RStrings.export_token),
-                    Icons.Rounded.ImportExport,
-                    showArrow = false
-                ) {
-                    onExportToken()
-                }
-            }
-            item("sign_out") {
-                SettingDestinationItem(
-                    stringResource(RStrings.sign_out),
-                    Icons.AutoMirrored.Rounded.Logout,
-                    showArrow = false
-                ) {
-                    showSignOutConfirmation = true
-                }
-            }
-            item("switch_account") {
-                SettingDestinationItem(
-                    stringResource(RStrings.switch_account),
-                    Icons.Rounded.People,
-                ) {
-                    onNavigate(SettingPage.AccountManagement)
-                }
-            }
-            item("bottom_spacing") { Column(Modifier.padding(bottom = 16.dp)) {} }
         }
     }
 }
@@ -382,80 +378,15 @@ internal fun LiquidGlassNavigationSetting(
 }
 
 @Composable
-private fun LanguageSettingItem(
-    currentLanguage: String,
-    languages: List<Language>,
-    onLanguageChange: (String) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val currentDisplayName = languages.firstOrNull { it.langTag == currentLanguage }?.displayName
-        ?: currentLanguage
-    SettingDropdownRow(
-        title = stringResource(RStrings.app_language),
-        icon = Icons.Rounded.Translate,
-        current = currentDisplayName,
-        expanded = expanded,
-        onClick = { expanded = !expanded },
-        onDismissRequest = { expanded = false },
-        clickWholeRow = true,
-        maxValueLines = 1,
-    ) {
-        languages.forEach { language ->
-            DropdownMenuItem(
-                text = { Text(language.displayName) },
-                trailingIcon = if (language.langTag == currentLanguage) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                } else null,
-                onClick = {
-                    expanded = false
-                    onLanguageChange(language.langTag)
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SettingDestinationItem(
-    title: String,
-    icon: ImageVector,
-    badge: String? = null,
-    supportingText: String? = null,
-    showArrow: Boolean = true,
-    trailingContent: (@Composable () -> Unit)? = null,
-    onClick: () -> Unit,
-) {
-    SettingRow(
-        title = title,
-        icon = icon,
-        onClick = rememberThrottleClick(onClick = onClick),
-        supportingContent = when {
-            badge != null -> {
-                { Badge { Text(badge, Modifier.padding(horizontal = 4.dp)) } }
-            }
-
-            supportingText != null -> {
-                { Text(supportingText) }
-            }
-
-            else -> null
-        },
-        trailingContent = trailingContent ?: if (!showArrow) null else {
-            { Icon(Icons.AutoMirrored.Rounded.ArrowForwardIos, contentDescription = null) }
-        },
-    )
-}
-
-@Composable
 internal fun AppLinkSettingItem(onClick: () -> Unit) {
-    SettingDestinationItem(
+    SettingRow(
         title = stringResource(RStrings.default_open),
         icon = Icons.Rounded.AddLink,
-        supportingText = stringResource(RStrings.allow_open_link),
-        onClick = onClick,
+        supportingContent = { Text(stringResource(RStrings.allow_open_link)) },
+        onClick = rememberThrottleClick(onClick = onClick),
     )
 }
 
 expect fun getInitialLanguages(): String?
 expect fun triggerLocaleChange(currentLanguage: String, labelDefault: String)
-expect fun LazyListScope.appLinkItem()
+internal expect fun SettingGroupScope.appLinkItem()

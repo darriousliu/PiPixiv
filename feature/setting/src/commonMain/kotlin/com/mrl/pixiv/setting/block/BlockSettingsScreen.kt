@@ -1,157 +1,115 @@
 package com.mrl.pixiv.setting.block
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.groupContainer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
+import com.mrl.pixiv.common.icons.Icons
+import com.mrl.pixiv.common.icons.rounded.Book
+import com.mrl.pixiv.common.icons.rounded.Comment
+import com.mrl.pixiv.common.icons.rounded.Image
+import com.mrl.pixiv.common.icons.rounded.Tag
+import com.mrl.pixiv.common.icons.rounded.unfilled.Cloud
+import com.mrl.pixiv.common.icons.rounded.unfilled.Person
+import com.mrl.pixiv.common.repository.BlockingRepositoryV2
+import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingPageColumn
+import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.strings.block_cloud_sync_description
 import com.mrl.pixiv.strings.block_comments
 import com.mrl.pixiv.strings.block_illust
+import com.mrl.pixiv.strings.block_local
 import com.mrl.pixiv.strings.block_novel
+import com.mrl.pixiv.strings.block_pixiv_account
 import com.mrl.pixiv.strings.block_settings
 import com.mrl.pixiv.strings.block_tags
 import com.mrl.pixiv.strings.block_user
-import com.mrl.pixiv.strings.cloud_mute_back
 import com.mrl.pixiv.strings.cloud_mute_title
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-internal enum class BlockCategory(val title: StringResource) {
-    Cloud(RStrings.cloud_mute_title),
-    Illust(RStrings.block_illust),
-    Novel(RStrings.block_novel),
-    User(RStrings.block_user),
-    Tag(RStrings.block_tags),
-    Comment(RStrings.block_comments),
+internal enum class BlockCategory(
+    val title: StringResource,
+    val icon: ImageVector,
+    val navigate: (NavigationManager) -> Unit,
+) {
+    Illust(RStrings.block_illust, Icons.Rounded.Image, NavigationManager::navigateToBlockIllust),
+    Novel(RStrings.block_novel, Icons.Rounded.Book, NavigationManager::navigateToBlockNovel),
+    User(RStrings.block_user, Icons.Rounded.Person, NavigationManager::navigateToBlockUser),
+    Tag(RStrings.block_tags, Icons.Rounded.Tag, NavigationManager::navigateToBlockTag),
+    Comment(RStrings.block_comments, Icons.Rounded.Comment, NavigationManager::navigateToBlockComments),
 }
 
 @Composable
-fun BlockSettingsScreen(
-    blockedCommentsContent: @Composable (Modifier) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val navigationManager = currentNavigationManager()
+fun BlockSettingsScreen(modifier: Modifier = Modifier) {
+    val navigation = currentNavigationManager()
+    val counts = mapOf(
+        BlockCategory.Illust to blockedCount(BlockingRepositoryV2.blockIllustItemsFlow),
+        BlockCategory.Novel to blockedCount(BlockingRepositoryV2.blockNovelItemsFlow),
+        BlockCategory.User to blockedCount(BlockingRepositoryV2.blockUserItemsFlow),
+        BlockCategory.Tag to blockedCount(BlockingRepositoryV2.blockTagItemsFlow),
+        BlockCategory.Comment to blockedCount(BlockingRepositoryV2.blockCommentsFlow),
+    )
     BlockSettingsContent(
-        onCategoryChange = { navigationManager.closeCurrentDetailBranch() },
-        onBack = navigationManager::popBackStack,
+        counts = counts,
+        onOpenCloud = navigation::navigateToCloudMute,
+        onOpenLocal = { it.navigate(navigation) },
+        onBack = navigation::popBackStack,
         modifier = modifier,
-    ) { category, contentModifier ->
-        when (category) {
-            BlockCategory.Cloud -> CloudMuteScreen(modifier = contentModifier, embedded = true)
-            BlockCategory.Illust -> BlockIllustScreen(
-                modifier = contentModifier,
-                embedded = true
-            )
+    )
+}
 
-            BlockCategory.Novel -> BlockNovelScreen(modifier = contentModifier, embedded = true)
-            BlockCategory.User -> BlockUserScreen(modifier = contentModifier, embedded = true)
-            BlockCategory.Tag -> BlockTagScreen(modifier = contentModifier, embedded = true)
-            BlockCategory.Comment -> blockedCommentsContent(contentModifier)
-        }
-    }
+@Composable
+private fun blockedCount(items: Flow<List<*>>): Int? {
+    val count by remember(items) { items.map { it.size } }.collectAsStateWithLifecycle(null)
+    return count
 }
 
 @Composable
 internal fun BlockSettingsContent(
-    onCategoryChange: (BlockCategory) -> Unit,
+    counts: Map<BlockCategory, Int?>,
+    onOpenCloud: () -> Unit,
+    onOpenLocal: (BlockCategory) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    initialCategory: BlockCategory = BlockCategory.Cloud,
-    categoryContent: @Composable (BlockCategory, Modifier) -> Unit,
 ) {
-    val pagerState = rememberPagerState(initialPage = initialCategory.ordinal) {
-        BlockCategory.entries.size
-    }
-    val scope = rememberCoroutineScope()
-    val onSettledCategoryChange by rememberUpdatedState(onCategoryChange)
-    LaunchedEffect(pagerState) {
-        // Preserve a restored detail until the user actually changes the category.
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
-            onSettledCategoryChange(BlockCategory.entries[page])
-        }
-    }
     Scaffold(
         modifier = modifier,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(RStrings.block_settings),
-                        style = LocalTextStyle.current.copy(
-                            hyphens = Hyphens.Auto,
-                            lineBreak = LineBreak.Heading,
-                        ),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            stringResource(RStrings.cloud_mute_back)
-                        )
-                    }
-                },
-            )
-        },
+        topBar = { BlockTopAppBar(stringResource(RStrings.block_settings), onBack) },
     ) { innerPadding ->
-        Column(Modifier.padding(innerPadding).fillMaxSize()) {
-            PrimaryScrollableTabRow(
-                selectedTabIndex = pagerState.currentPage,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = 720.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clip(MaterialTheme.shapes.large),
-                containerColor = MaterialTheme.colorScheme.groupContainer,
-                edgePadding = 8.dp,
-                divider = {},
-            ) {
-                BlockCategory.entries.forEach { tab ->
-                    Tab(
-                        selected = tab.ordinal == pagerState.currentPage,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
-                        text = { Text(stringResource(tab.title)) },
+        SettingPageColumn(innerPadding) {
+            SettingGroup(title = stringResource(RStrings.block_pixiv_account)) {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.cloud_mute_title),
+                        icon = Icons.Rounded.Cloud,
+                        onClick = onOpenCloud,
+                        supportingContent = { Text(stringResource(RStrings.block_cloud_sync_description)) },
                     )
                 }
             }
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.weight(1f).fillMaxSize(),
-                key = { BlockCategory.entries[it].name },
-            ) { page ->
-                categoryContent(BlockCategory.entries[page], Modifier.fillMaxSize())
+            SettingGroup(title = stringResource(RStrings.block_local)) {
+                BlockCategory.entries.forEach { category ->
+                    item {
+                        val count = counts[category]
+                        SettingRow(
+                            title = stringResource(category.title),
+                            icon = category.icon,
+                            onClick = { onOpenLocal(category) },
+                            trailingContent = count?.let { { ListTrailingMeta(it.toString()) } },
+                        )
+                    }
+                }
             }
         }
     }

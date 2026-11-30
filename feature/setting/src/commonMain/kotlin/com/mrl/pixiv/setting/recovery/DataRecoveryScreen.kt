@@ -1,10 +1,12 @@
 package com.mrl.pixiv.setting.recovery
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,15 +16,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
@@ -41,9 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.recovery.ItemStatus
 import com.mrl.pixiv.common.repository.recovery.MigrationItem
@@ -54,6 +56,7 @@ import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.SideEffect
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.setting.components.SettingPageColumn
+import com.mrl.pixiv.setting.components.settingSegmentColors
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
@@ -200,21 +203,31 @@ internal fun DataRecoveryContent(
                         enabled = !state.isBusy,
                         onBack = onBack,
                     )
-                    if (state.isBusy && state.activeItem == null) {
+                    if (state.isBusy && state.activeItem == null && state.items.isNotEmpty()) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                 }
             },
         ) { innerPadding ->
+            if (state.isBusy && state.items.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator()
+                }
+                return@Scaffold
+            }
             SettingPageColumn(innerPadding) {
                 val orderedItems = state.items.entries.sortedBy { it.value.isResolved }
+                if (orderedItems.isEmpty()) {
+                    ContentEmptyState()
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     orderedItems.forEachIndexed { index, (item, status) ->
                         SegmentedListItem(
                             shapes = ListItemDefaults.segmentedShapes(index, orderedItems.size),
-                            colors = ListItemDefaults.segmentedColors(
-                                containerColor = MaterialTheme.colorScheme.groupContainer,
-                            ),
+                            colors = settingSegmentColors(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             RecoveryItemRow(
@@ -252,7 +265,12 @@ private fun RecoveryTopBar(
 ) {
     val title: @Composable () -> Unit = {
         val style = if (stackActions) MaterialTheme.typography.titleLarge else LocalTextStyle.current
-        Text(stringResource(RStrings.recovery_title), style = style.copy(hyphens = Hyphens.Auto))
+        Text(
+            text = stringResource(RStrings.recovery_title),
+            style = style.copy(hyphens = Hyphens.Auto),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     val navigationIcon: @Composable () -> Unit = {
         if (!afterLogin) {
@@ -268,11 +286,7 @@ private fun RecoveryTopBar(
             }
         }
     }
-    if (stackActions) {
-        MediumTopAppBar(title = title, navigationIcon = navigationIcon, actions = actions)
-    } else {
-        TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions)
-    }
+    TopAppBar(title = title, navigationIcon = navigationIcon, actions = actions)
 }
 
 @Composable
@@ -358,11 +372,17 @@ internal fun RecoveryActions(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringResource(RStrings.recovery_export_description),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        SegmentedListItem(
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
+            colors = settingSegmentColors(),
+        ) {
+            Text(
+                text = stringResource(RStrings.recovery_export_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(RStrings.recovery_export), textAlign = TextAlign.Center)
         }
@@ -376,7 +396,6 @@ internal fun RecoveryActions(
                 onClick = onAbandon,
                 enabled = enabled,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
                 Text(stringResource(RStrings.recovery_abandon), textAlign = TextAlign.Center)
             }
