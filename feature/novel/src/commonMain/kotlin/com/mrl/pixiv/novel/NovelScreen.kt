@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +81,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -541,11 +539,12 @@ fun NovelScreen(
 
             state.novel != null -> {
                 Box(
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.novelReaderViewportPadding(paddingValues),
                 ) {
                     if (isNovelBlocked) {
                         BlockSurface(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize()
+                                .padding(bottom = paddingValues.calculateBottomPadding()),
                             icon = {
                                 Icon(
                                     imageVector = Icons.Rounded.HideImage,
@@ -568,9 +567,11 @@ fun NovelScreen(
                             }
                         )
                     } else {
+                        val toolbarBottomPadding = paddingValues.novelReaderToolbarBottomPadding()
                         NovelReaderContent(
                             state = state,
                             listState = listState,
+                            toolbarBottomPadding = toolbarBottomPadding,
                             onParagraphTextLayout = { paragraphIndex, layout ->
                                 // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
                                 if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
@@ -676,13 +677,8 @@ fun NovelScreen(
                                 }
                             },
                             onCapsuleClick = chromeController::onToggleRequest,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                // 收起时导航栏会隐藏，用不随可见性变化的底部 inset，胶囊和工具栏共用同一条底边。
-                                .windowInsetsPadding(
-                                    novelReaderContentInsets().only(WindowInsetsSides.Bottom)
-                                )
-                                .padding(bottom = 16.dp),
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .padding(bottom = toolbarBottomPadding),
                         )
                     }
                     Spacer(
@@ -707,25 +703,7 @@ fun NovelScreen(
                             defaultTopBarColors
                         }
                         TopAppBar(
-                            title = {
-                                AnimatedVisibility(
-                                    visible = chromeController.isInContent,
-                                    enter = fadeIn(motionScheme.fastEffectsSpec()),
-                                    exit = fadeOut(motionScheme.fastEffectsSpec()),
-                                ) {
-                                    val displayedTitle = resolveNovelMetadataText(
-                                        original = state.novel.title,
-                                        translated = state.translatedTitle,
-                                        isTranslated = state.isTranslated,
-                                        isShowingOriginalText = state.isShowingOriginalText,
-                                    )
-                                    Text(
-                                        text = displayedTitle,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            },
+                            title = {},
                             navigationIcon = {
                                 IconButton(
                                     onClick = {

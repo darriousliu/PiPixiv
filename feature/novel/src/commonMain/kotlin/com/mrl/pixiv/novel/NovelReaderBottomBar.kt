@@ -11,7 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
@@ -47,6 +49,8 @@ import com.mrl.pixiv.strings.chapter_next
 import com.mrl.pixiv.strings.chapter_previous
 import com.mrl.pixiv.strings.reading_progress
 import org.jetbrains.compose.resources.stringResource
+
+internal val novelReaderToolbarHeight = 56.dp
 
 @Composable
 internal fun NovelReaderBottomBar(
@@ -107,6 +111,9 @@ private fun NovelReaderToolbar(
     // 与作品详情的操作条同一级阴影，浮在简介卡和正文上时边界清楚。
     HorizontalFloatingToolbar(
         expanded = true,
+        // M3 内部最小高度为 64.dp，显式约束后上下各留 4.dp，按钮仍有 48.dp 触控空间。
+        modifier = Modifier.height(novelReaderToolbarHeight),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
         expandedShadowElevation = FloatingToolbarDefaults.ContainerExpandedElevationWithFab,
     ) {
         if (actions.showChapterButtons) {

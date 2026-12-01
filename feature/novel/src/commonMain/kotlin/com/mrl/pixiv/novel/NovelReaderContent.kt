@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -95,6 +96,7 @@ internal fun Density.novelReaderContentWidthPx(viewportWidthPx: Int): Int =
 internal fun NovelReaderContent(
     state: NovelState,
     listState: LazyListState,
+    toolbarBottomPadding: Dp,
     onParagraphTextLayout: (Int, TextLayoutResult) -> Unit,
     paragraphLayoutCacheKey: ParagraphLayoutCacheKey,
     onContentWidthChanged: (Int) -> Unit,
@@ -110,8 +112,8 @@ internal fun NovelReaderContent(
 ) {
     val novel = state.novel ?: return
     val density = LocalDensity.current
-    // 系统栏显隐时保持列表坐标稳定，避免重复进入正文时累加恢复偏移。
-    val verticalContentPadding = novelReaderContentInsets().only(WindowInsetsSides.Vertical)
+    // 顶部使用稳定边距，避免系统栏显隐改变正文的恢复位置。
+    val topContentPadding = novelReaderContentInsets().only(WindowInsetsSides.Top)
         .asPaddingValues()
     // 记录上次测得的正文宽度，避免在测量时触发再次测量。
     val lastMeasuredContentWidth = remember { intArrayOf(-1) }
@@ -156,9 +158,9 @@ internal fun NovelReaderContent(
             state = listState,
             contentPadding = PaddingValues(
                 start = horizontalInset,
-                top = verticalContentPadding.calculateTopPadding(),
+                top = topContentPadding.calculateTopPadding(),
                 end = horizontalInset,
-                bottom = verticalContentPadding.calculateBottomPadding(),
+                bottom = toolbarBottomPadding + novelReaderToolbarHeight,
             ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -398,7 +400,7 @@ internal fun NovelReaderContent(
                     }
 
                     item(key = KEY_SPACER_END) {
-                        Spacer(modifier = Modifier.height(FloatingToolbarDefaults.ContainerSize + 32.dp))
+                        Spacer(Modifier.height(FloatingToolbarDefaults.ScreenOffset))
                     }
                 }
 
@@ -439,7 +441,7 @@ internal fun NovelReaderContent(
             VerticalScrollbar(
                 state = scrollbarState,
                 modifier = Modifier.align(Alignment.CenterEnd)
-                    .padding(verticalContentPadding),
+                    .padding(topContentPadding),
             )
         }
     }
