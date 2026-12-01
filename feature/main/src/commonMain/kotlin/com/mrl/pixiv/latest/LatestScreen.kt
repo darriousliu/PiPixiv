@@ -2,16 +2,12 @@ package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -23,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,7 +28,10 @@ import com.mrl.pixiv.MainPageFloatingActions
 import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -120,7 +120,7 @@ fun LatestScreen(
         },
         onRefresh = { scope.launch { refreshFlow.emit(page) } },
         modifier = modifier,
-    ) {
+    ) { bottomContentPadding ->
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f)
@@ -128,33 +128,35 @@ fun LatestScreen(
             val page = pages[index]
             when (page) {
                 LatestPage.Trend -> {
-                    TrendingPage(refreshFlow = refreshFlow)
+                    TrendingPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
                 }
 
                 LatestPage.Collection -> {
                     CollectionPage(
                         uid = userInfo.user.id,
-                        refreshFlow = refreshFlow
+                        refreshFlow = refreshFlow,
+                        bottomContentPadding = bottomContentPadding,
                     )
                 }
 
                 LatestPage.Following -> {
                     FollowingPage(
                         uid = userInfo.user.id,
-                        refreshFlow = refreshFlow
+                        refreshFlow = refreshFlow,
+                        bottomContentPadding = bottomContentPadding,
                     )
                 }
 
                 LatestPage.NovelNew -> {
-                    NewNovelPage(refreshFlow = refreshFlow)
+                    NewNovelPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
                 }
 
                 LatestPage.NovelWatchlist -> {
-                    NovelWatchlistPage(refreshFlow = refreshFlow)
+                    NovelWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
                 }
 
                 LatestPage.MangaWatchlist -> {
-                    MangaWatchlistPage(refreshFlow = refreshFlow)
+                    MangaWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
                 }
             }
         }
@@ -171,7 +173,7 @@ internal fun LatestScreenContent(
     onBackToTop: suspend () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(bottomContentPadding: Dp) -> Unit,
 ) {
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 LatestSkeleton。
     Scaffold(
@@ -186,7 +188,7 @@ internal fun LatestScreenContent(
                 )
             }
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             key(appViewMode) {
@@ -196,7 +198,7 @@ internal fun LatestScreenContent(
                     onSelect = onSelectPage,
                 )
             }
-            content()
+            content(effectiveBottomBaseline().fabContentBottomPadding(fabCount = 2))
         }
     }
 }

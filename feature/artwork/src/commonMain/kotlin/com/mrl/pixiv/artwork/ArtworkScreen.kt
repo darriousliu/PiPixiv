@@ -2,11 +2,7 @@ package com.mrl.pixiv.artwork
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -22,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,12 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -106,6 +105,8 @@ fun ArtworkScreen(
     val illustGridState = rememberLazyGridState()
     val novelListState = rememberLazyListState()
     val mangaGridState = rememberLazyGridState()
+    val bottomBaseline = effectiveBottomBaseline()
+    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 1)
     val controller = remember(pagerState.currentPage) {
         when (pages[pagerState.currentPage]) {
             ArtworkPage.Illust -> keyboardScrollerController(illustGridState) {
@@ -137,7 +138,7 @@ fun ArtworkScreen(
             }
             BackToTopButton(
                 visibility = canScrollBackward,
-                modifier = Modifier,
+                modifier = Modifier.padding(bottom = bottomBaseline),
                 onBackToTop = {
                     when (pages[pagerState.currentPage]) {
                         ArtworkPage.Illust -> illustGridState.scrollToItem(0)
@@ -154,7 +155,7 @@ fun ArtworkScreen(
                 }
             )
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -178,6 +179,7 @@ fun ArtworkScreen(
                     ArtworkPage.Illust -> UserIllustPage(
                         illusts = userIllusts,
                         gridState = illustGridState,
+                        bottomContentPadding = bottomContentPadding,
                         navToPictureScreen = navigationManager::navigateToPictureScreen,
                         sharedElementGroup = "user-illusts",
                     )
@@ -185,6 +187,7 @@ fun ArtworkScreen(
                     ArtworkPage.Novel -> UserNovelPage(
                         novels = userNovels,
                         listState = novelListState,
+                        bottomContentPadding = bottomContentPadding,
                         navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                         navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
                     )
@@ -192,6 +195,7 @@ fun ArtworkScreen(
                     ArtworkPage.Manga -> UserIllustPage(
                         illusts = userMangas,
                         gridState = mangaGridState,
+                        bottomContentPadding = bottomContentPadding,
                         navToPictureScreen = navigationManager::navigateToPictureScreen,
                         sharedElementGroup = "user-manga",
                     )
@@ -205,6 +209,7 @@ fun ArtworkScreen(
 private fun UserIllustPage(
     illusts: LazyPagingItems<Illust>,
     gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    bottomContentPadding: Dp,
     navToPictureScreen: com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen,
     sharedElementGroup: String,
 ) {
@@ -229,7 +234,7 @@ private fun UserIllustPage(
                 start = layoutParams.edgePadding,
                 top = 12.dp,
                 end = layoutParams.edgePadding,
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                bottom = bottomContentPadding,
             ),
         ) {
             illustGrid(
@@ -253,11 +258,7 @@ private fun UserIllustPage(
             itemCount = illusts.itemCount,
             onRetry = illusts::retry,
             modifier = Modifier.fillMaxSize().padding(
-                bottom = if (illusts.itemCount > 0) {
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
-                } else {
-                    0.dp
-                },
+                bottom = if (illusts.itemCount > 0) bottomContentPadding else 0.dp,
             ),
         )
         VerticalScrollbar(
@@ -271,6 +272,7 @@ private fun UserIllustPage(
 private fun UserNovelPage(
     novels: LazyPagingItems<Novel>,
     listState: androidx.compose.foundation.lazy.LazyListState,
+    bottomContentPadding: Dp,
     navToNovelDetailScreen: (Long) -> Unit,
     navToNovelSeriesScreen: (Long) -> Unit,
 ) {
@@ -291,7 +293,7 @@ private fun UserNovelPage(
                 start = CardListSpacing.edgePadding(),
                 top = 8.dp,
                 end = CardListSpacing.edgePadding(),
-                bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                bottom = bottomContentPadding,
             ),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
@@ -329,11 +331,7 @@ private fun UserNovelPage(
             itemCount = novels.itemCount,
             onRetry = novels::retry,
             modifier = Modifier.fillMaxSize().padding(
-                bottom = if (novels.itemCount > 0) {
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
-                } else {
-                    0.dp
-                },
+                bottom = if (novels.itemCount > 0) bottomContentPadding else 0.dp,
             ),
         )
         VerticalScrollbar(

@@ -1,28 +1,40 @@
 package com.mrl.pixiv.common.compose.layout
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.takeOrElse
 
-/**
- * Space from the content viewport's bottom to the floating navigation's top, including the system
- * bottom inset once. FABs add this to Scaffold's normal spacing and exclude navigationBars from
- * their Scaffold contentWindowInsets; they must not add navigationBarsPadding again.
- */
-val LocalMainNavigationBottomInset = compositionLocalOf { 0.dp }
+/** 浮动底栏提供含系统安全区的实测高度，固定底栏提供零；侧栏和独立页面使用系统导航栏。 */
+val LocalMainNavigationBottomInset = compositionLocalOf { Dp.Unspecified }
 
-/** Adds scrollable trailing space without shrinking the viewport behind the navigation. */
 @Composable
-fun PaddingValues.withMainNavigationBottomInset(): PaddingValues {
-    val layoutDirection = LocalLayoutDirection.current
-    return PaddingValues(
-        start = calculateStartPadding(layoutDirection),
-        top = calculateTopPadding(),
-        end = calculateEndPadding(layoutDirection),
-        bottom = calculateBottomPadding() + LocalMainNavigationBottomInset.current,
-    )
+fun effectiveBottomBaseline(): Dp = LocalMainNavigationBottomInset.current.takeOrElse {
+    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+}
+
+/** 视口保留顶部与两侧安全区，列表和浮层分别处理底部。 */
+@Composable
+fun pageContentWindowInsets(): WindowInsets =
+    ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+
+val PageFabBottomSpacing = 16.dp
+val PageFabSpacing = 12.dp
+private val PageFabSize = 56.dp
+
+/** 从同一底部基线计算列表尾距；浮层占位包含其底边距，不含基线。 */
+fun Dp.fabContentBottomPadding(fabCount: Int = 0, overlayHeight: Dp = 0.dp): Dp {
+    val fabTop = if (fabCount > 0) {
+        PageFabBottomSpacing + PageFabSize * fabCount + PageFabSpacing * (fabCount - 1)
+    } else {
+        0.dp
+    }
+    return this + maxOf(fabTop, overlayHeight) + 16.dp
 }

@@ -12,13 +12,9 @@ import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -35,7 +31,6 @@ import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,9 +48,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentErrorState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
@@ -134,6 +131,7 @@ internal fun SearchPreviewContent(
     val paneInfo = currentPaneLayoutInfo()
     val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
     val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
+    val baseline = effectiveBottomBaseline()
 
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 SearchSkeleton。
     Scaffold(
@@ -181,10 +179,10 @@ internal fun SearchPreviewContent(
             ViewModeToggleButton(
                 currentMode = appViewMode,
                 onModeChange = onModeChange,
-                modifier = Modifier.padding(bottom = LocalMainNavigationBottomInset.current),
+                modifier = Modifier.padding(bottom = baseline),
             )
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { innerPadding ->
         ContentPullToRefreshBox(
             hasContent = hasContent,
@@ -201,11 +199,7 @@ internal fun SearchPreviewContent(
                     start = edgePadding,
                     top = 8.dp,
                     end = edgePadding,
-                    // 最后一行卡片或状态项已经包含行末留白。
-                    bottom = 88.dp - cardGap + maxOf(
-                        LocalMainNavigationBottomInset.current,
-                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    ),
+                    bottom = baseline.fabContentBottomPadding(fabCount = 1),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(cardGap),
             ) {

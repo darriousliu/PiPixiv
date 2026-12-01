@@ -1,7 +1,6 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,15 +12,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
@@ -44,6 +42,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun TrendingPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
 ) {
@@ -54,6 +53,7 @@ fun TrendingPage(
         AppViewMode.ILLUST -> {
             TrendingIllustPage(
                 refreshFlow = refreshFlow,
+                bottomContentPadding = bottomContentPadding,
                 modifier = modifier,
                 viewModel = viewModel,
                 navigationManager = navigationManager
@@ -63,6 +63,7 @@ fun TrendingPage(
         AppViewMode.NOVEL -> {
             TrendingNovelPage(
                 refreshFlow = refreshFlow,
+                bottomContentPadding = bottomContentPadding,
                 modifier = modifier,
                 viewModel = viewModel,
                 navigationManager = navigationManager
@@ -74,6 +75,7 @@ fun TrendingPage(
 @Composable
 private fun TrendingIllustPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -118,7 +120,7 @@ private fun TrendingIllustPage(
                 columns = layoutParams.gridCells,
                 modifier = Modifier.fillMaxSize(),
                 state = lazyGridState,
-                contentPadding = latestArtworkGridPadding(layoutParams.edgePadding),
+                contentPadding = latestArtworkGridPadding(layoutParams.edgePadding, bottomContentPadding),
                 verticalItemSpacing = layoutParams.verticalArrangement.spacing,
                 horizontalArrangement = layoutParams.horizontalArrangement,
             ) {
@@ -159,7 +161,6 @@ private fun TrendingIllustPage(
                             loadStates = illustsFollowing.loadState,
                             itemCount = illustsFollowing.itemCount,
                             onRetry = illustsFollowing::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -169,8 +170,7 @@ private fun TrendingIllustPage(
                 itemCount = illustsFollowing.itemCount,
                 onRetry = illustsFollowing::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (illustsFollowing.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (illustsFollowing.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
             )
             VerticalScrollbar(
@@ -184,6 +184,7 @@ private fun TrendingIllustPage(
 @Composable
 private fun TrendingNovelPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -226,10 +227,7 @@ private fun TrendingNovelPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = lazyListState,
-                contentPadding = PaddingValues(
-                    horizontal = CardListSpacing.edgePadding(),
-                    vertical = 8.dp,
-                ).withMainNavigationBottomInset(),
+                contentPadding = latestNovelListPadding(bottomContentPadding),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
@@ -264,7 +262,6 @@ private fun TrendingNovelPage(
                             loadStates = novelsFollowing.loadState,
                             itemCount = novelsFollowing.itemCount,
                             onRetry = novelsFollowing::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -274,8 +271,7 @@ private fun TrendingNovelPage(
                 itemCount = novelsFollowing.itemCount,
                 onRetry = novelsFollowing::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (novelsFollowing.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (novelsFollowing.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
             )
             VerticalScrollbar(

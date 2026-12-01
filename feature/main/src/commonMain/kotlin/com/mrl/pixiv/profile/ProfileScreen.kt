@@ -6,14 +6,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -41,7 +38,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
@@ -64,8 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
@@ -163,7 +160,7 @@ internal fun ProfileContent(
     Scaffold(
         modifier = modifier,
         topBar = { ProfileAppBar(currentTheme, onChangeTheme) },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { padding ->
         ProfileLayout(
             modifier = Modifier.padding(padding),
@@ -213,8 +210,11 @@ private fun ProfileLayout(
 ) {
     val wide = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
     val edgePadding = if (wide) 24.dp else 16.dp
-    val contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 24.dp)
-        .withMainNavigationBottomInset()
+    val contentPadding = PaddingValues(
+        start = edgePadding,
+        end = edgePadding,
+        bottom = effectiveBottomBaseline() + 24.dp,
+    )
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
         verticalArrangement = Arrangement.spacedBy(24.dp),

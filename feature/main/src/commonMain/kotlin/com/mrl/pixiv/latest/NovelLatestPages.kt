@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,8 +35,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.theme.workCardColors
@@ -64,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun NewNovelPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
 ) {
@@ -72,6 +72,7 @@ fun NewNovelPage(
         novels = viewModel.newNovels,
         listState = viewModel.newNovelLazyListState,
         refreshFlow = refreshFlow,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
     )
 }
@@ -82,6 +83,7 @@ private fun NovelFeedPage(
     novels: Flow<PagingData<Novel>>,
     listState: LazyListState,
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
@@ -115,10 +117,7 @@ private fun NovelFeedPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(
-                    horizontal = CardListSpacing.edgePadding(),
-                    vertical = 8.dp,
-                ).withMainNavigationBottomInset(),
+                contentPadding = latestNovelListPadding(bottomContentPadding),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
@@ -150,7 +149,6 @@ private fun NovelFeedPage(
                             loadStates = pagingItems.loadState,
                             itemCount = pagingItems.itemCount,
                             onRetry = pagingItems::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -160,8 +158,7 @@ private fun NovelFeedPage(
                 itemCount = pagingItems.itemCount,
                 onRetry = pagingItems::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (pagingItems.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (pagingItems.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
             )
             VerticalScrollbar(
@@ -175,6 +172,7 @@ private fun NovelFeedPage(
 @Composable
 fun NovelWatchlistPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -210,10 +208,7 @@ fun NovelWatchlistPage(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(
-                    horizontal = CardListSpacing.edgePadding(),
-                    vertical = 8.dp,
-                ).withMainNavigationBottomInset(),
+                contentPadding = latestNovelListPadding(bottomContentPadding),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
@@ -240,7 +235,6 @@ fun NovelWatchlistPage(
                             loadStates = watchlist.loadState,
                             itemCount = watchlist.itemCount,
                             onRetry = watchlist::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -250,8 +244,7 @@ fun NovelWatchlistPage(
                 itemCount = watchlist.itemCount,
                 onRetry = watchlist::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (watchlist.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (watchlist.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
                 emptyMessage = stringResource(RStrings.novel_watchlist_empty),
             )

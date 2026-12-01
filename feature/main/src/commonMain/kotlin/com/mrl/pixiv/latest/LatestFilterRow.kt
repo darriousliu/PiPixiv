@@ -18,9 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.util.RStrings
@@ -80,6 +80,11 @@ internal fun LatestFilterRow(
     }
 }
 
+internal fun latestArtworkGridPadding(edgePadding: Dp, bottomContentPadding: Dp): PaddingValues =
+    PaddingValues(start = edgePadding, top = 4.dp, end = edgePadding, bottom = bottomContentPadding)
+
 @Composable
-internal fun latestArtworkGridPadding(edgePadding: Dp): PaddingValues =
-    PaddingValues(start = edgePadding, top = 4.dp, end = edgePadding).withMainNavigationBottomInset()
+internal fun latestNovelListPadding(bottomContentPadding: Dp): PaddingValues {
+    val edgePadding = CardListSpacing.edgePadding()
+    return PaddingValues(start = edgePadding, top = 8.dp, end = edgePadding, bottom = bottomContentPadding)
+}

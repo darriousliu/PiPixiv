@@ -19,15 +19,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -35,10 +32,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.router.MainPage
@@ -91,10 +87,7 @@ internal fun MainNavigationLayout(
         rememberGraphicsLayer()
     } else null
     val backdrop = contentLayer?.let { layer -> rememberLayerBackdrop { drawLayer(layer) } }
-    var navigationHeightPx by remember(floatingNavigation) { mutableIntStateOf(0) }
-    val bottomInset = with(LocalDensity.current) { navigationHeightPx.toDp() }
-
-    // Keep the content in the same composition when switching between a bar and a rail.
+    // 在底栏与侧栏之间切换时保留子页面状态。
     NavigationSuiteScaffold(
         modifier = modifier,
         layoutType = scaffoldType,
@@ -118,8 +111,40 @@ internal fun MainNavigationLayout(
             }
         },
     ) {
-        Box(Modifier.fillMaxSize()) {
-            CompositionLocalProvider(LocalMainNavigationBottomInset provides bottomInset) {
+        // 同一轮测量先取得玻璃底栏高度，再布局列表和浮层，避免首帧使用旧基线。
+        Scaffold(
+            contentWindowInsets = WindowInsets(0),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = LocalContentColor.current,
+            bottomBar = {
+                if (floatingNavigation) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(
+                                WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                            )
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        FloatingGlassNavigationBar(
+                            selectedPage = selectedPage,
+                            hasNewVersion = hasNewVersion,
+                            backdrop = backdrop,
+                            onSelectPage = onSelectPage,
+                            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                        )
+                    }
+                }
+            },
+        ) { navigationPadding ->
+            val baseline = when {
+                floatingNavigation -> navigationPadding.calculateBottomPadding()
+                scaffoldType.isBottomNavigation -> 0.dp
+                else -> Dp.Unspecified
+            }
+            CompositionLocalProvider(LocalMainNavigationBottomInset provides baseline) {
                 Box(
                     Modifier.fillMaxSize().then(
                         if (backdrop != null && contentLayer != null) {
@@ -140,26 +165,6 @@ internal fun MainNavigationLayout(
                     )
                 ) {
                     content()
-                }
-            }
-            if (floatingNavigation) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { navigationHeightPx = it.height }
-                        .windowInsetsPadding(
-                            WindowInsets.navigationBars.union(WindowInsets.displayCutout)
-                                .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                        )
-                        .padding(horizontal = 12.dp),
-                ) {
-                    FloatingGlassNavigationBar(
-                        selectedPage = selectedPage,
-                        hasNewVersion = hasNewVersion,
-                        backdrop = backdrop,
-                        onSelectPage = onSelectPage,
-                        modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-                    )
                 }
             }
         }

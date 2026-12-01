@@ -2,11 +2,7 @@ package com.mrl.pixiv.collection
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -22,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -44,7 +39,10 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -102,6 +100,8 @@ fun CollectionScreen(
     }
     val isIllustPage = pagerState.currentPage == 0
     val useViewModeFab = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+    val bottomBaseline = effectiveBottomBaseline()
+    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = if (useViewModeFab) 2 else 1)
 
     val illustController = remember {
         keyboardScrollerController(lazyGridState) {
@@ -145,7 +145,7 @@ fun CollectionScreen(
                 lazyGridState.canScrollBackward
             else
                 lazyListState.canScrollBackward
-            PageFloatingActions {
+            PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
                 BackToTopButton(
                     visibility = canScrollBackward,
                     modifier = Modifier,
@@ -172,7 +172,7 @@ fun CollectionScreen(
                 }
             }
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
@@ -199,8 +199,7 @@ fun CollectionScreen(
                                 start = layoutParams.edgePadding,
                                 top = 12.dp,
                                 end = layoutParams.edgePadding,
-                                bottom = WindowInsets.navigationBars.asPaddingValues()
-                                    .calculateBottomPadding()
+                                bottom = bottomContentPadding,
                             ),
                         ) {
                             illustGrid(
@@ -219,7 +218,6 @@ fun CollectionScreen(
                                         loadStates = userBookmarksIllusts.loadState,
                                         itemCount = userBookmarksIllusts.itemCount,
                                         onRetry = userBookmarksIllusts::retry,
-                                        modifier = Modifier.padding(bottom = if (useViewModeFab) 136.dp else 72.dp),
                                     )
                                 }
                             }
@@ -228,7 +226,9 @@ fun CollectionScreen(
                             loadStates = userBookmarksIllusts.loadState,
                             itemCount = userBookmarksIllusts.itemCount,
                             onRetry = userBookmarksIllusts::retry,
-                            modifier = Modifier.padding(bottom = if (userBookmarksIllusts.itemCount > 0) if (useViewModeFab) 136.dp else 72.dp else 0.dp),
+                            modifier = Modifier.padding(
+                                bottom = if (userBookmarksIllusts.itemCount > 0) bottomContentPadding else 0.dp,
+                            ),
                         )
                         VerticalScrollbar(
                             state = lazyGridState,
@@ -254,8 +254,7 @@ fun CollectionScreen(
                                 start = CardListSpacing.edgePadding(),
                                 top = 8.dp,
                                 end = CardListSpacing.edgePadding(),
-                                bottom = WindowInsets.navigationBars.asPaddingValues()
-                                    .calculateBottomPadding()
+                                bottom = bottomContentPadding,
                             ),
                             verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
@@ -297,7 +296,6 @@ fun CollectionScreen(
                                         loadStates = userBookmarksNovels.loadState,
                                         itemCount = userBookmarksNovels.itemCount,
                                         onRetry = userBookmarksNovels::retry,
-                                        modifier = Modifier.padding(bottom = if (useViewModeFab) 136.dp else 72.dp),
                                     )
                                 }
                             }
@@ -306,7 +304,9 @@ fun CollectionScreen(
                             loadStates = userBookmarksNovels.loadState,
                             itemCount = userBookmarksNovels.itemCount,
                             onRetry = userBookmarksNovels::retry,
-                            modifier = Modifier.padding(bottom = if (userBookmarksNovels.itemCount > 0) if (useViewModeFab) 136.dp else 72.dp else 0.dp),
+                            modifier = Modifier.padding(
+                                bottom = if (userBookmarksNovels.itemCount > 0) bottomContentPadding else 0.dp,
+                            ),
                         )
                         VerticalScrollbar(
                             state = lazyListState,

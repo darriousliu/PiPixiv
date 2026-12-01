@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -39,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -47,10 +44,11 @@ import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -144,6 +142,7 @@ internal fun FollowingScreenContent(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val bottomBaseline = effectiveBottomBaseline()
     val paneSizeClass = currentPaneLayoutInfo().sizeClass
     val isWidthAtLeastMedium = paneSizeClass.isWidthAtLeastMedium
     val controller = remember(isWidthAtLeastMedium, pagerState.currentPage) {
@@ -190,7 +189,7 @@ internal fun FollowingScreenContent(
             }
             BackToTopButton(
                 visibility = scrollState.canScrollBackward,
-                modifier = Modifier,
+                modifier = Modifier.padding(bottom = bottomBaseline),
                 onBackToTop = {
                     when (scrollState) {
                         is LazyListState -> scope.launch { scrollState.scrollToItem(0) }
@@ -202,7 +201,7 @@ internal fun FollowingScreenContent(
                 }
             )
         },
-        contentWindowInsets = WindowInsets.statusBars,
+        contentWindowInsets = pageContentWindowInsets(),
     ) {
         Column(
             modifier = Modifier
@@ -240,6 +239,7 @@ internal fun FollowingScreenContent(
             ) { index ->
                 FollowingScreenBody(
                     followingUsers = followingUsers[index],
+                    bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 1),
                     navToPictureScreen = navToPictureScreen,
                     navToUserProfile = navToUserProfile,
                     sharedElementGroup = "following:${pages[index].name}",
@@ -257,6 +257,7 @@ fun FollowingScreenBody(
     navToPictureScreen: NavigateToHorizontalPictureScreen,
     navToUserProfile: (Long) -> Unit,
     sharedElementGroup: String,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     lazyListState: LazyListState = rememberLazyListState(),
     lazyGridState: LazyGridState = rememberLazyGridState(),
@@ -283,8 +284,8 @@ fun FollowingScreenBody(
                     start = layoutParams.edgePadding,
                     top = 10.dp,
                     end = layoutParams.edgePadding,
-                    bottom = 20.dp
-                ).withMainNavigationBottomInset(),
+                    bottom = bottomContentPadding,
+                ),
                 horizontalArrangement = layoutParams.horizontalArrangement,
                 verticalArrangement = layoutParams.verticalArrangement,
             ) {
@@ -333,8 +334,8 @@ fun FollowingScreenBody(
                     start = CardListSpacing.edgePadding(),
                     top = 10.dp,
                     end = CardListSpacing.edgePadding(),
-                    bottom = 20.dp
-                ).withMainNavigationBottomInset(),
+                    bottom = bottomContentPadding,
+                ),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
@@ -380,14 +381,7 @@ fun FollowingScreenBody(
             itemCount = followingUsers.itemCount,
             onRetry = followingUsers::retry,
             modifier = Modifier.fillMaxSize().padding(
-                bottom = if (followingUsers.itemCount > 0) {
-                    maxOf(
-                        LocalMainNavigationBottomInset.current,
-                        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-                    ) + 88.dp
-                } else {
-                    LocalMainNavigationBottomInset.current
-                },
+                bottom = if (followingUsers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
             ),
             emptyMessage = stringResource(RStrings.community_empty_users),
         )

@@ -3,10 +3,7 @@ package com.mrl.pixiv.ranking
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -20,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -53,8 +49,9 @@ import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -314,7 +311,7 @@ internal fun RankingScaffold(
                 backToTop = backToTop,
             )
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
         content = content,
     )
 }
@@ -351,6 +348,8 @@ private fun IllustMode(
         }
     }
 
+    val baseline = effectiveBottomBaseline()
+    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
         hasContent = rankingList.itemCount > 0,
         isRefreshing = isRefreshing,
@@ -365,8 +364,8 @@ private fun IllustMode(
                 start = layoutParams.edgePadding,
                 top = 12.dp,
                 end = layoutParams.edgePadding,
-                bottom = 5.dp,
-            ).withMainNavigationBottomInset(),
+                bottom = bottomContentPadding,
+            ),
             columns = layoutParams.gridCells,
             verticalItemSpacing = layoutParams.verticalArrangement.spacing,
             horizontalArrangement = layoutParams.horizontalArrangement,
@@ -389,7 +388,6 @@ private fun IllustMode(
                         loadStates = rankingList.loadState,
                         itemCount = rankingList.itemCount,
                         onRetry = rankingList::retry,
-                        modifier = Modifier.padding(bottom = 136.dp),
                     )
                 }
             }
@@ -399,8 +397,7 @@ private fun IllustMode(
             itemCount = rankingList.itemCount,
             onRetry = rankingList::retry,
             modifier = Modifier.padding(
-                bottom = LocalMainNavigationBottomInset.current +
-                        if (rankingList.itemCount > 0) 136.dp else 0.dp,
+                bottom = if (rankingList.itemCount > 0) bottomContentPadding else baseline,
             ),
         )
         VerticalScrollbar(
@@ -443,6 +440,8 @@ private fun NovelMode(
         }
     }
 
+    val baseline = effectiveBottomBaseline()
+    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
         hasContent = rankingList.itemCount > 0,
         isRefreshing = isRefreshing,
@@ -450,13 +449,16 @@ private fun NovelMode(
         modifier = modifier.fillMaxSize(),
         state = pullRefreshState,
     ) {
+        val edgePadding = CardListSpacing.edgePadding()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
             contentPadding = PaddingValues(
-                horizontal = CardListSpacing.edgePadding(),
-                vertical = 8.dp,
-            ).withMainNavigationBottomInset(),
+                start = edgePadding,
+                top = 8.dp,
+                end = edgePadding,
+                bottom = bottomContentPadding,
+            ),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
@@ -491,7 +493,6 @@ private fun NovelMode(
                         loadStates = rankingList.loadState,
                         itemCount = rankingList.itemCount,
                         onRetry = rankingList::retry,
-                        modifier = Modifier.padding(bottom = 136.dp),
                     )
                 }
             }
@@ -501,8 +502,7 @@ private fun NovelMode(
             itemCount = rankingList.itemCount,
             onRetry = rankingList::retry,
             modifier = Modifier.padding(
-                bottom = LocalMainNavigationBottomInset.current +
-                        if (rankingList.itemCount > 0) 136.dp else 0.dp,
+                bottom = if (rankingList.itemCount > 0) bottomContentPadding else baseline,
             ),
         )
         VerticalScrollbar(

@@ -3,11 +3,8 @@ package com.mrl.pixiv.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -19,7 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -43,10 +39,11 @@ import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.logScreenView
 import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -79,6 +76,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
+    snackbarHost: @Composable () -> Unit = {},
 ) {
     val lazyStaggeredGridState = viewModel.lazyStaggeredGridState
     val mangaLazyStaggeredGridState = viewModel.mangaLazyStaggeredGridState
@@ -112,6 +110,7 @@ fun HomeScreen(
         onRefresh = onRefresh,
         onModeChange = viewModel::switchViewMode,
         modifier = modifier,
+        snackbarHost = snackbarHost,
     ) { paddingValues ->
         when (appViewMode) {
             AppViewMode.ILLUST -> {
@@ -144,6 +143,7 @@ internal fun HomeScaffold(
     onRefresh: () -> Unit,
     onModeChange: (AppViewMode) -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 HomeSkeleton。
@@ -152,6 +152,7 @@ internal fun HomeScaffold(
         topBar = {
             HomeTopBar(onRecommendedUsers = onRecommendedUsers)
         },
+        snackbarHost = snackbarHost,
         floatingActionButton = {
             MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
                 BackToTopButton(
@@ -161,7 +162,7 @@ internal fun HomeScaffold(
                 )
             }
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
         content = content,
     )
 }
@@ -259,6 +260,8 @@ private fun HomeImageFeedPage(
         }
     }
 
+    val baseline = effectiveBottomBaseline()
+    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
         hasContent = recommendImageList.itemCount > 0,
         isRefreshing = isRefreshing,
@@ -273,6 +276,7 @@ private fun HomeImageFeedPage(
         ) {
             RecommendGrid(
                 recommendImageList = recommendImageList,
+                bottomContentPadding = bottomContentPadding,
                 navToPictureScreen = navigateToPictureScreen,
                 lazyStaggeredGridState = lazyStaggeredGridState,
                 sharedElementGroup = "home:${mode.name}",
@@ -282,8 +286,7 @@ private fun HomeImageFeedPage(
                 itemCount = recommendImageList.itemCount,
                 onRetry = recommendImageList::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (recommendImageList.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (recommendImageList.itemCount > 0) bottomContentPadding else baseline,
                 ),
             )
             VerticalScrollbar(
@@ -330,6 +333,8 @@ private fun NovelMode(
         }
     }
 
+    val baseline = effectiveBottomBaseline()
+    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
         hasContent = recommendNovelList.itemCount > 0,
         isRefreshing = isRefreshing,
@@ -337,13 +342,16 @@ private fun NovelMode(
         modifier = modifier,
         state = pullRefreshState,
     ) {
+        val edgePadding = CardListSpacing.edgePadding()
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
             contentPadding = PaddingValues(
-                horizontal = CardListSpacing.edgePadding(),
-                vertical = 8.dp,
-            ).withMainNavigationBottomInset(),
+                start = edgePadding,
+                top = 8.dp,
+                end = edgePadding,
+                bottom = bottomContentPadding,
+            ),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
@@ -378,7 +386,6 @@ private fun NovelMode(
                         loadStates = recommendNovelList.loadState,
                         itemCount = recommendNovelList.itemCount,
                         onRetry = recommendNovelList::retry,
-                        modifier = Modifier.padding(bottom = 136.dp),
                     )
                 }
             }
@@ -388,8 +395,7 @@ private fun NovelMode(
             itemCount = recommendNovelList.itemCount,
             onRetry = recommendNovelList::retry,
             modifier = Modifier.padding(
-                bottom = LocalMainNavigationBottomInset.current +
-                        if (recommendNovelList.itemCount > 0) 136.dp else 0.dp,
+                bottom = if (recommendNovelList.itemCount > 0) bottomContentPadding else baseline,
             ),
         )
     }

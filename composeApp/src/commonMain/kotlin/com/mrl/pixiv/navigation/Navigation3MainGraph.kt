@@ -9,7 +9,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -51,7 +50,6 @@ import com.mrl.pixiv.common.analytics.recordCrashScreen
 import com.mrl.pixiv.common.animation.DefaultFloatAnimationSpec
 import com.mrl.pixiv.common.compose.LocalSharedTransitionScope
 import com.mrl.pixiv.common.compose.LocalToaster
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.PaneInputScope
 import com.mrl.pixiv.common.compose.layout.PaneInputState
 import com.mrl.pixiv.common.compose.layout.SplitPaneDividerWidth
@@ -144,6 +142,11 @@ fun Navigation3MainGraph(
     val paneTransitionState = remember { AdaptivePaneTransitionState() }
     val splitState = rememberSplitPaneState()
     val topRecord = navigationManager.backStack.last()
+    val recoverySnackbar = rememberHomeRecoveryNotice(
+        visible = topRecord.destination == Destination.Main && navigationManager.currentMainPage == MainPage.Home,
+        recovery = recovery,
+        onView = { navigationManager.navigate(Destination.DataRecovery()) },
+    )
     val sourceRecord = navigationManager.backStack.lastOrNull {
         it.entryId == topRecord.ownerEntryId
     } ?: topRecord
@@ -180,7 +183,9 @@ fun Navigation3MainGraph(
             if (navigationManager.currentDestination == Destination.Main) {
                 LaunchedEffect(migration) { migration.onHomeEntered() }
             }
-            MainScreen()
+            MainScreen(homeSnackbarHost = {
+                if (recoverySnackbar != null) SnackbarHost(recoverySnackbar)
+            })
         }
 
         // 详情页
@@ -533,15 +538,6 @@ fun Navigation3MainGraph(
                             }
                         }
                     )
-                    HomeRecoveryNotice(
-                        visible = topRecord.destination == Destination.Main &&
-                                navigationManager.currentMainPage == MainPage.Home,
-                        recovery = recovery,
-                        onView = { navigationManager.navigate(Destination.DataRecovery()) },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = LocalMainNavigationBottomInset.current),
-                    )
                 }
             }
         }
@@ -549,12 +545,11 @@ fun Navigation3MainGraph(
 }
 
 @Composable
-private fun HomeRecoveryNotice(
+private fun rememberHomeRecoveryNotice(
     visible: Boolean,
     recovery: DataRecoveryRepository,
     onView: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+): SnackbarHostState? {
     val hasPending by recovery.hasPending.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var shown by rememberSaveable { mutableStateOf(false) }
@@ -569,7 +564,7 @@ private fun HomeRecoveryNotice(
             onView()
         }
     }
-    if (visible && hasPending) SnackbarHost(snackbar, modifier = modifier)
+    return snackbar.takeIf { visible && hasPending }
 }
 
 @Composable

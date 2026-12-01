@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.layout.PageFabSpacing
 
 /**
  * 页面右下角浮动操作按钮列，回到顶部在上、模式切换在下。
@@ -18,7 +18,7 @@ fun PageFloatingActions(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(PageFabSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
         content = content,
     )

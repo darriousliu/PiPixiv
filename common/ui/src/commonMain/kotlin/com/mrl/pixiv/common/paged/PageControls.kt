@@ -68,8 +68,7 @@ fun PageControls(
     }
 
     Surface(
-        modifier = modifier
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
         shape = CircleShape,
         shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

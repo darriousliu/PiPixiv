@@ -68,6 +68,7 @@ internal inline fun mainNavigationSuiteType(
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
+    homeSnackbarHost: @Composable () -> Unit = {},
 ) {
     val navigationManager = currentNavigationManager()
     val page = navigationManager.currentMainPage
@@ -79,7 +80,7 @@ fun MainScreen(
         modifier = modifier,
     ) {
         when (it) {
-            MainPage.Home -> HomeScreen()
+            MainPage.Home -> HomeScreen(snackbarHost = homeSnackbarHost)
             MainPage.Ranking -> RankingScreen()
             MainPage.Latest -> LatestScreen()
             MainPage.Search -> SearchPreviewScreen()

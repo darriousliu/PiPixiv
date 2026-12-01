@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
@@ -32,6 +33,7 @@ import com.mrl.pixiv.follow.FollowingPage as FollowingTab
 fun FollowingPage(
     uid: Long,
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: FollowingViewModel = koinViewModel { parametersOf(uid) },
 ) {
@@ -83,6 +85,7 @@ fun FollowingPage(
         }
         FollowingScreenBody(
             followingUsers = followingUsers,
+            bottomContentPadding = bottomContentPadding,
             navToPictureScreen = navigationManager::navigateToPictureScreen,
             navToUserProfile = navigationManager::navigateToProfileDetailScreen,
             sharedElementGroup = "latest-following:${viewModel.pages[pageIndex].name}",

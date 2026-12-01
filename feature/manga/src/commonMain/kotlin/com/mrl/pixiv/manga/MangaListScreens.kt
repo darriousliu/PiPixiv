@@ -43,13 +43,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
@@ -74,6 +74,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private val MangaListBottomPadding = 24.dp
+
 @Composable
 fun MangaWatchlistScreen(
     modifier: Modifier = Modifier,
@@ -95,16 +97,18 @@ fun MangaWatchlistScreen(
     }
 }
 
-/** Shared list body for the Latest tab and the independent watchlist screen. */
+/** 动态页传入双 FAB 留白，独立页和阅读中心由各自的外层处理安全区。 */
 @Composable
 fun MangaWatchlistContent(
     watchlist: LazyPagingItems<MangaWatchlistEntry>,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     navigationManager: NavigationManager = currentNavigationManager(),
+    bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaWatchlistList(
         watchlist = watchlist,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         listState = listState,
         onSeriesClick = navigationManager::navigateToMangaSeriesScreen,
@@ -119,10 +123,12 @@ fun MangaWatchlistList(
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaPagedListContent(
         emptyText = stringResource(RStrings.reading_manga_watchlist_empty),
         items = watchlist,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         listState = listState,
     ) { entry ->
@@ -207,6 +213,7 @@ private fun <T : Any> MangaPagedListContent(
     items: LazyPagingItems<T>,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = MangaListBottomPadding,
     content: @Composable (T) -> Unit,
 ) {
     val isRefreshing = items.loadState.refresh is LoadState.Loading
@@ -216,7 +223,7 @@ private fun <T : Any> MangaPagedListContent(
         hasContent = items.itemCount > 0,
         onRefresh = items::refresh,
     ) {
-        MangaListColumn(state = listState) {
+        MangaListColumn(state = listState, bottomContentPadding = bottomContentPadding) {
             if (items.itemCount == 0) {
                 item(key = "refresh_state") {
                     PagingContentState(
@@ -253,6 +260,7 @@ private fun <T : Any> MangaPagedListContent(
 /** A comfortable reading width shared by full-screen lists, embedded lists and previews. */
 @Composable
 internal fun MangaListColumn(
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
@@ -266,8 +274,8 @@ internal fun MangaListColumn(
                     start = CardListSpacing.edgePadding(),
                     top = 4.dp,
                     end = CardListSpacing.edgePadding(),
-                    bottom = 24.dp,
-                ).withMainNavigationBottomInset(),
+                    bottom = bottomContentPadding,
+                ),
                 verticalArrangement = CardListSpacing.itemArrangement(),
                 content = content,
             )

@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -38,7 +34,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -58,6 +53,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.CombinedLoadStates
@@ -66,6 +62,9 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -138,6 +137,8 @@ fun HistoryScreen(
     val pagerState = rememberPagerState { sources.size }
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, sources.lastIndex)
     val activeSource = sources.getOrElse(selectedTabIndex) { sources.last() }
+    val bottomBaseline = effectiveBottomBaseline()
+    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 2)
 
     LaunchedEffect(sources.size) {
         if (pagerState.currentPage >= sources.size) {
@@ -192,7 +193,7 @@ fun HistoryScreen(
                     AppViewMode.NOVEL -> viewModel.cloudNovelListState.canScrollBackward
                 }
             }
-            PageFloatingActions {
+            PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
                 BackToTopButton(
                     visibility = canScrollBackward,
                     onBackToTop = {
@@ -218,7 +219,7 @@ fun HistoryScreen(
                 )
             }
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
@@ -237,6 +238,7 @@ fun HistoryScreen(
                             IllustHistoryPage(
                                 illusts = illusts,
                                 lazyGridState = viewModel.localIllustGridState,
+                                bottomContentPadding = bottomContentPadding,
                                 isActive = isActivePage,
                                 showDisabledShortcut = !historyEnabled && localIllustCount == 0,
                                 onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -253,6 +255,7 @@ fun HistoryScreen(
                             NovelHistoryPage(
                                 novels = novels,
                                 lazyListState = viewModel.localNovelListState,
+                                bottomContentPadding = bottomContentPadding,
                                 isActive = isActivePage,
                                 showDisabledShortcut = !historyEnabled && localNovelCount == 0,
                                 onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -281,6 +284,7 @@ fun HistoryScreen(
                                 IllustHistoryPage(
                                     illusts = illusts,
                                     lazyGridState = viewModel.cloudIllustGridState,
+                                    bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
                                     showDisabledShortcut = false,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -297,6 +301,7 @@ fun HistoryScreen(
                                 NovelHistoryPage(
                                     novels = novels,
                                     lazyListState = viewModel.cloudNovelListState,
+                                    bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
                                     showDisabledShortcut = false,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -316,6 +321,7 @@ fun HistoryScreen(
 private fun IllustHistoryPage(
     illusts: LazyPagingItems<Illust>,
     lazyGridState: LazyGridState,
+    bottomContentPadding: Dp,
     isActive: Boolean,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
@@ -348,8 +354,7 @@ private fun IllustHistoryPage(
                 start = layoutParams.edgePadding,
                 top = 12.dp,
                 end = layoutParams.edgePadding,
-                bottom = WindowInsets.navigationBars.asPaddingValues()
-                    .calculateBottomPadding() + 88.dp
+                bottom = bottomContentPadding,
             ),
         ) {
             illustGrid(
@@ -371,6 +376,7 @@ private fun IllustHistoryPage(
         HistoryPageOverlay(
             loadStates = illusts.loadState,
             itemCount = illusts.itemCount,
+            bottomContentPadding = bottomContentPadding,
             onRetry = illusts::retry,
             showDisabledShortcut = showDisabledShortcut,
             onOpenHistorySettings = onOpenHistorySettings,
@@ -386,6 +392,7 @@ private fun IllustHistoryPage(
 private fun NovelHistoryPage(
     novels: LazyPagingItems<Novel>,
     lazyListState: LazyListState,
+    bottomContentPadding: Dp,
     isActive: Boolean,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
@@ -414,8 +421,7 @@ private fun NovelHistoryPage(
                 start = CardListSpacing.edgePadding(),
                 top = 8.dp,
                 end = CardListSpacing.edgePadding(),
-                bottom = WindowInsets.navigationBars.asPaddingValues()
-                    .calculateBottomPadding() + 88.dp
+                bottom = bottomContentPadding,
             ),
             verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
@@ -451,6 +457,7 @@ private fun NovelHistoryPage(
         HistoryPageOverlay(
             loadStates = novels.loadState,
             itemCount = novels.itemCount,
+            bottomContentPadding = bottomContentPadding,
             onRetry = novels::retry,
             showDisabledShortcut = showDisabledShortcut,
             onOpenHistorySettings = onOpenHistorySettings,
@@ -466,6 +473,7 @@ private fun NovelHistoryPage(
 private fun HistoryPageOverlay(
     loadStates: CombinedLoadStates,
     itemCount: Int,
+    bottomContentPadding: Dp,
     onRetry: () -> Unit,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
@@ -481,11 +489,7 @@ private fun HistoryPageOverlay(
             itemCount = itemCount,
             onRetry = onRetry,
             modifier = Modifier.fillMaxSize().padding(
-                bottom = if (itemCount > 0) {
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
-                } else {
-                    0.dp
-                },
+                bottom = if (itemCount > 0) bottomContentPadding else 0.dp,
             ),
             emptyMessage = stringResource(RStrings.no_history_records),
         )
