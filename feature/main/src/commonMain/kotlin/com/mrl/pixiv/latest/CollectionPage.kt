@@ -1,6 +1,7 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +26,8 @@ import com.mrl.pixiv.collection.CollectionViewModel
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -263,7 +266,7 @@ private fun CollectionNovelPage(
             state = pullRefreshState,
         ) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
                 state = lazyListState,
                 contentPadding = latestNovelListPadding(bottomContentPadding),
                 verticalArrangement = CardListSpacing.itemArrangement(),

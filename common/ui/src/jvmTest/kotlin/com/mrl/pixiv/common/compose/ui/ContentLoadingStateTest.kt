@@ -180,6 +180,35 @@ class ContentLoadingStateTest {
         }
 
     @Test
+    fun localInvalidationKeepsContentWithoutShowingOrRestartingRefresh() = runDesktopComposeUiTest {
+        var refreshing by mutableStateOf(false)
+        var requests = 0
+        setContent {
+            MaterialExpressiveTheme {
+                ContentPullToRefreshBox(
+                    isRefreshing = refreshing,
+                    hasContent = true,
+                    onRefresh = { requests++ },
+                    showRefreshIndicator = false,
+                ) {
+                    LazyColumn(Modifier.fillMaxSize().testTag("history")) {
+                        item { Text("保留的历史记录") }
+                    }
+                }
+            }
+        }
+        runOnIdle { refreshing = true }
+        onAllNodes(progress).assertCountEquals(0)
+        onNodeWithTag("history").performTouchInput { swipeDown() }
+        runOnIdle {
+            assertEquals(0, requests)
+            refreshing = false
+        }
+        onNodeWithTag("history").performTouchInput { swipeDown() }
+        runOnIdle { assertEquals(1, requests) }
+    }
+
+    @Test
     fun refreshFailureKeepsContentAndExposesASingleWorkingRetry() = runDesktopComposeUiTest(
         width = 320,
         height = 640,

@@ -98,6 +98,7 @@ import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.UserPreviewCard
+import com.mrl.pixiv.common.compose.ui.novel.NovelCard
 import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 import com.mrl.pixiv.common.icons.rounded.Collections
@@ -545,6 +546,16 @@ private fun CardSamples() {
             modifier = Modifier.weight(1f),
         )
     }
+    GalleryCaption("小说卡片：系列名有独立的 48dp 热区，主页预览可省略操作列")
+    NovelCard(
+        title = "星图的另一页",
+        coverUrl = "",
+        onClick = {},
+        author = "示例作者",
+        seriesTitle = "星图手记",
+        onSeriesClick = {},
+        compactTitle = true,
+    )
     GalleryCaption("用户卡片（用户列表/推荐）：同一种 ElevatedCard")
     var followed by remember { mutableStateOf(false) }
     UserPreviewCard(

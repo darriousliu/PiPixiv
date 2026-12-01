@@ -27,7 +27,7 @@ import com.mrl.pixiv.common.util.throttleClick
 fun UserAvatar(
     url: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
+    onClick: (() -> Unit)? = null,
     contentDescription: String = "",
     contentScale: ContentScale = ContentScale.Crop,
     placeholderColor: Color = MaterialTheme.colorScheme.groupInset,
@@ -41,7 +41,7 @@ fun UserAvatar(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Person,
-                contentDescription = null,
+                contentDescription = contentDescription.ifEmpty { null },
                 modifier = Modifier.fillMaxSize(0.6f),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -55,8 +55,7 @@ fun UserAvatar(
             contentDescription = contentDescription,
             contentScale = contentScale,
             loadingContent = { Box(Modifier.matchParentSize().background(placeholderColor)) },
-            modifier = modifier
-                .throttleClick(onClick = onClick)
+            modifier = (onClick?.let { modifier.throttleClick(onClick = it) } ?: modifier)
                 .clip(CircleShape),
         )
     }

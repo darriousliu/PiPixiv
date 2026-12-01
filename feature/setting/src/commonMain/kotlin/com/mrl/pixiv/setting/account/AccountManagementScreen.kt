@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupInset
@@ -167,7 +168,7 @@ internal fun AccountManagementContent(
                 return@Box
             }
             LazyColumn(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     top = 8.dp,

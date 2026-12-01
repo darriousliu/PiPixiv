@@ -10,6 +10,7 @@ import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.ViewIntent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.koin.android.annotation.KoinViewModel
 
 expect class Intent
@@ -42,7 +43,24 @@ class SplashViewModel(
 
     fun markSlowUiShown() = migration.markSlowUiShown()
 
-    val intent: MutableStateFlow<Intent?> = MutableStateFlow(null)
+    private val pendingIntent = MutableStateFlow<Intent?>(null)
+    val intent = pendingIntent.asStateFlow()
+    private var receivedLaunchIntent = false
+
+    fun receiveLaunchIntent(intent: Intent?) {
+        // 配置变更沿用内存里的最新状态，只有新进程才接收保存的待处理深链。
+        if (receivedLaunchIntent) return
+        receivedLaunchIntent = true
+        pendingIntent.value = intent
+    }
+
+    fun receiveIntent(intent: Intent) {
+        pendingIntent.value = intent
+    }
+
+    fun consumeIntent(handled: Intent) {
+        pendingIntent.compareAndSet(handled, null)
+    }
 
     init {
         dispatch(SplashAction.IsLoginIntent)

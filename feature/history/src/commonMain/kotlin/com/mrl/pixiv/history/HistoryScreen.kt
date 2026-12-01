@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
@@ -261,6 +264,7 @@ fun HistoryScreen(
                                 onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                 navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                                 navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                                source = HistorySource.Local,
                             )
                         }
                     }
@@ -307,6 +311,7 @@ fun HistoryScreen(
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                     navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                                     navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                                    source = HistorySource.Cloud,
                                 )
                             }
                         }
@@ -341,6 +346,7 @@ private fun IllustHistoryPage(
     ContentPullToRefreshBox(
         isRefreshing = illusts.loadState.refresh is LoadState.Loading,
         hasContent = illusts.itemCount > 0,
+        showRefreshIndicator = source == HistorySource.Cloud,
         onRefresh = illusts::refresh,
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -398,6 +404,7 @@ private fun NovelHistoryPage(
     onOpenHistorySettings: () -> Unit,
     navToNovelDetailScreen: (Long) -> Unit,
     navToNovelSeriesScreen: (Long) -> Unit,
+    source: HistorySource,
 ) {
     val controller = remember(lazyListState) {
         keyboardScrollerController(lazyListState) {
@@ -411,11 +418,12 @@ private fun NovelHistoryPage(
     ContentPullToRefreshBox(
         isRefreshing = novels.loadState.refresh is LoadState.Loading,
         hasContent = novels.itemCount > 0,
+        showRefreshIndicator = source == HistorySource.Cloud,
         onRefresh = novels::refresh,
         modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
             state = lazyListState,
             contentPadding = PaddingValues(
                 start = CardListSpacing.edgePadding(),

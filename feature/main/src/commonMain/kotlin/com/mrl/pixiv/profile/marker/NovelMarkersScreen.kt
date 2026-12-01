@@ -26,6 +26,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -133,7 +134,7 @@ internal fun NovelMarkersContent(
             val compactMarkerLayout = maxWidth < 360.dp ||
                     (maxWidth < 480.dp && LocalDensity.current.fontScale >= 1.3f)
             LazyColumn(
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = SingleColumnWidths.NovelList).fillMaxSize(),
                 state = listState,
                 contentPadding = PaddingValues(
                     start = CardListSpacing.edgePadding(),

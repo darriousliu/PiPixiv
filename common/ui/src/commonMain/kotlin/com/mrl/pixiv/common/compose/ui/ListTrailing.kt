@@ -59,11 +59,21 @@ fun ListTrailingValue(text: String, modifier: Modifier = Modifier) {
 
 /** 下拉当前值与展开指示。未传入文字时仅显示三角。 */
 @Composable
-fun ListTrailingDropdown(text: String?, expanded: Boolean, modifier: Modifier = Modifier) {
+fun ListTrailingDropdown(
+    text: String?,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
     )
+    val contentColor = if (enabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outline
+    }
     Row(
         modifier = modifier.padding(start = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -74,7 +84,7 @@ fun ListTrailingDropdown(text: String?, expanded: Boolean, modifier: Modifier = 
                 text = text,
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 160.dp),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -83,7 +93,7 @@ fun ListTrailingDropdown(text: String?, expanded: Boolean, modifier: Modifier = 
             imageVector = Icons.Rounded.ArrowDropDown,
             contentDescription = null,
             modifier = Modifier.size(20.dp).rotate(rotation),
-            tint = MaterialTheme.colorScheme.primary,
+            tint = contentColor,
         )
     }
 }

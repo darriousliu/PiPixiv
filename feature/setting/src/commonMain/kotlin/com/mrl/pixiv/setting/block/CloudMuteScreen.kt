@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentErrorState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
@@ -249,7 +250,7 @@ private fun CloudMuteContent(
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     top = 8.dp,

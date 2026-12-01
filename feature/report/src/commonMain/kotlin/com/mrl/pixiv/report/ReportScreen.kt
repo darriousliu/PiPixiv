@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -37,19 +41,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ListTrailingDropdown
 import com.mrl.pixiv.common.router.ReportType
@@ -62,6 +72,7 @@ import com.mrl.pixiv.strings.please_select
 import com.mrl.pixiv.strings.report
 import com.mrl.pixiv.strings.report_detail
 import com.mrl.pixiv.strings.report_detail_hint
+import com.mrl.pixiv.strings.report_failed
 import com.mrl.pixiv.strings.report_reason
 import com.mrl.pixiv.strings.report_success
 import com.mrl.pixiv.strings.select_report_reason
@@ -80,8 +91,16 @@ fun ReportScreen(
     viewModel: ReportCommentViewModel = koinViewModel { parametersOf(id, type) },
 ) {
     val navigationManager = currentNavigationManager()
+    val reportEntryId = remember(navigationManager) { navigationManager.entryId ?: navigationManager.topEntryId }
     val state = viewModel.asState()
     var showTopicSheet by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(state.submission, navigationManager.topEntryId) {
+        if (state.submission == ReportSubmission.Succeeded && navigationManager.topEntryId == reportEntryId) {
+            ToastUtil.safeShortToast(RStrings.report_success)
+            navigationManager.popBackStack()
+        }
+    }
 
     ReportContent(
         state = state,
@@ -89,11 +108,7 @@ fun ReportScreen(
         showTopicSheet = showTopicSheet,
         onChooseTopic = { showTopicSheet = true },
         onBack = { navigationManager.popBackStack() },
-        onSubmit = {
-            viewModel.submitReport()
-            ToastUtil.safeShortToast(RStrings.report_success)
-            navigationManager.popBackStack()
-        },
+        onSubmit = viewModel::submitReport,
         modifier = modifier,
     )
 
@@ -123,6 +138,7 @@ internal fun ReportContent(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val formColumn = Modifier.centeredColumnWidth(SingleColumnWidths.Form)
     val topBar: @Composable () -> Unit = {
         TopAppBar(
             title = { Text(stringResource(RStrings.report)) },
@@ -138,16 +154,26 @@ internal fun ReportContent(
         modifier = modifier.fillMaxSize(),
         bottomBar = {
             if (state.topicList.isNotEmpty()) {
-                Button(
-                    onClick = onSubmit,
-                    enabled = state.selectedTopicId != null && reportContent.text.isNotBlank(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(16.dp),
-                ) {
-                    Text(stringResource(RStrings.send))
+                Column(formColumn.navigationBarsPadding().imePadding().padding(16.dp)) {
+                    if (state.submission == ReportSubmission.Failed) {
+                        Text(
+                            text = stringResource(RStrings.report_failed),
+                            modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Button(
+                        onClick = onSubmit,
+                        enabled = state.canEdit && state.selectedTopicId != null && reportContent.text.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (state.submission == ReportSubmission.Submitting) {
+                            LoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        }
+                        Text(stringResource(RStrings.send))
+                    }
                 }
             }
         },
@@ -165,19 +191,27 @@ internal fun ReportContent(
                 content = {
                     Column {
                         topBar()
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                        Column(formColumn.padding(horizontal = 16.dp)) {
                             ReportSectionTitle(stringResource(RStrings.report_reason))
                             val selectedTopic = state.topicList.find { it.topicId == state.selectedTopicId }
                             val colors = MaterialTheme.colorScheme
                             SegmentedListItem(
                                 onClick = onChooseTopic,
+                                enabled = state.canEdit,
                                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                                 modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
                                 colors = ListItemDefaults.segmentedColors(
                                     containerColor = colors.surfaceContainer,
+                                    disabledContainerColor = colors.surfaceContainer,
                                     contentColor = if (selectedTopic == null) colors.onSurfaceVariant else colors.onSurface,
                                 ),
-                                trailingContent = { ListTrailingDropdown(text = null, expanded = showTopicSheet) },
+                                trailingContent = {
+                                    ListTrailingDropdown(
+                                        text = null,
+                                        expanded = showTopicSheet,
+                                        enabled = state.canEdit,
+                                    )
+                                },
                             ) {
                                 Text(selectedTopic?.topicTitle ?: stringResource(RStrings.please_select))
                             }
@@ -187,7 +221,8 @@ internal fun ReportContent(
                     }
                     OutlinedTextField(
                         state = reportContent,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        modifier = formColumn.padding(horizontal = 16.dp),
+                        readOnly = !state.canEdit,
                         shape = MaterialTheme.shapes.large,
                         placeholder = { Text(stringResource(RStrings.report_detail_hint)) },
                         supportingText = {

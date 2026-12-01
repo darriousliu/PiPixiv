@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
@@ -141,7 +142,7 @@ internal fun BlockCommentsPage(
                         }
                     },
                     bottomPadding = bottomPadding,
-                    modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                    modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                 )
                 if (blockedComments.isEmpty()) {
                     ContentEmptyState(

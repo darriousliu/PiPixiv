@@ -20,5 +20,12 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
+
+        jvmTest.dependencies {
+            implementation(project(":common:network"))
+            implementation(libs.kotlinx.ktor.client.mock)
+            implementation(libs.kotlinx.ktor.client.content.negotiation)
+            implementation(libs.kotlinx.ktor.serialization.kotlinx.json)
+        }
     }
 }

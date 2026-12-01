@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.compose.ui.showUndoSnackbar
@@ -297,7 +298,7 @@ internal fun <T> BlockListPage(
                 ContentLoadingState(Modifier.fillMaxSize().padding(bottom = bottomPadding))
             } else {
                 LazyColumn(
-                    modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                    modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,

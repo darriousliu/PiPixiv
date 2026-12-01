@@ -3,6 +3,7 @@ package com.mrl.pixiv.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,6 +40,8 @@ import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.logScreenView
 import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
@@ -344,7 +347,7 @@ private fun NovelMode(
     ) {
         val edgePadding = CardListSpacing.edgePadding()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
             state = lazyListState,
             contentPadding = PaddingValues(
                 start = edgePadding,

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
  * [isRefreshing] 只传列表请求本身的状态，[hasContent] 传列表里是否已有条目。
  * 顶部指示器只在「刷新开始时列表已有内容」的那一轮出现，请求结束立即收回；
  * 列表为空时由页面的居中加载负责，整轮都不拉出顶部指示器，数据中途到达也一样。
+ * 本地数据源自动刷新时可关闭 [showRefreshIndicator]，仍按真实的加载状态防止重复刷新。
  * 空列表也显示下拉手势进度，松手触发刷新后手势指示器直接收回。
  */
 @Composable
@@ -25,17 +26,18 @@ fun ContentPullToRefreshBox(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     state: PullToRefreshState = rememberPullToRefreshState(),
+    showRefreshIndicator: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     // 只在刷新开始（isRefreshing 变化）时记下当时有没有内容。
     val startedWithContent = remember(isRefreshing) { hasContent }
-    val showIndicator = showsRefreshIndicator(isRefreshing, hasContent, startedWithContent)
+    val showIndicator = showRefreshIndicator && showsRefreshIndicator(isRefreshing, hasContent, startedWithContent)
     PullToRefreshBox(
         isRefreshing = showIndicator,
         onRefresh = onRefresh,
         modifier = modifier,
         state = state,
-        // 空列表加载期间不接受下拉：避免重复请求，也避免和居中加载同时出现。
+        // 隐藏刷新态的加载期间禁用下拉，避免重复请求。
         enabled = !isRefreshing || showIndicator,
         indicator = {
             if (showIndicator || state.distanceFraction > 0f) {

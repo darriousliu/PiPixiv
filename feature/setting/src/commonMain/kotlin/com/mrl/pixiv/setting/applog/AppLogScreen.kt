@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Severity
 import com.mrl.pixiv.common.analytics.FLAVOR
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
@@ -236,7 +237,7 @@ internal fun AppLogContent(
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     top = 8.dp,

@@ -2,6 +2,7 @@ package com.mrl.pixiv.splash
 
 import androidx.lifecycle.viewModelScope
 import com.mrl.pixiv.common.datasource.local.AccountDatabaseProvider
+import com.mrl.pixiv.common.datasource.local.GlobalDatabaseProvider
 import com.mrl.pixiv.common.mmkv.AccountSession
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.AuthManager
@@ -24,7 +25,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.swing.Swing
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -38,6 +41,38 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 class SplashViewModelTest {
+    @Test
+    fun recreationDoesNotRedeliverHandledIntentOrReplacePendingIntent() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val accounts = AccountDatabaseProvider()
+        val migration = StartupMigration(GlobalDatabaseProvider(), accounts)
+        val model = SplashViewModel(migration, accounts)
+        val restored = SplashViewModel(migration, accounts)
+        try {
+            val initial = Intent()
+            model.receiveLaunchIntent(initial)
+            assertEquals(initial, model.intent.value)
+            model.consumeIntent(initial)
+            model.receiveLaunchIntent(initial)
+            assertNull(model.intent.value)
+
+            val next = Intent()
+            model.receiveIntent(next)
+            model.receiveLaunchIntent(initial)
+            model.consumeIntent(initial)
+            assertEquals(next, model.intent.value)
+
+            restored.receiveLaunchIntent(model.intent.value)
+            assertEquals(next, restored.intent.value)
+            restored.consumeIntent(next)
+            assertNull(restored.intent.value)
+        } finally {
+            model.viewModelScope.cancel()
+            restored.viewModelScope.cancel()
+            Dispatchers.resetMain()
+        }
+    }
+
     @Test
     fun expiredSessionOpensHomeOfflineAndRepeatedFailuresOnlyShowOneToast() = withMainDispatcher {
         val attempts = AtomicInteger()

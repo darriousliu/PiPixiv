@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import co.touchlab.kermit.Logger
 import coil3.gif.AnimatedImageDecoder
@@ -32,7 +33,6 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -61,10 +61,6 @@ class MainActivity : BaseActivity() {
                 )
             }
 
-            LaunchedEffect(Unit) {
-                handleIntent(intent)
-            }
-
             App(
                 imageLoaderBuilder = {
                     this.allowRgb565(getSystemService<ActivityManager>()!!.isLowRamDevice)
@@ -89,13 +85,24 @@ class MainActivity : BaseActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        val launchIntent = if (savedInstanceState == null) {
+            intent
+        } else {
+            savedInstanceState.getString(PENDING_DEEP_LINK)?.let { Intent(Intent.ACTION_VIEW, it.toUri()) }
+        }
+        splashViewModel.receiveLaunchIntent(launchIntent)
         logRecentProcessExitReasons()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_DEEP_LINK, splashViewModel.intent.value?.dataString)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        splashViewModel.receiveIntent(intent)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -106,12 +113,6 @@ class MainActivity : BaseActivity() {
         // Esc 已交给 EscBackHandler 返回。Android 8.x 会把未消费的 Esc 回退成 BACK，
         // 不在这里消费就会再返回一次。
         return event.keyCode == KeyEvent.KEYCODE_ESCAPE
-    }
-
-    private fun handleIntent(intent: Intent) {
-        splashViewModel.intent.update {
-            intent
-        }
     }
 
     private fun logRecentProcessExitReasons() {
@@ -127,5 +128,9 @@ class MainActivity : BaseActivity() {
                     "Recent process exit may be affected by Android memory limits: reason=${info.reason}"
                 }
             }
+    }
+
+    private companion object {
+        const val PENDING_DEEP_LINK = "pending_deep_link"
     }
 }

@@ -69,10 +69,11 @@ import com.mrl.pixiv.strings.view_replies
 import org.jetbrains.compose.resources.stringResource
 
 private val CommentAvatarSize = 40.dp
-private val CommentAvatarSpacing = 12.dp
+private val CommentAvatarTouchSize = 48.dp
+private val CommentAvatarSpacing = 4.dp
 
-/** 正文列相对条目起点的缩进：头像宽度 + 头像与正文间距。 */
-internal val CommentContentInset = CommentAvatarSize + CommentAvatarSpacing
+/** 正文列和分隔线按头像按钮的热区对齐。 */
+internal val CommentContentInset = CommentAvatarTouchSize + CommentAvatarSpacing
 
 @Composable
 internal fun CommentDivider() {
@@ -134,11 +135,17 @@ internal fun CommentItemContent(
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
 
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CommentAvatarSpacing)) {
-        UserAvatar(
-            url = comment.user.profileImageUrls.medium,
-            modifier = Modifier.size(CommentAvatarSize),
-            onClick = onNavToUserProfile,
-        )
+        IconButton(
+            onClick = throttleClick(onClick = onNavToUserProfile),
+            modifier = Modifier.size(CommentAvatarTouchSize),
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            UserAvatar(
+                url = comment.user.profileImageUrls.medium,
+                modifier = Modifier.size(CommentAvatarSize),
+                contentDescription = comment.user.name,
+            )
+        }
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),

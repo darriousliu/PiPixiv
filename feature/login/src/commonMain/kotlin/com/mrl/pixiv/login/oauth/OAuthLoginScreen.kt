@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.router.NavigationManager
@@ -92,7 +94,7 @@ internal fun CredentialLoginForm(
                         },
                     )
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        modifier = Modifier.centeredColumnWidth(SingleColumnWidths.Form).padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         TextField(
@@ -121,7 +123,7 @@ internal fun CredentialLoginForm(
                 },
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .centeredColumnWidth(SingleColumnWidths.Form)
                     .windowInsetsPadding(bottomInsets)
                     .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 16.dp),
             ) {

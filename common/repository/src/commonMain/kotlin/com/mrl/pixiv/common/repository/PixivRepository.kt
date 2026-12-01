@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
+import com.mrl.pixiv.common.data.EmptyResp
 import com.mrl.pixiv.common.data.Filter
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.auth.AuthTokenFieldReq
@@ -350,19 +351,19 @@ object PixivRepository : KoinComponent {
     suspend fun getNovelCommentReportTopicList() = withApi { it.getNovelCommentReportTopicList() }
 
     suspend fun reportUser(userId: Long, topicId: Int, description: String) =
-        withApi { it.reportUser(userId, topicId, description) }
+        withApi { it.reportUser(userId, topicId, description).requireReportSuccess() }
 
     suspend fun reportIllust(illustId: Long, topicId: Int, description: String) =
-        withApi { it.reportIllust(illustId, topicId, description) }
+        withApi { it.reportIllust(illustId, topicId, description).requireReportSuccess() }
 
     suspend fun reportNovel(novelId: Long, topicId: Int, description: String) =
-        withApi { it.reportNovel(novelId, topicId, description) }
+        withApi { it.reportNovel(novelId, topicId, description).requireReportSuccess() }
 
     suspend fun reportIllustComment(commentId: Long, topicId: Int, description: String) =
-        withApi { it.reportIllustComment(commentId, topicId, description) }
+        withApi { it.reportIllustComment(commentId, topicId, description).requireReportSuccess() }
 
     suspend fun reportNovelComment(commentId: Long, topicId: Int, description: String) =
-        withApi { it.reportNovelComment(commentId, topicId, description) }
+        withApi { it.reportNovelComment(commentId, topicId, description).requireReportSuccess() }
 
     // ==================== Novel Repository Methods ====================
 
@@ -462,6 +463,11 @@ object PixivRepository : KoinComponent {
 
     suspend fun postNovelMarkerDelete(novelId: Long) =
         withApi { it.postNovelMarkerDelete(novelId) }
+}
+
+private fun HttpResponse.requireReportSuccess(): EmptyResp {
+    check(status.isSuccess()) { "Report returned HTTP ${status.value}" }
+    return EmptyResp()
 }
 
 internal class InvalidRefreshGrantException : IllegalStateException("The refresh token is invalid")

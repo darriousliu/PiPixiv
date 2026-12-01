@@ -84,7 +84,6 @@ import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.data.comment.Comment
 import com.mrl.pixiv.common.data.comment.Emoji
 import com.mrl.pixiv.common.data.comment.Stamp
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.conditionally
 import com.mrl.pixiv.common.util.isImeVisible
@@ -492,24 +491,28 @@ private fun EmojiPalette(
             beyondViewportPageCount = 1,
         ) { index ->
             LazyVerticalGrid(
-                columns = if (index == 0) GridCells.Adaptive(40.dp) else GridCells.Adaptive(80.dp),
-                verticalArrangement = 4.spaceBy,
-                horizontalArrangement = 4.spaceBy
+                columns = GridCells.Adaptive(if (index == 0) 48.dp else 80.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (index == 0) {
                     items(
                         items = emojis,
                         key = { it.id }
-                    ) {
-                        AsyncImage(
-                            model = it.imageUrlMedium,
-                            contentDescription = null,
+                    ) { emoji ->
+                        Box(
                             modifier = Modifier
                                 .aspectRatio(1f)
-                                .fillMaxSize()
                                 .clip(MaterialTheme.shapes.small)
-                                .clickable { onInsertEmoji(it) }
-                        )
+                                .clickable { onInsertEmoji(emoji) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AsyncImage(
+                                model = emoji.imageUrlMedium,
+                                contentDescription = emoji.slug,
+                                modifier = Modifier.size(40.dp).clip(MaterialTheme.shapes.small),
+                            )
+                        }
                     }
                 } else {
                     items(

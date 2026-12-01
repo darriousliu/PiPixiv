@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.data.setting.ReadingTab
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -128,7 +129,7 @@ internal fun ReadingContent(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 PrimaryScrollableTabRow(
                     selectedTabIndex = pagerState.currentPage,
-                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+                    modifier = Modifier.widthIn(max = SingleColumnWidths.NovelList).fillMaxWidth(),
                     edgePadding = 16.dp,
                     minTabWidth = 72.dp,
                 ) {

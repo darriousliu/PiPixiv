@@ -2,7 +2,7 @@ package com.mrl.pixiv.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,6 +39,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.mmkv.AccountStore
@@ -171,7 +173,8 @@ internal fun LoginOptionContent(
         Column(
             modifier = Modifier
                 .pageViewportPadding(innerPadding)
-                .fillMaxSize()
+                .centeredColumnWidth(SingleColumnWidths.Form)
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = 16.dp,

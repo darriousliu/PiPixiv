@@ -40,6 +40,7 @@ import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.Query
 import de.jensklingenberg.ktorfit.http.QueryMap
+import io.ktor.client.statement.HttpResponse
 
 interface PixivApi {
     @GET("v1/illust/recommended")
@@ -417,7 +418,7 @@ interface PixivApi {
         @Field("user_id") userId: Long,
         @Field("topic_id") topicId: Int,
         @Field("description") description: String,
-    ): EmptyResp
+    ): HttpResponse
 
     @FormUrlEncoded
     @POST("v2/illust/report")
@@ -425,7 +426,7 @@ interface PixivApi {
         @Field("illust_id") illustId: Long,
         @Field("topic_id") topicId: Int,
         @Field("description") description: String,
-    ): EmptyResp
+    ): HttpResponse
 
     @FormUrlEncoded
     @POST("v2/novel/report")
@@ -433,7 +434,7 @@ interface PixivApi {
         @Field("novel_id") novelId: Long,
         @Field("topic_id") topicId: Int,
         @Field("description") description: String,
-    ): EmptyResp
+    ): HttpResponse
 
     @FormUrlEncoded
     @POST("v1/illust/comment/report")
@@ -441,7 +442,7 @@ interface PixivApi {
         @Field("comment_id") commentId: Long,
         @Field("topic_id") topicId: Int,
         @Field("description") description: String,
-    ): EmptyResp
+    ): HttpResponse
 
     @FormUrlEncoded
     @POST("v1/novel/comment/report")
@@ -449,7 +450,7 @@ interface PixivApi {
         @Field("comment_id") commentId: Long,
         @Field("topic_id") topicId: Int,
         @Field("description") description: String,
-    ): EmptyResp
+    ): HttpResponse
 
     // ==================== Novel Endpoints ====================
 
