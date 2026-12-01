@@ -3,14 +3,19 @@ package com.mrl.pixiv.setting.download
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
@@ -38,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -207,39 +211,68 @@ fun DownloadItem(
         modifier = modifier.fillMaxWidth(),
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = settingSegmentColors(),
-        verticalAlignment = Alignment.CenterVertically,
-        leadingContent = {
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             AsyncImage(
                 model = item.thumbnailUrl,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(MaterialTheme.shapes.medium),
+                    .width(80.dp)
+                    .heightIn(min = 80.dp)
+                    .fillMaxHeight(),
                 placeholder = ColorPainter(MaterialTheme.colorScheme.groupInset),
                 error = ColorPainter(MaterialTheme.colorScheme.groupInset),
                 contentScale = ContentScale.Crop,
             )
-        },
-        supportingContent = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(item.userName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = item.userName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 DownloadItemStatus(item)
             }
-        },
-        trailingContent = {
-            Column {
+            Row(
+                modifier = Modifier.padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 if (item.status == DownloadStatus.FAILED.value) {
                     IconButton(onClick = onRetry, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(RStrings.retry))
+                        Icon(
+                            Icons.Rounded.Refresh,
+                            contentDescription = stringResource(RStrings.retry),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(RStrings.delete))
+                    Icon(
+                        Icons.Rounded.Delete,
+                        contentDescription = stringResource(RStrings.delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
-        },
-    ) {
-        Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
