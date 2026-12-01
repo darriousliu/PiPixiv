@@ -28,10 +28,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Close
@@ -59,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -246,151 +249,154 @@ private fun CommentInputContent(
         tonalElevation = BottomAppBarDefaults.ContainerElevation,
     ) {
         Column(modifier = modifier.windowInsetsPadding(BottomAppBarDefaults.windowInsets)) {
-            if (replyTarget != null) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, top = 8.dp, end = 12.dp),
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(RStrings.reply) + ": " + replyTarget.user.name,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        IconButton(
-                            onClick = onClearReplyTarget,
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(RStrings.cancel),
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                if (replyTarget != null) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, top = 8.dp, end = 12.dp),
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(RStrings.reply) + ": " + replyTarget.user.name,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                style = MaterialTheme.typography.bodySmall,
                             )
+                            IconButton(
+                                onClick = onClearReplyTarget,
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(RStrings.cancel),
+                                )
+                            }
                         }
                     }
                 }
-            }
-            CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
-                val interactionSource = remember { MutableInteractionSource() }
-                val textStyle = LocalTextStyle.current
-                val textColor = textStyle.color.takeOrElse {
-                    val focused = interactionSource.collectIsFocusedAsState().value
-                    colors.textColor(enabled = true, isError = false, focused = focused)
-                }
-                val mergedTextStyle = textStyle.merge(TextStyle(color = textColor))
-                BasicTextField(
-                    state = state,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .conditionally(focusRequester != null) {
-                            focusRequester(focusRequester!!)
-                        }
-                        .onKeyEvent { event ->
-                            if (event.key == Key.Backspace) {
-                                val selection = state.selection
-                                if (selection.collapsed && selection.start > 0) {
-                                    val text = state.text.toString()
-                                    val cursor = selection.start
-                                    if (text[cursor - 1] == ')') {
-                                        val start = text.lastIndexOf('(', cursor - 1)
-                                        if (start != -1) {
-                                            val potentialSlug = text.substring(start, cursor)
-                                            if (EMOJI_REGEX.matches(potentialSlug)) {
-                                                val slugName =
-                                                    potentialSlug.removeSurrounding("(", ")")
-                                                if (emojis.any { it.slug == slugName }) {
-                                                    state.edit {
-                                                        delete(start, cursor)
+                CompositionLocalProvider(LocalTextSelectionColors provides colors.textSelectionColors) {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val textStyle = LocalTextStyle.current
+                    val textColor = textStyle.color.takeOrElse {
+                        val focused = interactionSource.collectIsFocusedAsState().value
+                        colors.textColor(enabled = true, isError = false, focused = focused)
+                    }
+                    val mergedTextStyle = textStyle.merge(TextStyle(color = textColor))
+                    BasicTextField(
+                        state = state,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .conditionally(focusRequester != null) {
+                                focusRequester(focusRequester!!)
+                            }
+                            .onKeyEvent { event ->
+                                if (event.key == Key.Backspace) {
+                                    val selection = state.selection
+                                    if (selection.collapsed && selection.start > 0) {
+                                        val text = state.text.toString()
+                                        val cursor = selection.start
+                                        if (text[cursor - 1] == ')') {
+                                            val start = text.lastIndexOf('(', cursor - 1)
+                                            if (start != -1) {
+                                                val potentialSlug = text.substring(start, cursor)
+                                                if (EMOJI_REGEX.matches(potentialSlug)) {
+                                                    val slugName =
+                                                        potentialSlug.removeSurrounding("(", ")")
+                                                    if (emojis.any { it.slug == slugName }) {
+                                                        state.edit {
+                                                            delete(start, cursor)
+                                                        }
+                                                        return@onKeyEvent true
                                                     }
-                                                    return@onKeyEvent true
                                                 }
                                             }
                                         }
                                     }
                                 }
+                                false
+                            },
+                        enabled = !isSending,
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
+                        inputTransformation = maxLengthTransformation,
+                        textStyle = mergedTextStyle,
+                        onTextLayout = { textLayoutResult = it() },
+                        cursorBrush = SolidColor(colors.cursorColor(false)),
+                        outputTransformation = outputTransformation,
+                        decorator = { innerTextField ->
+                            val layout = textLayoutResult
+                            val text = state.text
+                            // 从原始文本解析需要绘制的表情。
+                            val matchedEmojis = remember(text, emojis) {
+                                val list = mutableListOf<Emoji>()
+                                EMOJI_REGEX.findAll(text).forEach { matchResult ->
+                                    val slug = matchResult.value.removeSurrounding("(", ")")
+                                    emojis.find { it.slug == slug }?.let { list.add(it) }
+                                }
+                                list
                             }
-                            false
-                        },
-                    enabled = !isSending,
-                    inputTransformation = maxLengthTransformation,
-                    textStyle = mergedTextStyle,
-                    onTextLayout = { textLayoutResult = it() },
-                    cursorBrush = SolidColor(colors.cursorColor(false)),
-                    outputTransformation = outputTransformation,
-                    decorator = { innerTextField ->
-                        val layout = textLayoutResult
-                        val text = state.text
-                        // Parse emojis from raw text
-                        val matchedEmojis = remember(text, emojis) {
-                            val list = mutableListOf<Emoji>()
-                            EMOJI_REGEX.findAll(text).forEach { matchResult ->
-                                val slug = matchResult.value.removeSurrounding("(", ")")
-                                emojis.find { it.slug == slug }?.let { list.add(it) }
-                            }
-                            list
-                        }
 
-                        Box(modifier = Modifier.padding(8.dp)) {
-                            if (text.isEmpty()) {
-                                Text(
-                                    text = stringResource(
-                                        if (replyTarget != null) RStrings.reply else RStrings.add_comment
-                                    ),
-                                    style = mergedTextStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            innerTextField()
+                            Box(modifier = Modifier.padding(8.dp).clipToBounds()) {
+                                if (text.isEmpty()) {
+                                    Text(
+                                        text = stringResource(
+                                            if (replyTarget != null) RStrings.reply else RStrings.add_comment
+                                        ),
+                                        style = mergedTextStyle,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                innerTextField()
 
-                            if (layout != null) {
-                                val visualText = layout.layoutInput.text
-                                var searchIndex = 0
-                                var emojiIndex = 0
+                                if (layout != null) {
+                                    val visualText = layout.layoutInput.text
+                                    var searchIndex = 0
+                                    var emojiIndex = 0
 
-                                while (emojiIndex < matchedEmojis.size && searchIndex < visualText.length) {
-                                    val index = visualText.indexOf(REPLACEMENT_STRING, searchIndex)
-                                    if (index == -1) break
+                                    while (emojiIndex < matchedEmojis.size && searchIndex < visualText.length) {
+                                        val index = visualText.indexOf(REPLACEMENT_STRING, searchIndex)
+                                        if (index == -1) break
 
-                                    val emoji = matchedEmojis[emojiIndex]
-                                    if (index < visualText.length) {
-                                        val bounds = layout.getBoundingBox(index)
-                                        LoadingImage(
-                                            model = emoji.imageUrlMedium,
-                                            contentDescription = emoji.slug,
-                                            modifier = Modifier
-                                                .layout { measurable, _ ->
-                                                    val width =
-                                                        bounds.width.roundToInt().coerceAtLeast(0)
-                                                    val height =
-                                                        bounds.height.roundToInt().coerceAtLeast(0)
+                                        val emoji = matchedEmojis[emojiIndex]
+                                        if (index < visualText.length) {
+                                            val bounds = layout.getBoundingBox(index)
+                                            LoadingImage(
+                                                model = emoji.imageUrlMedium,
+                                                contentDescription = emoji.slug,
+                                                modifier = Modifier
+                                                    .layout { measurable, _ ->
+                                                        val width =
+                                                            bounds.width.roundToInt().coerceAtLeast(0)
+                                                        val height =
+                                                            bounds.height.roundToInt().coerceAtLeast(0)
 
-                                                    val placeable = measurable.measure(
-                                                        Constraints.fixed(width, height)
-                                                    )
-                                                    layout(placeable.width, placeable.height) {
-                                                        placeable.place(
-                                                            bounds.left.roundToInt(),
-                                                            bounds.top.roundToInt() - scrollState.value
+                                                        val placeable = measurable.measure(
+                                                            Constraints.fixed(width, height)
                                                         )
-                                                    }
-                                                },
-                                        )
-                                    }
+                                                        layout(placeable.width, placeable.height) {
+                                                            placeable.place(
+                                                                bounds.left.roundToInt(),
+                                                                bounds.top.roundToInt() - scrollState.value
+                                                            )
+                                                        }
+                                                    },
+                                            )
+                                        }
 
-                                    searchIndex = index + REPLACEMENT_STRING.length
-                                    emojiIndex++
+                                        searchIndex = index + REPLACEMENT_STRING.length
+                                        emojiIndex++
+                                    }
                                 }
                             }
-                        }
-                    },
-                    scrollState = scrollState,
-                )
+                        },
+                        scrollState = scrollState,
+                    )
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -443,6 +449,7 @@ private fun CommentInputContent(
                     onInsertEmoji = onInsertEmoji,
                     onSendStamp = onSendStamp,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                         .height(200.dp),

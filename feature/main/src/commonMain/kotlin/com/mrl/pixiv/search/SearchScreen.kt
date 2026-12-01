@@ -7,14 +7,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -55,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Dp
@@ -63,6 +68,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
@@ -289,7 +297,22 @@ internal fun SearchScreenContent(
     val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
+    val navigationBars = WindowInsets.navigationBars
+    val ime = WindowInsets.ime
+    val bottomInsets = navigationBars.union(ime).only(WindowInsetsSides.Bottom)
+    val density = LocalDensity.current
+    val filterScrolls = ime.getBottom(density) > navigationBars.getBottom(density)
+    val idFilter: @Composable () -> Unit = {
+        Box(Modifier.padding(vertical = 8.dp)) {
+            PillFilterChip(
+                selected = isIdSearch,
+                onClick = onToggleIdSearch,
+                label = stringResource(RStrings.id_search),
+            )
+        }
+    }
     Scaffold(
+        contentWindowInsets = pageContentWindowInsets().union(bottomInsets),
         modifier = modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
@@ -310,29 +333,25 @@ internal fun SearchScreenContent(
             ViewModeToggleButton(
                 currentMode = appViewMode,
                 onModeChange = onModeChange,
-                modifier = Modifier.imePadding(),
             )
         },
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
-                .imePadding(),
+                .pageViewportPadding(innerPadding),
         ) {
-            Box(modifier = Modifier.padding(horizontal = edgePadding, vertical = 8.dp)) {
-                PillFilterChip(
-                    selected = isIdSearch,
-                    onClick = onToggleIdSearch,
-                    label = stringResource(RStrings.id_search),
-                )
+            // 键盘展开时，筛选开关随列表滚动，给建议和历史记录保留可用高度。
+            if (!filterScrolls) {
+                Box(Modifier.padding(horizontal = edgePadding)) { idFilter() }
             }
             SearchInputList(
+                scrollableFilter = if (filterScrolls) idFilter else null,
                 showHistory = searchTextState.text.isEmpty(),
                 history = history,
                 suggestions = suggestions,
                 edgePadding = edgePadding,
+                bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(fabCount = 1),
                 onHistoryClick = onHistoryClick,
                 onDeleteHistory = onDeleteHistory,
                 onSuggestionClick = onSuggestionClick,
@@ -344,10 +363,12 @@ internal fun SearchScreenContent(
 
 @Composable
 private fun SearchInputList(
+    scrollableFilter: (@Composable () -> Unit)?,
     showHistory: Boolean,
     history: List<String>,
     suggestions: List<Tag>,
     edgePadding: Dp,
+    bottomContentPadding: Dp,
     onHistoryClick: (String) -> Unit,
     onDeleteHistory: (String) -> Unit,
     onSuggestionClick: (String) -> Unit,
@@ -356,13 +377,16 @@ private fun SearchInputList(
     val containerColor = MaterialTheme.colorScheme.groupContainer
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 88.dp),
+        contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         item(key = "section_header", contentType = "section_header") {
-            SectionHeader(
-                text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
-            )
+            Column {
+                scrollableFilter?.invoke()
+                SectionHeader(
+                    text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
+                )
+            }
         }
         if (showHistory) {
             itemsIndexed(

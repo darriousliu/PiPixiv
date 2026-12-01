@@ -2,12 +2,11 @@ package com.mrl.pixiv.common.compose.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -39,7 +38,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
@@ -54,7 +52,6 @@ import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.illust.BookmarkDetailTag
 import com.mrl.pixiv.common.kts.HSpacer
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
@@ -171,7 +168,6 @@ private fun BottomBookmarkSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = hideBottomSheet,
-        modifier = Modifier.imePadding(),
         sheetState = bottomSheetState,
     ) {
         BottomBookmarkSheetContent(
@@ -207,132 +203,127 @@ internal fun ColumnScope.BottomBookmarkSheetContent(
     val selectedTagsIndex = allTags.indices.filter { allTags[it].second }
     var inputTag by remember { mutableStateOf(TextFieldValue()) }
 
-    Text(
-        text = if (isBookmarked) stringResource(RStrings.edit_favorite) else stringResource(
-            RStrings.add_to_favorite
-        ),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.align(Alignment.CenterHorizontally)
-    )
-    RestrictChips(
-        selectedRestrict = selectedRestrict,
-        onRestrictChange = onRestrictChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-    Row(
-        modifier = Modifier
-            .padding(bottom = 8.dp)
-            .fillMaxWidth()
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Text(
-            text = stringResource(RStrings.bookmark_tags),
-            style = MaterialTheme.typography.labelMedium,
+            text = if (isBookmarked) stringResource(RStrings.edit_favorite) else stringResource(
+                RStrings.add_to_favorite
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+        RestrictChips(
+            selectedRestrict = selectedRestrict,
+            onRestrictChange = onRestrictChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         )
         Row(
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .fillMaxWidth()
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${selectedTagsIndex.size} / $MAX_BOOKMARK_TAGS",
-                style = MaterialTheme.typography.labelMedium.tabularNumbers
+                text = stringResource(RStrings.bookmark_tags),
+                style = MaterialTheme.typography.labelMedium,
             )
-            val selectAllLabel = stringResource(RStrings.select_all)
-            Checkbox(
-                checked = allTags.count { it.second }.let {
-                    it != 0 && (it == MAX_BOOKMARK_TAGS || it == allTags.size)
-                },
-                modifier = Modifier.semantics { contentDescription = selectAllLabel },
-                onCheckedChange = { checked ->
-                    if (checked) {
-                        (0..<minOf(allTags.size, MAX_BOOKMARK_TAGS)).forEach { index ->
-                            allTags[index] = allTags[index].first to true
-                        }
-                    } else {
-                        allTags.indices.forEach { index ->
-                            allTags[index] = allTags[index].first to false
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "${selectedTagsIndex.size} / $MAX_BOOKMARK_TAGS",
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers
+                )
+                val selectAllLabel = stringResource(RStrings.select_all)
+                Checkbox(
+                    checked = allTags.count { it.second }.let {
+                        it != 0 && (it == MAX_BOOKMARK_TAGS || it == allTags.size)
+                    },
+                    modifier = Modifier.semantics { contentDescription = selectAllLabel },
+                    onCheckedChange = { checked ->
+                        if (checked) {
+                            (0..<minOf(allTags.size, MAX_BOOKMARK_TAGS)).forEach { index ->
+                                allTags[index] = allTags[index].first to true
+                            }
+                        } else {
+                            allTags.indices.forEach { index ->
+                                allTags[index] = allTags[index].first to false
+                            }
                         }
                     }
-                }
-            )
+                )
+            }
         }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TextField(
-            value = inputTag,
-            onValueChange = { inputTag = it },
-            modifier = Modifier.weight(1f),
-            enabled = selectedTagsIndex.size < MAX_BOOKMARK_TAGS,
-            placeholder = { Text(text = stringResource(RStrings.add_tags)) },
-            shape = MaterialTheme.shapes.small,
-            colors = transparentIndicatorColors
-        )
-        IconButton(
-            onClick = throttleClick {
-                handleInputTag(inputTag, allTags)
-                inputTag = inputTag.copy(text = "")
-            },
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Add,
-                contentDescription = stringResource(RStrings.add_tags),
+            TextField(
+                value = inputTag,
+                onValueChange = { inputTag = it },
+                modifier = Modifier.weight(1f),
+                enabled = selectedTagsIndex.size < MAX_BOOKMARK_TAGS,
+                placeholder = { Text(text = stringResource(RStrings.add_tags)) },
+                shape = MaterialTheme.shapes.small,
+                colors = transparentIndicatorColors
             )
-        }
-    }
-    val tagAreaModifier = Modifier
-        .height(LocalWindowInfo.current.containerDpSize.height / 3)
-        .fillMaxWidth()
-    if (isLoadingTags) {
-        Box(modifier = tagAreaModifier, contentAlignment = Alignment.Center) {
-            LoadingIndicator()
-        }
-    } else {
-        // chip 默认按 48dp 最小触控尺寸占位，行距会被撑到 52dp；这里取消占位、按 chip 实际高度排布，
-        // 触控区域仍由 Compose 的触控扩展兜底。
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            FlowRow(
-                modifier = tagAreaModifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            IconButton(
+                onClick = throttleClick {
+                    handleInputTag(inputTag, allTags)
+                    inputTag = inputTag.copy(text = "")
+                },
             ) {
-                allTags.forEachIndexed { index, item ->
-                    PillFilterChip(
-                        selected = item.second,
-                        onClick = throttleClick {
-                            if (item.second) {
-                                allTags[index] = item.first to false
-                            } else if (selectedTagsIndex.size < MAX_BOOKMARK_TAGS) {
-                                allTags[index] = item.first to true
-                            } else {
-                                ToastUtil.safeShortToast(
-                                    RStrings.max_bookmark_tags_reached,
-                                    MAX_BOOKMARK_TAGS
-                                )
-                            }
-                        },
-                        label = item.first,
-                    )
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = stringResource(RStrings.add_tags),
+                )
+            }
+        }
+        if (isLoadingTags) {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                LoadingIndicator()
+            }
+        } else {
+            // chip 默认按 48dp 最小触控尺寸占位，行距会被撑到 52dp；这里取消占位、按 chip 实际高度排布，
+            // 触控区域仍由 Compose 的触控扩展兜底。
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    allTags.forEachIndexed { index, item ->
+                        PillFilterChip(
+                            selected = item.second,
+                            onClick = throttleClick {
+                                if (item.second) {
+                                    allTags[index] = item.first to false
+                                } else if (selectedTagsIndex.size < MAX_BOOKMARK_TAGS) {
+                                    allTags[index] = item.first to true
+                                } else {
+                                    ToastUtil.safeShortToast(
+                                        RStrings.max_bookmark_tags_reached,
+                                        MAX_BOOKMARK_TAGS
+                                    )
+                                }
+                            },
+                            label = item.first,
+                        )
+                    }
                 }
             }
         }
     }
-    Row(
-        modifier = Modifier
-            .align(Alignment.End)
-            .padding(8.dp),
-        horizontalArrangement = 8f.spaceBy,
-        verticalAlignment = Alignment.CenterVertically
+    FlowRow(
+        modifier = Modifier.align(Alignment.End).padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
     ) {
         Button(
             onClick = throttleClick {

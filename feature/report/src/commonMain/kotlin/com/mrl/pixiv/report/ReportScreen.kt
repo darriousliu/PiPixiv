@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -40,12 +43,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ListTrailingDropdown
 import com.mrl.pixiv.common.router.ReportType
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -118,21 +123,19 @@ internal fun ReportContent(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val topBar: @Composable () -> Unit = {
+        TopAppBar(
+            title = { Text(stringResource(RStrings.report)) },
+            windowInsets = WindowInsets(0),
+            navigationIcon = {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(RStrings.back))
+                }
+            },
+        )
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(RStrings.report)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(RStrings.back),
-                        )
-                    }
-                },
-            )
-        },
         bottomBar = {
             if (state.topicList.isNotEmpty()) {
                 Button(
@@ -149,51 +152,63 @@ internal fun ReportContent(
             }
         },
     ) { innerPadding ->
+        val viewport = Modifier.fillMaxSize().pageViewportPadding(innerPadding)
+            .padding(bottom = innerPadding.calculateBottomPadding())
         if (state.topicList.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                LoadingIndicator()
+            Column(viewport) {
+                topBar()
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             }
         } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp),
-            ) {
-                ReportSectionTitle(stringResource(RStrings.report_reason))
-                val selectedTopic = state.topicList.find { it.topicId == state.selectedTopicId }
-                val colors = MaterialTheme.colorScheme
-                SegmentedListItem(
-                    onClick = onChooseTopic,
-                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-                    modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = colors.surfaceContainer,
-                        contentColor = if (selectedTopic == null) colors.onSurfaceVariant else colors.onSurface,
-                    ),
-                    trailingContent = { ListTrailingDropdown(text = null, expanded = showTopicSheet) },
-                ) {
-                    Text(selectedTopic?.topicTitle ?: stringResource(RStrings.please_select))
-                }
+            Layout(
+                modifier = viewport.verticalScroll(rememberScrollState()),
+                content = {
+                    Column {
+                        topBar()
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            ReportSectionTitle(stringResource(RStrings.report_reason))
+                            val selectedTopic = state.topicList.find { it.topicId == state.selectedTopicId }
+                            val colors = MaterialTheme.colorScheme
+                            SegmentedListItem(
+                                onClick = onChooseTopic,
+                                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                                modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+                                colors = ListItemDefaults.segmentedColors(
+                                    containerColor = colors.surfaceContainer,
+                                    contentColor = if (selectedTopic == null) colors.onSurfaceVariant else colors.onSurface,
+                                ),
+                                trailingContent = { ListTrailingDropdown(text = null, expanded = showTopicSheet) },
+                            ) {
+                                Text(selectedTopic?.topicTitle ?: stringResource(RStrings.please_select))
+                            }
 
-                ReportSectionTitle(stringResource(RStrings.report_detail))
-                OutlinedTextField(
-                    state = reportContent,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    shape = MaterialTheme.shapes.large,
-                    placeholder = { Text(stringResource(RStrings.report_detail_hint)) },
-                    supportingText = {
-                        Text(
-                            text = "${reportContent.text.length}/$MAX_REPORT_CONTENT_LENGTH",
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End,
-                        )
-                    },
-                    inputTransformation = InputTransformation.maxLengthReject(MAX_REPORT_CONTENT_LENGTH),
-                )
+                            ReportSectionTitle(stringResource(RStrings.report_detail))
+                        }
+                    }
+                    OutlinedTextField(
+                        state = reportContent,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        shape = MaterialTheme.shapes.large,
+                        placeholder = { Text(stringResource(RStrings.report_detail_hint)) },
+                        supportingText = {
+                            Text(
+                                text = "${reportContent.text.length}/$MAX_REPORT_CONTENT_LENGTH",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.End,
+                            )
+                        },
+                        inputTransformation = InputTransformation.maxLengthReject(MAX_REPORT_CONTENT_LENGTH),
+                    )
+                },
+            ) { (heading, editor), constraints ->
+                val header = heading.measure(constraints.copy(minHeight = 0))
+                // 滚动视口的最小高度是按钮上方的可用高度，编辑区至少保留 120 dp。
+                val editorHeight = (constraints.minHeight - header.height).coerceAtLeast(120.dp.roundToPx())
+                val field = editor.measure(constraints.copy(minHeight = editorHeight, maxHeight = editorHeight))
+                layout(constraints.maxWidth, header.height + field.height) {
+                    header.placeRelative(0, 0)
+                    field.placeRelative(0, header.height)
+                }
             }
         }
     }

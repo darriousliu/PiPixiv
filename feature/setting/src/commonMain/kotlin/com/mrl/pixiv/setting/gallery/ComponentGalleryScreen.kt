@@ -59,10 +59,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -797,9 +799,16 @@ private fun SheetContent(
     bottom: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), content = rows)
+        val optionsModifier = if (bottom == null) {
+            Modifier
+        } else {
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+        }
+        Column(optionsModifier) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap), content = rows)
+        }
         if (bottom != null) {
             Spacer(Modifier.height(24.dp))
             bottom()
@@ -843,37 +852,45 @@ private fun ChoiceSheetSample(selected: Int, onSelect: (Int) -> Unit, onDismiss:
 /** 多选面板：勾选多项后用底部按钮统一确认。 */
 @Composable
 private fun MultiSheetSample(onDismiss: () -> Unit) {
-    val tags = listOf("原创", "风景", "猫", "水彩")
-    var checked by remember { mutableStateOf(setOf("原创", "水彩")) }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        SheetContent(
-            title = "收藏标签",
-            rows = {
-                tags.forEachIndexed { index, tag ->
-                    val isChecked = tag in checked
-                    SegmentedListItem(
-                        checked = isChecked,
-                        onCheckedChange = { checked = if (it) checked + tag else checked - tag },
-                        shapes = ListItemDefaults.segmentedShapes(index, tags.size),
-                        colors = sheetSegmentColors(),
-                        leadingContent = { Icon(ProjectIcons.Rounded.Tag, contentDescription = null) },
-                        trailingContent = { Checkbox(checked = isChecked, onCheckedChange = null) },
-                    ) { Text(tag) }
-                }
-            },
-            bottom = {
-                Button(
-                    onClick = {
-                        scope.launch { sheetState.hide() }.invokeOnCompletion {
-                            if (!sheetState.isVisible) onDismiss()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shapes = ButtonDefaults.shapes(),
-                ) { Text("保存") }
-            },
-        )
+        MultiChoiceSheetContent {
+            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                if (!sheetState.isVisible) onDismiss()
+            }
+        }
     }
+}
+
+@Composable
+internal fun MultiChoiceSheetContent(onSave: () -> Unit) {
+    val tags = listOf("原创", "风景", "猫", "水彩")
+    var checked by remember { mutableStateOf(setOf("原创", "水彩")) }
+    SheetContent(
+        title = "收藏标签",
+        rows = {
+            tags.forEachIndexed { index, tag ->
+                val isChecked = tag in checked
+                SegmentedListItem(
+                    checked = isChecked,
+                    onCheckedChange = { checked = if (it) checked + tag else checked - tag },
+                    shapes = ListItemDefaults.segmentedShapes(index, tags.size),
+                    colors = sheetSegmentColors(),
+                    leadingContent = { Icon(ProjectIcons.Rounded.Tag, contentDescription = null) },
+                    trailingContent = { Checkbox(checked = isChecked, onCheckedChange = null) },
+                ) { Text(tag) }
+            }
+        },
+        bottom = {
+            Button(
+                onClick = onSave,
+                modifier = Modifier.fillMaxWidth(),
+                shapes = ButtonDefaults.shapes(),
+            ) { Text("保存") }
+        },
+    )
 }

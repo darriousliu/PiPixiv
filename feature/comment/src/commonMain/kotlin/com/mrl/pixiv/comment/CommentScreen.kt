@@ -198,9 +198,10 @@ fun CommentScreen(
                 .padding(innerPadding)
                 .fillMaxSize(),
         ) {
+            val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())),
+                contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 16.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
@@ -350,9 +351,7 @@ fun CommentScreen(
                 },
                 replyTarget = state.subCommentReplyTarget,
                 onClearReplyTarget = { viewModel.setSubCommentReplyTarget(null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding(),
+                modifier = Modifier.fillMaxWidth(),
                 focusRequester = focusRequester
             )
         }
