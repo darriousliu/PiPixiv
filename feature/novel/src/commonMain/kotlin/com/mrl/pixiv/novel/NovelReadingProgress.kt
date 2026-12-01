@@ -1,23 +1,10 @@
 package com.mrl.pixiv.novel
 
-import androidx.compose.animation.CapturedAnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import kotlin.math.roundToInt
 
@@ -26,40 +13,6 @@ internal fun NovelState.withLatestReadingProgress(
     novelId: Long,
     progress: NovelReadingProgress?,
 ): NovelState = if (novel?.id == novelId) copy(restoreProgress = progress) else this
-
-@Composable
-internal fun ReadingProgressIndicator(
-    progress: Float,
-    modifier: Modifier = Modifier,
-) {
-    val percent = (progress.coerceIn(0f, 1f) * 100f)
-        .roundToInt()
-        .coerceIn(0, 100)
-    val density = LocalDensity.current
-    val bottomPadding = with(density) {
-        novelReaderContentInsets().getBottom(this).toDp()
-    }
-
-    CapturedAnimatedVisibility(
-        visible = percent > 0,
-        enter = slideInVertically(initialOffsetY = { it }),
-        exit = slideOutVertically(targetOffsetY = { it }),
-        modifier = modifier,
-    ) {
-        Text(
-            text = "$percent%",
-            style = MaterialTheme.typography.labelMedium.tabularNumbers,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(bottom = bottomPadding + 12.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = CircleShape
-                )
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
-}
 
 internal fun paragraphStartItemIndex(
     hasSeriesTitle: Boolean,

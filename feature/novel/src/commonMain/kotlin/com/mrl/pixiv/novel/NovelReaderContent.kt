@@ -25,10 +25,12 @@ import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -93,7 +95,6 @@ internal fun Density.novelReaderContentWidthPx(viewportWidthPx: Int): Int =
 internal fun NovelReaderContent(
     state: NovelState,
     listState: LazyListState,
-    readingProgressFraction: Float,
     onParagraphTextLayout: (Int, TextLayoutResult) -> Unit,
     paragraphLayoutCacheKey: ParagraphLayoutCacheKey,
     onContentWidthChanged: (Int) -> Unit,
@@ -170,7 +171,7 @@ internal fun NovelReaderContent(
                         .build(),
                     contentDescription = stringResource(RStrings.cover),
                     modifier = Modifier
-                        .padding(top = 56.dp)
+                        .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight + 8.dp)
                         .fillMaxWidth(if (isWidthAtLeastMedium) 0.2f else 0.4f),
                     contentScale = ContentScale.FillWidth,
                     placeholder = rememberVectorPainter(Icons.Rounded.Refresh),
@@ -397,7 +398,7 @@ internal fun NovelReaderContent(
                     }
 
                     item(key = KEY_SPACER_END) {
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(FloatingToolbarDefaults.ContainerSize + 32.dp))
                     }
                 }
 
@@ -439,10 +440,6 @@ internal fun NovelReaderContent(
                 state = scrollbarState,
                 modifier = Modifier.align(Alignment.CenterEnd)
                     .padding(verticalContentPadding),
-            )
-            ReadingProgressIndicator(
-                progress = readingProgressFraction,
-                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
     }

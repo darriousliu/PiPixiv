@@ -1,28 +1,29 @@
 package com.mrl.pixiv.novel
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.CapturedAnimatedVisibility
-import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
@@ -42,7 +43,6 @@ import androidx.compose.material.icons.rounded.unfilled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -78,16 +78,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -99,7 +99,6 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelMetadataBottomSheet
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
 import com.mrl.pixiv.common.compose.ui.novel.resolveNovelCaptionLink
 import com.mrl.pixiv.common.data.AppViewMode
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -115,10 +114,7 @@ import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
-import com.mrl.pixiv.strings.back_to_top
 import com.mrl.pixiv.strings.cancel
-import com.mrl.pixiv.strings.chapter_next
-import com.mrl.pixiv.strings.chapter_previous
 import com.mrl.pixiv.strings.delete_translation
 import com.mrl.pixiv.strings.export_txt_button
 import com.mrl.pixiv.strings.font_size_value
@@ -194,7 +190,18 @@ fun NovelScreen(
         rememberLazyListState()
     }
     val scrollScope = rememberCoroutineScope()
+    val chromeScope = rememberCoroutineScope()
+    val chromeController = remember(chapterStateKey) { NovelReaderChromeController(chromeScope) }
+    DisposableEffect(chromeController) {
+        onDispose { chromeController.dispose() }
+    }
+    val motionScheme = MaterialTheme.motionScheme
     val canScrollBack by remember(listState) { computedStateOf { listState.canScrollBackward } }
+    val isListScrolled by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+        }
+    }
     var readerContentWidthPx by remember {
         mutableIntStateOf(with(density) {
             novelReaderContentWidthPx(paneInfo.size.width.roundToPx())
@@ -230,15 +237,26 @@ fun NovelScreen(
         }
     }
 
-    // 沉浸逻辑: 滚动到正文区域时隐藏TopBar和FAB
+    // 首个可见项的整数键表示已滚动到正文。
     val isContentVisible by remember(listState) {
         computedStateOf {
-            listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key is Int // index
+            listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key is Int
         }
     }
-    var manuallyShowTopBar by remember { mutableStateOf(false) }
-    val showBar = !isContentVisible || manuallyShowTopBar
-    val readingProgressFraction by remember(
+    LaunchedEffect(chromeController, listState) {
+        snapshotFlow { isContentVisible }
+            .distinctUntilChanged()
+            .collect { chromeController.onContentBoundaryChanged(it) }
+    }
+    val isResumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+        .isAtLeast(Lifecycle.State.RESUMED)
+    val chromePaused =
+        state.showBottomSheet || showMetadataBottomSheet || showBookmarkBottomSheet || !isResumed
+    LaunchedEffect(chromeController, chromePaused) {
+        chromeController.setPaused(chromePaused)
+    }
+    val showBar = chromeController.mode == NovelReaderChromeMode.Toolbar
+    val readingProgressFraction = remember(
         state.novel?.id,
         state.paragraphs,
         state.isTranslating,
@@ -260,6 +278,9 @@ fun NovelScreen(
             )
         }
     }
+    val readingProgressPercent by remember(readingProgressFraction) {
+        derivedStateOf { readingProgressPercent(readingProgressFraction.value) }
+    }
     val currentMarkerPage by remember(state.novel?.id, state.paragraphSpans, listState) {
         computedStateOf {
             val novel = state.novel ?: return@computedStateOf 1
@@ -278,13 +299,6 @@ fun NovelScreen(
 
     if (!paneInfo.isSplit) {
         StatusBarVisibilityEffect(hidden = state.novel != null && !isNovelBlocked && !showBar)
-    }
-
-    LaunchedEffect(manuallyShowTopBar) {
-        if (manuallyShowTopBar) {
-            delay(3000.milliseconds) // 3秒后自动隐藏
-            manuallyShowTopBar = false
-        }
     }
 
     val latestState = rememberUpdatedState(state)
@@ -503,82 +517,14 @@ fun NovelScreen(
         )
     }
 
-    val readerInsets = novelReaderContentInsets()
+    val topBarInsets = if (platform is Platform.Android) {
+        novelReaderContentInsets()
+    } else {
+        TopAppBarDefaults.windowInsets
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
-        floatingActionButton = {
-            if (!state.loading && state.novel != null && !isNovelBlocked) {
-                // 统一排列阅读操作，避免正文层的回顶按钮与章节按钮互相覆盖。
-                Column(
-                    modifier = Modifier
-                        .padding(
-                            readerInsets.only(WindowInsetsSides.Bottom).asPaddingValues()
-                        )
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = 12.spaceBy,
-                ) {
-                    CapturedAnimatedVisibility(
-                        visible = showBar && canScrollBack && !state.isTranslating,
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                    ) {
-                        FloatingActionButton(
-                            onClick = { scrollScope.launch { listState.animateScrollToItem(0) } },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ) {
-                            Icon(
-                                Icons.Rounded.ArrowUpward,
-                                contentDescription = stringResource(RStrings.back_to_top),
-                            )
-                        }
-                    }
-                    CapturedAnimatedVisibility(
-                        visible = showBar && (state.prevNovelId != null || state.nextNovelId != null),
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = 12.spaceBy,
-                        ) {
-                            if (state.prevNovelId != null) {
-                                FloatingActionButton(
-                                    onClick = {
-                                        saveReadingProgress()
-                                        viewModel.dispatch(NovelIntent.NavigateToChapter(state.prevNovelId))
-                                    },
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(RStrings.chapter_previous),
-                                    )
-                                }
-                            }
-                            if (state.nextNovelId != null) {
-                                FloatingActionButton(
-                                    onClick = {
-                                        saveReadingProgress()
-                                        viewModel.dispatch(NovelIntent.NavigateToChapter(state.nextNovelId))
-                                    },
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = stringResource(RStrings.chapter_next),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         contentWindowInsets = novelReaderScaffoldInsets(),
     ) { paddingValues ->
         when {
@@ -625,7 +571,6 @@ fun NovelScreen(
                         NovelReaderContent(
                             state = state,
                             listState = listState,
-                            readingProgressFraction = readingProgressFraction,
                             onParagraphTextLayout = { paragraphIndex, layout ->
                                 // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
                                 if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
@@ -650,9 +595,7 @@ fun NovelScreen(
                                     readerContentWidthPx = width
                                 }
                             },
-                            onContentClick = {
-                                manuallyShowTopBar = !manuallyShowTopBar
-                            },
+                            onContentClick = chromeController::onToggleRequest,
                             onTagClick = { tag ->
                                 navigationManager.navigateToSearchResultScreen(
                                     searchWord = tag,
@@ -700,30 +643,95 @@ fun NovelScreen(
                                 )
                             }
                         )
+                        val actions = novelReaderToolbarActions(
+                            prevNovelId = state.prevNovelId,
+                            nextNovelId = state.nextNovelId,
+                            canScrollBack = canScrollBack,
+                            isTranslating = state.isTranslating,
+                        )
+                        NovelReaderBottomBar(
+                            chrome = resolveNovelReaderBottomChrome(
+                                mode = chromeController.mode,
+                                actions = actions,
+                                isTranslating = state.isTranslating,
+                            ),
+                            actions = actions,
+                            progressPercent = readingProgressPercent,
+                            onPreviousChapter = {
+                                state.prevNovelId?.let { chapterId ->
+                                    chromeController.onInteraction()
+                                    saveReadingProgress()
+                                    viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+                                }
+                            },
+                            onScrollToTop = {
+                                chromeController.onInteraction()
+                                scrollScope.launch { listState.animateScrollToItem(0) }
+                            },
+                            onNextChapter = {
+                                state.nextNovelId?.let { chapterId ->
+                                    chromeController.onInteraction()
+                                    saveReadingProgress()
+                                    viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+                                }
+                            },
+                            onCapsuleClick = chromeController::onToggleRequest,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                // 收起时导航栏会隐藏，用不随可见性变化的底部 inset，胶囊和工具栏共用同一条底边。
+                                .windowInsetsPadding(
+                                    novelReaderContentInsets().only(WindowInsetsSides.Bottom)
+                                )
+                                .padding(bottom = 16.dp),
+                        )
                     }
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(topBarInsets)
+                            .background(MaterialTheme.colorScheme.surface),
+                    )
                     AnimatedVisibility(
                         visible = showBar,
-                        enter = slideInVertically(initialOffsetY = { -it }),
-                        exit = slideOutVertically(targetOffsetY = { -it })
+                        enter = slideInVertically(motionScheme.fastSpatialSpec()) { -it } +
+                            fadeIn(motionScheme.fastEffectsSpec()),
+                        exit = slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
+                            fadeOut(motionScheme.fastEffectsSpec()),
                     ) {
-                        val topBarColor = MaterialTheme.colorScheme.surface
-                        val topBarInsets = if (platform is Platform.Android) {
-                            readerInsets
+                        val defaultTopBarColors = TopAppBarDefaults.topAppBarColors()
+                        val colors = if (isListScrolled) {
+                            defaultTopBarColors.copy(
+                                containerColor = defaultTopBarColors.scrolledContainerColor,
+                            )
                         } else {
-                            TopAppBarDefaults.windowInsets
+                            defaultTopBarColors
                         }
                         TopAppBar(
-                            title = {},
-                            modifier = Modifier.dropShadow(RectangleShape) {
-                                radius = 2f
-                                color = topBarColor
-                                val isExit = transition.currentState == EnterExitState.Visible &&
-                                        transition.targetState == EnterExitState.PostExit
-                                alpha = if (isContentVisible && !isExit) 1f else 0f
+                            title = {
+                                AnimatedVisibility(
+                                    visible = chromeController.isInContent,
+                                    enter = fadeIn(motionScheme.fastEffectsSpec()),
+                                    exit = fadeOut(motionScheme.fastEffectsSpec()),
+                                ) {
+                                    val displayedTitle = resolveNovelMetadataText(
+                                        original = state.novel.title,
+                                        translated = state.translatedTitle,
+                                        isTranslated = state.isTranslated,
+                                        isShowingOriginalText = state.isShowingOriginalText,
+                                    )
+                                    Text(
+                                        text = displayedTitle,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             },
                             navigationIcon = {
                                 IconButton(
-                                    onClick = navigationManager::popBackStack,
+                                    onClick = {
+                                        chromeController.onInteraction()
+                                        navigationManager.popBackStack()
+                                    },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(
@@ -737,6 +745,7 @@ fun NovelScreen(
                                     if (state.isTranslating) {
                                         IconButton(
                                             onClick = {
+                                                chromeController.onInteraction()
                                                 viewModel.dispatch(NovelIntent.CancelTranslation)
                                             },
                                             shapes = IconButtonDefaults.shapes(),
@@ -748,7 +757,10 @@ fun NovelScreen(
                                         }
                                     } else if (!state.isTranslated) {
                                         IconButton(
-                                            onClick = requestTranslation,
+                                            onClick = {
+                                                chromeController.onInteraction()
+                                                requestTranslation()
+                                            },
                                             shapes = IconButtonDefaults.shapes(),
                                         ) {
                                             Icon(
@@ -760,7 +772,10 @@ fun NovelScreen(
                                         }
                                     }
                                     IconButton(
-                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBookmark) },
+                                        onClick = {
+                                            chromeController.onInteraction()
+                                            viewModel.dispatch(NovelIntent.ToggleBookmark)
+                                        },
                                         onLongClick = { showBookmarkBottomSheet = true }
                                     ) {
                                         val isBookmark = state.novel.isBookmark
@@ -814,7 +829,7 @@ fun NovelScreen(
                                 }
                             },
                             windowInsets = topBarInsets.only(WindowInsetsSides.Top),
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                            colors = colors,
                         )
                     }
                 }
