@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -489,50 +488,48 @@ private fun SearchScreenAppBar(
         title = {},
         actions = {
             // 顶栏操作区自带 4dp 尾部留白。
-            Box(
+            Row(
                 modifier = Modifier.fillMaxWidth().padding(start = edgePadding, end = edgePadding - 4.dp),
-                contentAlignment = Alignment.CenterEnd,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
-                    }
-                    Surface(
-                        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().height(56.dp),
-                        shape = SearchBarDefaults.inputFieldShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ) {
-                        // 页面已展开，保留输入框默认的方向键与焦点处理。
-                        @Suppress("DEPRECATION")
-                        SearchBarDefaults.InputField(
-                            state = state,
-                            onSearch = { onSearch() },
-                            expanded = true,
-                            onExpandedChange = {},
-                            modifier = Modifier.focusRequester(focusRequester),
-                            textStyle = MaterialTheme.typography.bodyLarge,
-                            placeholder = { Text(stringResource(RStrings.enter_keywords)) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.Search,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            },
-                            trailingIcon = if (shouldShowSearchInputClearIcon(state.text.toString())) {
-                                {
-                                    IconButton(
-                                        onClick = { state.clearText() },
-                                        shapes = IconButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.clear))
-                                    }
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
+                }
+                Surface(
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = SearchBarDefaults.inputFieldShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    // 页面已展开，保留输入框默认的方向键与焦点处理。
+                    @Suppress("DEPRECATION")
+                    SearchBarDefaults.InputField(
+                        state = state,
+                        onSearch = { onSearch() },
+                        expanded = true,
+                        onExpandedChange = {},
+                        modifier = Modifier.focusRequester(focusRequester),
+                        textStyle = MaterialTheme.typography.bodyLarge,
+                        placeholder = { Text(stringResource(RStrings.enter_keywords)) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingIcon = if (shouldShowSearchInputClearIcon(state.text.toString())) {
+                            {
+                                IconButton(
+                                    onClick = { state.clearText() },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.clear))
                                 }
-                            } else {
-                                null
-                            },
-                        )
-                    }
+                            }
+                        } else {
+                            null
+                        },
+                    )
                 }
             }
         },

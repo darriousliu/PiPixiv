@@ -141,34 +141,29 @@ internal fun SearchPreviewContent(
                 title = {},
                 actions = {
                     // 顶栏操作区自带 4dp 尾部留白，搜索入口与下方网格使用相同的页边距。
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(start = edgePadding, end = edgePadding - 4.dp),
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        onClick = throttleClick(onClick = onOpenSearch),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = edgePadding, end = edgePadding - 4.dp)
+                            .height(56.dp)
+                            .semantics { role = Role.Button },
                     ) {
-                        Surface(
-                            onClick = throttleClick(onClick = onOpenSearch),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .widthIn(max = 720.dp)
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .semantics { role = Role.Button },
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
-                                Text(
-                                    text = stringResource(RStrings.enter_keywords),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
+                            Text(
+                                text = stringResource(RStrings.enter_keywords),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 },
