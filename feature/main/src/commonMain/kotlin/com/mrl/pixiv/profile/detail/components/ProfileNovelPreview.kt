@@ -11,6 +11,7 @@ import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.Novel
+import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.view_all
@@ -51,9 +52,18 @@ internal fun ProfileNovelPreview(
                     novel = novel,
                     onNovelClick = onNovelClick,
                     onSeriesClick = onSeriesClick,
+                    onBookmarkClick = { isBookmarked, restrict, tags ->
+                        if (isBookmarked) {
+                            BookmarkState.deleteBookmarkNovel(novel.id)
+                        } else {
+                            BookmarkState.bookmarkNovel(novel.id, restrict, tags)
+                        }
+                    },
                     showAuthor = showAuthor,
                     showDetails = false,
+                    showViewMore = false,
                     compactTitle = true,
+                    readLaterAction = null,
                 )
             }
         }

@@ -3,20 +3,17 @@ package com.mrl.pixiv.common.compose.ui.novel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
@@ -35,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -53,6 +49,7 @@ import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
 import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.Restrict
+import com.mrl.pixiv.common.kts.HSpacer
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -62,14 +59,12 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.allowRgb565
 import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.common.util.throttleClick
-import com.mrl.pixiv.strings.liked
 import com.mrl.pixiv.strings.novel_table_of_contents
 import com.mrl.pixiv.strings.view_more
-import com.mrl.pixiv.strings.word_count
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 
-/** 带稍后读、收藏及可选阅读书签的小说列表项。 */
+/** 带收藏及可选稍后读、阅读书签、查看更多的小说列表项。 */
 @Composable
 fun NovelItem(
     novel: Novel,
@@ -79,72 +74,108 @@ fun NovelItem(
     modifier: Modifier = Modifier,
     markerPageLabel: String? = null,
     onMarkerClick: (() -> Unit)? = null,
+    showAuthor: Boolean = true,
+    showDetails: Boolean = true,
+    showViewMore: Boolean = true,
     compactTitle: Boolean = false,
     compactMarkerLayout: Boolean = false,
-    readLaterAction: @Composable () -> Unit = { NovelReadLaterButton(novel = novel) },
+    readLaterAction: (@Composable () -> Unit)? = { NovelReadLaterButton(novel = novel) },
 ) {
     val isBlocked = BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
     var showMetadata by rememberSaveable(novel.id, isBlocked) { mutableStateOf(false) }
-    NovelItem(
-        novel = novel,
-        onNovelClick = onNovelClick,
-        onSeriesClick = onSeriesClick,
-        modifier = modifier,
-        compactTitle = compactTitle,
-        compactMarkerLayout = compactMarkerLayout,
-        onViewMoreClick = if (isBlocked) null else ({ showMetadata = true }),
-        trailingActions = {
-            NovelItemActions(novel, onBookmarkClick, markerPageLabel, onMarkerClick, readLaterAction)
-        },
-    )
-    if (showMetadata && !isBlocked) {
-        NovelMetadataBottomSheet(
-            novel = novel,
-            onDismissRequest = { showMetadata = false },
-            onSeriesClick = onSeriesClick,
-        )
-    }
-}
-
-/** 主页预览可隐藏作者和详细信息；没有末尾操作时，收藏数随字数一起展示。 */
-@Composable
-fun NovelItem(
-    novel: Novel,
-    onNovelClick: (Long) -> Unit,
-    onSeriesClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    showAuthor: Boolean = true,
-    showDetails: Boolean = true,
-    compactTitle: Boolean = false,
-    compactMarkerLayout: Boolean = false,
-    onViewMoreClick: (() -> Unit)? = null,
-    trailingActions: (@Composable () -> Unit)? = null,
-) {
     val seriesId = validNovelSeriesId(novel.series.id)
+    val isAI = novel.novelAiType == AiType.AiGeneratedWorks
+
     NovelCard(
         title = novel.title,
         coverUrl = novel.imageUrls.medium,
         onClick = { onNovelClick(novel.id) },
         modifier = modifier,
-        author = novel.user.name.takeIf { showAuthor },
         seriesTitle = novel.series.title,
         onSeriesClick = seriesId?.let { { onSeriesClick(it) } },
         compactTitle = compactTitle,
         coverWidth = if (compactMarkerLayout) 56.dp else 72.dp,
-        onViewMoreClick = onViewMoreClick,
-        trailingActions = trailingActions,
+        onViewMoreClick = if (showViewMore && !isBlocked) ({ showMetadata = true }) else null,
+        trailingActions = {
+            NovelItemActions(novel, onBookmarkClick, markerPageLabel, onMarkerClick, readLaterAction)
+        },
         metadata = {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                NovelStatistic(Icons.Rounded.TextFields, stringResource(RStrings.word_count), novel.textLength)
-                if (trailingActions == null) {
-                    NovelStatistic(Icons.Rounded.Favorite, stringResource(RStrings.liked), novel.totalBookmarks)
+            if (compactMarkerLayout) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (showAuthor) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            4.HSpacer
+                            Text(
+                                text = novel.user.name,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.TextFields,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        4.HSpacer
+                        Text(
+                            text = "${novel.textLength}",
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (isAI) {
+                            8.HSpacer
+                            MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
+                        }
+                    }
                 }
-                if (novel.novelAiType == AiType.AiGeneratedWorks) {
-                    MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (showAuthor) {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        4.HSpacer
+                        Text(
+                            text = novel.user.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        8.HSpacer
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.TextFields,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    4.HSpacer
+                    Text(
+                        text = "${novel.textLength}",
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (isAI) {
+                        8.HSpacer
+                        MetaPill("AI", containerColor = MaterialTheme.colorScheme.workCardInset)
+                    }
                 }
             }
             if (showDetails && novel.createDate.isNotBlank()) {
@@ -172,9 +203,17 @@ fun NovelItem(
             }
         },
     )
+
+    if (showMetadata && !isBlocked) {
+        NovelMetadataBottomSheet(
+            novel = novel,
+            onDismissRequest = { showMetadata = false },
+            onSeriesClick = onSeriesClick,
+        )
+    }
 }
 
-/** 作品列表与本地稍后读队列共用的小说卡片。扩展信息放在作者下方，操作放在右侧。 */
+/** 作品列表与本地稍后读队列共用的小说卡片。系列名位于标题上方，操作放在右侧。 */
 @Composable
 fun NovelCard(
     title: String,
@@ -221,6 +260,19 @@ fun NovelCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                if (!seriesTitle.isNullOrBlank() && onSeriesClick != null) {
+                    Text(
+                        text = seriesTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(
+                            onClickLabel = stringResource(RStrings.novel_table_of_contents),
+                            onClick = throttleClick(onClick = onSeriesClick),
+                        ),
+                    )
+                }
                 Text(
                     text = title,
                     style = if (compactTitle) {
@@ -231,26 +283,6 @@ fun NovelCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!seriesTitle.isNullOrBlank() && onSeriesClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(
-                                onClickLabel = stringResource(RStrings.novel_table_of_contents),
-                                onClick = throttleClick(onClick = onSeriesClick),
-                            )
-                            .heightIn(min = 48.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(
-                            text = seriesTitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
                 if (!author.isNullOrBlank()) {
                     Text(
                         text = author,
@@ -283,37 +315,17 @@ fun NovelCard(
 }
 
 @Composable
-private fun NovelStatistic(icon: ImageVector, label: String, count: Long) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelMedium.tabularNumbers,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun NovelItemActions(
     novel: Novel,
     onBookmarkClick: (Boolean, Restrict, List<String>?) -> Unit,
     markerPageLabel: String?,
     onMarkerClick: (() -> Unit)?,
-    readLaterAction: @Composable () -> Unit,
+    readLaterAction: (@Composable () -> Unit)?,
 ) {
     val isBookmarked = novel.isBookmark
     var showBookmarkSheet by rememberSaveable(novel.id) { mutableStateOf(false) }
 
-    readLaterAction()
+    readLaterAction?.invoke()
     IconButton(
         onClick = {
             val restrict = if (requireUserPreferenceValue.defaultPrivateBookmark) {
