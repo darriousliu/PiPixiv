@@ -98,7 +98,10 @@ import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.UserPreviewCard
+import com.mrl.pixiv.common.compose.ui.novel.NovelBookmarkAction
 import com.mrl.pixiv.common.compose.ui.novel.NovelCard
+import com.mrl.pixiv.common.compose.ui.novel.NovelPreviewGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterButtonContent
 import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 import com.mrl.pixiv.common.icons.rounded.Collections
@@ -546,16 +549,36 @@ private fun CardSamples() {
             modifier = Modifier.weight(1f),
         )
     }
-    GalleryCaption("小说卡片：系列名有独立的 48dp 热区，主页预览可省略操作列")
-    NovelCard(
-        title = "星图的另一页",
-        coverUrl = "",
-        onClick = {},
-        author = "示例作者",
-        seriesTitle = "星图手记",
-        onSeriesClick = {},
-        compactTitle = true,
-    )
+    GalleryCaption("小说卡片：封面按原图比例显示。右侧系列名可单独点按，作者、字数和日期同排，标签紧随其后。操作在卡底横排")
+    var readLater by remember { mutableStateOf(false) }
+    var bookmarked by remember { mutableStateOf(false) }
+    NovelPreviewGrid(itemCount = 1) {
+        NovelCard(
+            title = "星图的另一页",
+            coverUrl = "",
+            onClick = {},
+            author = "北天文台的观测员",
+            wordCount = 1933,
+            publicationDate = "2024-08-23",
+            seriesTitle = "星图手记",
+            onSeriesClick = {},
+            tags = listOf(
+                Tag("旅の記録", "旅行手记"), Tag("星空"), Tag("短編", "短篇"),
+                Tag("観測日誌", "观测日志"), Tag("天文台"), Tag("冬の夜", "冬夜"),
+            ),
+            onViewMoreClick = {},
+            trailingActions = {
+                NovelReadLaterButtonContent(isAdded = readLater, onClick = { readLater = !readLater })
+                NovelBookmarkAction(
+                    isBookmarked = bookmarked,
+                    isPrivate = false,
+                    count = if (bookmarked) 878 else 877,
+                    onClick = { bookmarked = !bookmarked },
+                    onLongClick = {},
+                )
+            },
+        )
+    }
     GalleryCaption("用户卡片（用户列表/推荐）：同一种 ElevatedCard")
     var followed by remember { mutableStateOf(false) }
     UserPreviewCard(

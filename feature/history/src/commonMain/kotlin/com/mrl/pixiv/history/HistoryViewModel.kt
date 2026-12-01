@@ -1,6 +1,5 @@
 package com.mrl.pixiv.history
 
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
@@ -71,8 +70,8 @@ class HistoryViewModel(
 
     val localIllustGridState = LazyGridState()
     val cloudIllustGridState = LazyGridState()
-    val localNovelListState = LazyListState()
-    val cloudNovelListState = LazyListState()
+    val localNovelGridState = LazyGridState()
+    val cloudNovelGridState = LazyGridState()
 
     private val cloudIllustsSource = Pager(PagingConfig(pageSize = 20)) {
         get<HistoryIllustPagingSource>()

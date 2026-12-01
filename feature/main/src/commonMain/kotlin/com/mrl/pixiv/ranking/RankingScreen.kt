@@ -3,10 +3,9 @@ package com.mrl.pixiv.ranking
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -50,8 +49,6 @@ import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
@@ -63,6 +60,7 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.HSpacer
@@ -215,12 +213,12 @@ fun RankingScreen(
                 BackToTopButton(
                     visibility = when (appViewMode) {
                         AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).canScrollBackward
-                        AppViewMode.NOVEL -> viewModel.getLazyListState(mode).canScrollBackward
+                        AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).canScrollBackward
                     },
                     onBackToTop = {
                         when (appViewMode) {
                             AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).scrollToItem(0)
-                            AppViewMode.NOVEL -> viewModel.getLazyListState(mode).scrollToItem(0)
+                            AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).scrollToItem(0)
                         }
                     },
                     onRefresh = { viewModel.refresh(mode) },
@@ -418,14 +416,14 @@ private fun NovelMode(
     modifier: Modifier = Modifier,
     viewModel: RankingViewModel = koinViewModel(),
 ) {
-    val lazyListState = viewModel.getLazyListState(mode)
+    val novelGridState = viewModel.getNovelGridState(mode)
     val rankingList = viewModel.getNovelRankingFlow(mode).collectAsLazyPagingItems()
     val pullRefreshState = rememberPullToRefreshState()
     val onRefresh = rankingList::refresh
     val isRefreshing = rankingList.loadState.refresh is LoadState.Loading
-    val controller = remember {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+    val controller = remember(novelGridState) {
+        keyboardScrollerController(novelGridState) {
+            novelGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -453,16 +451,15 @@ private fun NovelMode(
         state = pullRefreshState,
     ) {
         val edgePadding = CardListSpacing.edgePadding()
-        LazyColumn(
-            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-            state = lazyListState,
+        NovelGrid(
+            modifier = Modifier.fillMaxSize(),
+            state = novelGridState,
             contentPadding = PaddingValues(
                 start = edgePadding,
                 top = 8.dp,
                 end = edgePadding,
                 bottom = bottomContentPadding,
             ),
-            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = rankingList.itemCount,
@@ -491,7 +488,7 @@ private fun NovelMode(
                 rankingList.loadState.refresh is LoadState.NotLoading &&
                 rankingList.loadState.append !is LoadState.NotLoading
             ) {
-                item(key = "append_state") {
+                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                     PagingAppendState(
                         loadStates = rankingList.loadState,
                         itemCount = rankingList.itemCount,
@@ -509,7 +506,7 @@ private fun NovelMode(
             ),
         )
         VerticalScrollbar(
-            state = lazyListState,
+            state = novelGridState,
             modifier = Modifier.align(Alignment.CenterEnd)
         )
     }

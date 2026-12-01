@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -63,8 +60,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
@@ -79,6 +74,7 @@ import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Illust
@@ -186,14 +182,14 @@ fun HistoryScreen(
             val canScrollBackward = when (activeSource) {
                 HistorySource.Local -> when (state.mode) {
                     AppViewMode.ILLUST -> viewModel.localIllustGridState.canScrollBackward
-                    AppViewMode.NOVEL -> viewModel.localNovelListState.canScrollBackward
+                    AppViewMode.NOVEL -> viewModel.localNovelGridState.canScrollBackward
                 }
 
                 HistorySource.Cloud -> if (!historyEnabled) {
                     false
                 } else when (state.mode) {
                     AppViewMode.ILLUST -> viewModel.cloudIllustGridState.canScrollBackward
-                    AppViewMode.NOVEL -> viewModel.cloudNovelListState.canScrollBackward
+                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
                 }
             }
             PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
@@ -203,13 +199,13 @@ fun HistoryScreen(
                         when (activeSource) {
                             HistorySource.Local -> when (state.mode) {
                                 AppViewMode.ILLUST -> viewModel.localIllustGridState.scrollToItem(0)
-                                AppViewMode.NOVEL -> viewModel.localNovelListState.scrollToItem(0)
+                                AppViewMode.NOVEL -> viewModel.localNovelGridState.scrollToItem(0)
                             }
 
                             HistorySource.Cloud -> if (historyEnabled) {
                                 when (state.mode) {
                                     AppViewMode.ILLUST -> viewModel.cloudIllustGridState.scrollToItem(0)
-                                    AppViewMode.NOVEL -> viewModel.cloudNovelListState.scrollToItem(0)
+                                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.scrollToItem(0)
                                 }
                             }
                         }
@@ -257,7 +253,7 @@ fun HistoryScreen(
                             }
                             NovelHistoryPage(
                                 novels = novels,
-                                lazyListState = viewModel.localNovelListState,
+                                lazyGridState = viewModel.localNovelGridState,
                                 bottomContentPadding = bottomContentPadding,
                                 isActive = isActivePage,
                                 showDisabledShortcut = !historyEnabled && localNovelCount == 0,
@@ -304,7 +300,7 @@ fun HistoryScreen(
                                 }
                                 NovelHistoryPage(
                                     novels = novels,
-                                    lazyListState = viewModel.cloudNovelListState,
+                                    lazyGridState = viewModel.cloudNovelGridState,
                                     bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
                                     showDisabledShortcut = false,
@@ -397,7 +393,7 @@ private fun IllustHistoryPage(
 @Composable
 private fun NovelHistoryPage(
     novels: LazyPagingItems<Novel>,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
     bottomContentPadding: Dp,
     isActive: Boolean,
     showDisabledShortcut: Boolean,
@@ -406,9 +402,9 @@ private fun NovelHistoryPage(
     navToNovelSeriesScreen: (Long) -> Unit,
     source: HistorySource,
 ) {
-    val controller = remember(lazyListState) {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+    val controller = remember(lazyGridState) {
+        keyboardScrollerController(lazyGridState) {
+            lazyGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
     if (isActive) {
@@ -422,16 +418,15 @@ private fun NovelHistoryPage(
         onRefresh = novels::refresh,
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyColumn(
-            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-            state = lazyListState,
+        NovelGrid(
+            modifier = Modifier.fillMaxSize(),
+            state = lazyGridState,
             contentPadding = PaddingValues(
                 start = CardListSpacing.edgePadding(),
                 top = 8.dp,
                 end = CardListSpacing.edgePadding(),
                 bottom = bottomContentPadding,
             ),
-            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = novels.itemCount,
@@ -457,7 +452,7 @@ private fun NovelHistoryPage(
                 novels.loadState.refresh is LoadState.NotLoading &&
                 novels.loadState.append !is LoadState.NotLoading
             ) {
-                item(key = "append_state") {
+                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                     PagingAppendState(novels.loadState, novels.itemCount, novels::retry)
                 }
             }
@@ -471,7 +466,7 @@ private fun NovelHistoryPage(
             onOpenHistorySettings = onOpenHistorySettings,
         )
         VerticalScrollbar(
-            state = lazyListState,
+            state = lazyGridState,
             modifier = Modifier.align(Alignment.CenterEnd)
         )
     }

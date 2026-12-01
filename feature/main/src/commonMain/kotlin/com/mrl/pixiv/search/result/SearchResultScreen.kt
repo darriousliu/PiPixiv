@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -60,8 +59,6 @@ import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
 import com.mrl.pixiv.common.compose.layout.PageFabBottomSpacing
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
@@ -75,6 +72,7 @@ import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.setting.SearchResultDisplayMode
@@ -109,12 +107,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-internal enum class SearchResultContentLayout(
-    val compactNovelTitle: Boolean = false,
-) {
+internal enum class SearchResultContentLayout {
     SQUARE_ILLUST,
     ORIGINAL_ASPECT_RATIO_ILLUST,
-    COMPACT_NOVEL_LIST(compactNovelTitle = true),
+    NOVEL_GRID,
 }
 
 internal fun resolveSearchResultContentLayout(
@@ -128,7 +124,7 @@ internal fun resolveSearchResultContentLayout(
                 SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST
         }
 
-        AppViewMode.NOVEL -> SearchResultContentLayout.COMPACT_NOVEL_LIST
+        AppViewMode.NOVEL -> SearchResultContentLayout.NOVEL_GRID
     }
 
 @Composable
@@ -169,7 +165,7 @@ fun SearchResultsScreen(
 
     val squareIllustGridState = rememberLazyGridState()
     val originalAspectRatioIllustGridState = rememberLazyStaggeredGridState()
-    val novelsListState = rememberLazyListState()
+    val novelsGridState = rememberLazyGridState()
     val usersListState = rememberLazyListState()
     LaunchedEffect(
         state.searchFilter,
@@ -180,7 +176,7 @@ fun SearchResultsScreen(
         if (!usePagedSearchResults) {
             squareIllustGridState.scrollToItem(0)
             originalAspectRatioIllustGridState.scrollToItem(0)
-            novelsListState.scrollToItem(0)
+            novelsGridState.scrollToItem(0)
         }
     }
     var refreshIllustResults by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -211,8 +207,8 @@ fun SearchResultsScreen(
                             }
                     }
 
-                    AppViewMode.NOVEL -> keyboardScrollerController(novelsListState) {
-                        novelsListState.layoutInfo.viewportSize.height.toFloat()
+                    AppViewMode.NOVEL -> keyboardScrollerController(novelsGridState) {
+                        novelsGridState.layoutInfo.viewportSize.height.toFloat()
                     }
                 }
             }
@@ -332,7 +328,7 @@ fun SearchResultsScreen(
                                 originalAspectRatioIllustGridState
                         }
 
-                        AppViewMode.NOVEL -> novelsListState
+                        AppViewMode.NOVEL -> novelsGridState
                     }
                 }
 
@@ -578,7 +574,7 @@ fun SearchResultsScreen(
                             }
                         }
 
-                        SearchResultContentLayout.COMPACT_NOVEL_LIST -> {
+                        SearchResultContentLayout.NOVEL_GRID -> {
                             val novelSearchResults = if (usePagedSearchResults) {
                                 null
                             } else {
@@ -602,7 +598,7 @@ fun SearchResultsScreen(
                                     eventId = manualNovelResults.scrollToTopEventId,
                                     lastConsumedEventId = lastConsumedNovelScrollEventId,
                                     onEventConsumed = { lastConsumedNovelScrollEventId = it },
-                                    onScrollToTop = { novelsListState.scrollToItem(0) },
+                                    onScrollToTop = { novelsGridState.scrollToItem(0) },
                                 )
                             }
                             if (novelSearchResults != null) {
@@ -626,23 +622,21 @@ fun SearchResultsScreen(
                                 },
                                 state = novelPullRefreshState,
                             ) {
-                                LazyColumn(
-                                    modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-                                    state = novelsListState,
+                                NovelGrid(
+                                    modifier = Modifier.fillMaxSize(),
+                                    state = novelsGridState,
                                     contentPadding = PaddingValues(
                                         start = CardListSpacing.edgePadding(),
                                         top = 10.dp,
                                         end = CardListSpacing.edgePadding(),
                                         bottom = bottomContentPadding,
                                     ),
-                                    verticalArrangement = CardListSpacing.itemArrangement(),
                                 ) {
                                     if (manualNovelResults != null) {
                                         PagedNovelList(
                                             state = manualNovelResults,
                                             onNovelClick = navigationManager::navigateToNovelDetailScreen,
                                             onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                            compactTitle = contentLayout.compactNovelTitle,
                                         )
                                     } else if (novelSearchResults != null) {
                                         items(
@@ -660,7 +654,6 @@ fun SearchResultsScreen(
                                                         )
                                                     },
                                                     onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                                    compactTitle = contentLayout.compactNovelTitle,
                                                     onBookmarkClick = { isBookmarked, restrict, tags ->
                                                         if (isBookmarked) {
                                                             BookmarkState.deleteBookmarkNovel(novel.id)
@@ -683,7 +676,7 @@ fun SearchResultsScreen(
                                             novelSearchResults.loadState.refresh is LoadState.NotLoading &&
                                             novelSearchResults.loadState.append !is LoadState.NotLoading
                                         ) {
-                                            item(key = "append_state") {
+                                            item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                                                 PagingAppendState(
                                                     loadStates = novelSearchResults.loadState,
                                                     itemCount = novelSearchResults.itemCount,
@@ -694,7 +687,7 @@ fun SearchResultsScreen(
                                     }
                                 }
                                 VerticalScrollbar(
-                                    state = novelsListState,
+                                    state = novelsGridState,
                                     modifier = Modifier.align(Alignment.CenterEnd)
                                 )
                                 if (manualNovelResults != null) {

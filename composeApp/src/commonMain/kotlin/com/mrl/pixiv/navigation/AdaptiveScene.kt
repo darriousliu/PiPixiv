@@ -33,6 +33,8 @@ import com.mrl.pixiv.common.compose.layout.PaneRole
 import com.mrl.pixiv.common.compose.layout.ResizableSplitLayout
 import com.mrl.pixiv.common.compose.layout.SplitPaneDividerWidth
 import com.mrl.pixiv.common.compose.layout.SplitPaneState
+import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationRecord
 import com.mrl.pixiv.common.router.paneSpec
 import com.mrl.pixiv.common.router.sharedImageFromOpener
@@ -135,9 +137,17 @@ internal class AdaptiveSceneStrategy(
                 availableWidth >= sourceSpec.minSourceWidth +
                     SplitPaneDividerWidth + detailSpec.minDetailWidth
         }
+        // 从阅读器继续打开评论等详情时，来源栏仍展示同一份小说列表。
+        val novelSplit = source != null && (
+            source.record.destination.opensNovelList() || entries.subList(sourceIndex + 1, entries.size).any { entry ->
+                val destination = entry.record.destination
+                destination is Destination.NovelDetail || destination is Destination.NovelSeries
+            }
+        )
         return AdaptiveScene(
             previousEntries = entries.dropLast(1),
             source = source,
+            defaultSourceMaxWidth = if (novelSplit) 420.dp else null,
             top = top,
             splitState = splitState,
             inputState = inputState,
@@ -147,9 +157,17 @@ internal class AdaptiveSceneStrategy(
     }
 }
 
+private fun Destination.opensNovelList(): Boolean = when (this) {
+    is Destination.UserNovels, is Destination.NovelSeries, Destination.NovelReadLater, Destination.NovelMarkers -> true
+    is Destination.Collection -> isNovel
+    is Destination.SearchResults -> searchMode == AppViewMode.NOVEL
+    else -> false
+}
+
 internal data class AdaptiveScene(
     override val previousEntries: List<NavEntry<NavigationRecord>>,
     val source: NavEntry<NavigationRecord>?,
+    val defaultSourceMaxWidth: Dp?,
     val top: NavEntry<NavigationRecord>,
     val splitState: SplitPaneState,
     val inputState: PaneInputState,
@@ -185,6 +203,7 @@ internal data class AdaptiveScene(
                 state = splitState,
                 minSourceWidth = source.record.destination.paneSpec.minSourceWidth,
                 minDetailWidth = top.record.destination.paneSpec.minDetailWidth,
+                defaultSourceMaxWidth = defaultSourceMaxWidth,
                 onDividerFocusChanged = { inputState.dividerFocused = it },
                 source = {
                     PaneHost(PaneRole.Source, isSplit = true) { source.Content() }

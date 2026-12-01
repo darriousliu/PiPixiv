@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,31 +17,32 @@ private const val DefaultSplitFraction = 0.42f
 class SplitPaneState(initialFraction: Float = DefaultSplitFraction) {
     private val initialFraction = initialFraction.validFraction()
 
-    var fraction by mutableFloatStateOf(this.initialFraction)
+    internal var userFraction by mutableStateOf<Float?>(null)
         private set
 
+    val fraction: Float get() = userFraction ?: initialFraction
+
     fun updateFraction(fraction: Float) {
-        if (fraction.isFinite()) this.fraction = fraction.coerceIn(0f, 1f)
+        if (fraction.isFinite()) userFraction = fraction.coerceIn(0f, 1f)
     }
 
     fun reset() {
-        fraction = initialFraction
+        userFraction = null
     }
 }
+
+internal fun splitPaneStateSaver(initialFraction: Float) = Saver<SplitPaneState, Float>(
+    // 未拖动或已复位时保留默认布局策略；旧版本保存的比例仍按用户首选比例恢复。
+    save = { it.userFraction },
+    restore = { savedFraction -> SplitPaneState(initialFraction).apply { updateFraction(savedFraction) } },
+)
 
 @Composable
 fun rememberSplitPaneState(
     key: Any = Unit,
     initialFraction: Float = DefaultSplitFraction,
 ): SplitPaneState {
-    val saver = remember(initialFraction) {
-        Saver<SplitPaneState, Float>(
-            save = { it.fraction },
-            restore = { savedFraction ->
-                SplitPaneState(initialFraction).apply { updateFraction(savedFraction) }
-            },
-        )
-    }
+    val saver = remember(initialFraction) { splitPaneStateSaver(initialFraction) }
     return rememberSaveable(key, initialFraction, saver = saver) {
         SplitPaneState(initialFraction)
     }
@@ -66,6 +67,7 @@ fun calculateSplitWidths(
     minSourceWidth: Float,
     minDetailWidth: Float,
     fraction: Float,
+    maxSourceWidth: Float? = null,
 ): SplitWidths {
     val total = totalWidth.validDimension()
     val divider = dividerWidth.validDimension().coerceAtMost(total)
@@ -74,7 +76,8 @@ fun calculateSplitWidths(
     val detailMinimum = minDetailWidth.validDimension()
     val canSplit = available > 0f &&
         available.toDouble() >= sourceMinimum.toDouble() + detailMinimum.toDouble()
-    val preferredSource = available * fraction.validFraction()
+    val preferredSource = (available * fraction.validFraction())
+        .coerceAtMost(maxSourceWidth?.takeIf { it.isFinite() && it >= 0f } ?: available)
     val source = if (canSplit) {
         preferredSource.coerceIn(sourceMinimum, available - detailMinimum)
     } else {

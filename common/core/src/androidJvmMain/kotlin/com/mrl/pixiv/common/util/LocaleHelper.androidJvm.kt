@@ -1,11 +1,15 @@
 package com.mrl.pixiv.common.util
 
+import java.text.NumberFormat
 import java.util.Locale
 
 /**
  * Utility class to change the application's language in runtime.
  */
 actual object LocaleHelper {
+    actual fun formatCount(count: Long, languageTag: String): String =
+        NumberFormat.getIntegerInstance(Locale.forLanguageTag(languageTag)).format(count)
+
     actual fun getDisplayName(lang: String): String {
         val normalizedLang = when (lang) {
             "zh-CN" -> "zh-Hans"

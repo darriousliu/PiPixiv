@@ -1,12 +1,10 @@
 package com.mrl.pixiv.profile.marker
 
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
@@ -19,19 +17,18 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterButton
 import com.mrl.pixiv.common.data.Novel
@@ -121,7 +118,7 @@ internal fun NovelMarkersContent(
     modifier: Modifier = Modifier,
     readLaterAction: @Composable (Novel) -> Unit = { NovelReadLaterButton(novel = it) },
 ) {
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val pullToRefreshState = rememberPullToRefreshState()
     ContentPullToRefreshBox(
         hasContent = markers.itemCount > 0,
@@ -130,69 +127,63 @@ internal fun NovelMarkersContent(
         state = pullToRefreshState,
         modifier = modifier.fillMaxSize(),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            val compactMarkerLayout = maxWidth < 360.dp ||
-                    (maxWidth < 480.dp && LocalDensity.current.fontScale >= 1.3f)
-            LazyColumn(
-                modifier = Modifier.widthIn(max = SingleColumnWidths.NovelList).fillMaxSize(),
-                state = listState,
-                contentPadding = PaddingValues(
-                    start = CardListSpacing.edgePadding(),
-                    top = 8.dp,
-                    end = CardListSpacing.edgePadding(),
-                    bottom = bottomContentPadding,
-                ),
-                verticalArrangement = CardListSpacing.itemArrangement(),
-            ) {
-                items(
-                    count = markers.itemCount,
-                    key = markers.itemIndexKey { _, item -> item.novel.id },
-                ) { index ->
-                    markers[index]?.let { markedNovel ->
-                        val markerPage = markedNovel.novelMarker?.page?.takeIf { it > 0 }
-                            ?: return@let
-                        NovelItem(
-                            novel = markedNovel.novel,
-                            compactMarkerLayout = compactMarkerLayout,
-                            onNovelClick = { onNovelClick(it, markerPage) },
-                            onSeriesClick = onSeriesClick,
-                            onBookmarkClick = { isBookmarked, restrict, tags ->
-                                onBookmarkClick(markedNovel.novel, isBookmarked, restrict, tags)
-                            },
-                            markerPageLabel = stringResource(
-                                RStrings.novel_marker_page,
-                                markerPage
-                            ),
-                            onMarkerClick = { onDeleteMarker(markedNovel.novel.id) },
-                            readLaterAction = { readLaterAction(markedNovel.novel) },
-                        )
-                    }
-                }
-                if (
-                    markers.itemCount > 0 &&
-                    markers.loadState.refresh is LoadState.NotLoading &&
-                    markers.loadState.append !is LoadState.NotLoading
-                ) {
-                    item(key = "append_state") {
-                        PagingAppendState(
-                            loadStates = markers.loadState,
-                            itemCount = markers.itemCount,
-                            onRetry = markers::retry,
-                        )
-                    }
+        NovelGrid(
+            modifier = Modifier.fillMaxSize(),
+            state = gridState,
+            contentPadding = PaddingValues(
+                start = CardListSpacing.edgePadding(),
+                top = 8.dp,
+                end = CardListSpacing.edgePadding(),
+                bottom = bottomContentPadding,
+            ),
+        ) {
+            items(
+                count = markers.itemCount,
+                key = markers.itemIndexKey { _, item -> item.novel.id },
+            ) { index ->
+                markers[index]?.let { markedNovel ->
+                    val markerPage = markedNovel.novelMarker?.page?.takeIf { it > 0 }
+                        ?: return@let
+                    NovelItem(
+                        novel = markedNovel.novel,
+                        onNovelClick = { onNovelClick(it, markerPage) },
+                        onSeriesClick = onSeriesClick,
+                        onBookmarkClick = { isBookmarked, restrict, tags ->
+                            onBookmarkClick(markedNovel.novel, isBookmarked, restrict, tags)
+                        },
+                        markerPageLabel = stringResource(
+                            RStrings.novel_marker_page,
+                            markerPage
+                        ),
+                        onMarkerClick = { onDeleteMarker(markedNovel.novel.id) },
+                        readLaterAction = { readLaterAction(markedNovel.novel) },
+                    )
                 }
             }
-            PagingContentState(
-                loadStates = markers.loadState,
-                itemCount = markers.itemCount,
-                onRetry = markers::retry,
-                modifier = Modifier.padding(bottom = bottomContentPadding),
-                emptyMessage = stringResource(RStrings.novel_markers_empty),
-            )
-            VerticalScrollbar(
-                state = listState,
-                modifier = Modifier.align(Alignment.CenterEnd),
-            )
+            if (
+                markers.itemCount > 0 &&
+                markers.loadState.refresh is LoadState.NotLoading &&
+                markers.loadState.append !is LoadState.NotLoading
+            ) {
+                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                    PagingAppendState(
+                        loadStates = markers.loadState,
+                        itemCount = markers.itemCount,
+                        onRetry = markers::retry,
+                    )
+                }
+            }
         }
+        PagingContentState(
+            loadStates = markers.loadState,
+            itemCount = markers.itemCount,
+            onRetry = markers::retry,
+            modifier = Modifier.padding(bottom = bottomContentPadding),
+            emptyMessage = stringResource(RStrings.novel_markers_empty),
+        )
+        VerticalScrollbar(
+            state = gridState,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }

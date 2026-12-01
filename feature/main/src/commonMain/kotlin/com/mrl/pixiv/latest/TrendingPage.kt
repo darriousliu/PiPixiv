@@ -1,10 +1,9 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -17,11 +16,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -30,6 +26,7 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -196,10 +193,10 @@ private fun TrendingNovelPage(
     val novelsFollowing = viewModel.novelsFollowing.collectAsLazyPagingItems()
     val trendingFilter by viewModel.trendingFilter.collectAsStateWithLifecycle()
     val isRefreshing = novelsFollowing.loadState.refresh is LoadState.Loading
-    val lazyListState = viewModel.trendingNovelLazyListState
+    val gridState = viewModel.trendingNovelGridState
     val controller = remember {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+        keyboardScrollerController(gridState) {
+            gridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -227,11 +224,10 @@ private fun TrendingNovelPage(
             modifier = Modifier.fillMaxSize(),
             state = pullRefreshState,
         ) {
-            LazyColumn(
-                modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-                state = lazyListState,
+            NovelGrid(
+                modifier = Modifier.fillMaxSize(),
+                state = gridState,
                 contentPadding = latestNovelListPadding(bottomContentPadding),
-                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = novelsFollowing.itemCount,
@@ -260,7 +256,7 @@ private fun TrendingNovelPage(
                     novelsFollowing.loadState.refresh is LoadState.NotLoading &&
                     novelsFollowing.loadState.append !is LoadState.NotLoading
                 ) {
-                    item(key = "append_state") {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                         PagingAppendState(
                             loadStates = novelsFollowing.loadState,
                             itemCount = novelsFollowing.itemCount,
@@ -278,7 +274,7 @@ private fun TrendingNovelPage(
                 ),
             )
             VerticalScrollbar(
-                state = lazyListState,
+                state = gridState,
                 modifier = Modifier.align(Alignment.CenterEnd)
             )
         }

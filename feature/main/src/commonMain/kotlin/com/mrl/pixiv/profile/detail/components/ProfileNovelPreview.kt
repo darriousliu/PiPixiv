@@ -7,9 +7,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
+import com.mrl.pixiv.common.compose.ui.novel.NovelPreviewGrid
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.util.RStrings
@@ -43,29 +43,28 @@ internal fun ProfileNovelPreview(
                 }
             },
         )
-        Column(
+        val previewNovels = previewProfileNovels(novels)
+        NovelPreviewGrid(
+            itemCount = previewNovels.size,
             modifier = Modifier.padding(top = 8.dp),
-            verticalArrangement = CardListSpacing.itemArrangement(),
-        ) {
-            previewProfileNovels(novels).forEach { novel ->
-                NovelItem(
-                    novel = novel,
-                    onNovelClick = onNovelClick,
-                    onSeriesClick = onSeriesClick,
-                    onBookmarkClick = { isBookmarked, restrict, tags ->
-                        if (isBookmarked) {
-                            BookmarkState.deleteBookmarkNovel(novel.id)
-                        } else {
-                            BookmarkState.bookmarkNovel(novel.id, restrict, tags)
-                        }
-                    },
-                    showAuthor = showAuthor,
-                    showDetails = false,
-                    showViewMore = false,
-                    compactTitle = true,
-                    readLaterAction = null,
-                )
-            }
+        ) { index ->
+            val novel = previewNovels[index]
+            NovelItem(
+                novel = novel,
+                onNovelClick = onNovelClick,
+                onSeriesClick = onSeriesClick,
+                onBookmarkClick = { isBookmarked, restrict, tags ->
+                    if (isBookmarked) {
+                        BookmarkState.deleteBookmarkNovel(novel.id)
+                    } else {
+                        BookmarkState.bookmarkNovel(novel.id, restrict, tags)
+                    }
+                },
+                showAuthor = showAuthor,
+                showDetails = false,
+                showViewMore = false,
+                readLaterAction = null,
+            )
         }
     }
 }

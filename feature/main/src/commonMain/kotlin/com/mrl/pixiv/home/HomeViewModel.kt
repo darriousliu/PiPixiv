@@ -1,6 +1,6 @@
 package com.mrl.pixiv.home
 
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -59,7 +59,7 @@ class HomeViewModel : BaseMviViewModel<HomeState, HomeAction>(
         }.flow.cachedIn(viewModelScope)
     }
 
-    val lazyListState by lazy { LazyListState() }
+    val novelGridState by lazy { LazyGridState() }
     val recommendNovelList by lazy {
         novelFilterPagingFlow(PagingConfig(pageSize = 30)) {
             NovelRecommendedPagingSource()

@@ -12,6 +12,9 @@ import kotlin.time.Instant
 fun currentTimeMillis() = Clock.System.now().toEpochMilliseconds()
 
 
+fun convertUtcStringToLocalDate(utcString: String): String =
+    Instant.parse(utcString).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+
 fun convertUtcStringToLocalDateTime(utcString: String): String {
     val currentTimeZone = TimeZone.currentSystemDefault()
     val instant = Instant.parse(utcString)

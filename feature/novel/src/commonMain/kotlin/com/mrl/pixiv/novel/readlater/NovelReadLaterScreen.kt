@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
@@ -29,10 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.novel.NovelCard
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
+import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.repository.NovelReadLaterItem
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelReadLaterState
@@ -150,15 +149,14 @@ fun NovelReadLaterContent(
                 message = stringResource(RStrings.read_later_empty),
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.widthIn(max = SingleColumnWidths.NovelList).fillMaxSize(),
+            NovelGrid(
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = CardListSpacing.edgePadding(),
                     top = 8.dp,
                     end = CardListSpacing.edgePadding(),
                     bottom = bottomContentPadding,
                 ),
-                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(items = items, key = { "${it.novelId}_${it.targetLanguage}" }) { item ->
                     NovelReadLaterItem(
@@ -184,6 +182,7 @@ private fun NovelReadLaterItem(
         title = item.novelTitle,
         coverUrl = item.coverUrl,
         author = item.novelAuthorName,
+        tags = remember(item.novelTags) { item.novelTags.map { Tag(name = it) } },
         onClick = onOpen,
         trailingActions = {
             if (item.state == NovelReadLaterState.FAILED) {

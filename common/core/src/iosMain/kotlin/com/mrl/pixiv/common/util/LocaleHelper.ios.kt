@@ -2,11 +2,21 @@ package com.mrl.pixiv.common.util
 
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleIdentifier
+import platform.Foundation.NSNumber
+import platform.Foundation.NSNumberFormatter
+import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.currentLocale
 import platform.Foundation.languageIdentifier
 import platform.Foundation.localeWithLocaleIdentifier
+import platform.Foundation.numberWithLongLong
 
 actual object LocaleHelper {
+    actual fun formatCount(count: Long, languageTag: String): String = NSNumberFormatter().apply {
+        locale = NSLocale.localeWithLocaleIdentifier(languageTag)
+        numberStyle = NSNumberFormatterDecimalStyle
+        usesGroupingSeparator = true
+    }.stringFromNumber(NSNumber.numberWithLongLong(count)) ?: count.toString()
+
     actual fun getDisplayName(lang: String): String {
         val normalizedLang = when (lang) {
             "zh-CN" -> "zh-Hans"

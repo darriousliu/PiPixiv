@@ -90,6 +90,19 @@ class AdaptiveSceneStrategyTest {
     }
 
     @Test
+    fun novelReaderAndItsCommentBranchKeepTheListNarrowByDefault() {
+        val source = entry("history", Destination.History)
+        val novel = entry("reader", Destination.NovelDetail(7), "history")
+        val comment = entry("comment", Destination.Comment(7, CommentType.NOVEL), "history")
+        assertEquals(420.dp, scene(listOf(source, novel)).defaultSourceMaxWidth)
+        assertEquals(420.dp, scene(listOf(source, novel, comment)).defaultSourceMaxWidth)
+
+        val profile = entry("author", Destination.ProfileDetail(7), "list")
+        assertEquals(420.dp, scene(listOf(entry("list", Destination.NovelSeries(8)), profile)).defaultSourceMaxWidth)
+        assertNull(scene(listOf(entry("list", Destination.Following(1)), profile)).defaultSourceMaxWidth)
+    }
+
+    @Test
     fun previousEntriesKeepEveryIntermediateRightPaneVisit() {
         val main = entry("main", Destination.Main)
         val source = entry("following", Destination.Following(1))

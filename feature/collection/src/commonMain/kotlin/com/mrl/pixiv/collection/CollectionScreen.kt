@@ -2,14 +2,11 @@ package com.mrl.pixiv.collection
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -39,8 +36,6 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
@@ -55,6 +50,7 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -88,8 +84,8 @@ fun CollectionScreen(
     val userBookmarksIllusts = viewModel.userBookmarksIllusts.collectAsLazyPagingItems()
     val userBookmarksNovels = viewModel.userBookmarksNovels.collectAsLazyPagingItems()
     var showFilterDialog by rememberSaveable { mutableStateOf(false) }
-    val lazyGridState = rememberLazyGridState()
-    val lazyListState = rememberLazyListState()
+    val illustGridState = rememberLazyGridState()
+    val novelGridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val pagerState = rememberCollectionPagerState(if (isNovel) 1 else 0, navigationManager)
     LaunchedEffect(pagerState, uid) {
@@ -107,13 +103,13 @@ fun CollectionScreen(
     val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = if (useViewModeFab) 2 else 1)
 
     val illustController = remember {
-        keyboardScrollerController(lazyGridState) {
-            lazyGridState.layoutInfo.viewportSize.height.toFloat()
+        keyboardScrollerController(illustGridState) {
+            illustGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
     val novelController = remember {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+        keyboardScrollerController(novelGridState) {
+            novelGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
     val activeController = if (isIllustPage) illustController else novelController
@@ -145,17 +141,17 @@ fun CollectionScreen(
         },
         floatingActionButton = {
             val canScrollBackward = if (isIllustPage)
-                lazyGridState.canScrollBackward
+                illustGridState.canScrollBackward
             else
-                lazyListState.canScrollBackward
+                novelGridState.canScrollBackward
             PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
                 BackToTopButton(
                     visibility = canScrollBackward,
                     modifier = Modifier,
                     onBackToTop = {
                         scope.launch {
-                            if (isIllustPage) lazyGridState.scrollToItem(0)
-                            else lazyListState.scrollToItem(0)
+                            if (isIllustPage) illustGridState.scrollToItem(0)
+                            else novelGridState.scrollToItem(0)
                         }
                     },
                     onRefresh = {
@@ -193,7 +189,7 @@ fun CollectionScreen(
                         state = pullRefreshState,
                     ) {
                         LazyVerticalGrid(
-                            state = lazyGridState,
+                            state = illustGridState,
                             modifier = Modifier.fillMaxSize(),
                             columns = layoutParams.gridCells,
                             verticalArrangement = layoutParams.verticalArrangement,
@@ -234,7 +230,7 @@ fun CollectionScreen(
                             ),
                         )
                         VerticalScrollbar(
-                            state = lazyGridState,
+                            state = illustGridState,
                             modifier = Modifier.align(Alignment.CenterEnd)
                         )
                     }
@@ -250,16 +246,15 @@ fun CollectionScreen(
                         onRefresh = { userBookmarksNovels.refresh() },
                         state = novelPullRefreshState,
                     ) {
-                        LazyColumn(
-                            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-                            state = lazyListState,
+                        NovelGrid(
+                            modifier = Modifier.fillMaxSize(),
+                            state = novelGridState,
                             contentPadding = PaddingValues(
                                 start = CardListSpacing.edgePadding(),
                                 top = 8.dp,
                                 end = CardListSpacing.edgePadding(),
                                 bottom = bottomContentPadding,
                             ),
-                            verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
                             items(
                                 count = userBookmarksNovels.itemCount,
@@ -294,7 +289,7 @@ fun CollectionScreen(
                                 userBookmarksNovels.loadState.refresh is LoadState.NotLoading &&
                                 userBookmarksNovels.loadState.append !is LoadState.NotLoading
                             ) {
-                                item(key = "append_state") {
+                                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                                     PagingAppendState(
                                         loadStates = userBookmarksNovels.loadState,
                                         itemCount = userBookmarksNovels.itemCount,
@@ -312,7 +307,7 @@ fun CollectionScreen(
                             ),
                         )
                         VerticalScrollbar(
-                            state = lazyListState,
+                            state = novelGridState,
                             modifier = Modifier.align(Alignment.CenterEnd)
                         )
                     }
@@ -330,7 +325,7 @@ fun CollectionScreen(
                     val previous = if (isIllustPage) state.illustQuery else state.novelQuery
                     viewModel.applyFilter(query)
                     if (query != previous) scope.launch {
-                        if (isIllustPage) lazyGridState.scrollToItem(0) else lazyListState.scrollToItem(
+                        if (isIllustPage) illustGridState.scrollToItem(0) else novelGridState.scrollToItem(
                             0
                         )
                     }

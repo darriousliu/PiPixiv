@@ -43,10 +43,10 @@ class LatestViewModel : ViewModel() {
     val followingLazyGirdState = LazyGridState()
 
     // Novel states
-    val trendingNovelLazyListState = LazyListState()
-    val newNovelLazyListState = LazyListState()
-    val watchlistNovelLazyListState = LazyListState()
-    val collectionNovelLazyListState = LazyListState()
+    val trendingNovelGridState = LazyGridState()
+    val newNovelGridState = LazyGridState()
+    val watchlistNovelGridState = LazyGridState()
+    val collectionNovelGridState = LazyGridState()
 
     val trendingFilter = MutableStateFlow(Restrict.ALL)
 

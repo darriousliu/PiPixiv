@@ -3,11 +3,10 @@ package com.mrl.pixiv.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -40,8 +39,6 @@ import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.logScreenView
 import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
@@ -54,6 +51,7 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -83,7 +81,7 @@ fun HomeScreen(
 ) {
     val lazyStaggeredGridState = viewModel.lazyStaggeredGridState
     val mangaLazyStaggeredGridState = viewModel.mangaLazyStaggeredGridState
-    val lazyListState = viewModel.lazyListState
+    val novelGridState = viewModel.novelGridState
     val imageFeedMode = viewModel.imageFeedMode
     val appViewMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
     val onRefresh = { viewModel.refresh(appViewMode) }
@@ -94,7 +92,7 @@ fun HomeScreen(
                 HomeImageFeedMode.Manga -> mangaLazyStaggeredGridState.scrollToItem(0)
             }
 
-            AppViewMode.NOVEL -> lazyListState.scrollToItem(0)
+            AppViewMode.NOVEL -> novelGridState.scrollToItem(0)
         }
     }
 
@@ -106,7 +104,7 @@ fun HomeScreen(
                 HomeImageFeedMode.Manga -> mangaLazyStaggeredGridState.canScrollBackward
             }
 
-            AppViewMode.NOVEL -> lazyListState.canScrollBackward
+            AppViewMode.NOVEL -> novelGridState.canScrollBackward
         },
         onRecommendedUsers = navigationManager::navigateToRecommendedUsers,
         onBackToTop = scrollToTop,
@@ -309,13 +307,13 @@ private fun NovelMode(
 ) {
     val recommendNovelList = viewModel.recommendNovelList.collectAsLazyPagingItems()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val lazyListState = viewModel.lazyListState
+    val novelGridState = viewModel.novelGridState
     val pullRefreshState = rememberPullToRefreshState()
     val onRefresh = recommendNovelList::refresh
     val isRefreshing = recommendNovelList.loadState.refresh is LoadState.Loading
     val controller = remember {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+        keyboardScrollerController(novelGridState) {
+            novelGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -346,16 +344,15 @@ private fun NovelMode(
         state = pullRefreshState,
     ) {
         val edgePadding = CardListSpacing.edgePadding()
-        LazyColumn(
-            modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-            state = lazyListState,
+        NovelGrid(
+            modifier = Modifier.fillMaxSize(),
+            state = novelGridState,
             contentPadding = PaddingValues(
                 start = edgePadding,
                 top = 8.dp,
                 end = edgePadding,
                 bottom = bottomContentPadding,
             ),
-            verticalArrangement = CardListSpacing.itemArrangement(),
         ) {
             items(
                 count = recommendNovelList.itemCount,
@@ -384,7 +381,7 @@ private fun NovelMode(
                 recommendNovelList.loadState.refresh is LoadState.NotLoading &&
                 recommendNovelList.loadState.append !is LoadState.NotLoading
             ) {
-                item(key = "append_state") {
+                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                     PagingAppendState(
                         loadStates = recommendNovelList.loadState,
                         itemCount = recommendNovelList.itemCount,

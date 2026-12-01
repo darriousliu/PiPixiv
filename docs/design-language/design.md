@@ -16,7 +16,7 @@
    - 顶栏和操作条浮在画面上，不操作时自动隐藏。
 2. **用色阶和阴影区分容器。**
    - 页面底色用 `surface`。
-   - 独立内容卡用 `ElevatedCard`，底色统一用 `workCard`（`surfaceContainerHigh`），阴影取组件默认 1dp。
+   - 独立内容卡用 `ElevatedCard` 和默认 1dp 阴影。小说卡沿用组件默认底色，其他作品卡使用 `workCard`（`surfaceContainerHigh`）。
    - 设置分组和详情信息块用纯平分段容器，底色用 `groupContainer`。
 3. **圆角按标准 M3 刻度取值，不刻意放大。**
    - 圆角用来表达「这是一个可点的块或控件」，不是装饰。
@@ -44,7 +44,7 @@
 | 无圆角 | 0dp | 详情页作品画面、全屏图片预览、小说阅读正文页 | 任何作品卡 |
 | `extraSmall` | 4dp | 分段列表的内侧角（`ListItemDefaults.segmentedShapes` 自带） | 自定义容器 |
 | `small` | 8dp | Tag、封面小图、通知缩略图 | 独立内容卡、分段容器 |
-| `medium` | 12dp | 窄图网格卡（热门标签，`ElevatedCard` 默认值）、无标题方形插画封面的默认圆角、外观页色板的点按范围、下载选页缩略图 | 带信息区的作品卡、分段容器 |
+| `medium` | 12dp | 小说卡内封面、窄图网格卡（热门标签，`ElevatedCard` 默认值）、无标题方形插画封面、外观页色板的点按范围、下载选页缩略图 | 带信息区的作品卡外框、分段容器 |
 | `large` | 16dp | 带信息区的独立内容卡、分段列表的外侧角 | 分段列表的内侧角、窄图网格卡 |
 | `extraLarge` | 28dp | 组件自带的对话框和底部弹层、外观页样机卡、我的页身份卡、自定义配色弹层 | 分段列表行、普通作品卡 |
 | `full` | 胶囊或圆形 | 按钮、ToggleButton 组两端、FilterChip（现有 `PillFilterChip`）、页码胶囊、作品徽标（页数、AI）、浮动工具栏、液态玻璃悬浮导航栏、头像 | 承载多行文字的容器 |
@@ -69,6 +69,7 @@
 | 设置分组标题（`SettingSectionTitle`） | `labelLarge`，建议补 `heading()` 语义 | `primary` |
 | 作品卡标题 | `titleSmall`，单行省略 | `onSurface` |
 | 作品卡作者 | `labelMedium`，单行省略 | `onSurfaceVariant` |
+| 小说卡系列名、标题、元数据 | `labelMedium` 单行、`titleMedium` 最多两行、`bodySmall` 单行 | `primary`、`onSurface`、`onSurfaceVariant` |
 | 列表主文本、辅助文本 | ListItem 默认（`bodyLarge`、`bodyMedium`） | `onSurface`、`onSurfaceVariant` |
 | 简介、说明 | `bodyMedium` | `onSurface` |
 | 标签 | `labelLarge` | 原名 `primary`，译名 `onSurfaceVariant` |
@@ -104,16 +105,16 @@
 | 详情页相关作品 | `Adaptive(150dp)`，与首页相同 | 卡片规则和首页一致 |
 | 详情页作者「其他作品」 | 一行，按最小 96dp 算出张数，每张 `weight(1f)` 平分剩余宽度 | 作品不足一行时用空位补齐，缩略图不会被拉大；各宽度下大小接近 |
 | 用户主页概览的插画、漫画和收藏缩略图 | 按容器可用宽度、最小 96dp 和列间距计算列数，最多两行 | 末行空位与实图等宽 |
+| 小说列表和主页小说预览 | 卡宽按 360dp 自适应加列，每列最宽 440dp | 按当前面板扣除列表内边距后的宽度排版，窄于 360dp 时用一列，列组居中 |
 
 宽度上限：
 
 - 详情页信息区（标题、简介、Tag、作者分组、评论入口）随内容列铺满，不设宽度上限。简介是短文本，不按阅读正文限宽。
-- 单列设置页（含首页）、登录与举报表单最宽 640dp，水平居中。输入区与底部提交按钮对齐。分栏内按实际栏宽布局，外观页沿用第 8 节的双栏规则。
-- 单列小说卡片列表最宽 720dp，水平居中。设置与表单、小说列表分别引用 `SingleColumnWidths.Form`、`SingleColumnWidths.NovelList`，上限包含列表或表单的左右内边距。
+- 单列设置页（含首页）、登录与举报表单引用 `SingleColumnWidths.Form`，含左右内边距最宽 640dp，水平居中。输入区与底部提交按钮对齐。分栏内按实际栏宽布局，外观页沿用第 8 节的双栏规则。
 - 小说正文列最宽约 680dp，居中。
 - 长篇阅读文字（小说正文）保持每行 40–60 个拉丁字符，中文约 32–40 字。
 
-触控目标至少 48dp，目标之间至少相隔 8dp。Tag 视觉高度 32dp，触控高度补足到 48dp。评论头像保持 40dp 视觉尺寸，头像和表情面板的每个表情均提供至少 48 × 48dp 的点击区域。
+触控目标至少 48dp，目标之间至少相隔 8dp。Tag 视觉高度 32dp，触控高度补足到 48dp。评论头像保持 40dp 视觉尺寸，头像和表情面板的每个表情均提供至少 48 × 48dp 的点击区域。小说卡的系列名是卡内文字链接，按 9.4 使用文字行高。
 
 ### 4.1 底部安全区与悬浮控件
 
@@ -160,10 +161,10 @@
 | 角色 | 用途 | 不要用在 |
 | --- | --- | --- |
 | `surface` | 页面底色、详情页标题区 | — |
-| `surfaceContainerLow` | `ModalBottomSheet` 的默认底色 | 页面分段行、独立内容卡 |
+| `surfaceContainerLow` | `ModalBottomSheet` 和小说 `ElevatedCard` 的原生底色 | 页面分段行 |
 | `surfaceContainer` | 页面分段卡与设置行（`groupContainer`）、贴底导航栏 | 作品卡底色 |
-| `surfaceContainerHigh` | 独立内容卡底色（`workCard`）；分组内缩略图、头像占位和强调行（`groupInset`）；底部弹层的分段行和菜单组（`sheetMenu`）、Tag、图片上的浮层按钮与页码胶囊 | 普通页面分段行、卡内元素、不在弹层里的菜单 |
-| `surfaceContainerHighest` | 卡内元素（`workCardInset`）：封面加载占位、小说卡的 AI 等徽标、用户卡头像占位 | 页面级容器 |
+| `surfaceContainerHigh` | 常规作品卡底色（`workCard`）、小说卡的标签胶囊、分组内强调（`groupInset`）、底部弹层的分段行和菜单组（`sheetMenu`）、Tag、图片上的浮层按钮与页码胶囊 | 普通页面分段行、不在弹层里的菜单 |
+| `surfaceContainerHighest` | 卡内元素（`workCardInset`）：封面加载占位、用户卡头像占位 | 页面级容器 |
 | `primary` / `onPrimary` | 一屏最多一个主填充按钮（`FollowButton` 的未关注态不计入）；开启的 `Switch`、Tab 指示条等组件默认状态色 | 装饰、普通按钮 |
 | `primaryContainer` | 内容类型切换 FAB（Main、收藏、历史、搜索结果共用）的默认底色 | 普通按钮 |
 | `secondaryContainer` / `onSecondaryContainer` | 回到顶部、登录页网络设置等辅助 FAB；小说系列页的继续阅读卡；组件默认的未选 tonal 按钮、选中筛选项和导航指示 | 大面积底色 |
@@ -173,7 +174,7 @@
 | `tertiary` | 状态提示，例如下载中、新内容 | 装饰 |
 | `error` | 失败、输入校验错误 | 危险菜单项 |
 
-**分层速记。** 页面用 `surface`。独立卡用 `workCard`（`surfaceContainerHigh`）和默认 1dp 阴影，卡内元素用 `workCardInset`。页面分段行用 `groupContainer`，组内强调用 `groupInset`。底部弹层用组件默认底色，操作行和弹层里的菜单组用 `surfaceContainerHigh`。其他菜单和对话框用组件默认配色。
+**分层速记。** 页面用 `surface`。小说卡用 Low，标签用 High。其他独立作品卡用 `workCard`（High），卡内占位用 `workCardInset`。页面分段行用 `groupContainer`，组内强调用 `groupInset`。底部弹层用组件默认底色，操作行和弹层里的菜单组用 High。其他菜单和对话框用组件默认配色。
 
 **容器色阶。** 层次靠 surface 系列的色调（HCT 明度）拉开。下表是 M3 标准方案的取值，亮色和深色方向相反：
 
@@ -189,14 +190,14 @@
 
 由这张表得出的取舍：
 
-- **相邻两档只差 2–5，叠放的两层要拉开距离。** 页面上的容器至少比 `surface` 高两档：分段行用 Container，独立卡用 High。容器里的元素再升一档：分段组内用 `groupInset`（High），卡内用 `workCardInset`（Highest）。
+- **相邻两档只差 2–5，叠放的两层要拉开距离。** 分段行用 Container，组内强调用 High。普通作品卡用 High，占位用 Highest。小说卡的标签用 High，与 Low 卡底隔开两档。
 - **tonal 按钮不放在卡片和分段行上做两态。** 亮色下 `secondaryContainer`（90）和卡片、分段行（92、94）几乎同色，按钮没有边界。所以两态动作用 `Button` 和 `OutlinedButton`（见 6.4）。
 - **继续阅读卡用 `secondaryContainer`。** 它直接放在 `surface` 上，和旁边的分段容器拉开足够距离，一眼能认出是当前的主操作。
 - **弹层里的行升到 High。** 底部弹层是 Low（96 / 10），行和菜单组用 High，和面板隔开两档。
 
 **组件颜色只在三处覆盖，原因都是默认色和下面那一层太近：**
 
-- `ElevatedCard` 默认的 `surfaceContainerLow` 在深色下和页面背景几乎一样，所以所有 `ElevatedCard` 都传 `colors = workCardColors()`。
+- 插画、漫画和用户卡的 `ElevatedCard` 传 `colors = workCardColors()`，使大面积封面与页面背景分层。小说卡保留组件默认配色。
 - `ModalBottomSheet` 和 `DropdownMenuGroup` 的默认底色同为 `surfaceContainerLow`，弹层里的行和菜单会融进面板。弹层内的分段行和菜单组传 `sheetMenu`（`surfaceContainerHigh`，与对话框同级），单选项的项底色同步传 `sheetMenu`。
 - 页面上的分段行统一传 `segmentedColors(containerColor = groupContainer)`，各页面取同一档，不依赖组件默认值。
 
@@ -225,14 +226,14 @@
 
 ### 6.2 作品卡 WorkCard
 
-- 独立内容卡用 `ElevatedCard`，`colors` 传 `workCardColors()`（底色 `surfaceContainerHigh`），阴影用默认 1dp。
+- 独立内容卡用 `ElevatedCard` 和默认 1dp 阴影。小说卡直接使用组件默认配色，其他作品卡传 `workCardColors()`。
 - 带信息区的卡片圆角用 `MaterialTheme.shapes.large`（16dp）。热门标签这类单卡很窄的方图网格用 `ElevatedCard` 默认的 `shapes.medium`（12dp），不传 `shape`。
 - 用户主页概览的自适应缩略图也用 `ElevatedCard`（`workCardColors()`、`shapes.medium`），兜住白底插画的边界。
 - 作品卡、小说卡、用户卡、漫画章节卡和稍后读卡都用这套容器。卡片间距取 8–12dp。
 - 横向 `LazyRow` 用 `contentPadding` 为阴影留出空间。
 - 瀑布流封面保持原比例，方形网格用方图。底部信息区沿用卡片底色。
 - 插画卡标题用 `titleSmall`，作者用 `labelMedium`。收藏用 `IconButton`。
-- 封面加载占位用 `workCardInset`，不放转圈。插画卡左上角的页数、AI 等徽标浮在封面图上，按 6.5 浮于图片的控件处理，用 `MetaPill` 默认的中性 `surfaceContainerHigh`。卡片信息区里的元素（小说卡徽标、用户卡头像占位、缩略图空位）用 `workCardInset`，不用 `groupInset`，否则和卡片同色。
+- 封面加载占位用 `workCardInset`，不放转圈。封面上的页数、AI 等徽标按 6.5 浮于图片的控件处理，用 `MetaPill` 默认的中性 `surfaceContainerHigh`。用户卡头像占位、缩略图空位用 `workCardInset`。
 - 已收藏用实心心形和 `primary`。未收藏用描边心形和 `onSurfaceVariant`。
 - 关闭「卡片显示标题与作者」后直接显示圆角封面，收藏按钮叠在右下角。封面使用调用方传入的形状，没有卡片阴影。
 
@@ -358,7 +359,7 @@
 | 首页 | `Adaptive(150dp)` 瀑布流（约 2 列），贴底导航栏（液态玻璃开启时悬浮），右下角按钮组 | Rail 导航，`Adaptive(150dp)` 列，Tabs 左对齐、最宽 240dp，右下角按钮组 | 同中等，列数随宽度增加 |
 | 作品详情 | 单栏：画面 → 信息区 → 相关作品 `Adaptive(150dp)` | 单栏：信息区铺满内容列，作者作品一行张数随宽度增加，相关作品 `Adaptive(150dp)` | 两栏：左侧画面，右侧信息栏（宽度 34%，限制在 400–480dp） |
 | 单列设置与表单 | 单列 | 设置首页及子页、登录与举报表单最宽 640dp 居中 | 同中等，分栏时按栏宽计算 |
-| 单列小说卡片列表 | 单列 | 最宽 720dp 居中 | 同中等 |
+| 小说卡片列表 | 一列 | 按第 4 节随可用栏宽加列 | 单栏可排两列或更多。打开小说详情时，默认左栏为 360–420dp。用户拖动分隔条后按所选比例重新排版 |
 | 外观设置 | 单列：样机卡高 468dp，下面是选项 | 右栏放得下 320dp 时双栏：左样机卡，右选项（320–400dp） | 同中等；样机卡里并排显示浅色和深色两台样机 |
 | 小说阅读 | 全宽正文 | 正文列居中，最宽约 680dp | 同中等，章节目录打开独立系列页 |
 
@@ -423,8 +424,12 @@
 
 ### 9.4 小说
 
-- 小说列表项共用 `NovelItem` 的卡片布局，使用 16dp 的 `ElevatedCard`、`workCardColors()` 和 8dp 封面圆角，系列名位于标题上方。普通列表显示作者、稍后读、收藏和卡底「查看更多」元信息入口，书签按场景提供。主页预览复用同一组件，仅在右侧保留收藏按钮与收藏数，隐藏稍后读与「查看更多」，区块标题保留「查看全部」。稍后读队列复用底层布局 `NovelCard`，显示翻译状态、错误信息及重试、删除操作。
-- 整卡打开小说，系列标题点击打开系列，不额外拉高热区。点系列、卡底入口或末尾按钮时只执行对应操作。
+- 小说列表项共用 `NovelItem` 和底层 `NovelCard`。卡片使用原生 `ElevatedCard` 和 16dp 圆角，List–Detail 中保持相同材质。左侧封面取 84–88dp 固定宽度，按内容动态取高 72–132dp，顶部与右侧文字列对齐。封面保持原图比例、完整显示，圆角 12dp。
+- 右侧从上到下依次显示系列名、作品标题、元数据、标签。系列名与标题相隔 2–4dp。有链接时直接在系列名的 `Text` 上依次应用 4dp 圆角裁切和 `clickable`，保留文字行高；只有名称时显示静态文字。系列名为空、与标题相同或位于系列目录时省去该行。
+- 元数据单行依次显示作者、字数、`YYYY-MM-DD` 日期。作者前用 `Person` 图标，字数前用 `TextFields`（TT）图标，两者均为 14–16dp 的 `onSurfaceVariant`。字数直接显示原始十进制数字，如「TT 1933」。窄栏优先省略作者名，给字数和日期留足空间。
+- 标签紧跟元数据，每项原名与译名分隔清楚。胶囊左右内边距各 6dp、上下各 2–3dp，圆角 6–8dp，底色 `surfaceContainerHigh`，文字用单行 `labelSmall` / `onSurfaceVariant`。最多排两行，末尾的 `+N` 表示还有多少项标签。
+- 底栏紧接上方内容，左侧的「查看更多」打开元信息弹层，内含完整标签和简介。右侧横排稍后读、收藏及收藏数。阅读书签在窄栏折行时，与上一行的「查看更多」起始边对齐。未激活图标用素色 `onSurfaceVariant`。主页预览仅保留收藏操作，区块标题保留「查看全部」。稍后读队列通过共享卡片的插槽显示翻译状态、错误信息及重试、删除操作。
+- 整卡打开小说，点击系列链接、卡底入口或操作按钮时只执行对应操作。列表使用 `NovelGrid`，页头、状态项和分页操作跨列，列表底距沿用各页按 4.1 计算的 `contentPadding`。
 - 小说详情、元数据弹层和 `NovelReaderContent` 里的标签用 Tag 外形。
 - **阅读器的正文就是这一页的「画面」，规则和作品详情相同：**
   - 正文直接铺在 `surface` 上，没有卡片，也没有圆角；读正文时控制栏收起，规则见下。
@@ -511,7 +516,7 @@
 新页面或改动页面，提交前逐条确认：
 
 - [ ] 一眼能看出这页的主角；作品画面没有被圆角、描边或常驻控件盖住。
-- [ ] 独立内容卡用 `ElevatedCard` 加 `workCardColors()`，阴影用默认 1dp，卡内元素用 `workCardInset`。页面分段容器用 `groupContainer`，无阴影。
+- [ ] 小说卡使用原生 `ElevatedCard` 默认颜色，标签用 High。其他作品卡用 `workCardColors()`。两者都使用默认 1dp 阴影。页面分段容器用 `groupContainer`，无阴影。
 - [ ] 圆角按第 2 节选取，用 `MaterialTheme.shapes.*`。带信息区的作品卡用 16dp，窄图网格用 12dp，分段行按组内位置取形状。
 - [ ] Tag 和 FilterChip 外形能一眼分开。设置单选用相连按钮组或菜单行，按选项数量和文案长度决定。
 - [ ] 菜单按操作分组，纯文字选择项左齐，对勾只出现在选中项行尾。行尾下拉的菜单从触发点下方右对齐弹出。
@@ -520,9 +525,9 @@
 - [ ] 设置和功能菜单的站内跳转行省略箭头，外链行用 `OpenInNew`。
 - [ ] 一屏最多一个 `primary` 填充按钮（`FollowButton` 的未关注态除外）。
 - [ ] 没有十六进制色值，也没有 `.copy(alpha = …)`；自定义动画用 `motionScheme`。
-- [ ] 小字对比度至少 4.5:1，图标和控件至少 3:1；触控目标至少 48dp。
+- [ ] 小字对比度至少 4.5:1，图标和控件至少 3:1；按第 4 节核对 48dp 触控目标与小说卡内文字链接。
 - [ ] 分别检查窄屏、600dp、840dp 和桌面宽度：宽屏展示的是更多内容，而不是被拉长的手机布局。
-- [ ] 单列设置与表单按 640dp 上限居中，单列小说卡片列表按 720dp 上限居中。
+- [ ] 单列设置与表单按 640dp 上限居中。小说网格按实际栏宽增减列数，单卡最宽 440dp，窄栏保留字数、日期与横向操作区。
 - [ ] 网格和缩略图行按最小尺寸自适应列数，不写死列数，也不给详情信息区加宽度上限。
 - [ ] 区块标题带 `heading()` 语义。开关和菜单选择行整行可点。
 - [ ] 长列表的单行删除用 Snackbar 撤销，不弹确认框。

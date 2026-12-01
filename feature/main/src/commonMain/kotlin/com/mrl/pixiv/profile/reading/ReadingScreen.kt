@@ -1,10 +1,8 @@
 package com.mrl.pixiv.profile.reading
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -24,12 +22,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.data.setting.ReadingTab
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -126,32 +122,30 @@ internal fun ReadingContent(
     ) { paddingValues ->
         val bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp
         Column(Modifier.fillMaxSize().pageViewportPadding(paddingValues)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    modifier = Modifier.widthIn(max = SingleColumnWidths.NovelList).fillMaxWidth(),
-                    edgePadding = 16.dp,
-                    minTabWidth = 72.dp,
-                ) {
-                    ReadingTab.entries.forEach { tab ->
-                        Tab(
-                            selected = pagerState.currentPage == tab.ordinal,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
-                            text = {
-                                Text(
-                                    text = stringResource(
-                                        when (tab) {
-                                            ReadingTab.READ_LATER -> RStrings.read_later
-                                            ReadingTab.NOVEL_MARKERS -> RStrings.novel_markers
-                                            ReadingTab.MANGA_WATCHLIST -> RStrings.reading_manga_watchlist
-                                        }
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
+            PrimaryScrollableTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                modifier = Modifier.fillMaxWidth(),
+                edgePadding = 16.dp,
+                minTabWidth = 72.dp,
+            ) {
+                ReadingTab.entries.forEach { tab ->
+                    Tab(
+                        selected = pagerState.currentPage == tab.ordinal,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                        text = {
+                            Text(
+                                text = stringResource(
+                                    when (tab) {
+                                        ReadingTab.READ_LATER -> RStrings.read_later
+                                        ReadingTab.NOVEL_MARKERS -> RStrings.novel_markers
+                                        ReadingTab.MANGA_WATCHLIST -> RStrings.reading_manga_watchlist
+                                    }
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                    )
                 }
             }
             HorizontalPager(

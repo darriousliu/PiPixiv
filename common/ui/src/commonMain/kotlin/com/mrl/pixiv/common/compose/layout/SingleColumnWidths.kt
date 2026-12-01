@@ -9,7 +9,6 @@ import androidx.compose.ui.unit.dp
 
 object SingleColumnWidths {
     val Form = 640.dp
-    val NovelList = 720.dp
 }
 
 /** 在当前视口内水平居中，较窄的分栏仍占满栏宽。 */

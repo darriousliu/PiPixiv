@@ -6,6 +6,9 @@ package com.mrl.pixiv.common.util
 expect object LocaleHelper {
     fun getDisplayName(lang: String): String
 
+    /** 使用界面语言对应的数字与分组符显示计数。 */
+    fun formatCount(count: Long, languageTag: String): String
+
     /**
      * Returns display name of a string language code.
      *

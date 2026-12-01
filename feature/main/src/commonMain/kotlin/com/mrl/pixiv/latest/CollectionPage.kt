@@ -1,10 +1,9 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -23,11 +22,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.collection.CollectionFilterSheet
 import com.mrl.pixiv.collection.CollectionResultsStatus
 import com.mrl.pixiv.collection.CollectionViewModel
-import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
-import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -35,6 +31,7 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.kts.itemIndexKey
@@ -229,14 +226,14 @@ private fun CollectionNovelPage(
 ) {
     val userBookmarksNovels = viewModel.userBookmarksNovels.collectAsLazyPagingItems()
     val pullRefreshState = rememberPullToRefreshState()
-    val lazyListState = latestViewModel.collectionNovelLazyListState
+    val gridState = latestViewModel.collectionNovelGridState
     val state = viewModel.asState()
     var showFilterDialog by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val isRefreshing = userBookmarksNovels.loadState.refresh is LoadState.Loading
     val controller = remember {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+        keyboardScrollerController(gridState) {
+            gridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -253,7 +250,7 @@ private fun CollectionNovelPage(
             selected = state.novelRestrict,
             onSelect = { restrict ->
                 viewModel.updateNovelFilterTag(restrict, state.novelFilterTag)
-                if (state.novelRestrict != restrict) scope.launch { lazyListState.scrollToItem(0) }
+                if (state.novelRestrict != restrict) scope.launch { gridState.scrollToItem(0) }
             },
             showPrivate = uid.isSelf,
             onOpenFilters = { showFilterDialog = true },
@@ -265,11 +262,10 @@ private fun CollectionNovelPage(
             modifier = Modifier.fillMaxSize(),
             state = pullRefreshState,
         ) {
-            LazyColumn(
-                modifier = Modifier.centeredColumnWidth(SingleColumnWidths.NovelList).fillMaxHeight(),
-                state = lazyListState,
+            NovelGrid(
+                modifier = Modifier.fillMaxSize(),
+                state = gridState,
                 contentPadding = latestNovelListPadding(bottomContentPadding),
-                verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
                 items(
                     count = userBookmarksNovels.itemCount,
@@ -298,7 +294,7 @@ private fun CollectionNovelPage(
                     userBookmarksNovels.loadState.refresh is LoadState.NotLoading &&
                     userBookmarksNovels.loadState.append !is LoadState.NotLoading
                 ) {
-                    item(key = "append_state") {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                         PagingAppendState(
                             loadStates = userBookmarksNovels.loadState,
                             itemCount = userBookmarksNovels.itemCount,
@@ -316,7 +312,7 @@ private fun CollectionNovelPage(
                 ),
             )
             VerticalScrollbar(
-                state = lazyListState,
+                state = gridState,
                 modifier = Modifier.align(Alignment.CenterEnd)
             )
         }
@@ -330,7 +326,7 @@ private fun CollectionNovelPage(
             onDismiss = { showFilterDialog = false },
             onApply = { query ->
                 viewModel.applyFilter(query)
-                if (query != state.novelQuery) scope.launch { lazyListState.scrollToItem(0) }
+                if (query != state.novelQuery) scope.launch { gridState.scrollToItem(0) }
             },
         )
     }

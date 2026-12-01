@@ -86,7 +86,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 - Search illustrations, novels, and users, sorted by popularity, date, and more.
 - Set the default matching mode, sorting, and AI content filter. Illustration and novel searches each remember their last sorting and filters across restarts.
 - Show results as a continuous scroll or in pages, with previous / next and jump-to-page controls where supported.
-- Illustration results can use square thumbnails or an original-aspect-ratio waterfall layout. Novel results use a wider list with compact titles.
+- Illustration results can use square thumbnails or an original-aspect-ratio waterfall layout. Novel cards appear in one column on phones and gain columns as the list gets wider.
 - Long-press a tag to bookmark it or copy it to the clipboard.
 
 #### Users and bookmarks

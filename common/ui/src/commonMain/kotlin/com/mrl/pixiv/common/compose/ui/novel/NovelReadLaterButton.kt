@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.compose.ui.novel
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material3.Icon
@@ -7,7 +8,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -39,7 +41,7 @@ import androidx.compose.material.icons.rounded.unfilled.WatchLater as WatchLater
 fun NovelReadLaterButton(
     novel: Novel,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
+    tint: Color = Color.Unspecified,
     repository: NovelReadLaterRepository = koinInject(),
 ) {
     NovelReadLaterAction(novel, repository) { isAdded, onClick ->
@@ -52,15 +54,21 @@ fun NovelReadLaterButtonContent(
     isAdded: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
+    tint: Color = Color.Unspecified,
 ) {
+    val iconColor by animateColorAsState(
+        targetValue = tint.takeOrElse {
+            if (isAdded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+    )
     IconButton(modifier = modifier, onClick = onClick) {
         Icon(
             imageVector = if (isAdded) Icons.Rounded.WatchLater else Icons.Rounded.WatchLaterUnfilled,
             contentDescription = stringResource(
                 if (isAdded) RStrings.remove_from_read_later else RStrings.add_to_read_later
             ),
-            tint = tint,
+            tint = iconColor,
         )
     }
 }

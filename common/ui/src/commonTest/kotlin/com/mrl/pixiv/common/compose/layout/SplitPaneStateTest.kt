@@ -1,8 +1,11 @@
 package com.mrl.pixiv.common.compose.layout
 
+import androidx.compose.runtime.saveable.SaverScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SplitPaneStateTest {
@@ -90,5 +93,17 @@ class SplitPaneStateTest {
         state.reset()
         assertEquals(0.45f, state.fraction)
         assertEquals(0.42f, SplitPaneState(Float.NaN).fraction)
+    }
+
+    @Test
+    fun savedRatiosRemainUserPreferencesUntilReset() {
+        val saver = splitPaneStateSaver(0.42f)
+        val scope = SaverScope { true }
+        val restored = assertNotNull(saver.restore(0.42f))
+        assertEquals(0.42f, restored.userFraction)
+        restored.updateFraction(0.65f)
+        assertEquals(0.65f, with(saver) { scope.save(restored) })
+        restored.reset()
+        assertNull(with(saver) { scope.save(restored) })
     }
 }

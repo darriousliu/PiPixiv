@@ -69,12 +69,12 @@ fun LatestScreen(
     val scrollState = when (page) {
         LatestPage.Trend -> when (appViewMode) {
             AppViewMode.ILLUST -> viewModel.trendingLazyGirdState
-            AppViewMode.NOVEL -> viewModel.trendingNovelLazyListState
+            AppViewMode.NOVEL -> viewModel.trendingNovelGridState
         }
 
         LatestPage.Collection -> when (appViewMode) {
             AppViewMode.ILLUST -> viewModel.collectionLazyGirdState
-            AppViewMode.NOVEL -> viewModel.collectionNovelLazyListState
+            AppViewMode.NOVEL -> viewModel.collectionNovelGridState
         }
 
         LatestPage.Following -> when (appViewMode) {
@@ -91,8 +91,8 @@ fun LatestScreen(
             }
         }
 
-        LatestPage.NovelNew -> viewModel.newNovelLazyListState
-        LatestPage.NovelWatchlist -> viewModel.watchlistNovelLazyListState
+        LatestPage.NovelNew -> viewModel.newNovelGridState
+        LatestPage.NovelWatchlist -> viewModel.watchlistNovelGridState
         LatestPage.MangaWatchlist -> viewModel.watchlistMangaLazyListState
     }
 
