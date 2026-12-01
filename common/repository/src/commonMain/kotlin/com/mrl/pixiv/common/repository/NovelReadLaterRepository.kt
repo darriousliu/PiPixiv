@@ -55,6 +55,7 @@ import okio.ByteString.Companion.toByteString
 import org.koin.core.annotation.Single
 
 enum class NovelReadLaterState {
+    SAVED,
     PENDING,
     RUNNING,
     READY,
@@ -103,6 +104,10 @@ data class NovelReadLaterFailureTransition(
 
 object NovelReadLaterQueuePolicy {
     const val MAX_AUTOMATIC_RETRIES = 3
+
+    fun initialState(canTranslate: Boolean): NovelReadLaterState {
+        return if (canTranslate) NovelReadLaterState.PENDING else NovelReadLaterState.SAVED
+    }
 
     fun failureTransition(
         retryCount: Int,
@@ -268,9 +273,7 @@ class NovelReadLaterRepository(
     ) {
         val account = databases.requireCurrent()
         val normalizedConfig = config.normalizedForQueue()
-        require(normalizedConfig.isReadyForQueue()) {
-            "AI translation configuration is incomplete."
-        }
+        val canTranslate = normalizedConfig.isReadyForQueue()
         val now = currentTimeMillis()
         val entity = NovelReadLaterEntity(
             novelId = novel.id,
@@ -283,13 +286,13 @@ class NovelReadLaterRepository(
             novelTagsJson = encodeNovelReadLaterTags(novel.tags.map { it.name }),
             addedAtMillis = now,
             provider = normalizedConfig.provider.name,
-            model = normalizedConfig.model,
-            endpoint = normalizedConfig.endpoint,
-            responseApi = normalizedConfig.responseApi,
-            extraBody = normalizedConfig.extraBody,
-            configFingerprint = buildNovelAiConfigFingerprint(normalizedConfig),
+            model = if (canTranslate) normalizedConfig.model else "",
+            endpoint = if (canTranslate) normalizedConfig.endpoint else "",
+            responseApi = if (canTranslate) normalizedConfig.responseApi else false,
+            extraBody = if (canTranslate) normalizedConfig.extraBody else "",
+            configFingerprint = if (canTranslate) buildNovelAiConfigFingerprint(normalizedConfig) else "",
             sourceMd5 = "",
-            state = NovelReadLaterState.PENDING.name,
+            state = NovelReadLaterQueuePolicy.initialState(canTranslate).name,
             attemptToken = "",
             retryCount = 0,
             lastError = null,

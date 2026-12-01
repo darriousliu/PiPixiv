@@ -211,36 +211,43 @@ private fun NovelReadLaterItem(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = "${item.targetLanguage} · ${item.provider.name} · ${item.model}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = stringResource(item.state.stringResource()),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (item.state == NovelReadLaterState.FAILED) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-            )
-            item.lastError?.takeIf { it.isNotBlank() }?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (item.state != NovelReadLaterState.SAVED) {
+                if (item.model.isNotBlank()) {
+                    Text(
+                        text = "${item.targetLanguage} · ${item.provider.name} · ${item.model}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                item.state.stringResource()?.let { statusRes ->
+                    Text(
+                        text = stringResource(statusRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (item.state == NovelReadLaterState.FAILED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    )
+                }
+                item.lastError?.takeIf { it.isNotBlank() }?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         },
     )
 }
 
-private fun NovelReadLaterState.stringResource(): StringResource = when (this) {
+private fun NovelReadLaterState.stringResource(): StringResource? = when (this) {
+    NovelReadLaterState.SAVED -> null
     NovelReadLaterState.PENDING -> RStrings.read_later_status_pending
     NovelReadLaterState.RUNNING -> RStrings.read_later_status_running
     NovelReadLaterState.READY -> RStrings.read_later_status_ready

@@ -25,7 +25,6 @@ import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.strings.add_to_read_later
-import com.mrl.pixiv.strings.ai_translation_config_required
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.read_later_added
 import com.mrl.pixiv.strings.read_later_removed
@@ -139,8 +138,6 @@ private fun NovelReadLaterAction(
                 )
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (_: IllegalArgumentException) {
-                ToastUtil.safeShortToast(RStrings.ai_translation_config_required)
             } catch (throwable: Throwable) {
                 ToastUtil.safeShortToast(
                     RStrings.ai_translation_failed,
