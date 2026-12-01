@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.mrl.pixiv.manga
 
 import androidx.compose.foundation.clickable
@@ -16,22 +14,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +41,7 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
@@ -52,13 +49,11 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.load_failed
-import com.mrl.pixiv.strings.reading_manga_add_watchlist
 import com.mrl.pixiv.strings.reading_manga_chapters_empty
-import com.mrl.pixiv.strings.reading_manga_remove_watchlist
-import com.mrl.pixiv.strings.reading_manga_series
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.math.roundToInt
 
 @Composable
 fun MangaSeriesScreen(
@@ -75,8 +70,34 @@ fun MangaSeriesScreen(
     val layout = IllustGridDefaults.relatedLayoutParameters()
     val cardGap = IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width)
     val edgePadding = layout.edgePadding
+    var headerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleBottomInItem by remember { mutableStateOf<Int?>(null) }
+
+    fun updateTitleBottom() {
+        val header = headerCoordinates
+        val title = titleCoordinates
+        if (header != null && title != null && header.isAttached && title.isAttached) {
+            titleBottomInItem = header.localPositionOf(title, Offset.Zero).y.roundToInt() + title.size.height
+        }
+    }
+
+    val headerTitleVisible by remember(gridState) {
+        derivedStateOf {
+            val layoutInfo = gridState.layoutInfo
+            val headerItemOffset = layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == MANGA_SERIES_HEADER_KEY }?.offset?.y
+            layoutInfo.totalItemsCount == 0 || isMangaSeriesHeaderTitleVisible(
+                headerItemOffset = headerItemOffset,
+                titleBottomInItem = titleBottomInItem,
+                viewportStartOffset = layoutInfo.viewportStartOffset,
+            )
+        }
+    }
+
     MangaListScaffold(
-        title = detail?.title ?: stringResource(RStrings.reading_manga_series),
+        title = detail?.title.orEmpty(),
+        titleVisible = shouldShowMangaSeriesTopBarTitle(detail != null, headerTitleVisible),
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = works::refresh,
@@ -95,14 +116,23 @@ fun MangaSeriesScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 24.dp),
             ) {
-                detail?.let { series ->
-                    item(key = "series_header", span = { GridItemSpan(maxLineSpan) }) {
+                // 首帧保留头部槽位，避免详情到达时改变网格的滚动锚点。
+                item(key = MANGA_SERIES_HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                    detail?.let { series ->
                         MangaSeriesHeader(
                             series = series,
                             updating = updating,
                             error = mutationError,
                             onAuthorClick = { navigationManager.navigateToProfileDetailScreen(series.user.id) },
                             onToggleWatchlist = viewModel::toggleWatchlist,
+                            modifier = Modifier.onPlaced {
+                                headerCoordinates = it
+                                updateTitleBottom()
+                            },
+                            titleModifier = Modifier.onPlaced {
+                                titleCoordinates = it
+                                updateTitleBottom()
+                            },
                         )
                     }
                 }
@@ -154,6 +184,7 @@ internal fun MangaSeriesHeader(
     onAuthorClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
 ) {
     InfoGroup(modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -161,6 +192,7 @@ internal fun MangaSeriesHeader(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     series.title,
+                    modifier = titleModifier,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -201,27 +233,12 @@ internal fun MangaSeriesHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Button(
+        SeriesWatchButton(
+            isWatching = series.watchlistAdded,
             onClick = onToggleWatchlist,
-            enabled = !updating,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            colors = if (series.watchlistAdded) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
-        ) {
-            if (updating) {
-                LoadingIndicator(Modifier.size(18.dp))
-            } else {
-                Icon(
-                    if (series.watchlistAdded) Icons.Rounded.Check else Icons.Rounded.Add,
-                    null,
-                    Modifier.size(18.dp)
-                )
-            }
-            Text(
-                stringResource(if (series.watchlistAdded) RStrings.reading_manga_remove_watchlist else RStrings.reading_manga_add_watchlist),
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
+            isUpdating = updating,
+        )
         error?.let {
             Text(
                 stringResource(RStrings.load_failed, it),

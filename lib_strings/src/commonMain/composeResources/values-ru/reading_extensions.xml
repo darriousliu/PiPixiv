@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">Глава %1$d</string>
     <string name="reading_manga_previous">Предыдущая глава</string>
     <string name="reading_manga_next">Следующая глава</string>
-    <string name="reading_manga_add_watchlist">Отслеживать серию</string>
-    <string name="reading_manga_remove_watchlist">Перестать отслеживать</string>
     <string name="reading_manga_latest">Читать последнюю главу</string>
     <string name="reading_manga_empty">Серий манги пока нет</string>
     <string name="reading_manga_watchlist_empty">Начните отслеживать серию манги, чтобы видеть её обновления здесь</string>

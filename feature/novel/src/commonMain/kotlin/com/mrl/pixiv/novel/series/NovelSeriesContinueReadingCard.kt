@@ -3,8 +3,11 @@ package com.mrl.pixiv.novel.series
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -13,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.repository.NovelSeriesReadingProgress
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.novel_series_continue_reading
@@ -30,34 +32,33 @@ internal fun NovelSeriesContinueReadingCard(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.groupContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
-        Column(
+        Row(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // 操作与进度独立显示，避免长章节标题撑大按钮或挤走百分比。
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = stringResource(RStrings.novel_series_continue_reading),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "${stringResource(RStrings.novel_series_continue_reading)} · $percent%",
+                    style = MaterialTheme.typography.labelLarge,
                 )
                 Text(
-                    text = "$percent%",
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    text = progress.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = progress.title,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
             )
         }
     }

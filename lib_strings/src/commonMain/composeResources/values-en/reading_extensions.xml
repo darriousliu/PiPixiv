@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">Episode %1$d</string>
     <string name="reading_manga_previous">Previous episode</string>
     <string name="reading_manga_next">Next episode</string>
-    <string name="reading_manga_add_watchlist">Follow series</string>
-    <string name="reading_manga_remove_watchlist">Unfollow series</string>
     <string name="reading_manga_latest">Read latest episode</string>
     <string name="reading_manga_empty">No manga series yet</string>
     <string name="reading_manga_watchlist_empty">Follow a manga series to find its updates here</string>

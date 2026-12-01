@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">%1$d. bölüm</string>
     <string name="reading_manga_previous">Önceki bölüm</string>
     <string name="reading_manga_next">Sonraki bölüm</string>
-    <string name="reading_manga_add_watchlist">Seriyi takip et</string>
-    <string name="reading_manga_remove_watchlist">Takibi bırak</string>
     <string name="reading_manga_latest">En son bölümü oku</string>
     <string name="reading_manga_empty">Henüz manga serisi yok</string>
     <string name="reading_manga_watchlist_empty">Güncellemelerini burada görmek için bir manga serisini takip edin</string>

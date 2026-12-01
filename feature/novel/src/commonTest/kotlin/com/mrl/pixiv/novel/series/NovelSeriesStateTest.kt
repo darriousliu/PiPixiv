@@ -4,6 +4,7 @@ import com.mrl.pixiv.common.data.AiType
 import com.mrl.pixiv.common.data.User
 import com.mrl.pixiv.common.data.novel.NovelSeriesDetail
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -19,6 +20,18 @@ class NovelSeriesStateTest {
         assertTrue(followed.detail?.watchlistAdded == true)
         assertFalse(unfollowed.detail?.watchlistAdded ?: true)
         assertTrue(followed.detail?.title == initial.detail?.title)
+    }
+
+    @Test
+    fun refreshReplacesHiddenIdsAndAppendMergesThem() {
+        val initial = NovelSeriesState(hiddenNovelIds = setOf(1L))
+        val refreshed = initial.withHiddenNovels(isInitial = true, ids = listOf(2L))
+        val appended = refreshed.withHiddenNovels(isInitial = false, ids = listOf(2L, 3L))
+        val cleared = appended.withHiddenNovels(isInitial = true, ids = emptyList())
+
+        assertEquals(setOf(2L), refreshed.hiddenNovelIds)
+        assertEquals(setOf(2L, 3L), appended.hiddenNovelIds)
+        assertTrue(cleared.hiddenNovelIds.isEmpty())
     }
 
     private fun seriesDetail(watchlistAdded: Boolean) = NovelSeriesDetail(

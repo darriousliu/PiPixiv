@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">第 %1$d 话</string>
     <string name="reading_manga_previous">上一话</string>
     <string name="reading_manga_next">下一话</string>
-    <string name="reading_manga_add_watchlist">追更系列</string>
-    <string name="reading_manga_remove_watchlist">取消追更</string>
     <string name="reading_manga_latest">阅读最新一话</string>
     <string name="reading_manga_empty">暂无漫画系列</string>
     <string name="reading_manga_watchlist_empty">追更漫画系列后，可以在这里查看更新</string>

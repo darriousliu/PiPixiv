@@ -422,6 +422,7 @@
     <string name="download_storage_permission_required">Görselleri indirmek için depolama izni gereklidir. Depolama erişimine izin verip tekrar deneyin.</string>
     <string name="novel_series_continue_reading">Okumaya devam et</string>
     <string name="novel_series_last_read">Son okunan bölüm</string>
+    <string name="novel_series_chapters_hidden">Bölümler engelleme kuralları veya R-18 ayarı nedeniyle gizlendi</string>
     <string name="search_content_type">Görsel türü</string>
     <string name="search_type_all">Tüm türler</string>
     <string name="search_gif_only">Yalnızca GIF</string>

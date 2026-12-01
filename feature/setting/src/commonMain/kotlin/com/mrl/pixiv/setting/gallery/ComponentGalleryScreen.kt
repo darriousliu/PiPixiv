@@ -93,6 +93,7 @@ import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.compose.ui.SectionHeader
+import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.UserPreviewCard
 import com.mrl.pixiv.common.data.Tag
@@ -555,10 +556,16 @@ private fun CardSamples() {
         thumbnail = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest)) },
     )
     GalleryCaption(
-        "关注按钮 FollowButton：未关注用实心 Button（primary），已关注用 OutlinedButton，不用 tonal；" +
-            "两态同高同宽，请求中图标换成加载指示器并禁用。三行依次在页面背景、分段卡片（surfaceContainer）和底部面板（surfaceContainerLow）上",
+        "关注按钮 FollowButton：未关注用实心 Button（primary），已关注用 OutlinedButton。" +
+            "与追更按钮共用 BinaryActionButton。两态同高同宽，请求中图标换成加载指示器并禁用。" +
+            "三行依次在页面背景、分段卡片（groupContainer）和底部面板（surfaceContainerLow）上",
     )
     FollowButtonSamples()
+    GalleryCaption(
+        "追更按钮 SeriesWatchButton：与关注按钮共用 BinaryActionButton，未追更用实心 Button（primary），" +
+            "已追更用 OutlinedButton。系列页在分段卡片（groupContainer）里整宽显示",
+    )
+    SeriesWatchButtonSamples()
     GalleryCaption("分段信息块（详情页/设置）：groupContainer 分段，2dp 间隙、外大内小圆角，无阴影")
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         InfoGroup(index = 0, count = 2) {
@@ -589,6 +596,33 @@ private fun FollowButtonSamples() {
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
             FollowButtonSampleRow(Modifier.padding(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SeriesWatchButtonSamples() {
+    Surface(color = MaterialTheme.colorScheme.groupContainer, shape = MaterialTheme.shapes.large) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SeriesWatchButton(
+                isWatching = false,
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SeriesWatchButton(
+                isWatching = true,
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+            )
+            SeriesWatchButton(
+                isWatching = false,
+                onClick = {},
+                modifier = Modifier.fillMaxWidth(),
+                isUpdating = true,
+            )
         }
     }
 }

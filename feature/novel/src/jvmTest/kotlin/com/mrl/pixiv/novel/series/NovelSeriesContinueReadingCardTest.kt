@@ -28,6 +28,7 @@ import java.util.Locale
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -38,7 +39,8 @@ class NovelSeriesContinueReadingCardTest {
         locale = Locale.SIMPLIFIED_CHINESE,
         label = "继续阅读",
         fontScale = 1f,
-        maximumHeight = 128f,
+        // 标题两行 48 dp，标签一行 20 dp，加上 4 dp 间距和 32 dp 内边距。
+        maximumHeight = 108f,
     )
 
     @Test
@@ -46,7 +48,8 @@ class NovelSeriesContinueReadingCardTest {
         locale = Locale.forLanguageTag("ru"),
         label = "Продолжить чтение",
         fontScale = 2f,
-        maximumHeight = 240f,
+        // 双倍字号下，标题和标签各预留两行，加上间距和内边距约 212 dp。
+        maximumHeight = 224f,
     )
 
     private fun checkCard(locale: Locale, label: String, fontScale: Float, maximumHeight: Float) {
@@ -78,11 +81,17 @@ class NovelSeriesContinueReadingCardTest {
                     captureToImage().toAwtImage(), "png",
                     File(directory, "continue-${locale.language}-$fontScale.png"),
                 )
-                val action = onNodeWithText(label, useUnmergedTree = true)
-                val percent = onNodeWithText("42%", useUnmergedTree = true)
+                val labelText = "$label · 42%"
+                val action = onNodeWithText(labelText, useUnmergedTree = true)
                 action.assertIsDisplayed()
-                percent.assertIsDisplayed()
-                onNodeWithText("42%%", useUnmergedTree = true).assertDoesNotExist()
+                action.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    assertTrue(getLayout(layouts))
+                    val layout = layouts.single()
+                    // 自适应宽度的文字布局宽度小于段落宽度，宽度溢出标记不代表被截断，只看高度。
+                    assertFalse(layout.didOverflowHeight)
+                    assertEquals(labelText.length, layout.getLineEnd(layout.lineCount - 1))
+                }
                 onNodeWithText(title, useUnmergedTree = true)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
                         val layouts = mutableListOf<TextLayoutResult>()
@@ -92,10 +101,8 @@ class NovelSeriesContinueReadingCardTest {
                     }
                 val cardBounds = card.fetchSemanticsNode().boundsInRoot
                 val actionBounds = action.fetchSemanticsNode().boundsInRoot
-                val percentBounds = percent.fetchSemanticsNode().boundsInRoot
                 assertTrue(cardBounds.height <= maximumHeight)
-                assertTrue(actionBounds.right <= percentBounds.left)
-                assertTrue(percentBounds.right <= cardBounds.right)
+                assertTrue(actionBounds.right <= cardBounds.right)
                 card.performClick()
                 runOnIdle { assertEquals(1, clicks) }
             }

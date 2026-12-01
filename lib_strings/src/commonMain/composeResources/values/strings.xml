@@ -149,8 +149,8 @@
     <string name="ai_generate">AI 生成</string>
     <string name="past">过去</string>
     <string name="every_week_r18g">每周(猎奇)</string>
-    <string name="r18" translatable="false">R18</string>
-    <string name="r18_alert_message">需要在 Pixiv 网站 &lt;a href=&quot;https://www.pixiv.net/settings/viewing&quot;&gt;https://www.pixiv.net/settings/viewing&lt;/a&gt; 中打开 R18 开关，否则无效</string>
+    <string name="r18" translatable="false">R-18</string>
+    <string name="r18_alert_message">需要在 Pixiv 网站 &lt;a href=&quot;https://www.pixiv.net/settings/viewing&quot;&gt;https://www.pixiv.net/settings/viewing&lt;/a&gt; 中打开 R-18 开关，否则无效</string>
     <string name="tips">提示</string>
     <string name="download_manager">下载管理</string>
     <string name="download_add_to_queue">添加到下载队列</string>
@@ -433,6 +433,7 @@
     <string name="download_storage_permission_required">下载图片需要存储权限，请允许访问存储空间后重试。</string>
     <string name="novel_series_continue_reading">继续阅读</string>
     <string name="novel_series_last_read">上次阅读的章节</string>
+    <string name="novel_series_chapters_hidden">章节已被屏蔽规则或 R-18 设置隐藏</string>
     <string name="search_content_type">图片类型</string>
     <string name="search_type_all">全部类型</string>
     <string name="search_gif_only">只看 GIF</string>

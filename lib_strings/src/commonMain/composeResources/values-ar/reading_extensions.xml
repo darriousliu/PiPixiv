@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">الفصل %1$d</string>
     <string name="reading_manga_previous">الفصل السابق</string>
     <string name="reading_manga_next">الفصل التالي</string>
-    <string name="reading_manga_add_watchlist">متابعة السلسلة</string>
-    <string name="reading_manga_remove_watchlist">إلغاء متابعة السلسلة</string>
     <string name="reading_manga_latest">قراءة أحدث فصل</string>
     <string name="reading_manga_empty">لا توجد سلاسل مانغا بعد</string>
     <string name="reading_manga_watchlist_empty">تابع سلسلة مانغا لعرض تحديثاتها هنا</string>

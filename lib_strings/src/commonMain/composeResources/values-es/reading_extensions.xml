@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">Capítulo %1$d</string>
     <string name="reading_manga_previous">Capítulo anterior</string>
     <string name="reading_manga_next">Capítulo siguiente</string>
-    <string name="reading_manga_add_watchlist">Seguir serie</string>
-    <string name="reading_manga_remove_watchlist">Dejar de seguir la serie</string>
     <string name="reading_manga_latest">Leer el último capítulo</string>
     <string name="reading_manga_empty">Aún no hay series de manga</string>
     <string name="reading_manga_watchlist_empty">Sigue una serie de manga para ver sus nuevos capítulos aquí</string>

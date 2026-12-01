@@ -2,6 +2,9 @@
 
 package com.mrl.pixiv.novel.series
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,25 +19,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,22 +51,23 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
+import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.novel_series_chapter_count
+import com.mrl.pixiv.strings.novel_series_chapters_hidden
 import com.mrl.pixiv.strings.novel_series_last_read
-import com.mrl.pixiv.strings.novel_watchlist_add
-import com.mrl.pixiv.strings.novel_watchlist_added
-import com.mrl.pixiv.strings.series
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.math.roundToInt
 
 @Composable
 fun NovelSeriesScreen(
@@ -75,16 +81,62 @@ fun NovelSeriesScreen(
     val listState = rememberLazyListState()
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = novels.loadState.refresh is LoadState.Loading
+    val detail = state.detail
+    val lastRead = state.lastRead
+    val isLastReadBlocked = if (lastRead != null) {
+        BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
+    } else {
+        false
+    }
+    val readingTarget = continueReadingTarget(
+        lastRead = lastRead,
+        hasDetail = detail != null,
+        hiddenNovelIds = state.hiddenNovelIds,
+        isLastReadBlocked = isLastReadBlocked,
+    )
+    var headerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleBottomInItem by remember { mutableStateOf<Int?>(null) }
+
+    // 头部与标题的放置回调先后不定，任一方放置后都重算标题底边在头部内的位置。
+    fun updateTitleBottom() {
+        val header = headerCoordinates
+        val title = titleCoordinates
+        if (header != null && title != null && header.isAttached && title.isAttached) {
+            titleBottomInItem = header.localPositionOf(title, Offset.Zero).y.roundToInt() + title.size.height
+        }
+    }
+    val headerTitleVisible by remember(listState) {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val headerItemOffset = layoutInfo.visibleItemsInfo.firstOrNull { it.key == SERIES_HEADER_KEY }?.offset
+            layoutInfo.totalItemsCount == 0 || isSeriesHeaderTitleVisible(
+                headerItemOffset = headerItemOffset,
+                titleBottomInItem = titleBottomInItem,
+                viewportStartOffset = layoutInfo.viewportStartOffset,
+            )
+        }
+    }
+    val showTitle = shouldShowSeriesTopBarTitle(detail != null, headerTitleVisible)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = state.detail?.title ?: stringResource(RStrings.series),
-                        maxLines = 1,
-                    )
+                    AnimatedVisibility(
+                        visible = showTitle,
+                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    ) {
+                        if (detail != null) {
+                            Text(
+                                text = detail.title,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -121,12 +173,22 @@ fun NovelSeriesScreen(
                     ),
                     verticalArrangement = CardListSpacing.itemArrangement(),
                 ) {
-                    state.detail?.let { detail ->
-                        item(key = "series_header") {
-                            InfoGroup {
+                    // 首帧保留头部槽位，避免数据到达时改变列表的滚动锚点。
+                    item(key = SERIES_HEADER_KEY) {
+                        if (detail != null) {
+                            InfoGroup(
+                                modifier = Modifier.onPlaced {
+                                    headerCoordinates = it
+                                    updateTitleBottom()
+                                },
+                            ) {
                                 Text(
                                     text = detail.title,
                                     style = MaterialTheme.typography.headlineSmall,
+                                    modifier = Modifier.onPlaced {
+                                        titleCoordinates = it
+                                        updateTitleBottom()
+                                    },
                                 )
                                 if (detail.caption.isNotBlank()) {
                                     Text(
@@ -174,46 +236,23 @@ fun NovelSeriesScreen(
                                         style = MaterialTheme.typography.labelLarge,
                                     )
                                 }
-                                Button(
+                                SeriesWatchButton(
+                                    isWatching = detail.watchlistAdded,
                                     onClick = viewModel::toggleWatchlist,
-                                    enabled = !state.isUpdatingWatchlist,
                                     modifier = Modifier.fillMaxWidth(),
-                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                                    colors = if (detail.watchlistAdded) {
-                                        ButtonDefaults.filledTonalButtonColors()
-                                    } else {
-                                        ButtonDefaults.buttonColors()
-                                    },
-                                ) {
-                                    if (state.isUpdatingWatchlist) {
-                                        LoadingIndicator(Modifier.size(18.dp))
-                                    } else {
-                                        Icon(
-                                            imageVector = if (detail.watchlistAdded) Icons.Rounded.Check else Icons.Rounded.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(
-                                            if (detail.watchlistAdded) {
-                                                RStrings.novel_watchlist_added
-                                            } else {
-                                                RStrings.novel_watchlist_add
-                                            },
-                                        ),
-                                        modifier = Modifier.padding(start = 8.dp),
-                                    )
-                                }
+                                    isUpdating = state.isUpdatingWatchlist,
+                                )
                             }
                         }
                     }
 
-                    state.lastRead?.let { progress ->
+                    if (readingTarget != null) {
                         item(key = "continue_reading") {
                             NovelSeriesContinueReadingCard(
-                                progress = progress,
-                                onClick = { navigationManager.navigateToNovelDetailScreen(progress.novelId) },
+                                progress = readingTarget,
+                                onClick = {
+                                    navigationManager.navigateToNovelDetailScreen(readingTarget.novelId)
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -225,10 +264,21 @@ fun NovelSeriesScreen(
                                 loadStates = novels.loadState,
                                 itemCount = novels.itemCount,
                                 onRetry = novels::retry,
-                                modifier = if (state.detail == null && state.lastRead == null) {
+                                modifier = if (detail == null && readingTarget == null) {
                                     Modifier.fillParentMaxHeight()
                                 } else {
                                     Modifier.fillMaxWidth().heightIn(min = 240.dp)
+                                },
+                                emptyMessage = if (
+                                    shouldExplainHiddenChapters(
+                                        refreshDone = novels.loadState.refresh is LoadState.NotLoading,
+                                        visibleCount = novels.itemCount,
+                                        hiddenCount = state.hiddenNovelIds.size,
+                                    )
+                                ) {
+                                    stringResource(RStrings.novel_series_chapters_hidden)
+                                } else {
+                                    null
                                 },
                             )
                         }
@@ -239,7 +289,7 @@ fun NovelSeriesScreen(
                         key = novels.itemKey { it.id },
                     ) { index ->
                         val novel = novels[index] ?: return@items
-                        if (state.lastRead?.novelId == novel.id) {
+                        if (lastRead?.novelId == novel.id) {
                             Text(
                                 stringResource(RStrings.novel_series_last_read),
                                 color = MaterialTheme.colorScheme.primary,

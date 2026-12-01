@@ -422,6 +422,7 @@
     <string name="download_storage_permission_required">É necessária permissão de armazenamento para baixar imagens. Permita o acesso ao armazenamento e tente novamente.</string>
     <string name="novel_series_continue_reading">Continuar lendo</string>
     <string name="novel_series_last_read">Último capítulo lido</string>
+    <string name="novel_series_chapters_hidden">Os capítulos estão ocultos pelas regras de bloqueio ou pela opção R-18</string>
     <string name="search_content_type">Tipo de imagem</string>
     <string name="search_type_all">Todos os tipos</string>
     <string name="search_gif_only">Apenas GIF</string>
