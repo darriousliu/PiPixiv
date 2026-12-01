@@ -47,6 +47,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -159,7 +160,7 @@ fun NovelSeriesScreen(
             state = pullRefreshState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .pageViewportPadding(paddingValues),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
@@ -169,7 +170,7 @@ fun NovelSeriesScreen(
                         start = CardListSpacing.edgePadding(),
                         top = 8.dp,
                         end = CardListSpacing.edgePadding(),
-                        bottom = 24.dp,
+                        bottom = paddingValues.calculateBottomPadding() + 24.dp,
                     ),
                     verticalArrangement = CardListSpacing.itemArrangement(),
                 ) {
@@ -325,7 +326,7 @@ fun NovelSeriesScreen(
                         loadStates = novels.loadState,
                         itemCount = novels.itemCount,
                         onRetry = novels::retry,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(bottom = paddingValues.calculateBottomPadding()),
                     )
                 }
                 VerticalScrollbar(

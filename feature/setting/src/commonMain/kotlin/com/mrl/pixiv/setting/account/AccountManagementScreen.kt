@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
@@ -159,7 +159,7 @@ internal fun AccountManagementContent(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+            modifier = Modifier.fillMaxSize().pageViewportPadding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             if (state.busy && state.accounts.isEmpty()) {
@@ -167,8 +167,13 @@ internal fun AccountManagementContent(
                 return@Box
             }
             LazyColumn(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (state.accounts.isEmpty()) {

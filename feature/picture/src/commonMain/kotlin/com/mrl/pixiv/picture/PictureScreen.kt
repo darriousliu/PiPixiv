@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
@@ -66,7 +68,6 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -401,7 +402,7 @@ internal fun PictureScreen(
             }
         }
     }
-    val artworkActions: @Composable (Modifier) -> Unit = { toolbarModifier ->
+    val artworkActions: @Composable () -> Unit = {
         ArtworkActionToolbar(
             isBookmarked = isBookmarked,
             isPrivateBookmark = illust.isPrivateBookmark,
@@ -433,7 +434,7 @@ internal fun PictureScreen(
                     )
                 }
             },
-            modifier = toolbarModifier.navigationBarsPadding(),
+            modifier = Modifier.navigationBarsPadding(),
         )
     }
     fun saveAsImage(url: String) {
@@ -633,7 +634,7 @@ internal fun PictureScreen(
                 }
             }
         },
-    ) {
+    ) { innerPadding ->
         if (isAnyBlocked) {
             BlockSurface(
                 modifier = Modifier.fillMaxSize(),
@@ -675,6 +676,7 @@ internal fun PictureScreen(
                         LazyColumn(
                             state = lazyListState,
                             modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
                         ) {
                             illustImageItems()
                         }
@@ -698,7 +700,6 @@ internal fun PictureScreen(
                 detail = {
                     // Right pane: details and related works
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        var controlsHeight by remember { mutableIntStateOf(0) }
                         val rightPaneWidth = maxWidth
                         val rightMargin = 16.dp
                         val rightCardGap = IllustGridSpacing.cardGap(rightPaneWidth)
@@ -717,11 +718,7 @@ internal fun PictureScreen(
                             } else {
                                 relatedIllusts.itemCount / rightRelatedSpanCount + 1
                             }
-                        LazyColumn(
-                            state = rightListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = with(density) { controlsHeight.toDp() }),
-                        ) {
+                        ArtworkDetailList(state = rightListState, toolbar = artworkActions) {
                             illustDetailItems(
                                 margin = rightMargin,
                                 cardGap = rightCardGap,
@@ -730,35 +727,18 @@ internal fun PictureScreen(
                                 currentRelatedRowCount = rightRelatedRowCount,
                             )
                         }
-                        artworkActions(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .onSizeChanged { controlsHeight = it.height },
-                        )
                     }
                 },
             )
         } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                var controlsHeight by remember { mutableIntStateOf(0) }
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = with(density) { controlsHeight.toDp() }),
-                ) {
-                    illustImageItems()
-                    illustDetailItems(
-                        margin = detailMargin,
-                        cardGap = relatedCardGap,
-                        currentUserSpanCount = userSpanCount,
-                        currentRelatedSpanCount = relatedSpanCount,
-                        currentRelatedRowCount = relatedRowCount,
-                    )
-                }
-                artworkActions(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { controlsHeight = it.height },
+            ArtworkDetailList(state = lazyListState, toolbar = artworkActions) {
+                illustImageItems()
+                illustDetailItems(
+                    margin = detailMargin,
+                    cardGap = relatedCardGap,
+                    currentUserSpanCount = userSpanCount,
+                    currentRelatedSpanCount = relatedSpanCount,
+                    currentRelatedRowCount = relatedRowCount,
                 )
             }
         }
@@ -846,6 +826,28 @@ internal fun PictureScreen(
                     BookmarkState.deleteBookmarkIllust(illust.id)
                 }
             },
+        )
+    }
+}
+
+@Composable
+internal fun ArtworkDetailList(
+    state: LazyListState,
+    toolbar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { toolbar() } },
+    ) { innerPadding ->
+        // 浮层实测高度已包含导航栏和工具栏底边距，末项只再加 16 dp。
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
+            content = content,
         )
     }
 }

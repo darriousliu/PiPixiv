@@ -67,6 +67,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
@@ -277,10 +278,14 @@ internal fun ProfileDetailContent(
             val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .fillMaxWidth(),
+                    .pageViewportPadding(innerPadding)
+                    .fillMaxSize(),
                 state = lazyListState,
-                contentPadding = PaddingValues(horizontal = edgePadding),
+                contentPadding = PaddingValues(
+                    start = edgePadding,
+                    end = edgePadding,
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
             ) {
                 item(key = KEY_USER_INFO) {
                     ProfileIdentityHeader(
@@ -363,6 +368,7 @@ internal fun ProfileDetailContent(
                         )
                     }
                 }
+                // 保留头部折叠所需的滚动距离，与列表的系统底距分开计算。
                 item(key = KEY_SPACE) {
                     Spacer(
                         modifier = Modifier

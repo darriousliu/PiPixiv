@@ -50,6 +50,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
@@ -88,16 +89,17 @@ fun MangaWatchlistScreen(
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = series::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         MangaWatchlistContent(
             watchlist = series,
+            bottomContentPadding = bottomContentPadding,
             modifier = contentModifier,
             navigationManager = navigationManager,
         )
     }
 }
 
-/** 动态页传入双 FAB 留白，独立页和阅读中心由各自的外层处理安全区。 */
+/** 宿主传入列表的完整尾距，动态页额外覆盖两颗悬浮按钮。 */
 @Composable
 fun MangaWatchlistContent(
     watchlist: LazyPagingItems<MangaWatchlistEntry>,
@@ -153,10 +155,11 @@ fun UserMangaSeriesScreen(
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = series::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         MangaPagedListContent(
             emptyText = stringResource(RStrings.reading_manga_empty),
             items = series,
+            bottomContentPadding = bottomContentPadding,
             modifier = contentModifier,
         ) { entry ->
             MangaSeriesCard(entry) { navigationManager.navigateToMangaSeriesScreen(entry.id) }
@@ -168,11 +171,11 @@ fun UserMangaSeriesScreen(
 @Composable
 internal fun MangaListScaffold(
     title: String,
-    titleVisible: Boolean = true,
-    modifier: Modifier,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    content: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    titleVisible: Boolean = true,
+    content: @Composable (viewportModifier: Modifier, bottomContentPadding: Dp) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -203,7 +206,7 @@ internal fun MangaListScaffold(
             )
         },
     ) { padding ->
-        content(Modifier.padding(padding))
+        content(Modifier.pageViewportPadding(padding), padding.calculateBottomPadding() + MangaListBottomPadding)
     }
 }
 
@@ -211,9 +214,9 @@ internal fun MangaListScaffold(
 private fun <T : Any> MangaPagedListContent(
     emptyText: String,
     items: LazyPagingItems<T>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
-    bottomContentPadding: Dp = MangaListBottomPadding,
     content: @Composable (T) -> Unit,
 ) {
     val isRefreshing = items.loadState.refresh is LoadState.Loading

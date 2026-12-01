@@ -6,15 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -58,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.baselineColorScheme
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
 import com.mrl.pixiv.common.compose.theme.rememberAppColorSchemeState
@@ -233,7 +229,7 @@ private val PreviewMinWidth = 200.dp
 /** 双栏的栏间距。 */
 private val WideSpacing = 24.dp
 
-/** 单栏布局中样机卡片的高度。 */
+/** 单栏样机卡片的高度，也是双栏短窗口中可滚动样机的最小高度。 */
 private val PreviewCardHeight = 468.dp
 
 @Composable
@@ -251,12 +247,6 @@ private fun AppearanceLayout(
     var closeSheet by remember { mutableStateOf<(() -> Unit)?>(null) }
     Scaffold(
         modifier = modifier,
-        // 取色时底部边距交给右栏或弹窗处理，弹窗可以延伸到导航栏后面。
-        contentWindowInsets = if (pickerOpen) {
-            ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-        } else {
-            ScaffoldDefaults.contentWindowInsets
-        },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(RStrings.appearance_setting)) },
@@ -271,21 +261,31 @@ private fun AppearanceLayout(
             )
         },
     ) { padding ->
-        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+        val navigationBottom = padding.calculateBottomPadding()
+        BoxWithConstraints(Modifier.fillMaxSize().pageViewportPadding(padding)) {
             // 先给样机卡片留出最小宽度，右栏在剩余空间内伸缩；右栏也放不下时改用单栏。
             // 选项和取色器共用同一判断，打开取色器时不切换布局。
             val sidePanelWidth = (maxWidth - 32.dp - WideSpacing - PreviewMinWidth).coerceAtMost(SidePanelMaxWidth)
             if (sidePanelWidth >= SidePanelMinWidth) {
+                val paneBottom = navigationBottom + 16.dp
+                val previewHeight = (maxHeight - 12.dp - paneBottom).coerceAtLeast(PreviewCardHeight)
                 Row(
-                    Modifier.fillMaxSize().navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(WideSpacing),
                 ) {
-                    preview(true, Modifier.weight(1f).fillMaxHeight())
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                            .padding(top = 12.dp, bottom = paneBottom),
+                    ) {
+                        preview(true, Modifier.fillMaxWidth().height(previewHeight))
+                    }
                     if (pickerOpen) {
-                        picker(true, Modifier.width(sidePanelWidth), onClosePicker)
+                        picker(true, Modifier.width(sidePanelWidth).padding(top = 12.dp), onClosePicker)
                     } else {
-                        Column(Modifier.width(sidePanelWidth).verticalScroll(optionsScroll).padding(bottom = 16.dp)) {
+                        Column(
+                            Modifier.width(sidePanelWidth).fillMaxHeight().verticalScroll(optionsScroll)
+                                .padding(top = 12.dp, bottom = paneBottom),
+                        ) {
                             options()
                         }
                     }
@@ -293,7 +293,7 @@ private fun AppearanceLayout(
             } else {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(optionsScroll)
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = navigationBottom + 24.dp),
                 ) {
                     preview(false, Modifier.fillMaxWidth().height(PreviewCardHeight))
                     options()
@@ -304,7 +304,7 @@ private fun AppearanceLayout(
                     CompactPickerSheet(
                         onClosePicker = onClosePicker,
                         onCloseSheetChange = { closeSheet = it },
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        modifier = Modifier.align(Alignment.TopCenter).imePadding(),
                     ) { close ->
                         picker(false, Modifier, close)
                     }

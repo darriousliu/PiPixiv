@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.data.AppViewMode
@@ -113,9 +114,14 @@ internal fun BookmarkedTagsContent(
         }
         LazyColumn(
             modifier = Modifier
-                .padding(innerPadding)
+                .pageViewportPadding(innerPadding)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = edgePadding, vertical = 8.dp),
+            contentPadding = PaddingValues(
+                start = edgePadding,
+                top = 8.dp,
+                end = edgePadding,
+                bottom = innerPadding.calculateBottomPadding() + 16.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             itemsIndexed(items = tags, key = { _, tag -> tag.name }) { index, tag ->

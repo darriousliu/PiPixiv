@@ -101,7 +101,7 @@ fun MangaSeriesScreen(
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = works::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         ContentPullToRefreshBox(
             modifier = contentModifier.fillMaxSize(),
             isRefreshing = works.loadState.refresh is LoadState.Loading,
@@ -114,7 +114,7 @@ fun MangaSeriesScreen(
                 horizontalArrangement = Arrangement.spacedBy(cardGap),
                 verticalArrangement = Arrangement.spacedBy(cardGap),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 24.dp),
+                contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
             ) {
                 // 首帧保留头部槽位，避免详情到达时改变网格的滚动锚点。
                 item(key = MANGA_SERIES_HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) {

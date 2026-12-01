@@ -44,6 +44,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
@@ -114,7 +115,7 @@ fun NotificationScreen(
             isRefreshing = notifications.loadState.refresh is LoadState.Loading,
             hasContent = notifications.itemCount > 0,
             onRefresh = refresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().pageViewportPadding(padding),
         ) {
             val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
@@ -123,7 +124,7 @@ fun NotificationScreen(
                     start = edgePadding,
                     top = 8.dp,
                     end = edgePadding,
-                    bottom = 24.dp,
+                    bottom = padding.calculateBottomPadding() + 24.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
@@ -210,6 +211,7 @@ fun NotificationScreen(
                     loadStates = notifications.loadState,
                     itemCount = notifications.itemCount,
                     onRetry = notifications::retry,
+                    modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                     emptyMessage = stringResource(RStrings.community_empty_notifications),
                 )
             }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
@@ -25,8 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.Dp
 import com.mrl.pixiv.common.analytics.logException
 import com.mrl.pixiv.common.analytics.recordCrashOperation
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentCrashState
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.network.networkSettings
@@ -126,7 +127,7 @@ fun LoginScreen(
                 }
             }
         }
-    ) {
+    ) { innerPadding ->
         val failure = webViewFailure
         if (failure != null) {
             LoginWebViewError(
@@ -136,13 +137,14 @@ fun LoginScreen(
                 } else {
                     navigationManager::navigateToLoginOptionScreen
                 },
-                modifier = Modifier.padding(it),
+                modifier = Modifier.pageViewportPadding(innerPadding),
+                bottomInset = innerPadding.calculateBottomPadding(),
             )
             return@Scaffold
         }
         Column(
             modifier = Modifier
-                .padding(it)
+                .pageViewportPadding(innerPadding)
                 .fillMaxSize()
         ) {
             when (loadingState) {
@@ -189,6 +191,7 @@ fun LoginScreen(
 internal fun LoginWebViewError(
     message: StringResource,
     onTryOtherMethods: () -> Unit,
+    bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     ContentCrashState(
@@ -196,6 +199,7 @@ internal fun LoginWebViewError(
         onAction = onTryOtherMethods,
         modifier = modifier,
         actionText = stringResource(RStrings.login_other_methods),
+        bottomInset = bottomInset,
     )
 }
 

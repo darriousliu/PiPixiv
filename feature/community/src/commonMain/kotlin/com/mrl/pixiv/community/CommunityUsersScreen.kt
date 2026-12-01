@@ -27,6 +27,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -83,7 +84,7 @@ fun CommunityUsersScreen(
             isRefreshing = users.loadState.refresh is LoadState.Loading,
             hasContent = users.itemCount > 0,
             onRefresh = users::refresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize().pageViewportPadding(padding),
         ) {
             val paneInfo = currentPaneLayoutInfo()
             val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
@@ -91,7 +92,12 @@ fun CommunityUsersScreen(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(300.dp),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(edgePadding),
+                contentPadding = PaddingValues(
+                    start = edgePadding,
+                    top = edgePadding,
+                    end = edgePadding,
+                    bottom = padding.calculateBottomPadding() + 16.dp,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(cardGap),
                 verticalArrangement = Arrangement.spacedBy(cardGap),
             ) {
@@ -121,6 +127,7 @@ fun CommunityUsersScreen(
                     loadStates = users.loadState,
                     itemCount = users.itemCount,
                     onRetry = users::retry,
+                    modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                     emptyMessage = stringResource(
                         if (kind == CommunityUsersKind.FOLLOWERS) {
                             RStrings.community_empty_followers

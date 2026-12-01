@@ -34,10 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
@@ -91,7 +93,8 @@ fun NovelReadLaterScreen(
         },
     ) { paddingValues ->
         NovelReadLaterPage(
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.pageViewportPadding(paddingValues),
+            bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp,
             repository = repository,
             navigationManager = navigationManager,
         )
@@ -101,6 +104,7 @@ fun NovelReadLaterScreen(
 /** Repository-backed body shared by the standalone page and My Reading. */
 @Composable
 fun NovelReadLaterPage(
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     repository: NovelReadLaterRepository = koinInject(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -110,6 +114,7 @@ fun NovelReadLaterPage(
     val scope = rememberCoroutineScope()
     NovelReadLaterContent(
         items = items,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         onOpen = { item ->
             navigationManager.navigateToNovelDetailScreen(
@@ -145,6 +150,7 @@ fun NovelReadLaterContent(
     onOpen: (NovelReadLaterItem) -> Unit,
     onRetry: (NovelReadLaterItem) -> Unit,
     onDelete: (NovelReadLaterItem) -> Unit,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -160,7 +166,7 @@ fun NovelReadLaterContent(
                     start = CardListSpacing.edgePadding(),
                     top = 8.dp,
                     end = CardListSpacing.edgePadding(),
-                    bottom = 24.dp,
+                    bottom = bottomContentPadding,
                 ),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {

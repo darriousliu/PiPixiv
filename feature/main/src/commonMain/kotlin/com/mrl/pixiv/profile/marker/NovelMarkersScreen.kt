@@ -20,11 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
@@ -72,7 +74,8 @@ fun NovelMarkersScreen(
         },
     ) { paddingValues ->
         NovelMarkersPage(
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.pageViewportPadding(paddingValues),
+            bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp,
             viewModel = viewModel,
             navigationManager = navigationManager,
         )
@@ -81,6 +84,7 @@ fun NovelMarkersScreen(
 
 @Composable
 fun NovelMarkersPage(
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: NovelMarkersViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -88,6 +92,7 @@ fun NovelMarkersPage(
     val markers = viewModel.markers.collectAsLazyPagingItems()
     NovelMarkersContent(
         markers = markers,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         onNovelClick = { novelId, markerPage ->
             navigationManager.navigateToNovelDetailScreen(novelId, markerPage = markerPage)
@@ -111,6 +116,7 @@ internal fun NovelMarkersContent(
     onSeriesClick: (Long) -> Unit,
     onBookmarkClick: (Novel, Boolean, Restrict, List<String>?) -> Unit,
     onDeleteMarker: (Long) -> Unit,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     readLaterAction: @Composable (Novel) -> Unit = { NovelReadLaterButton(novel = it) },
 ) {
@@ -133,7 +139,7 @@ internal fun NovelMarkersContent(
                     start = CardListSpacing.edgePadding(),
                     top = 8.dp,
                     end = CardListSpacing.edgePadding(),
-                    bottom = 24.dp,
+                    bottom = bottomContentPadding,
                 ),
                 verticalArrangement = CardListSpacing.itemArrangement(),
             ) {
@@ -179,6 +185,7 @@ internal fun NovelMarkersContent(
                 loadStates = markers.loadState,
                 itemCount = markers.itemCount,
                 onRetry = markers::retry,
+                modifier = Modifier.padding(bottom = bottomContentPadding),
                 emptyMessage = stringResource(RStrings.novel_markers_empty),
             )
             VerticalScrollbar(

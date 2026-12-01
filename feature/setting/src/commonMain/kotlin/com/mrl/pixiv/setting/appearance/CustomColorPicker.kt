@@ -8,13 +8,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -154,8 +161,14 @@ internal fun CustomColorPicker(
             val compactButtonPadding = if (LocalDensity.current.fontScale > 1.2f) {
                 PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             } else null
+            val actionInsets = if (wide) {
+                WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+            } else {
+                WindowInsets(0)
+            }
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = if (wide) 0.dp else 12.dp),
+                modifier = Modifier.fillMaxWidth().windowInsetsPadding(actionInsets)
+                    .padding(top = 16.dp, bottom = if (wide) 0.dp else 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
