@@ -201,15 +201,6 @@ private fun NovelReadLaterItem(
             }
         },
         metadata = {
-            if (item.novelCaption.isNotBlank()) {
-                Text(
-                    text = item.novelCaption,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             if (item.state != NovelReadLaterState.SAVED) {
                 if (item.model.isNotBlank()) {
                     Text(

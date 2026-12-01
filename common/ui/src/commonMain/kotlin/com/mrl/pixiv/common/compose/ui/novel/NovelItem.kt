@@ -164,7 +164,7 @@ fun NovelItem(
     }
 }
 
-/** 作品和稍后读队列共用的小说卡片，封面与作品信息并排，扩展信息与操作栏使用整卡宽度。 */
+/** 作品和稍后读队列共用的小说卡片。扩展信息排在封面右侧的标签下方，底部操作栏占满卡宽。 */
 @Composable
 fun NovelCard(
     title: String,
@@ -202,8 +202,8 @@ fun NovelCard(
                 onSeriesClick = onSeriesClick,
                 isAiGenerated = isAiGenerated,
                 tags = tags,
+                metadata = metadata,
             )
-            metadata?.invoke()
             if (onViewMoreClick != null || trailingActions != null) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
@@ -241,6 +241,7 @@ private fun NovelCardHeader(
     onSeriesClick: (() -> Unit)?,
     isAiGenerated: Boolean,
     tags: List<Tag>,
+    metadata: (@Composable () -> Unit)?,
 ) {
     val context = LocalPlatformContext.current
     Row(
@@ -279,6 +280,7 @@ private fun NovelCardHeader(
             )
             NovelCardStats(author, wordCount, publicationDate)
             if (tags.isNotEmpty()) NovelCardTags(tags)
+            metadata?.invoke()
         }
     }
 }
