@@ -391,6 +391,7 @@
     <string name="add_to_read_later">あとで読むに追加</string>
     <string name="remove_from_read_later">あとで読むから削除</string>
     <string name="read_later_added">追加して事前翻訳を開始しました</string>
+    <string name="read_later_saved">あとで読むに追加しました</string>
     <string name="read_later_removed">あとで読むから削除しました</string>
     <string name="read_later_empty">あとで読む小説はありません</string>
     <string name="read_later_status_pending">翻訳待ち</string>

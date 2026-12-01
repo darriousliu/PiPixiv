@@ -30,6 +30,7 @@ import com.mrl.pixiv.strings.add_to_read_later
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.read_later_added
 import com.mrl.pixiv.strings.read_later_removed
+import com.mrl.pixiv.strings.read_later_saved
 import com.mrl.pixiv.strings.remove_from_read_later
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -126,24 +127,26 @@ private fun NovelReadLaterAction(
     content(isAdded) {
         scope.launch {
             try {
-                if (!isAdded) {
-                    repository.enqueue(
-                        novel = novel,
-                        targetLanguage = targetLanguage,
-                    )
-                } else {
+                val message = if (isAdded) {
                     repository.remove(
                         novelId = novel.id,
                         targetLanguage = targetLanguage,
                     )
-                }
-                ToastUtil.safeShortToast(
-                    if (!isAdded) {
+                    RStrings.read_later_removed
+                } else {
+                    val config = preference.aiTranslationConfig
+                    repository.enqueue(
+                        novel = novel,
+                        targetLanguage = targetLanguage,
+                        config = config,
+                    )
+                    if (config.apiKey.isNotBlank()) {
                         RStrings.read_later_added
                     } else {
-                        RStrings.read_later_removed
+                        RStrings.read_later_saved
                     }
-                )
+                }
+                ToastUtil.safeShortToast(message)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {

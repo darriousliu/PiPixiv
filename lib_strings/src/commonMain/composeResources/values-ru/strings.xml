@@ -391,6 +391,7 @@
     <string name="add_to_read_later">Добавить в «Прочитать позже»</string>
     <string name="remove_from_read_later">Удалить из «Прочитать позже»</string>
     <string name="read_later_added">Добавлено, предварительный перевод начат</string>
+    <string name="read_later_saved">Добавлено в «Прочитать позже»</string>
     <string name="read_later_removed">Удалено из списка</string>
     <string name="read_later_empty">Нет романов для чтения позже</string>
     <string name="read_later_status_pending">Ожидает перевода</string>

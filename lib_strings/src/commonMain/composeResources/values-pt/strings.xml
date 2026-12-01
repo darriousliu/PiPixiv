@@ -391,6 +391,7 @@
     <string name="add_to_read_later">Adicionar a Ler mais tarde</string>
     <string name="remove_from_read_later">Remover de Ler mais tarde</string>
     <string name="read_later_added">Adicionado e pré-tradução iniciada</string>
+    <string name="read_later_saved">Adicionado a Ler mais tarde</string>
     <string name="read_later_removed">Removido de Ler mais tarde</string>
     <string name="read_later_empty">Nenhuma novela guardada para depois</string>
     <string name="read_later_status_pending">A aguardar tradução</string>

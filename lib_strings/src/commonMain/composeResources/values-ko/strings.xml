@@ -391,6 +391,7 @@
     <string name="add_to_read_later">나중에 읽기에 추가</string>
     <string name="remove_from_read_later">나중에 읽기에서 삭제</string>
     <string name="read_later_added">추가하고 사전 번역을 시작했습니다</string>
+    <string name="read_later_saved">나중에 읽기에 추가했습니다</string>
     <string name="read_later_removed">나중에 읽기에서 삭제했습니다</string>
     <string name="read_later_empty">나중에 읽을 소설이 없습니다</string>
     <string name="read_later_status_pending">번역 대기 중</string>

@@ -391,6 +391,7 @@
     <string name="add_to_read_later">إضافة إلى القراءة لاحقًا</string>
     <string name="remove_from_read_later">إزالة من القراءة لاحقًا</string>
     <string name="read_later_added">تمت الإضافة وبدأت الترجمة المسبقة</string>
+    <string name="read_later_saved">تمت الإضافة إلى القراءة لاحقًا</string>
     <string name="read_later_removed">تمت الإزالة من القراءة لاحقًا</string>
     <string name="read_later_empty">لا توجد روايات للقراءة لاحقًا</string>
     <string name="read_later_status_pending">في انتظار الترجمة</string>

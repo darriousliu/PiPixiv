@@ -391,6 +391,7 @@
     <string name="add_to_read_later">Zu „Später lesen“ hinzufügen</string>
     <string name="remove_from_read_later">Aus „Später lesen“ entfernen</string>
     <string name="read_later_added">Hinzugefügt und Vorübersetzung gestartet</string>
+    <string name="read_later_saved">Zu „Später lesen“ hinzugefügt</string>
     <string name="read_later_removed">Aus „Später lesen“ entfernt</string>
     <string name="read_later_empty">Keine Romane zum späteren Lesen</string>
     <string name="read_later_status_pending">Wartet auf Übersetzung</string>

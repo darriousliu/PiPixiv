@@ -392,6 +392,7 @@
     <string name="add_to_read_later">Add to read later</string>
     <string name="remove_from_read_later">Remove from read later</string>
     <string name="read_later_added">Added and pre-translation started</string>
+    <string name="read_later_saved">Added to read later</string>
     <string name="read_later_removed">Removed from read later</string>
     <string name="read_later_empty">No novels saved for later</string>
     <string name="read_later_status_pending">Waiting for translation</string>

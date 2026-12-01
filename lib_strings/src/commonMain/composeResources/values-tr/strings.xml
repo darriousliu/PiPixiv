@@ -391,6 +391,7 @@
     <string name="add_to_read_later">Daha sonra oku listesine ekle</string>
     <string name="remove_from_read_later">Daha sonra oku listesinden kaldır</string>
     <string name="read_later_added">Eklendi ve ön çeviri başlatıldı</string>
+    <string name="read_later_saved">Daha sonra oku listesine eklendi</string>
     <string name="read_later_removed">Daha sonra oku listesinden kaldırıldı</string>
     <string name="read_later_empty">Daha sonra okunacak roman yok</string>
     <string name="read_later_status_pending">Çeviri bekleniyor</string>

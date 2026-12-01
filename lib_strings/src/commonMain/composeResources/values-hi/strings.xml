@@ -391,6 +391,7 @@
     <string name="add_to_read_later">बाद में पढ़ें में जोड़ें</string>
     <string name="remove_from_read_later">बाद में पढ़ें से हटाएँ</string>
     <string name="read_later_added">जोड़ा गया और पूर्व-अनुवाद शुरू हुआ</string>
+    <string name="read_later_saved">“बाद में पढ़ें” में जोड़ दिया गया</string>
     <string name="read_later_removed">बाद में पढ़ें से हटा दिया गया</string>
     <string name="read_later_empty">बाद में पढ़ने के लिए कोई उपन्यास नहीं</string>
     <string name="read_later_status_pending">अनुवाद की प्रतीक्षा</string>

@@ -403,6 +403,7 @@
     <string name="add_to_read_later">添加到稍后阅读</string>
     <string name="remove_from_read_later">从稍后阅读移除</string>
     <string name="read_later_added">已加入稍后阅读并开始预翻译</string>
+    <string name="read_later_saved">已加入稍后阅读</string>
     <string name="read_later_removed">已从稍后阅读移除</string>
     <string name="read_later_empty">暂无稍后阅读小说</string>
     <string name="read_later_status_pending">等待翻译</string>
