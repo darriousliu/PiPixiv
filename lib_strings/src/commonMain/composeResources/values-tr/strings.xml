@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">Çeviri hazır</string>
     <string name="read_later_status_failed">Çeviri başarısız</string>
     <string name="profile_details">Profil ayrıntıları</string>
+    <string name="profile_more_info">Ayrıntılar</string>
+    <string name="profile_introduction">Hakkında</string>
     <string name="profile_account">Hesap</string>
     <string name="profile_webpage">Web sitesi</string>
     <string name="profile_birthday">Doğum günü</string>

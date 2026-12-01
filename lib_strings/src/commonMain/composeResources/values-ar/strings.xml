@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">الترجمة جاهزة</string>
     <string name="read_later_status_failed">فشلت الترجمة</string>
     <string name="profile_details">تفاصيل الملف الشخصي</string>
+    <string name="profile_more_info">التفاصيل</string>
+    <string name="profile_introduction">نبذة</string>
     <string name="profile_account">الحساب</string>
     <string name="profile_webpage">الموقع الإلكتروني</string>
     <string name="profile_birthday">تاريخ الميلاد</string>

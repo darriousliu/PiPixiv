@@ -49,6 +49,24 @@ class NavigationSerializationTest {
         assertEquals(MainPage.Ranking, restored.currentMainPage)
     }
 
+    @Test
+    fun userReportFromProfileKeepsItsDestinationAndBackNavigationAfterRestore() {
+        val navigation = NavigationManager(Destination.Main)
+        navigation.navigateToProfileDetailScreen(9)
+        navigation.navigateToReportScreen(9, ReportType.USER)
+        val report = Destination.Report(9, ReportType.USER)
+        assertEquals(report, navigation.currentDestination)
+
+        val snapshot = navigation.saveState()
+        val encoded = Json.encodeToString(NavigationStateSnapshot.serializer(), snapshot)
+        val restored = NavigationManager()
+        restored.restoreState(Json.decodeFromString(NavigationStateSnapshot.serializer(), encoded))
+
+        assertEquals(report, restored.currentDestination)
+        restored.popBackStack()
+        assertEquals(Destination.ProfileDetail(9), restored.currentDestination)
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     @Test
     fun everyDestinationCanBeSavedAndRestoredWithTheDefaultJsonDiscriminator() {

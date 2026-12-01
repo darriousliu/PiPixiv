@@ -367,7 +367,11 @@ class NavigationManager(
     }
 
     fun navigateToReportCommentScreen(commentId: Long, type: ReportType) {
-        navigate(destination = Destination.Report(commentId, type))
+        navigateToReportScreen(commentId, type)
+    }
+
+    fun navigateToReportScreen(id: Long, type: ReportType) {
+        navigate(destination = Destination.Report(id, type))
     }
 
     fun navigateToNovelDetailScreen(

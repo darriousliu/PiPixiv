@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">翻訳準備完了</string>
     <string name="read_later_status_failed">翻訳に失敗しました</string>
     <string name="profile_details">プロフィール</string>
+    <string name="profile_more_info">詳細情報</string>
+    <string name="profile_introduction">自己紹介</string>
     <string name="profile_account">アカウント</string>
     <string name="profile_webpage">ウェブサイト</string>
     <string name="profile_birthday">誕生日</string>

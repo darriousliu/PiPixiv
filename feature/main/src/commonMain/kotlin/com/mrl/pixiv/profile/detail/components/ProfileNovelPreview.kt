@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ElevatedCard
@@ -69,11 +68,6 @@ internal fun ProfileNovelPreview(
                     onClick = throttleClick(onClick = onAllClick),
                 ) {
                     Text(text = stringResource(RStrings.view_all))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(12.dp),
-                    )
                 }
             },
         )

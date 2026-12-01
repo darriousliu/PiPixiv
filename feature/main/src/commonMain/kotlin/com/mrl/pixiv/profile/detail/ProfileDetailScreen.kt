@@ -2,9 +2,7 @@ package com.mrl.pixiv.profile.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,14 +11,13 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreVert
@@ -33,6 +30,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.MenuDefaults
@@ -48,10 +46,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment.Companion.CenterVertically
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
@@ -61,18 +60,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
-import com.mrl.pixiv.common.compose.theme.groupInset
-import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.BlockSurface
-import com.mrl.pixiv.common.compose.ui.InfoGroup
-import com.mrl.pixiv.common.compose.ui.InfoGroupDefaults
-import com.mrl.pixiv.common.compose.ui.SectionHeader
+import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
@@ -83,12 +79,14 @@ import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
 import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
+import com.mrl.pixiv.common.router.ReportType
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.allowRgb565
 import com.mrl.pixiv.common.util.copyToClipboard
 import com.mrl.pixiv.common.util.platform
+import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.profile.detail.components.IllustWidget
 import com.mrl.pixiv.profile.detail.components.NovelBookmarkWidget
@@ -103,28 +101,6 @@ import com.mrl.pixiv.strings.illustration_works
 import com.mrl.pixiv.strings.manga
 import com.mrl.pixiv.strings.more
 import com.mrl.pixiv.strings.private_follow
-import com.mrl.pixiv.strings.profile_account
-import com.mrl.pixiv.strings.profile_birthday
-import com.mrl.pixiv.strings.profile_chair
-import com.mrl.pixiv.strings.profile_desk
-import com.mrl.pixiv.strings.profile_desktop
-import com.mrl.pixiv.strings.profile_details
-import com.mrl.pixiv.strings.profile_job
-import com.mrl.pixiv.strings.profile_monitor
-import com.mrl.pixiv.strings.profile_mouse
-import com.mrl.pixiv.strings.profile_music
-import com.mrl.pixiv.strings.profile_pawoo
-import com.mrl.pixiv.strings.profile_pc
-import com.mrl.pixiv.strings.profile_printer
-import com.mrl.pixiv.strings.profile_region
-import com.mrl.pixiv.strings.profile_scanner
-import com.mrl.pixiv.strings.profile_tablet
-import com.mrl.pixiv.strings.profile_tool
-import com.mrl.pixiv.strings.profile_twitter
-import com.mrl.pixiv.strings.profile_twitter_url
-import com.mrl.pixiv.strings.profile_webpage
-import com.mrl.pixiv.strings.profile_workspace
-import com.mrl.pixiv.strings.profile_workspace_comment
 import com.mrl.pixiv.strings.report_user
 import com.mrl.pixiv.strings.user_blocked
 import com.mrl.pixiv.strings.view_all
@@ -135,7 +111,6 @@ import org.koin.core.parameter.parametersOf
 import kotlin.math.pow
 
 private const val KEY_USER_INFO = "user_info"
-private const val KEY_USER_DETAILS = "user_details"
 private const val KEY_USER_ILLUSTS = "user_illusts"
 private const val KEY_USER_MANGAS = "user_mangas"
 private const val KEY_USER_NOVELS = "user_novels"
@@ -165,7 +140,7 @@ fun ProfileDetailScreen(
         isFollowing = isFollowing,
         isUpdatingFollow = isUpdatingFollow,
         onBack = navigationManager::popBackStack,
-        onAvatarClick = { url ->
+        onOpenImage = { url ->
             navigationManager.navigateToImagePreviewScreen(
                 imageUrls = listOf(url),
                 initialIndex = 0,
@@ -188,9 +163,10 @@ fun ProfileDetailScreen(
             viewModel.removeBlockUser(uid)
         },
         onFollowing = { navigationManager.navigateToFollowingScreen(userInfo.user.id) },
-        onCopyId = {
-            coroutineScope.launch { copyToClipboard(userInfo.user.id.toString()) }
+        onCopy = { text ->
+            coroutineScope.launch { copyToClipboard(text) }
         },
+        onReportUser = { navigationManager.navigateToReportScreen(userInfo.user.id, ReportType.USER) },
         onRelatedUsers = { navigationManager.navigateToRelatedUsers(userInfo.user.id) },
         onMangaSeries = { navigationManager.navigateToUserMangaSeriesScreen(userInfo.user.id) },
         onOpenIllustsAll = { navigationManager.navigateToUserIllustScreen(uid) },
@@ -213,13 +189,14 @@ internal fun ProfileDetailContent(
     isFollowing: Boolean,
     isUpdatingFollow: Boolean,
     onBack: () -> Unit,
-    onAvatarClick: (String) -> Unit,
+    onOpenImage: (String) -> Unit,
     onToggleFollow: () -> Unit,
     onPrivateFollow: (Long) -> Unit,
     onBlockUser: (Long) -> Unit,
     onRemoveBlockUser: () -> Unit,
     onFollowing: () -> Unit,
-    onCopyId: () -> Unit,
+    onCopy: (String) -> Unit,
+    onReportUser: () -> Unit,
     onRelatedUsers: () -> Unit,
     onMangaSeries: () -> Unit,
     onOpenIllustsAll: () -> Unit,
@@ -235,6 +212,7 @@ internal fun ProfileDetailContent(
 ) {
     val userInfo = state.userInfo
     val lazyListState = rememberLazyListState()
+    var showProfileSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier
@@ -246,7 +224,7 @@ internal fun ProfileDetailContent(
                     title = {},
                     navigationIcon = {
                         IconButton(
-                            onClick = onBack,
+                            onClick = throttleClick(onClick = onBack),
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -260,12 +238,13 @@ internal fun ProfileDetailContent(
                 ProfileDetailAppBar(
                     userInfo = userInfo,
                     scrollBehavior = scrollBehavior,
-                    isBlocked = isBlocked,
                     isSelf = isSelf,
                     isFollowing = isFollowing,
                     isUpdatingFollow = isUpdatingFollow,
                     onBack = onBack,
-                    onAvatarClick = onAvatarClick,
+                    onAvatarClick = onOpenImage,
+                    onToggleFollow = onToggleFollow,
+                    onReportUser = onReportUser,
                     onPrivateFollow = onPrivateFollow,
                     onBlockUser = onBlockUser,
                 )
@@ -306,19 +285,13 @@ internal fun ProfileDetailContent(
                 item(key = KEY_USER_INFO) {
                     ProfileIdentityHeader(
                         userInfo = userInfo,
-                        isSelf = isSelf,
-                        isFollowing = isFollowing,
-                        isUpdatingFollow = isUpdatingFollow,
-                        onToggleFollow = onToggleFollow,
                         onFollowing = onFollowing,
-                        onCopyId = onCopyId,
+                        onCopyId = { onCopy(userInfo.user.id.toString()) },
+                        onMoreInfo = { showProfileSheet = true },
                         onRelatedUsers = onRelatedUsers,
                         onMangaSeries = onMangaSeries,
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                }
-                item(key = KEY_USER_DETAILS) {
-                    ProfileDetails(userInfo = userInfo)
                 }
                 if (state.userIllusts.isNotEmpty()) {
                     item(key = KEY_USER_ILLUSTS) {
@@ -400,154 +373,15 @@ internal fun ProfileDetailContent(
             }
         }
     }
-}
 
-private data class ProfileDetailItem(
-    val label: String,
-    val value: String,
-    val tabular: Boolean = false,
-)
-
-@Composable
-internal fun ProfileDetails(
-    userInfo: UserDetailResp,
-    modifier: Modifier = Modifier,
-) {
-    val profile = userInfo.profile
-    val workspace = userInfo.workspace
-    val profileDetails = listOf(
-        ProfileDetailItem(stringResource(RStrings.profile_account), userInfo.user.account),
-        ProfileDetailItem(stringResource(RStrings.profile_webpage), profile.webpage),
-        ProfileDetailItem(stringResource(RStrings.profile_birthday), profile.birth, tabular = true),
-        ProfileDetailItem(stringResource(RStrings.profile_region), profile.region),
-        ProfileDetailItem(stringResource(RStrings.profile_job), profile.job),
-        ProfileDetailItem(stringResource(RStrings.profile_twitter), profile.twitterAccount),
-        ProfileDetailItem(stringResource(RStrings.profile_twitter_url), profile.twitterURL),
-        ProfileDetailItem(stringResource(RStrings.profile_pawoo), profile.pawooURL),
-    ).filter { it.value.isNotEmpty() }
-    val workspaceDetails = if (workspace == null) {
-        emptyList()
-    } else {
-        listOf(
-            ProfileDetailItem(stringResource(RStrings.profile_pc), workspace.pc),
-            ProfileDetailItem(stringResource(RStrings.profile_monitor), workspace.monitor),
-            ProfileDetailItem(stringResource(RStrings.profile_tool), workspace.tool),
-            ProfileDetailItem(stringResource(RStrings.profile_scanner), workspace.scanner),
-            ProfileDetailItem(stringResource(RStrings.profile_tablet), workspace.tablet),
-            ProfileDetailItem(stringResource(RStrings.profile_mouse), workspace.mouse),
-            ProfileDetailItem(stringResource(RStrings.profile_printer), workspace.printer),
-            ProfileDetailItem(stringResource(RStrings.profile_desktop), workspace.desktop),
-            ProfileDetailItem(stringResource(RStrings.profile_music), workspace.music),
-            ProfileDetailItem(stringResource(RStrings.profile_desk), workspace.desk),
-            ProfileDetailItem(stringResource(RStrings.profile_chair), workspace.chair),
-            ProfileDetailItem(
-                stringResource(RStrings.profile_workspace_comment),
-                workspace.comment,
-            ),
-        ).filter { it.value.isNotEmpty() }
-    }
-    val workspaceImageUrl = workspace?.workspaceImageURL.orEmpty()
-
-    if (profileDetails.isEmpty() && workspaceDetails.isEmpty() && workspaceImageUrl.isEmpty()) return
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        if (profileDetails.isNotEmpty()) {
-            ProfileDetailSection(
-                title = stringResource(RStrings.profile_details),
-                details = profileDetails,
-            )
-        }
-
-        if (workspaceDetails.isNotEmpty() || workspaceImageUrl.isNotEmpty()) {
-            ProfileDetailSection(
-                title = stringResource(RStrings.profile_workspace),
-                details = workspaceDetails,
-                imageUrl = workspaceImageUrl,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProfileDetailSection(
-    title: String,
-    details: List<ProfileDetailItem>,
-    modifier: Modifier = Modifier,
-    imageUrl: String = "",
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        SectionHeader(text = title)
-        InfoGroup {
-            if (imageUrl.isNotEmpty()) {
-                val imageShape = MaterialTheme.shapes.medium
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalPlatformContext.current)
-                        .data(imageUrl)
-                        .allowRgb565(true)
-                        .build(),
-                    contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 320.dp)
-                        .clip(imageShape)
-                        .background(MaterialTheme.colorScheme.groupInset)
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = imageShape,
-                        ),
-                )
-            }
-            if (details.isNotEmpty()) {
-                SelectionContainer {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(InfoGroupDefaults.ItemSpacing),
-                    ) {
-                        details.forEach { detail ->
-                            ProfileDetailRow(
-                                label = detail.label,
-                                value = detail.value,
-                                tabular = detail.tabular,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileDetailRow(
-    label: String,
-    value: String,
-    tabular: Boolean = false,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = if (tabular) {
-                MaterialTheme.typography.bodyMedium.tabularNumbers
-            } else {
-                MaterialTheme.typography.bodyMedium
+    if (showProfileSheet && !isBlocked && hasProfileDetails(userInfo)) {
+        ProfileDetailSheet(
+            userInfo = userInfo,
+            onDismissRequest = { showProfileSheet = false },
+            onCopy = onCopy,
+            onOpenImage = { url ->
+                showProfileSheet = false
+                onOpenImage(url)
             },
         )
     }
@@ -557,10 +391,11 @@ private fun ProfileDetailRow(
 internal fun ProfileDetailAppBar(
     userInfo: UserDetailResp,
     scrollBehavior: TopAppBarScrollBehavior,
-    isBlocked: Boolean,
     isUpdatingFollow: Boolean,
     onBack: () -> Unit,
     onAvatarClick: (String) -> Unit,
+    onToggleFollow: () -> Unit,
+    onReportUser: () -> Unit,
     onPrivateFollow: (Long) -> Unit,
     onBlockUser: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -569,13 +404,15 @@ internal fun ProfileDetailAppBar(
 ) {
     val avatarUrl = userInfo.user.profileImageUrls.medium
     val avatarSize = 50.dp
-    val expandedHeight = TopAppBarDefaults.MediumAppBarExpandedHeight + avatarSize
-    val backgroundHeight = TopAppBarDefaults.MediumAppBarExpandedHeight +
-            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
-            avatarSize * scrollBehavior.state.collapsedFraction.pow(2) +
-            with(LocalDensity.current) {
-                scrollBehavior.state.heightOffset.toDp()
-            }
+    val collapsedFraction = scrollBehavior.state.collapsedFraction
+    val avatarDiameter = avatarSize * (2 - collapsedFraction)
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val collapsedHeight = TopAppBarDefaults.MediumAppBarCollapsedHeight
+    val expandedHeight = collapsedHeight + avatarSize * 2 + 4.dp
+    val avatarOverhang = avatarSize + 8.dp
+    val backgroundHeight = expandedHeight - avatarOverhang + statusBarHeight +
+        avatarOverhang * collapsedFraction.pow(2) +
+        with(LocalDensity.current) { scrollBehavior.state.heightOffset.toDp() }
     val backgroundUrl = userInfo.profile.backgroundImageURL.ifEmpty {
         userInfo.user.profileImageUrls.medium
     }
@@ -591,6 +428,7 @@ internal fun ProfileDetailAppBar(
     Box(modifier = modifier.fillMaxWidth()) {
         if (hasBackground) {
             val scrim = MaterialTheme.colorScheme.scrim
+            val surface = MaterialTheme.colorScheme.surface
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -614,38 +452,69 @@ internal fun ProfileDetailAppBar(
                         .graphicsLayer { alpha = scrollBehavior.state.collapsedFraction }
                         .background(Brush.verticalGradient(listOf(Color.Transparent, scrim))),
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(statusBarHeight + 20.dp)
+                        .drawWithCache {
+                            val brush = Brush.verticalGradient(listOf(surface, Color.Transparent))
+                            onDrawBehind { drawRect(brush, alpha = 0.7f) }
+                        },
+                )
             }
         }
+        val expandedTitleStyle = LocalTextStyle.current.merge(MaterialTheme.typography.headlineSmall)
         MediumTopAppBar(
             title = {
-                Row(
-                    verticalAlignment = CenterVertically
-                ) {
-                    UserAvatar(
-                        url = avatarUrl,
-                        modifier = Modifier.size(avatarSize * (2 - scrollBehavior.state.collapsedFraction)),
-                        onClick = {
-                            if (avatarUrl.isNotBlank()) {
-                                onAvatarClick(avatarUrl)
-                            }
-                        },
-                        contentDescription = userInfo.user.name,
-                    )
-                    if (scrollBehavior.state.collapsedFraction == 1f) {
-                        Text(
-                            modifier = Modifier.padding(start = 10.dp),
-                            text = userInfo.user.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleLarge,
+                // MediumTopAppBar 用 headlineSmall 渲染下行，用 titleLarge 渲染上行。
+                val isExpandedRow = LocalTextStyle.current == expandedTitleStyle
+                val isCollapsed = collapsedFraction == 1f
+                // 头像缩到上行能容纳的尺寸后再参与淡入，避免撑高上行。
+                val showAvatar = if (isExpandedRow) !isCollapsed else avatarDiameter <= collapsedHeight
+                if (showAvatar) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        ProfileAvatar(
+                            url = avatarUrl,
+                            size = avatarDiameter,
+                            onClick = {
+                                if (avatarUrl.isNotBlank()) onAvatarClick(avatarUrl)
+                            },
+                            contentDescription = userInfo.user.name,
                         )
+                        if (isCollapsed) {
+                            Text(
+                                modifier = Modifier
+                                    .align(Alignment.CenterVertically)
+                                    .padding(start = 10.dp),
+                                text = userInfo.user.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        } else if (userInfo.user.id > 0 && !isSelf && collapsedFraction < 0.5f) {
+                            Spacer(Modifier.weight(1f))
+                            FollowButton(
+                                isFollowing = isFollowing,
+                                onClick = onToggleFollow,
+                                modifier = Modifier
+                                    .padding(end = 12.dp)
+                                    .graphicsLayer {
+                                        alpha = (1f - scrollBehavior.state.collapsedFraction * 2f)
+                                            .coerceIn(0f, 1f)
+                                    },
+                                isUpdating = isUpdatingFollow,
+                            )
+                        }
                     }
                 }
             },
             modifier = Modifier.statusBarsPadding(),
             navigationIcon = {
                 FilledTonalIconButton(
-                    onClick = onBack,
+                    onClick = throttleClick(onClick = onBack),
                     shapes = IconButtonDefaults.shapes(),
                     colors = buttonColors,
                     modifier = Modifier.padding(start = 4.dp),
@@ -657,10 +526,10 @@ internal fun ProfileDetailAppBar(
                 }
             },
             actions = {
-                if (!isBlocked) {
+                if (!isSelf) {
                     Box(modifier = Modifier.padding(end = 4.dp)) {
                         FilledTonalIconButton(
-                            onClick = { showMenu = true },
+                            onClick = throttleClick { showMenu = true },
                             shapes = IconButtonDefaults.shapes(),
                             colors = buttonColors,
                         ) {
@@ -670,12 +539,8 @@ internal fun ProfileDetailAppBar(
                             )
                         }
                         DropdownMenuPopup(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            val showPrivateFollow = !isFollowing && !isSelf
-                            val groupCount = when {
-                                isSelf -> 0
-                                showPrivateFollow -> 2
-                                else -> 1
-                            }
+                            val showPrivateFollow = !isFollowing
+                            val groupCount = if (showPrivateFollow) 2 else 1
                             if (showPrivateFollow) {
                                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groupCount)) {
                                     DropdownMenuItem(
@@ -690,25 +555,24 @@ internal fun ProfileDetailAppBar(
                                 }
                                 Spacer(Modifier.height(MenuDefaults.GroupSpacing))
                             }
-                            if (!isSelf) {
-                                DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupCount - 1, groupCount)) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(RStrings.block_user)) },
-                                        shape = MenuDefaults.itemShape(0, 2).shape,
-                                        onClick = {
-                                            onBlockUser(userInfo.user.id)
-                                            showMenu = false
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(RStrings.report_user)) },
-                                        shape = MenuDefaults.itemShape(1, 2).shape,
-                                        onClick = {
-                                            // todo report
-                                            showMenu = false
-                                        },
-                                    )
-                                }
+                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupCount - 1, groupCount)) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(RStrings.block_user)) },
+                                    shape = MenuDefaults.itemShape(0, 2).shape,
+                                    onClick = {
+                                        onBlockUser(userInfo.user.id)
+                                        showMenu = false
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    enabled = userInfo.user.id > 0,
+                                    text = { Text(stringResource(RStrings.report_user)) },
+                                    shape = MenuDefaults.itemShape(1, 2).shape,
+                                    onClick = {
+                                        showMenu = false
+                                        onReportUser()
+                                    },
+                                )
                             }
                         }
                     }
@@ -726,6 +590,34 @@ internal fun ProfileDetailAppBar(
                 },
             ),
             scrollBehavior = scrollBehavior
+        )
+    }
+}
+
+@Composable
+private fun ProfileAvatar(
+    url: String,
+    size: Dp,
+    onClick: () -> Unit,
+    contentDescription: String,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(3.dp),
+    ) {
+        UserAvatar(
+            url = url,
+            modifier = Modifier.fillMaxSize(),
+            onClick = onClick,
+            contentDescription = contentDescription,
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         )
     }
 }

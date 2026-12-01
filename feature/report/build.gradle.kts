@@ -16,5 +16,9 @@ kotlin {
             implementation(project(":common:core"))
             implementation(project(":common:icons"))
         }
+
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }

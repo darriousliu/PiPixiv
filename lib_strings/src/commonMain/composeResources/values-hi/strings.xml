@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">अनुवाद तैयार है</string>
     <string name="read_later_status_failed">अनुवाद विफल</string>
     <string name="profile_details">प्रोफ़ाइल विवरण</string>
+    <string name="profile_more_info">विवरण</string>
+    <string name="profile_introduction">परिचय</string>
     <string name="profile_account">खाता</string>
     <string name="profile_webpage">वेबसाइट</string>
     <string name="profile_birthday">जन्मदिन</string>

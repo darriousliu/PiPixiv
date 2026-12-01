@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -186,10 +188,24 @@ fun ReportScreen(
                     items = state.topicList,
                     key = { it.topicId }
                 ) { topic ->
+                    val isSelected = topic.topicId == state.selectedTopicId
                     ListItem(
+                        selected = isSelected,
                         onClick = {
                             viewModel.selectTopic(topic.topicId)
                             showTopicSheet = false
+                        },
+                        modifier = Modifier.semantics { selected = isSelected },
+                        trailingContent = if (isSelected) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        } else {
+                            null
                         },
                         shapes = ListItemDefaults.shapes(shape = RectangleShape),
                         content = { Text(topic.topicTitle) },

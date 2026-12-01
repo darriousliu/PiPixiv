@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
 import com.mrl.pixiv.common.data.Illust
@@ -49,22 +48,29 @@ fun IllustWidget(
     ) { index, itemModifier ->
         val illust = takenIllusts[index]
         val isBookmarked = illust.isBookmark
-        SquareIllustItem(
-            illust = illust,
-            isBookmarked = isBookmarked,
-            onBookmarkClick = { restrict, tags, isEdit ->
-                if (isEdit || !isBookmarked) {
-                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
-                } else {
-                    BookmarkState.deleteBookmarkIllust(illust.id)
-                }
-            },
-            navToPictureScreen = { cover ->
-                navToPictureScreen(takenIllusts, index, cover)
-            },
-            sharedElementSlot = "$sharedElementGroup:$index",
+        ElevatedCard(
             modifier = itemModifier,
-        )
+            shape = MaterialTheme.shapes.medium,
+            colors = workCardColors(),
+        ) {
+            SquareIllustItem(
+                illust = illust,
+                isBookmarked = isBookmarked,
+                onBookmarkClick = { restrict, tags, isEdit ->
+                    if (isEdit || !isBookmarked) {
+                        BookmarkState.bookmarkIllust(illust.id, restrict, tags)
+                    } else {
+                        BookmarkState.deleteBookmarkIllust(illust.id)
+                    }
+                },
+                navToPictureScreen = { cover ->
+                    navToPictureScreen(takenIllusts, index, cover)
+                },
+                sharedElementSlot = "$sharedElementGroup:$index",
+                modifier = Modifier,
+                shape = MaterialTheme.shapes.medium,
+            )
+        }
     }
 }
 
@@ -85,11 +91,6 @@ internal fun IllustWidgetLayout(
                     Text(
                         text = endText,
                         style = LocalTextStyle.current.tabularNumbers,
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(12.dp),
                     )
                 }
             },

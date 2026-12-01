@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">Traduction prête</string>
     <string name="read_later_status_failed">Échec de la traduction</string>
     <string name="profile_details">Détails du profil</string>
+    <string name="profile_more_info">Détails</string>
+    <string name="profile_introduction">Bio</string>
     <string name="profile_account">Compte</string>
     <string name="profile_webpage">Site web</string>
     <string name="profile_birthday">Anniversaire</string>

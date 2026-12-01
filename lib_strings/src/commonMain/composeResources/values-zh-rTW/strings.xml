@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">翻譯已就緒</string>
     <string name="read_later_status_failed">翻譯失敗</string>
     <string name="profile_details">個人資料</string>
+    <string name="profile_more_info">詳細資料</string>
+    <string name="profile_introduction">簡介</string>
     <string name="profile_account">帳號</string>
     <string name="profile_webpage">網站</string>
     <string name="profile_birthday">生日</string>

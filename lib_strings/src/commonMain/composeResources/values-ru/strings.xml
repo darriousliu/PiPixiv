@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">Перевод готов</string>
     <string name="read_later_status_failed">Ошибка перевода</string>
     <string name="profile_details">Данные профиля</string>
+    <string name="profile_more_info">Подробности</string>
+    <string name="profile_introduction">О себе</string>
     <string name="profile_account">Аккаунт</string>
     <string name="profile_webpage">Веб-сайт</string>
     <string name="profile_birthday">День рождения</string>

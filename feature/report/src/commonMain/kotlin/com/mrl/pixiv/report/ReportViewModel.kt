@@ -19,6 +19,15 @@ data class ReportCommentState(
     val selectedTopicId: Int? = null,
 )
 
+internal fun ReportCommentState.withTopics(topics: List<ReportTopic>): ReportCommentState =
+    copy(
+        topicList = topics.toPersistentList(),
+        selectedTopicId = selectedTopicId?.takeIf { id -> topics.any { it.topicId == id } },
+    )
+
+internal fun ReportCommentState.selectTopic(topicId: Int): ReportCommentState =
+    copy(selectedTopicId = topicId)
+
 @KoinViewModel
 class ReportCommentViewModel(
     private val id: Long,
@@ -45,14 +54,14 @@ class ReportCommentViewModel(
                 ReportType.NOVEL_COMMENT -> PixivRepository.getNovelCommentReportTopicList()
             }
             updateState {
-                ReportCommentState(topicList = resp.topicList.toPersistentList())
+                withTopics(resp.topicList)
             }
         }
     }
 
     fun selectTopic(topicId: Int) {
         updateState {
-            ReportCommentState(selectedTopicId = topicId)
+            this.selectTopic(topicId)
         }
     }
 

@@ -409,6 +409,8 @@
     <string name="read_later_status_ready">翻译已就绪</string>
     <string name="read_later_status_failed">翻译失败</string>
     <string name="profile_details">个人资料</string>
+    <string name="profile_more_info">详细资料</string>
+    <string name="profile_introduction">简介</string>
     <string name="profile_account">账号</string>
     <string name="profile_webpage">网站</string>
     <string name="profile_birthday">生日</string>

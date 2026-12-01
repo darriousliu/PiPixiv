@@ -397,6 +397,8 @@
     <string name="read_later_status_ready">번역 준비 완료</string>
     <string name="read_later_status_failed">번역 실패</string>
     <string name="profile_details">프로필 정보</string>
+    <string name="profile_more_info">상세 정보</string>
+    <string name="profile_introduction">자기소개</string>
     <string name="profile_account">계정</string>
     <string name="profile_webpage">웹사이트</string>
     <string name="profile_birthday">생일</string>
