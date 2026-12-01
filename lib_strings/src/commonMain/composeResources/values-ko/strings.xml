@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">이 댓글을 삭제하시겠습니까?</string>
     <string name="report">신고</string>
     <string name="report_reason">신고 사유</string>
+    <string name="select_report_reason">신고 사유 선택</string>
     <string name="please_select">선택해 주세요</string>
     <string name="report_detail">신고 상세 내용</string>
     <string name="report_detail_hint">상세 사유</string>

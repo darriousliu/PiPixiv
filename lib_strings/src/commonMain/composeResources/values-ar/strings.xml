@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">هل أنت متأكد من حذف هذا التعليق؟</string>
     <string name="report">إبلاغ</string>
     <string name="report_reason">سبب الإبلاغ</string>
+    <string name="select_report_reason">اختر سبب الإبلاغ</string>
     <string name="please_select">يرجى الاختيار</string>
     <string name="report_detail">تفاصيل البلاغ</string>
     <string name="report_detail_hint">السبب بالتفصيل</string>

@@ -87,6 +87,13 @@ fun CommentScreen(
     viewModel: CommentViewModel = koinViewModel { parametersOf(id, type) },
 ) {
     val navigationManager = currentNavigationManager()
+    val onReportComment: (Long) -> Unit = { commentId ->
+        val reportType = when (type) {
+            CommentType.ILLUST -> ReportType.ILLUST_COMMENT
+            CommentType.NOVEL -> ReportType.NOVEL_COMMENT
+        }
+        navigationManager.navigateToReportCommentScreen(commentId, reportType)
+    }
     val emojis by CommentRepository.emojiCacheFlow.collectAsStateWithLifecycle()
     val stamps by CommentRepository.stampsCacheFlow.collectAsStateWithLifecycle()
     val comments = viewModel.commentList.collectAsLazyPagingItems()
@@ -227,12 +234,7 @@ fun CommentScreen(
                             onBlockComment = {
                                 BlockingRepositoryV2.blockComment(comment)
                             },
-                            onReportComment = {
-                                navigationManager.navigateToReportCommentScreen(
-                                    comment.id,
-                                    ReportType.ILLUST_COMMENT
-                                )
-                            },
+                            onReportComment = { onReportComment(comment.id) },
                             onNavToUserProfile = {
                                 navigationManager.navigateToProfileDetailScreen(comment.user.id)
                             },
@@ -290,6 +292,7 @@ fun CommentScreen(
                     replies = replies,
                     listState = repliesListState,
                     navigationManager = navigationManager,
+                    onReportComment = onReportComment,
                     onReply = { comment, index ->
                         viewModel.setSubCommentReplyTarget(comment)
                         showInputSheet = true
@@ -362,6 +365,7 @@ private fun RepliesContent(
     replies: LazyPagingItems<Comment>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     navigationManager: NavigationManager,
+    onReportComment: (Long) -> Unit,
     onReply: (Comment, Int) -> Unit,
     onCancelReply: () -> Unit,
     onDeleteComment: (Long) -> Unit,
@@ -390,12 +394,7 @@ private fun RepliesContent(
                 onBlockComment = {
                     BlockingRepositoryV2.blockComment(parentComment)
                 },
-                onReportComment = {
-                    navigationManager.navigateToReportCommentScreen(
-                        parentComment.id,
-                        ReportType.ILLUST_COMMENT
-                    )
-                },
+                onReportComment = { onReportComment(parentComment.id) },
                 onNavToUserProfile = {
                     navigationManager.navigateToProfileDetailScreen(parentComment.user.id)
                 },
@@ -428,12 +427,7 @@ private fun RepliesContent(
                     onBlockComment = {
                         BlockingRepositoryV2.blockComment(comment)
                     },
-                    onReportComment = {
-                        navigationManager.navigateToReportCommentScreen(
-                            comment.id,
-                            ReportType.ILLUST_COMMENT
-                        )
-                    },
+                    onReportComment = { onReportComment(comment.id) },
                     onNavToUserProfile = {
                         navigationManager.navigateToProfileDetailScreen(comment.user.id)
                     },

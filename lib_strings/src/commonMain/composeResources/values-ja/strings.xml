@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">このコメントを削除しますか？</string>
     <string name="report">報告</string>
     <string name="report_reason">報告理由</string>
+    <string name="select_report_reason">報告理由を選択</string>
     <string name="please_select">選択してください</string>
     <string name="report_detail">報告内容の詳細</string>
     <string name="report_detail_hint">詳細な理由</string>

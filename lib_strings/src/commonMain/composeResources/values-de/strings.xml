@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">Diesen Kommentar wirklich löschen?</string>
     <string name="report">Melden</string>
     <string name="report_reason">Grund für die Meldung</string>
+    <string name="select_report_reason">Grund für die Meldung auswählen</string>
     <string name="please_select">Bitte auswählen</string>
     <string name="report_detail">Details zur Meldung</string>
     <string name="report_detail_hint">Detaillierter Grund</string>

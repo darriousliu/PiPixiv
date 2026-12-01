@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">Bu yorumu silmek istediğinden emin misin?</string>
     <string name="report">Rapor</string>
     <string name="report_reason">Rapor nedeni</string>
+    <string name="select_report_reason">Rapor nedenini seçin</string>
     <string name="please_select">Lütfen seç</string>
     <string name="report_detail">Rapor detayları</string>
     <string name="report_detail_hint">Detaylı rapor</string>

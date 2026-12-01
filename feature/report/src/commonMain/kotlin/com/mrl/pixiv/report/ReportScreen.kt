@@ -1,33 +1,34 @@
 package com.mrl.pixiv.report
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -39,13 +40,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.ui.ListTrailingDropdown
 import com.mrl.pixiv.common.router.ReportType
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -58,6 +59,7 @@ import com.mrl.pixiv.strings.report_detail
 import com.mrl.pixiv.strings.report_detail_hint
 import com.mrl.pixiv.strings.report_reason
 import com.mrl.pixiv.strings.report_success
+import com.mrl.pixiv.strings.select_report_reason
 import com.mrl.pixiv.strings.send
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -70,42 +72,87 @@ fun ReportScreen(
     id: Long,
     type: ReportType,
     modifier: Modifier = Modifier,
-    viewModel: ReportCommentViewModel = koinViewModel { parametersOf(id, type) }
+    viewModel: ReportCommentViewModel = koinViewModel { parametersOf(id, type) },
 ) {
     val navigationManager = currentNavigationManager()
     val state = viewModel.asState()
-    val reportContent = viewModel.reportContent
     var showTopicSheet by rememberSaveable { mutableStateOf(false) }
 
+    ReportContent(
+        state = state,
+        reportContent = viewModel.reportContent,
+        showTopicSheet = showTopicSheet,
+        onChooseTopic = { showTopicSheet = true },
+        onBack = { navigationManager.popBackStack() },
+        onSubmit = {
+            viewModel.submitReport()
+            ToastUtil.safeShortToast(RStrings.report_success)
+            navigationManager.popBackStack()
+        },
+        modifier = modifier,
+    )
+
+    if (showTopicSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showTopicSheet = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        ) {
+            ReportTopicSheetContent(state) { topicId ->
+                viewModel.selectTopic(topicId)
+                showTopicSheet = false
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ReportContent(
+    state: ReportCommentState,
+    reportContent: TextFieldState,
+    showTopicSheet: Boolean,
+    onChooseTopic: () -> Unit,
+    onBack: () -> Unit,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .imePadding(),
+        modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(text = stringResource(RStrings.report))
-                },
+                title = { Text(stringResource(RStrings.report)) },
                 navigationIcon = {
-                    IconButton(
-                        onClick = { navigationManager.popBackStack() },
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(RStrings.back)
+                            contentDescription = stringResource(RStrings.back),
                         )
                     }
-                }
+                },
             )
-        }
+        },
+        bottomBar = {
+            if (state.topicList.isNotEmpty()) {
+                Button(
+                    onClick = onSubmit,
+                    enabled = state.selectedTopicId != null && reportContent.text.isNotBlank(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(16.dp),
+                ) {
+                    Text(stringResource(RStrings.send))
+                }
+            }
+        },
     ) { innerPadding ->
         if (state.topicList.isEmpty()) {
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                contentAlignment = Alignment.Center,
             ) {
                 LoadingIndicator()
             }
@@ -114,103 +161,84 @@ fun ReportScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp),
             ) {
-                Text(
-                    text = stringResource(RStrings.report_reason),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }
-                )
-
+                ReportSectionTitle(stringResource(RStrings.report_reason))
                 val selectedTopic = state.topicList.find { it.topicId == state.selectedTopicId }
-                Text(
-                    text = selectedTopic?.topicTitle ?: stringResource(RStrings.please_select),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { showTopicSheet = true }
-                        .heightIn(min = 48.dp)
-                        .wrapContentHeight()
-                        .padding(vertical = 12.dp),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                val colors = MaterialTheme.colorScheme
+                SegmentedListItem(
+                    onClick = onChooseTopic,
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                    modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = colors.surfaceContainer,
+                        contentColor = if (selectedTopic == null) colors.onSurfaceVariant else colors.onSurface,
+                    ),
+                    trailingContent = { ListTrailingDropdown(text = null, expanded = showTopicSheet) },
+                ) {
+                    Text(selectedTopic?.topicTitle ?: stringResource(RStrings.please_select))
+                }
 
-                Text(
-                    text = stringResource(RStrings.report_detail),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() }
-                )
-
+                ReportSectionTitle(stringResource(RStrings.report_detail))
                 OutlinedTextField(
                     state = reportContent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    shape = MaterialTheme.shapes.large,
                     placeholder = { Text(stringResource(RStrings.report_detail_hint)) },
                     supportingText = {
                         Text(
                             text = "${reportContent.text.length}/$MAX_REPORT_CONTENT_LENGTH",
                             modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.End
+                            textAlign = TextAlign.End,
                         )
                     },
                     inputTransformation = InputTransformation.maxLengthReject(MAX_REPORT_CONTENT_LENGTH),
                 )
-
-                Button(
-                    onClick = {
-                        viewModel.submitReport()
-                        ToastUtil.safeShortToast(RStrings.report_success)
-                        navigationManager.popBackStack()
-                    },
-                    enabled = state.selectedTopicId != null && reportContent.text.isNotBlank(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp)
-                ) {
-                    Text(text = stringResource(RStrings.send))
-                }
             }
         }
     }
+}
 
-    if (showTopicSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showTopicSheet = false },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            )
+@Composable
+private fun ReportSectionTitle(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+internal fun ReportTopicSheetContent(state: ReportCommentState, onSelectTopic: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Text(
+            text = stringResource(RStrings.select_report_reason),
+            modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            // 弹层已避让系统导航栏，末项再留出 16 dp。
+            contentPadding = PaddingValues(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            LazyColumn {
-                items(
-                    items = state.topicList,
-                    key = { it.topicId }
-                ) { topic ->
-                    val isSelected = topic.topicId == state.selectedTopicId
-                    ListItem(
-                        selected = isSelected,
-                        onClick = {
-                            viewModel.selectTopic(topic.topicId)
-                            showTopicSheet = false
-                        },
-                        modifier = Modifier.semantics { selected = isSelected },
-                        trailingContent = if (isSelected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                        content = { Text(topic.topicTitle) },
-                    )
-                    HorizontalDivider()
+            itemsIndexed(state.topicList, key = { _, topic -> topic.topicId }) { index, topic ->
+                val selected = topic.topicId == state.selectedTopicId
+                SegmentedListItem(
+                    selected = selected,
+                    onClick = { onSelectTopic(topic.topicId) },
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = state.topicList.size),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                    trailingContent = if (selected) {
+                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                    } else {
+                        null
+                    },
+                ) {
+                    Text(topic.topicTitle)
                 }
             }
         }

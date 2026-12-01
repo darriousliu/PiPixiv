@@ -209,6 +209,7 @@
     <string name="confirm_to_delete_comment">确认删除该评论？</string>
     <string name="report">举报</string>
     <string name="report_reason">举报原因</string>
+    <string name="select_report_reason">选择举报原因</string>
     <string name="please_select">请选择</string>
     <string name="report_detail">报告详情</string>
     <string name="report_detail_hint">详细理由</string>

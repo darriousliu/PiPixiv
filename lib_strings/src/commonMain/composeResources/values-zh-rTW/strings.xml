@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">確認刪除該評論？</string>
     <string name="report">檢舉</string>
     <string name="report_reason">檢舉原因</string>
+    <string name="select_report_reason">選擇檢舉原因</string>
     <string name="please_select">請選擇</string>
     <string name="report_detail">檢舉詳情</string>
     <string name="report_detail_hint">詳細理由</string>

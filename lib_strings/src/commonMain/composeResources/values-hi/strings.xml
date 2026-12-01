@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">क्या आप वाकई इस टिप्पणी को हटाना चाहते हैं?</string>
     <string name="report">रिपोर्ट करें</string>
     <string name="report_reason">रिपोर्ट का कारण</string>
+    <string name="select_report_reason">रिपोर्ट का कारण चुनें</string>
     <string name="please_select">कृपया चुनें</string>
     <string name="report_detail">रिपोर्ट का विवरण</string>
     <string name="report_detail_hint">विस्तृत कारण</string>

@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">Confirmez-vous la suppression de ce commentaire ?</string>
     <string name="report">Signaler</string>
     <string name="report_reason">Motif du signalement</string>
+    <string name="select_report_reason">Choisir le motif du signalement</string>
     <string name="please_select">Veuillez sélectionner</string>
     <string name="report_detail">Détails du rapport</string>
     <string name="report_detail_hint">Raison détaillée</string>

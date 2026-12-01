@@ -202,6 +202,7 @@
     <string name="confirm_to_delete_comment">Tem certeza de que deseja excluir este comentário?</string>
     <string name="report">Denunciar</string>
     <string name="report_reason">Motivo da denúncia</string>
+    <string name="select_report_reason">Escolha o motivo da denúncia</string>
     <string name="please_select">Selecione</string>
     <string name="report_detail">Detalhes da denúncia</string>
     <string name="report_detail_hint">Motivo detalhado</string>
