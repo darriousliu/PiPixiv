@@ -422,6 +422,10 @@
     <string name="profile_desk">Mesa</string>
     <string name="profile_chair">Cadeira</string>
     <string name="profile_workspace_comment">Notas</string>
+    <string name="profile_gender">Gênero</string>
+    <string name="profile_age">Idade</string>
+    <string name="profile_expand">Mostrar mais</string>
+    <string name="profile_collapse">Mostrar menos</string>
     <string name="back_to_top">Voltar ao topo</string>
     <string name="download_storage_permission_required">É necessária permissão de armazenamento para baixar imagens. Permita o acesso ao armazenamento e tente novamente.</string>
     <string name="novel_series_continue_reading">Continuar lendo</string>

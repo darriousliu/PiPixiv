@@ -422,6 +422,10 @@
     <string name="profile_desk">机</string>
     <string name="profile_chair">椅子</string>
     <string name="profile_workspace_comment">備考</string>
+    <string name="profile_gender">性別</string>
+    <string name="profile_age">年齢</string>
+    <string name="profile_expand">もっと見る</string>
+    <string name="profile_collapse">閉じる</string>
     <string name="back_to_top">先頭に戻る</string>
     <string name="download_storage_permission_required">画像のダウンロードにはストレージへのアクセス許可が必要です。許可してからもう一度お試しください。</string>
     <string name="novel_series_continue_reading">続きを読む</string>

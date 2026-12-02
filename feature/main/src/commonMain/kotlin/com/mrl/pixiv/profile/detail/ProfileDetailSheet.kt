@@ -1,34 +1,54 @@
 package com.mrl.pixiv.profile.detail
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -38,6 +58,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.HtmlStyle
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
@@ -48,125 +69,122 @@ import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.data.user.UserDetailResp
-import com.mrl.pixiv.common.data.user.Workspace
 import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 import com.mrl.pixiv.common.icons.rounded.OpenInNew
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.allowRgb565
-import com.mrl.pixiv.strings.profile_account
-import com.mrl.pixiv.strings.profile_birthday
-import com.mrl.pixiv.strings.profile_chair
-import com.mrl.pixiv.strings.profile_desk
-import com.mrl.pixiv.strings.profile_desktop
+import com.mrl.pixiv.strings.content_loading
+import com.mrl.pixiv.strings.profile_collapse
 import com.mrl.pixiv.strings.profile_details
+import com.mrl.pixiv.strings.profile_expand
 import com.mrl.pixiv.strings.profile_introduction
-import com.mrl.pixiv.strings.profile_job
-import com.mrl.pixiv.strings.profile_monitor
 import com.mrl.pixiv.strings.profile_more_info
-import com.mrl.pixiv.strings.profile_mouse
-import com.mrl.pixiv.strings.profile_music
-import com.mrl.pixiv.strings.profile_pawoo
-import com.mrl.pixiv.strings.profile_pc
-import com.mrl.pixiv.strings.profile_printer
-import com.mrl.pixiv.strings.profile_region
-import com.mrl.pixiv.strings.profile_scanner
-import com.mrl.pixiv.strings.profile_tablet
-import com.mrl.pixiv.strings.profile_tool
-import com.mrl.pixiv.strings.profile_twitter
-import com.mrl.pixiv.strings.profile_twitter_url
-import com.mrl.pixiv.strings.profile_webpage
 import com.mrl.pixiv.strings.profile_workspace
-import com.mrl.pixiv.strings.profile_workspace_comment
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+/** 简介收起时的最大行数，超出后显示「展开」。 */
+private const val INTRO_COLLAPSED_LINES = 8
+
+/** 工作环境等只读行收起时的最大行数。 */
+private const val ROW_COLLAPSED_LINES = 3
 
 @Composable
 internal fun ProfileDetailSheet(
-    userInfo: UserDetailResp,
+    userId: Long,
+    details: ProfileDetails,
+    isLoading: Boolean,
     onDismissRequest: () -> Unit,
+    onCopy: (String) -> Unit,
+    onOpenImage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        ProfileDetailSheetContent(
+            userId = userId,
+            details = details,
+            isLoading = isLoading,
+            onCopy = onCopy,
+            onOpenImage = onOpenImage,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .navigationBarsPadding(),
+        )
+    }
+}
+
+/** 弹窗内容，与容器分开以便预览。 */
+@Composable
+internal fun ProfileDetailSheetContent(
+    userId: Long,
+    details: ProfileDetails,
+    isLoading: Boolean,
     onCopy: (String) -> Unit,
     onOpenImage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
     val onOpenLink: (String) -> Unit = remember(uriHandler) {
-        { url -> runCatching { uriHandler.openUri(url) } }
+        { url -> resolveProfileLink(url)?.let { runCatching { uriHandler.openUri(it) } } }
     }
     val colors = MaterialTheme.colorScheme
-    val user = userInfo.user
-    val profileFields = remember(userInfo) { profileDetailFields(userInfo) }
-    val workspaceFields = remember(userInfo.workspace) { workspaceDetailFields(userInfo.workspace) }
-    val workspaceImage = userInfo.workspace?.workspaceImageURL.orEmpty()
+    val workspaceImage = details.workspaceImage
     val hasWorkspaceImage = workspaceImage.isNotBlank()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    Column(
+        modifier = modifier
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = stringResource(RStrings.profile_more_info),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            if (user.comment.isNotBlank()) {
-                val comment = remember(user.comment, colors.primary, onOpenLink) {
-                    profileCommentText(
-                        comment = user.comment,
-                        linkStyles = TextLinkStyles(
-                            style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline),
-                        ),
-                        onLinkClick = onOpenLink,
+        ProfileDetailTitle(isLoading = isLoading)
+        if (details.comment.isNotBlank()) {
+            val comment = remember(details.comment, colors.primary, onOpenLink) {
+                profileCommentText(
+                    comment = details.comment,
+                    linkStyles = TextLinkStyles(
+                        style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline),
+                    ),
+                    onLinkClick = onOpenLink,
+                )
+            }
+            ProfileDetailGroup(title = stringResource(RStrings.profile_introduction)) {
+                ProfileIntroduction(comment)
+            }
+        }
+        val profileFields = details.profileFields
+        val hasId = userId > 0
+        if (hasId || profileFields.isNotEmpty()) {
+            ProfileDetailGroup(title = stringResource(RStrings.profile_details)) {
+                val idCount = if (hasId) 1 else 0
+                val count = profileFields.size + idCount
+                if (hasId) {
+                    val id = userId.toString()
+                    ProfileDetailRow(
+                        label = "ID",
+                        value = id,
+                        index = 0,
+                        count = count,
+                        tabular = true,
+                        action = ProfileFieldAction.COPY,
+                        onClick = { onCopy(id) },
                     )
                 }
-                ProfileDetailGroup(title = stringResource(RStrings.profile_introduction)) {
-                    InfoGroup(color = colors.surfaceContainerHigh) {
-                        SelectionContainer {
-                            Text(
-                                text = comment,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = colors.onSurface,
-                            )
-                        }
-                    }
-                }
-            }
-            val hasId = user.id > 0
-            if (hasId || profileFields.isNotEmpty()) {
-                ProfileDetailGroup(title = stringResource(RStrings.profile_details)) {
-                    val idCount = if (hasId) 1 else 0
-                    val count = profileFields.size + idCount
-                    if (hasId) {
-                        val id = user.id.toString()
-                        ProfileDetailRow(
-                            label = "ID",
-                            value = id,
-                            index = 0,
-                            count = count,
-                            tabular = true,
-                            action = ProfileFieldAction.COPY,
-                            onClick = { onCopy(id) },
-                        )
-                    }
-                    profileFields.forEachIndexed { index, field ->
+                profileFields.forEachIndexed { index, field ->
+                    key(field.label, field.rawLabel) {
                         val onClick: (() -> Unit)? = when (field.action) {
                             ProfileFieldAction.COPY -> { { onCopy(field.value) } }
                             ProfileFieldAction.LINK -> { { onOpenLink(field.value) } }
                             null -> null
                         }
                         ProfileDetailRow(
-                            label = stringResource(field.label),
+                            label = field.label?.let { stringResource(it) } ?: field.rawLabel,
                             value = field.value,
                             index = index + idCount,
                             count = count,
@@ -177,29 +195,32 @@ internal fun ProfileDetailSheet(
                     }
                 }
             }
-            if (hasWorkspaceImage || workspaceFields.isNotEmpty()) {
-                val title = stringResource(RStrings.profile_workspace)
-                ProfileDetailGroup(title = title) {
-                    val imageCount = if (hasWorkspaceImage) 1 else 0
-                    val count = workspaceFields.size + imageCount
-                    if (hasWorkspaceImage) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalPlatformContext.current)
-                                .data(workspaceImage)
-                                .allowRgb565(true)
-                                .build(),
-                            contentDescription = title,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 320.dp)
-                                .clip(MaterialTheme.shapes.medium)
-                                .clickable(role = Role.Button) { onOpenImage(workspaceImage) },
-                        )
-                    }
-                    workspaceFields.forEachIndexed { index, field ->
+        }
+        val workspaceFields = details.workspaceFields
+        if (hasWorkspaceImage || workspaceFields.isNotEmpty()) {
+            val title = stringResource(RStrings.profile_workspace)
+            ProfileDetailGroup(title = title) {
+                val imageCount = if (hasWorkspaceImage) 1 else 0
+                val count = workspaceFields.size + imageCount
+                if (hasWorkspaceImage) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(workspaceImage)
+                            .allowRgb565(true)
+                            .build(),
+                        contentDescription = title,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable(role = Role.Button) { onOpenImage(workspaceImage) },
+                    )
+                }
+                workspaceFields.forEachIndexed { index, field ->
+                    key(field.label) {
                         ProfileDetailRow(
-                            label = stringResource(field.label),
+                            label = field.label?.let { stringResource(it) }.orEmpty(),
                             value = field.value,
                             index = index + imageCount,
                             count = count,
@@ -209,6 +230,101 @@ internal fun ProfileDetailSheet(
             }
         }
     }
+}
+
+/** 标题行尾在补充网页资料时显示加载指示器，指示器不高于标题，不会推动下方内容。 */
+@Composable
+private fun ProfileDetailTitle(isLoading: Boolean) {
+    val motionScheme = MaterialTheme.motionScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(RStrings.profile_more_info),
+            modifier = Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+        )
+        val loadingLabel = stringResource(RStrings.content_loading)
+        AnimatedVisibility(
+            visible = isLoading,
+            enter = fadeIn(motionScheme.fastEffectsSpec()),
+            exit = fadeOut(motionScheme.fastEffectsSpec()),
+        ) {
+            LoadingIndicator(
+                modifier = Modifier
+                    .size(24.dp)
+                    .semantics { contentDescription = loadingLabel },
+            )
+        }
+    }
+}
+
+/** 简介超过 [INTRO_COLLAPSED_LINES] 行时先收起，展开与收起都以动画调整高度。 */
+@Composable
+private fun ProfileIntroduction(comment: AnnotatedString) {
+    val colors = MaterialTheme.colorScheme
+    var expanded by remember(comment.text) { mutableStateOf(false) }
+    var canExpand by remember(comment.text) { mutableStateOf(false) }
+    InfoGroup(color = colors.surfaceContainerHigh) {
+        // 按钮紧贴正文，不套用分组的项间距；向行尾偏移按钮内边距，使箭头与正文边缘对齐。
+        Column(Modifier.fillMaxWidth()) {
+            SelectionContainer(
+                modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            ) {
+                Text(
+                    text = comment,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                    maxLines = if (expanded) Int.MAX_VALUE else INTRO_COLLAPSED_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) canExpand = it.hasVisualOverflow },
+                )
+            }
+            if (canExpand) {
+                ProfileExpandToggle(
+                    expanded = expanded,
+                    onToggle = { expanded = !expanded },
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .offset(x = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileExpandToggle(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(
+        onClick = onToggle,
+        modifier = modifier,
+        contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+    ) {
+        Text(stringResource(if (expanded) RStrings.profile_collapse else RStrings.profile_expand))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        ExpandIcon(expanded = expanded, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+    }
+}
+
+/** 展开箭头随状态旋转 180°，与内容高度动画使用同一套空间动效。 */
+@Composable
+private fun ExpandIcon(
+    expanded: Boolean,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "ProfileExpandRotation",
+    )
+    Icon(
+        imageVector = Icons.Rounded.ExpandMore,
+        contentDescription = contentDescription,
+        modifier = modifier.graphicsLayer { rotationZ = rotation },
+    )
 }
 
 @Composable
@@ -232,6 +348,10 @@ private fun ProfileDetailGroup(
     }
 }
 
+/**
+ * 资料行。带复制或外跳操作的行显示全文；只读行超过 [ROW_COLLAPSED_LINES] 行时先收起，
+ * 点按整行展开，行尾箭头旋转并以动画调整高度。多行时行尾图标保持垂直居中。
+ */
 @Composable
 private fun ProfileDetailRow(
     label: String,
@@ -250,6 +370,9 @@ private fun ProfileDetailRow(
         leadingContentColor = colors.onSurfaceVariant,
         trailingContentColor = colors.onSurfaceVariant,
     )
+    val collapsible = onClick == null
+    var expanded by remember(value) { mutableStateOf(false) }
+    var canExpand by remember(value) { mutableStateOf(false) }
     val overline: @Composable () -> Unit = {
         Text(label, style = typography.labelMedium, color = colors.onSurfaceVariant)
     }
@@ -258,21 +381,18 @@ private fun ProfileDetailRow(
             text = value,
             style = if (tabular) typography.bodyLarge.tabularNumbers else typography.bodyLarge,
             color = if (action == ProfileFieldAction.LINK) colors.primary else colors.onSurface,
+            maxLines = if (collapsible && !expanded) ROW_COLLAPSED_LINES else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (collapsible && !expanded) canExpand = it.hasVisualOverflow },
         )
     }
 
-    if (onClick == null) {
-        SegmentedListItem(
-            shapes = shapes,
-            colors = itemColors,
-            overlineContent = overline,
-            content = body,
-        )
-    } else {
-        SegmentedListItem(
+    when {
+        onClick != null -> SegmentedListItem(
             onClick = onClick,
             shapes = shapes,
             colors = itemColors,
+            verticalAlignment = Alignment.CenterVertically,
             overlineContent = overline,
             trailingContent = {
                 val icon = if (action == ProfileFieldAction.LINK) {
@@ -284,56 +404,42 @@ private fun ProfileDetailRow(
             },
             content = body,
         )
+
+        canExpand -> SegmentedListItem(
+            onClick = { expanded = !expanded },
+            modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
+            shapes = shapes,
+            colors = itemColors,
+            verticalAlignment = Alignment.CenterVertically,
+            overlineContent = overline,
+            trailingContent = {
+                ExpandIcon(
+                    expanded = expanded,
+                    contentDescription = stringResource(
+                        if (expanded) RStrings.profile_collapse else RStrings.profile_expand,
+                    ),
+                )
+            },
+            content = body,
+        )
+
+        else -> SegmentedListItem(
+            shapes = shapes,
+            colors = itemColors,
+            overlineContent = overline,
+            content = body,
+        )
     }
 }
 
-private enum class ProfileFieldAction { COPY, LINK }
-
-private data class ProfileDetailField(
-    val label: StringResource,
-    val value: String,
-    val action: ProfileFieldAction? = null,
-    val tabular: Boolean = false,
-)
-
-private fun profileDetailFields(userInfo: UserDetailResp): List<ProfileDetailField> {
-    val profile = userInfo.profile
-    return listOf(
-        ProfileDetailField(RStrings.profile_account, userInfo.user.account, ProfileFieldAction.COPY),
-        ProfileDetailField(RStrings.profile_webpage, profile.webpage, ProfileFieldAction.LINK),
-        ProfileDetailField(RStrings.profile_twitter_url, profile.twitterURL, ProfileFieldAction.LINK),
-        ProfileDetailField(RStrings.profile_pawoo, profile.pawooURL, ProfileFieldAction.LINK),
-        ProfileDetailField(RStrings.profile_twitter, profile.twitterAccount, ProfileFieldAction.COPY),
-        ProfileDetailField(RStrings.profile_birthday, profile.birth, tabular = true),
-        ProfileDetailField(RStrings.profile_region, profile.region),
-        ProfileDetailField(RStrings.profile_job, profile.job),
-    ).filter { it.value.isNotBlank() }
+internal fun hasProfileDetails(userInfo: UserDetailResp): Boolean {
+    if (userInfo.user.id > 0) return true
+    val details = profileDetails(userInfo, webProfile = null)
+    return details.comment.isNotBlank() ||
+        details.profileFields.isNotEmpty() ||
+        details.workspaceImage.isNotBlank() ||
+        details.workspaceFields.isNotEmpty()
 }
-
-private fun workspaceDetailFields(workspace: Workspace?): List<ProfileDetailField> {
-    if (workspace == null) return emptyList()
-    return listOf(
-        ProfileDetailField(RStrings.profile_pc, workspace.pc),
-        ProfileDetailField(RStrings.profile_monitor, workspace.monitor),
-        ProfileDetailField(RStrings.profile_tool, workspace.tool),
-        ProfileDetailField(RStrings.profile_scanner, workspace.scanner),
-        ProfileDetailField(RStrings.profile_tablet, workspace.tablet),
-        ProfileDetailField(RStrings.profile_mouse, workspace.mouse),
-        ProfileDetailField(RStrings.profile_printer, workspace.printer),
-        ProfileDetailField(RStrings.profile_desktop, workspace.desktop),
-        ProfileDetailField(RStrings.profile_music, workspace.music),
-        ProfileDetailField(RStrings.profile_desk, workspace.desk),
-        ProfileDetailField(RStrings.profile_chair, workspace.chair),
-        ProfileDetailField(RStrings.profile_workspace_comment, workspace.comment),
-    ).filter { it.value.isNotBlank() }
-}
-
-internal fun hasProfileDetails(userInfo: UserDetailResp): Boolean =
-    userInfo.user.id > 0 ||
-        userInfo.user.comment.isNotBlank() ||
-        profileDetailFields(userInfo).isNotEmpty() ||
-        !userInfo.workspace?.workspaceImageURL.isNullOrBlank() ||
-        workspaceDetailFields(userInfo.workspace).isNotEmpty()
 
 private val profileHtmlTag = Regex("""</?[a-z][a-z0-9]*(?:\s+[^<>]*|/?)>""", RegexOption.IGNORE_CASE)
 

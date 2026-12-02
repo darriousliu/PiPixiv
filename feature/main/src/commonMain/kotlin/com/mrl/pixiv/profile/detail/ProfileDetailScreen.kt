@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -167,6 +169,9 @@ fun ProfileDetailScreen(
         onCopy = { text ->
             coroutineScope.launch { copyToClipboard(text) }
         },
+        onLoadWebProfile = { lang ->
+            viewModel.dispatch(ProfileDetailAction.LoadWebProfile(lang))
+        },
         onReportUser = { navigationManager.navigateToReportScreen(userInfo.user.id, ReportType.USER) },
         onRelatedUsers = { navigationManager.navigateToRelatedUsers(userInfo.user.id) },
         onMangaSeries = { navigationManager.navigateToUserMangaSeriesScreen(userInfo.user.id) },
@@ -197,6 +202,7 @@ internal fun ProfileDetailContent(
     onRemoveBlockUser: () -> Unit,
     onFollowing: () -> Unit,
     onCopy: (String) -> Unit,
+    onLoadWebProfile: (String) -> Unit,
     onReportUser: () -> Unit,
     onRelatedUsers: () -> Unit,
     onMangaSeries: () -> Unit,
@@ -214,6 +220,12 @@ internal fun ProfileDetailContent(
     val userInfo = state.userInfo
     val lazyListState = rememberLazyListState()
     var showProfileSheet by rememberSaveable { mutableStateOf(false) }
+    val profileDetails = remember(userInfo, state.webProfile) { profileDetails(userInfo, state.webProfile) }
+    val webLanguage = pixivWebLanguage(LocalLocale.current.toLanguageTag())
+    // 打开或恢复弹窗时补充网页资料，ViewModel 对同一语言只请求一次。
+    LaunchedEffect(showProfileSheet, isBlocked, webLanguage) {
+        if (showProfileSheet && !isBlocked) onLoadWebProfile(webLanguage)
+    }
 
     Scaffold(
         modifier = modifier
@@ -290,6 +302,7 @@ internal fun ProfileDetailContent(
                 item(key = KEY_USER_INFO) {
                     ProfileIdentityHeader(
                         userInfo = userInfo,
+                        comment = profileDetails.comment,
                         onFollowing = onFollowing,
                         onCopyId = { onCopy(userInfo.user.id.toString()) },
                         onMoreInfo = { showProfileSheet = true },
@@ -382,7 +395,9 @@ internal fun ProfileDetailContent(
 
     if (showProfileSheet && !isBlocked && hasProfileDetails(userInfo)) {
         ProfileDetailSheet(
-            userInfo = userInfo,
+            userId = userInfo.user.id,
+            details = profileDetails,
+            isLoading = state.isLoadingWebProfile,
             onDismissRequest = { showProfileSheet = false },
             onCopy = onCopy,
             onOpenImage = { url ->

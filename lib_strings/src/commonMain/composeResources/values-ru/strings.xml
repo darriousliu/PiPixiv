@@ -422,6 +422,10 @@
     <string name="profile_desk">Стол</string>
     <string name="profile_chair">Кресло</string>
     <string name="profile_workspace_comment">Примечания</string>
+    <string name="profile_gender">Пол</string>
+    <string name="profile_age">Возраст</string>
+    <string name="profile_expand">Развернуть</string>
+    <string name="profile_collapse">Свернуть</string>
     <string name="back_to_top">Наверх</string>
     <string name="download_storage_permission_required">Для загрузки изображений необходимо разрешение на доступ к хранилищу. Предоставьте его и повторите попытку.</string>
     <string name="novel_series_continue_reading">Продолжить чтение</string>

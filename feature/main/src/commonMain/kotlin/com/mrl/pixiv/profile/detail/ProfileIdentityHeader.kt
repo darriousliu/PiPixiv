@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.vectorResource
 @Composable
 internal fun ProfileIdentityHeader(
     userInfo: UserDetailResp,
+    comment: String,
     onFollowing: () -> Unit,
     onCopyId: () -> Unit,
     onMoreInfo: () -> Unit,
@@ -114,12 +115,10 @@ internal fun ProfileIdentityHeader(
                 }
             }
         }
-        val comment = remember(userInfo.user.comment) {
-            profileCommentPreview(userInfo.user.comment)
-        }
-        if (comment.isNotEmpty()) {
+        val commentPreview = remember(comment) { profileCommentPreview(comment) }
+        if (commentPreview.isNotEmpty()) {
             Text(
-                text = comment,
+                text = commentPreview,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(

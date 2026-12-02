@@ -422,6 +422,10 @@
     <string name="profile_desk">Schreibtisch</string>
     <string name="profile_chair">Stuhl</string>
     <string name="profile_workspace_comment">Notizen</string>
+    <string name="profile_gender">Geschlecht</string>
+    <string name="profile_age">Alter</string>
+    <string name="profile_expand">Mehr anzeigen</string>
+    <string name="profile_collapse">Weniger anzeigen</string>
     <string name="back_to_top">Nach oben</string>
     <string name="download_storage_permission_required">Zum Herunterladen von Bildern ist eine Speicherberechtigung erforderlich. Erlaube den Speicherzugriff und versuche es erneut.</string>
     <string name="novel_series_continue_reading">Weiterlesen</string>

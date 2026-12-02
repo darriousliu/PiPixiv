@@ -422,6 +422,10 @@
     <string name="profile_desk">मेज़</string>
     <string name="profile_chair">कुर्सी</string>
     <string name="profile_workspace_comment">टिप्पणियाँ</string>
+    <string name="profile_gender">लिंग</string>
+    <string name="profile_age">आयु</string>
+    <string name="profile_expand">और दिखाएँ</string>
+    <string name="profile_collapse">कम दिखाएँ</string>
     <string name="back_to_top">शीर्ष पर जाएँ</string>
     <string name="download_storage_permission_required">चित्र डाउनलोड करने के लिए स्टोरेज की अनुमति चाहिए। स्टोरेज की अनुमति देकर फिर से प्रयास करें।</string>
     <string name="novel_series_continue_reading">पढ़ना जारी रखें</string>

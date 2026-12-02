@@ -434,6 +434,10 @@
     <string name="profile_desk">书桌</string>
     <string name="profile_chair">椅子</string>
     <string name="profile_workspace_comment">备注</string>
+    <string name="profile_gender">性别</string>
+    <string name="profile_age">年龄</string>
+    <string name="profile_expand">展开</string>
+    <string name="profile_collapse">收起</string>
     <string name="download_storage_permission_required">下载图片需要存储权限，请允许访问存储空间后重试。</string>
     <string name="novel_series_continue_reading">继续阅读</string>
     <string name="novel_series_last_read">上次阅读的章节</string>

@@ -422,6 +422,10 @@
     <string name="profile_desk">Masa</string>
     <string name="profile_chair">Sandalye</string>
     <string name="profile_workspace_comment">Notlar</string>
+    <string name="profile_gender">Cinsiyet</string>
+    <string name="profile_age">Yaş</string>
+    <string name="profile_expand">Daha fazla göster</string>
+    <string name="profile_collapse">Daha az göster</string>
     <string name="back_to_top">Başa dön</string>
     <string name="download_storage_permission_required">Görselleri indirmek için depolama izni gereklidir. Depolama erişimine izin verip tekrar deneyin.</string>
     <string name="novel_series_continue_reading">Okumaya devam et</string>
