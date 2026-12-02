@@ -72,7 +72,6 @@ fun ResizableSplitLayout(
     minSourceWidth: Dp,
     minDetailWidth: Dp,
     modifier: Modifier = Modifier,
-    defaultSourceMaxWidth: Dp? = null,
     onDividerFocusChanged: (Boolean) -> Unit = {},
     source: @Composable () -> Unit,
     detail: @Composable () -> Unit,
@@ -86,7 +85,6 @@ fun ResizableSplitLayout(
             ceil(minDetailWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
         }
         val divider = with(density) { SplitPaneDividerWidth.roundToPx() }.toFloat()
-        val defaultSourceMaxPx = with(density) { defaultSourceMaxWidth?.toPx() }
         val availableWidth = if (constraints.hasBoundedWidth) {
             constraints.maxWidth.toFloat()
         } else {
@@ -99,7 +97,6 @@ fun ResizableSplitLayout(
                 minSourceWidth = sourceMinimum,
                 minDetailWidth = detailMinimum,
                 fraction = state.fraction,
-                maxSourceWidth = if (state.userFraction == null) defaultSourceMaxPx else null,
             )
         }
 

@@ -88,30 +88,6 @@ class ResizableSplitLayoutTest {
     }
 
     @Test
-    fun defaultWidthLimitYieldsToDragAndReturnsOnReset() = runDesktopComposeUiTest(
-        width = 2024,
-        height = 760,
-        testTimeout = 30.seconds,
-    ) {
-        var width by mutableStateOf(2024.dp)
-        setSplitContent(SplitPaneState(), containerWidth = { width }, defaultSourceMaxWidth = 420.dp)
-        val source = onNodeWithTag("split-source")
-        val divider = onNodeWithTag("split-divider")
-        source.assertWidthIsEqualTo(420.dp)
-        divider.performMouseInput {
-            moveTo(center)
-            press()
-            moveBy(Offset(240f, 0f))
-            release()
-        }
-        assertTrue(source.fetchSemanticsNode().boundsInRoot.width > 600f)
-        divider.performKeyInput { pressKey(Key.Enter) }
-        source.assertWidthIsEqualTo(420.dp)
-        runOnIdle { width = 804.dp }
-        source.assertWidthIsEqualTo(360.dp)
-    }
-
-    @Test
     fun keyboardAdjustsFocusedDividerAndEnterResetsIt() = runDesktopComposeUiTest(
         width = 1024,
         height = 760,
@@ -291,7 +267,6 @@ class ResizableSplitLayoutTest {
     private fun DesktopComposeUiTest.setSplitContent(
         state: SplitPaneState,
         containerWidth: (() -> Dp)? = null,
-        defaultSourceMaxWidth: Dp? = null,
         onDividerFocusChanged: (Boolean) -> Unit = {},
     ) {
         setContent {
@@ -303,7 +278,6 @@ class ResizableSplitLayoutTest {
                             minSourceWidth = 360.dp,
                             minDetailWidth = 420.dp,
                             modifier = containerWidth?.let { Modifier.width(it()) } ?: Modifier,
-                            defaultSourceMaxWidth = defaultSourceMaxWidth,
                             onDividerFocusChanged = onDividerFocusChanged,
                             source = { PreviewSettingsList() },
                             detail = { PreviewSettingsDetail() },
