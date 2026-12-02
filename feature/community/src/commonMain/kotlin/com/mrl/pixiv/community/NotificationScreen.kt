@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -87,6 +88,8 @@ fun NotificationScreen(
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val notifications = viewModel.notifications.collectAsLazyPagingItems()
+    val openedIds by viewModel.openedIds.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
     val unread by CommunityRepository.unreadState.collectAsStateWithLifecycle()
     val userInfo by requireUserInfoFlow.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -98,8 +101,11 @@ fun NotificationScreen(
         viewModel.refreshUnread()
     }
     LifecycleResumeEffect(userInfo.user.id) {
-        // Re-entering from an artwork or group should use the server's current read flags.
-        if (notifications.itemCount > 0) notifications.refresh()
+        // 返回时同步服务端已读状态，但游标分页刷新只会重载第一页；
+        // 列表已滚动时刷新会把位置重置到顶部，此时改由本地记录显示已打开的通知。
+        if (shouldRefreshNotificationsOnResume(notifications.itemCount, listState.firstVisibleItemIndex)) {
+            notifications.refresh()
+        }
         viewModel.refreshUnread()
         onPauseOrDispose {}
     }
@@ -120,6 +126,7 @@ fun NotificationScreen(
             val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(
                     start = edgePadding,
                     top = 8.dp,
@@ -163,34 +170,40 @@ fun NotificationScreen(
                 ) { index ->
                     notifications[index]?.let { notification ->
                         NotificationRow(
-                            notification = notification,
+                            notification = notification.withLocalReadState(openedIds),
                             index = index,
                             count = notifications.itemCount,
-                            onViewMore = onViewMore,
+                            onViewMore = { id, moreTitle ->
+                                viewModel.markOpened(id)
+                                onViewMore(id, moreTitle)
+                            },
                             onClick = {
-                                when (val target =
+                                val opened = when (val target =
                                     resolveNotificationTarget(notification.targetUrl)) {
-                                    is NotificationTarget.Illust -> navigationManager.navigateToSinglePictureScreen(
-                                        target.id
-                                    )
-
-                                    is NotificationTarget.Novel -> navigationManager.navigateToNovelDetailScreen(
-                                        target.id
-                                    )
-
-                                    is NotificationTarget.User -> navigationManager.navigateToProfileDetailScreen(
-                                        target.id
-                                    )
-
-                                    is NotificationTarget.Web -> if (runCatching {
-                                            uriHandler.openUri(
-                                                target.url
-                                            )
-                                        }.isFailure) {
-                                        scope.launch { snackbar.showSnackbar(unavailableMessage) }
+                                    is NotificationTarget.Illust -> {
+                                        navigationManager.navigateToSinglePictureScreen(target.id)
+                                        true
                                     }
 
-                                    null -> scope.launch { snackbar.showSnackbar(unavailableMessage) }
+                                    is NotificationTarget.Novel -> {
+                                        navigationManager.navigateToNovelDetailScreen(target.id)
+                                        true
+                                    }
+
+                                    is NotificationTarget.User -> {
+                                        navigationManager.navigateToProfileDetailScreen(target.id)
+                                        true
+                                    }
+
+                                    is NotificationTarget.Web ->
+                                        runCatching { uriHandler.openUri(target.url) }.isSuccess
+
+                                    null -> false
+                                }
+                                if (opened) {
+                                    viewModel.markOpened(notification.id)
+                                } else {
+                                    scope.launch { snackbar.showSnackbar(unavailableMessage) }
                                 }
                             },
                         )
@@ -218,6 +231,18 @@ fun NotificationScreen(
         }
     }
 }
+
+/** 仅在列表停在顶部时自动刷新，避免游标分页重载第一页后丢失滚动位置。 */
+internal fun shouldRefreshNotificationsOnResume(itemCount: Int, firstVisibleItemIndex: Int): Boolean =
+    itemCount > 0 && firstVisibleItemIndex == 0
+
+/** 将本地已打开的通知显示为已读，直到下次刷新拿到服务端状态。 */
+internal fun PixivNotification.withLocalReadState(openedIds: Set<Long>): PixivNotification =
+    if (id in openedIds) {
+        copy(isRead = true, viewMore = viewMore?.copy(unreadExists = false))
+    } else {
+        this
+    }
 
 @Composable
 private fun NotificationRow(
