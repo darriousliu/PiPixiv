@@ -90,7 +90,7 @@ class NavigationSerializationTest {
                 0,
                 sharedImage = PictureImageKey("pictures", "detail:2", 42, page = 1),
             ),
-            Destination.Search,
+            Destination.Search("風景", AppViewMode.NOVEL),
             Destination.SearchResults("query", true, AppViewMode.NOVEL),
             Destination.Setting,
             Destination.NetworkSetting,
@@ -147,12 +147,15 @@ class NavigationSerializationTest {
         val saved = """
             {"records":[
               {"entryId":"main","destination":{"type":"com.mrl.pixiv.common.router.Destination.Main"}},
-              {"entryId":"novel","destination":{"type":"com.mrl.pixiv.common.router.Destination.NovelDetail","novelId":123},"ownerEntryId":"main"}
+              {"entryId":"novel","destination":{"type":"com.mrl.pixiv.common.router.Destination.NovelDetail","novelId":123},"ownerEntryId":"main"},
+              {"entryId":"search","destination":{"type":"com.mrl.pixiv.common.router.Destination.Search"},"ownerEntryId":"main"}
             ],"currentMainPage":{"type":"com.mrl.pixiv.common.router.MainPage.Profile"}}
         """.trimIndent()
         val restored = NavigationManager()
         restored.restoreState(assertNotNull(NavigationStateSnapshotSaver.restore(saved)))
 
+        assertEquals(Destination.Search(), restored.currentDestination)
+        restored.popBackStack()
         assertEquals(Destination.NovelDetail(123), restored.currentDestination)
         assertEquals("main", restored.backStack.last().ownerEntryId)
         assertEquals(MainPage.Profile, restored.currentMainPage)

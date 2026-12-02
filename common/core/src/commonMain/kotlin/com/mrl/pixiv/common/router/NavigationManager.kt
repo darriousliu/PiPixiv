@@ -236,9 +236,25 @@ class NavigationManager(
         navigate(destination = Destination.NovelMarkers)
     }
 
-    fun navigateToSearchScreen() {
-        if (backStack.lastOrNull()?.destination != Destination.Search) {
-            navigate(Destination.Search)
+    fun navigateToSearchScreen(
+        initialQuery: String = "",
+        searchMode: AppViewMode? = null,
+    ) {
+        val destination = Destination.Search(initialQuery, searchMode)
+        if (backStack.lastOrNull()?.destination != destination) {
+            navigate(destination)
+        }
+    }
+
+    /** 结果页点搜索词：上一页就是搜索页则返回它，否则打开预填当前搜索词的搜索页。 */
+    fun navigateToSearchFromResults(searchWord: String, searchMode: AppViewMode) {
+        val records = backStack
+        val source = activeSource(records) ?: return
+        val previous = records.getOrNull(records.indexOf(source) - 1)
+        if (previous?.destination is Destination.Search) {
+            popBackStack()
+        } else {
+            navigateToSearchScreen(searchWord, searchMode)
         }
     }
 

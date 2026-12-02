@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -51,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -110,12 +112,16 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier,
+    initialQuery: String = "",
+    searchMode: AppViewMode? = null,
     viewModel: SearchViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val dispatch = viewModel::dispatch
     val state = viewModel.asState()
-    val appViewMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
+    val preferredMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
+    var entrySearchMode by rememberSaveable { mutableStateOf(searchMode) }
+    val appViewMode = entrySearchMode ?: preferredMode
     val readClipboardOnSearch by SettingRepository.userPreferenceFlow
         .collectAsStateWithLifecycle { readClipboardOnSearch }
     val searchHistory by remember(appViewMode) {
@@ -140,7 +146,9 @@ fun SearchScreen(
             }
         }
     }.collectAsStateWithLifecycle(emptyList())
-    val searchTextState = rememberTextFieldState(viewModel.searchWords)
+    val searchTextState = rememberTextFieldState(
+        initialText = if (initialQuery.isBlank()) "" else "${initialQuery.trimEnd()} ",
+    )
     var pendingLinks by remember { mutableStateOf<List<PixivLinkTarget>>(emptyList()) }
     fun handlePixivLinks(
         text: String,
@@ -164,7 +172,7 @@ fun SearchScreen(
     val coroutineScope = rememberCoroutineScope()
     LifecycleResumeEffect(readClipboardOnSearch) {
         val clipboardJob = coroutineScope.launch {
-            val handledClipboardLink = if (readClipboardOnSearch) {
+            val handledClipboardLink = if (readClipboardOnSearch && initialQuery.isBlank()) {
                 val changeCount = clipboardChangeCount()
                 if (viewModel.shouldReadClipboard(changeCount)) {
                     val clipboardText = readLinkTextFromClipboard().orEmpty()
@@ -190,11 +198,10 @@ fun SearchScreen(
         onPauseOrDispose { clipboardJob.cancel() }
     }
     LaunchedEffect(searchTextState) {
-        // 文本或光标变化时同步搜索词，并按光标所在关键词刷新补全
+        // 文本或光标变化时，按光标所在关键词刷新补全。
         snapshotFlow { searchTextState.text.toString() to searchTextState.selection }
             .drop(1)
             .collect { (text, selection) ->
-                dispatch(SearchAction.UpdateSearchWords(text))
                 val token = completionToken(text, selection)
                 if (token.text.isNotBlank()) {
                     dispatch(SearchAction.SearchAutoComplete(token.text))
@@ -226,9 +233,9 @@ fun SearchScreen(
 
     fun addSearchHistory(query: String) {
         if (state.isIdSearch) {
-            viewModel.addSearchIdHistory(query)
+            viewModel.addSearchIdHistory(query, appViewMode)
         } else {
-            dispatch(SearchAction.AddSearchHistory(query))
+            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
         }
     }
 
@@ -241,7 +248,7 @@ fun SearchScreen(
         suggestions = state.autoCompleteSearchWords,
         onBack = { navigationManager.popBackStack() },
         onSearch = {
-            val query = searchTextState.text.toString()
+            val query = searchTextState.text.toString().trimEnd()
             if (handlePixivLinks(query)) {
                 focusRequester.freeFocus()
             } else {
@@ -250,22 +257,30 @@ fun SearchScreen(
             }
         },
         onToggleIdSearch = { dispatch(SearchAction.UpdateIsIdSearch(!state.isIdSearch)) },
-        onModeChange = viewModel::switchViewMode,
+        onModeChange = { mode ->
+            if (entrySearchMode != null) {
+                entrySearchMode = mode
+            } else {
+                viewModel.switchViewMode(mode)
+            }
+        },
         onHistoryClick = { query ->
             addSearchHistory(query)
             openSearchResults(query)
         },
         onDeleteHistory = { query ->
             if (state.isIdSearch) {
-                viewModel.deleteSearchIdHistory(query)
+                viewModel.deleteSearchIdHistory(query, appViewMode)
             } else {
-                dispatch(SearchAction.DeleteSearchHistory(query))
+                dispatch(SearchAction.DeleteSearchHistory(query, appViewMode))
             }
         },
         onSuggestionClick = { word ->
             val query = searchTextState.completionToken()
                 .replaceIn(searchTextState.text.toString(), word)
-            dispatch(SearchAction.AddSearchHistory(query))
+                .trimEnd()
+            searchTextState.setTextAndPlaceCursorAtEnd(query)
+            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
             openSearchResults(query)
         },
         onSuggestionLongClick = { word ->

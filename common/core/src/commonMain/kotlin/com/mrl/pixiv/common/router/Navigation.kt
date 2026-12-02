@@ -65,7 +65,10 @@ sealed class Destination : NavKey {
     ) : Destination()
 
     @Serializable
-    data object Search : Destination()
+    data class Search(
+        val initialQuery: String = "",
+        val searchMode: AppViewMode? = null,
+    ) : Destination()
 
     @Serializable
     data class SearchResults(

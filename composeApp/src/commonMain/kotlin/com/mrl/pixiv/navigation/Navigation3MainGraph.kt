@@ -230,7 +230,7 @@ fun Navigation3MainGraph(
 
         // 搜索页
         entry<Destination.Search> {
-            SearchScreen()
+            SearchScreen(initialQuery = it.initialQuery, searchMode = it.searchMode)
         }
 
         // 搜索结果页

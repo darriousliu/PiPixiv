@@ -40,10 +40,6 @@ data class SearchState(
 sealed class SearchAction : ViewIntent {
     data object ClearAutoCompleteSearchWords : SearchAction()
 
-    data class UpdateSearchWords(
-        val searchWords: String,
-    ) : SearchAction()
-
     data class UpdateIsIdSearch(
         val isIdSearch: Boolean,
     ) : SearchAction()
@@ -53,13 +49,14 @@ sealed class SearchAction : ViewIntent {
         val mergePlainKeywordResults: Boolean = true,
     ) : SearchAction()
 
-
     data class AddSearchHistory(
         val searchWords: String,
+        val searchMode: AppViewMode,
     ) : SearchAction()
 
     data class DeleteSearchHistory(
         val searchWords: String,
+        val searchMode: AppViewMode,
     ) : SearchAction()
 }
 
@@ -68,11 +65,6 @@ class SearchViewModel : BaseMviViewModel<SearchState, SearchAction>(
     initialState = SearchState()
 ) {
     private var autoCompleteJob: Job? = null
-    var searchWords: String = ""
-        private set
-
-    val appViewMode: AppViewMode
-        get() = SettingRepository.userPreferenceFlow.value.appViewMode
 
     override suspend fun handleIntent(intent: SearchAction) {
         when (intent) {
@@ -83,22 +75,20 @@ class SearchViewModel : BaseMviViewModel<SearchState, SearchAction>(
             }
             is SearchAction.AddSearchHistory -> addSearchHistory(intent)
             is SearchAction.DeleteSearchHistory -> deleteSearchHistory(intent)
-            is SearchAction.UpdateSearchWords -> searchWords = intent.searchWords
             is SearchAction.UpdateIsIdSearch -> updateState { copy(isIdSearch = intent.isIdSearch) }
             else -> Unit
         }
     }
 
     private fun addSearchHistory(action: SearchAction.AddSearchHistory) {
-        searchWords = action.searchWords
-        when (appViewMode) {
+        when (action.searchMode) {
             AppViewMode.ILLUST -> SearchRepository.addSearchHistory(action.searchWords)
             AppViewMode.NOVEL -> SearchRepository.addNovelSearchHistory(action.searchWords)
         }
     }
 
     private fun deleteSearchHistory(action: SearchAction.DeleteSearchHistory) {
-        when (appViewMode) {
+        when (action.searchMode) {
             AppViewMode.ILLUST -> SearchRepository.deleteSearchHistory(action.searchWords)
             AppViewMode.NOVEL -> SearchRepository.deleteNovelSearchHistory(action.searchWords)
         }
@@ -115,16 +105,15 @@ class SearchViewModel : BaseMviViewModel<SearchState, SearchAction>(
         }
     }
 
-    fun addSearchIdHistory(searchId: String) {
-        searchWords = searchId
-        when (appViewMode) {
+    fun addSearchIdHistory(searchId: String, searchMode: AppViewMode) {
+        when (searchMode) {
             AppViewMode.ILLUST -> SearchRepository.addSearchIdHistory(searchId)
             AppViewMode.NOVEL -> SearchRepository.addNovelSearchIdHistory(searchId)
         }
     }
 
-    fun deleteSearchIdHistory(searchId: String) {
-        when (appViewMode) {
+    fun deleteSearchIdHistory(searchId: String, searchMode: AppViewMode) {
+        when (searchMode) {
             AppViewMode.ILLUST -> SearchRepository.removeSearchIdHistory(searchId)
             AppViewMode.NOVEL -> SearchRepository.removeNovelSearchIdHistory(searchId)
         }

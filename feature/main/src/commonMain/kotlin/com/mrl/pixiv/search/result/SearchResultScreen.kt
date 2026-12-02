@@ -260,6 +260,9 @@ fun SearchResultsScreen(
                         viewModel.dispatch(SearchResultAction.UpdateSearchDateRange(it))
                     },
                     popBack = navigationManager::popBackStack,
+                    onSearchClick = {
+                        navigationManager.navigateToSearchFromResults(state.searchWords, searchMode)
+                    },
                     showBottomSheet = {
                         showBottomSheet = true
                     },

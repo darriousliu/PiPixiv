@@ -63,7 +63,7 @@ val Destination.paneSpec: DestinationPaneSpec
     get() = when (this) {
         Destination.Main -> mainPaneSpec
 
-        Destination.Search,
+        is Destination.Search,
         is Destination.SearchResults,
         Destination.Setting,
         Destination.BlockSettings,

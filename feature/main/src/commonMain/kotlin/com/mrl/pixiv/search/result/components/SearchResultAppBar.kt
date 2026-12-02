@@ -69,6 +69,7 @@ internal fun SearchResultAppBar(
     onBookmarkStringRangeChanged: (String?) -> Unit,
     onSearchDateRangeChanged: (LocalDateRange?) -> Unit,
     popBack: () -> Unit,
+    onSearchClick: () -> Unit,
     showBottomSheet: () -> Unit,
     modifier: Modifier = Modifier,
     showFilterAction: Boolean = true,
@@ -83,6 +84,7 @@ internal fun SearchResultAppBar(
         hasDateRange = searchDateRange != null,
         hasBookmarkRange = bookmarkNumRange != null,
         onBack = popBack,
+        onSearchClick = onSearchClick,
         onDateRangeClick = { showDateRangePicker = true },
         onBookmarkRangeClick = { showBookmarkMenu = true },
         onFilterClick = showBottomSheet,
@@ -190,6 +192,7 @@ internal fun SearchResultAppBarContent(
     hasDateRange: Boolean,
     hasBookmarkRange: Boolean,
     onBack: () -> Unit,
+    onSearchClick: () -> Unit,
     onDateRangeClick: () -> Unit,
     onBookmarkRangeClick: () -> Unit,
     onFilterClick: () -> Unit,
@@ -202,7 +205,7 @@ internal fun SearchResultAppBarContent(
         title = {
             Text(
                 text = searchWords,
-                modifier = Modifier.fillMaxWidth().throttleClick(onClick = onBack),
+                modifier = Modifier.fillMaxWidth().throttleClick(onClick = onSearchClick),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

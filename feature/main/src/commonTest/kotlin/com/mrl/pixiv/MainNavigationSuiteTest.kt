@@ -18,7 +18,7 @@ class MainNavigationSuiteTest {
     fun bottomTabsFollowMainWhenOpeningAndReturningFromSecondaryPages() {
         val destinations = listOf(
             Destination.Setting,
-            Destination.Search,
+            Destination.Search(),
             Destination.SearchResults("landscape", false),
             Destination.History,
             Destination.Collection(1, isNovel = false),
