@@ -464,6 +464,7 @@ fun Navigation3MainGraph(
             LocalResultEventBus provides resultBus,
         ) {
             ToastMessage(toastState = toastState)
+            SessionExpiredPrompt(navigationManager)
             MainNavigationScaffold(showMainNavigation, navigationManager) {
                 BoxWithConstraints(modifier.fillMaxSize()) {
                     val adaptiveInfo = currentWindowAdaptiveInfoV2()

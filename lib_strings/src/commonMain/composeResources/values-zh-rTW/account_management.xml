@@ -9,6 +9,9 @@
     <string name="switch_account">切換帳戶</string>
     <string name="add_account">新增帳戶</string>
     <string name="account_needs_relogin">需要重新登入</string>
+    <string name="session_expired_title">登入已失效</string>
+    <string name="session_expired_message">帳戶 %1$s 的登入已失效，請重新登入。</string>
+    <string name="session_expired_relogin">重新登入</string>
     <string name="account_current">目前帳號</string>
     <string name="remove_account">移除帳號</string>
     <string name="remove_account_confirmation">確定要移除 %1$s 嗎？</string>

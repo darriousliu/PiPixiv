@@ -6,6 +6,10 @@
     <string name="content_empty_downloads">Заданий на загрузку пока нет</string>
     <string name="content_error_title">Сейчас не удаётся загрузить</string>
     <string name="content_error_description">Попробуйте чуть позже</string>
+    <string name="pixiv_maintenance_title">На Pixiv идут технические работы</string>
+    <string name="pixiv_maintenance_description">На серверах Pixiv идут технические работы. Попробуйте позже</string>
+    <string name="pixiv_server_error_title">Pixiv временно недоступен</string>
+    <string name="pixiv_server_error_description">Серверы Pixiv вернули ошибку (HTTP %1$d). Попробуйте позже</string>
     <string name="page_unavailable_title">Страница временно недоступна</string>
     <string name="page_unavailable_message">На этой странице возникла проблема, поэтому продолжить пока нельзя. Вернитесь назад и повторите попытку.</string>
 </resources>

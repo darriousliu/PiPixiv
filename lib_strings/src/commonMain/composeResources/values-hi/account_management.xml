@@ -9,6 +9,9 @@
     <string name="switch_account">खाता बदलें</string>
     <string name="add_account">खाता जोड़ें</string>
     <string name="account_needs_relogin">फिर से साइन इन करना ज़रूरी है</string>
+    <string name="session_expired_title">साइन-इन की अवधि समाप्त</string>
+    <string name="session_expired_message">%1$s का साइन-इन समाप्त हो गया है। कृपया फिर से साइन इन करें।</string>
+    <string name="session_expired_relogin">फिर से साइन इन करें</string>
     <string name="account_current">मौजूदा खाता</string>
     <string name="remove_account">खाता हटाएँ</string>
     <string name="remove_account_confirmation">क्या %1$s को हटाएँ?</string>

@@ -37,6 +37,7 @@ internal fun HttpClient.applyAppApiRequests(
             NetworkUtil.addAppHeaders(request)
             call = execute(request)
         }
+        call.response.throwIfPixivUnavailable()
         call
     }
 }

@@ -9,6 +9,9 @@
     <string name="switch_account">Konto wechseln</string>
     <string name="add_account">Konto hinzufügen</string>
     <string name="account_needs_relogin">Erneute Anmeldung erforderlich</string>
+    <string name="session_expired_title">Anmeldung abgelaufen</string>
+    <string name="session_expired_message">Die Anmeldung für %1$s ist abgelaufen. Bitte melde dich erneut an.</string>
+    <string name="session_expired_relogin">Erneut anmelden</string>
     <string name="account_current">Aktuelles Konto</string>
     <string name="remove_account">Konto entfernen</string>
     <string name="remove_account_confirmation">%1$s entfernen?</string>

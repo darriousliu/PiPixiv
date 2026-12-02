@@ -9,6 +9,9 @@
     <string name="switch_account">Hesap değiştir</string>
     <string name="add_account">Hesap ekle</string>
     <string name="account_needs_relogin">Tekrar giriş yapmak gerekiyor</string>
+    <string name="session_expired_title">Oturum süresi doldu</string>
+    <string name="session_expired_message">%1$s için oturumun süresi doldu. Lütfen tekrar giriş yapın.</string>
+    <string name="session_expired_relogin">Tekrar giriş yap</string>
     <string name="account_current">Geçerli hesap</string>
     <string name="remove_account">Hesabı kaldır</string>
     <string name="remove_account_confirmation">%1$s kaldırılsın mı?</string>

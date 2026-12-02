@@ -149,6 +149,26 @@ class AccountSessionManagerTest {
     }
 
     @Test
+    fun expiredSessionLeavesForLoginAndKeepsAccount() = withSessionManager { sessions, databases, navigation ->
+        sessions.addOrUpdate(response(FIRST))
+        navigation.navigateToSettingScreen()
+        sessions.leaveExpiredSession()
+        assertEquals(FIRST, databases.requireCurrent().userId)
+        assertEquals(Destination.Setting, navigation.currentDestination)
+
+        AccountStore.update(FIRST) { it.copy(needsRelogin = true) }
+        sessions.leaveExpiredSession()
+        assertNull(databases.current.value)
+        assertEquals(Destination.LoginOption, navigation.backStack.single().destination)
+        assertTrue(AccountStore.find(FIRST)?.needsRelogin == true)
+
+        sessions.addOrUpdate(response(FIRST))
+        assertEquals(FIRST, databases.requireCurrent().userId)
+        assertEquals(Destination.Main, navigation.backStack.single().destination)
+        assertTrue(AccountStore.current?.hasUsableCredentials() == true)
+    }
+
+    @Test
     fun successfulLoginClearsRecoveryFlagWhenOpeningRecovery() = withSessionManager { sessions, _, navigation ->
         AccountStore.storage.setRecoverAfterLogin(true)
 

@@ -9,6 +9,9 @@
     <string name="switch_account">Mudar de conta</string>
     <string name="add_account">Adicionar conta</string>
     <string name="account_needs_relogin">É necessário iniciar sessão novamente</string>
+    <string name="session_expired_title">Sessão expirada</string>
+    <string name="session_expired_message">A sessão de %1$s expirou. Inicie sessão novamente.</string>
+    <string name="session_expired_relogin">Iniciar sessão novamente</string>
     <string name="account_current">Conta atual</string>
     <string name="remove_account">Remover conta</string>
     <string name="remove_account_confirmation">Remover %1$s?</string>

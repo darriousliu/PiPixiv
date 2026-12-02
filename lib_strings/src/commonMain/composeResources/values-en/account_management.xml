@@ -9,6 +9,9 @@
     <string name="switch_account">Switch accounts</string>
     <string name="add_account">Add account</string>
     <string name="account_needs_relogin">Sign-in required</string>
+    <string name="session_expired_title">Sign-in expired</string>
+    <string name="session_expired_message">Your sign-in for %1$s has expired. Please sign in again.</string>
+    <string name="session_expired_relogin">Sign in again</string>
     <string name="account_current">Current account</string>
     <string name="remove_account">Remove account</string>
     <string name="remove_account_confirmation">Remove %1$s?</string>

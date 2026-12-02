@@ -9,6 +9,9 @@
     <string name="switch_account">Changer de compte</string>
     <string name="add_account">Ajouter un compte</string>
     <string name="account_needs_relogin">Reconnexion requise</string>
+    <string name="session_expired_title">Connexion expirée</string>
+    <string name="session_expired_message">La connexion de %1$s a expiré. Reconnectez-vous.</string>
+    <string name="session_expired_relogin">Se reconnecter</string>
     <string name="account_current">Compte actuel</string>
     <string name="remove_account">Retirer le compte</string>
     <string name="remove_account_confirmation">Retirer %1$s ?</string>

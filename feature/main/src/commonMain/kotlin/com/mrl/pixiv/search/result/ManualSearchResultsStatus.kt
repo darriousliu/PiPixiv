@@ -35,13 +35,14 @@ internal fun ManualSearchResultsStatus(
         else -> ManualResultsOverlay.Empty
     }
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    // 和 PagingContentState 一致：状态之间淡入淡出，居中加载自带出现延迟。
+    // 和 PagingContentState 一致：状态之间淡入淡出，居中加载自带出现延迟；错误原因随状态一起保存。
     AnimatedContent(
-        targetState = overlay,
+        targetState = overlay to state.error,
         modifier = modifier.fillMaxSize(),
         transitionSpec = { (fadeIn(effects) togetherWith fadeOut(effects)).using(null) },
+        contentKey = { (target, _) -> target },
         label = "ManualSearchResultsStatus",
-    ) { target ->
+    ) { (target, targetError) ->
         if (target == ManualResultsOverlay.None) return@AnimatedContent
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -51,11 +52,12 @@ internal fun ManualSearchResultsStatus(
                 ManualResultsOverlay.Loading -> ContentLoadingState(
                     reveal = transition.targetState == EnterExitState.Visible,
                 )
-                ManualResultsOverlay.Error -> ContentErrorState(onRetry = onRetry)
+                ManualResultsOverlay.Error -> ContentErrorState(onRetry = onRetry, error = targetError)
                 ManualResultsOverlay.RefreshError -> ContentErrorState(
                     onRetry = onRetry,
-                    compact = true,
                     modifier = Modifier.widthIn(max = 480.dp).padding(16.dp),
+                    error = targetError,
+                    compact = true,
                 )
 
                 ManualResultsOverlay.Empty -> ContentEmptyState()

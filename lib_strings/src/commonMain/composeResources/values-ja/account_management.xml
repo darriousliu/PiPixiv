@@ -9,6 +9,9 @@
     <string name="switch_account">アカウントを切り替える</string>
     <string name="add_account">アカウントを追加</string>
     <string name="account_needs_relogin">再ログインが必要</string>
+    <string name="session_expired_title">ログインの有効期限切れ</string>
+    <string name="session_expired_message">%1$s のログインの有効期限が切れました。もう一度ログインしてください。</string>
+    <string name="session_expired_relogin">再ログイン</string>
     <string name="account_current">現在のアカウント</string>
     <string name="remove_account">アカウントを削除</string>
     <string name="remove_account_confirmation">%1$s を削除しますか？</string>

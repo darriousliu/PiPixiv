@@ -9,6 +9,9 @@
     <string name="switch_account">계정 전환</string>
     <string name="add_account">계정 추가</string>
     <string name="account_needs_relogin">다시 로그인 필요</string>
+    <string name="session_expired_title">로그인 만료</string>
+    <string name="session_expired_message">%1$s 계정의 로그인이 만료되었습니다. 다시 로그인해 주세요.</string>
+    <string name="session_expired_relogin">다시 로그인</string>
     <string name="account_current">현재 계정</string>
     <string name="remove_account">계정 제거</string>
     <string name="remove_account_confirmation">%1$s 계정을 제거할까요?</string>

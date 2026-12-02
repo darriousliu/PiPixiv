@@ -7,6 +7,7 @@ import com.mrl.pixiv.common.network.AuthClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.repository.AuthManager
 import com.mrl.pixiv.common.serialize.JSON
+import com.mrl.pixiv.common.util.ToastUtil
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -21,7 +22,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.qualifier.named
@@ -29,6 +32,8 @@ import org.koin.dsl.module
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -98,6 +103,40 @@ class AccountTokenRefreshTest {
                 AccountStore.storage.remove(userId, replacementUserId = null, lastUsedAt = 0L, discardLocalData = false)
             }
             requests.cancel()
+        }
+    }
+
+    @Test
+    fun maintenanceDuringRefreshKeepsTheAccountSignedIn() = runBlocking {
+        initializeMigrationTestStorage()
+        val session = AccountSession(
+            userId = 430003L,
+            name = "Reader Three",
+            account = "reader-three",
+            refreshToken = "refresh-three",
+            accessToken = "access-three",
+            accessTokenExpiresAt = 0L,
+        )
+        try {
+            withMockAccountRefresh(handler = {
+                respond(
+                    """{"error":{"user_message":"","message":"System maintenance","reason":"","user_message_details":{}}}""",
+                    HttpStatusCode.ServiceUnavailable,
+                    headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+            }) {
+                AccountStore.saveAndActivate(session)
+                assertFails { AuthManager.requireUserAccessToken() }
+                // 收下这次刷新失败的提示，避免它留在通道里被后续测试收到。
+                withTimeoutOrNull(2.seconds) { ToastUtil.toastFlow.first() }
+
+                // 维护时的 503 不是 refresh_token 失效：保留凭据，维护结束后可直接恢复。
+                val stored = assertNotNull(AccountStore.find(session.userId))
+                assertFalse(stored.needsRelogin)
+                assertEquals(session.refreshToken, stored.refreshToken)
+            }
+        } finally {
+            AccountStore.storage.remove(session.userId, replacementUserId = null, lastUsedAt = 0L, discardLocalData = false)
         }
     }
 

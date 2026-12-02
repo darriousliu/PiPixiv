@@ -9,6 +9,9 @@
     <string name="switch_account">Cambiar de cuenta</string>
     <string name="add_account">Añadir cuenta</string>
     <string name="account_needs_relogin">Debes volver a iniciar sesión</string>
+    <string name="session_expired_title">Sesión caducada</string>
+    <string name="session_expired_message">La sesión de %1$s ha caducado. Vuelve a iniciar sesión.</string>
+    <string name="session_expired_relogin">Volver a iniciar sesión</string>
     <string name="account_current">Cuenta actual</string>
     <string name="remove_account">Quitar cuenta</string>
     <string name="remove_account_confirmation">¿Quitar %1$s?</string>

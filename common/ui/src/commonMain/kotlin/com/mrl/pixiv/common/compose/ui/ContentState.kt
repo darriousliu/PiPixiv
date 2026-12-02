@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.FilledTonalButton
@@ -35,11 +36,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.findPixivServiceException
 import com.mrl.pixiv.strings.content_empty_title
 import com.mrl.pixiv.strings.content_error_description
 import com.mrl.pixiv.strings.content_error_title
 import com.mrl.pixiv.strings.content_loading
 import com.mrl.pixiv.strings.content_loading_more
+import com.mrl.pixiv.strings.pixiv_maintenance_description
+import com.mrl.pixiv.strings.pixiv_maintenance_title
+import com.mrl.pixiv.strings.pixiv_server_error_description
+import com.mrl.pixiv.strings.pixiv_server_error_title
 import com.mrl.pixiv.strings.retry
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -153,16 +159,33 @@ fun ContentEmptyState(
     }
 }
 
+/**
+ * 加载失败状态。传入 [error] 时，Pixiv 维护或服务器出错会显示对应原因；
+ * 显式传入的 [message]、[description]、[icon] 优先。
+ */
 @Composable
 fun ContentErrorState(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    error: Throwable? = null,
     compact: Boolean = false,
     message: String? = null,
     description: String? = null,
-    icon: ImageVector = Icons.Rounded.CloudOff,
+    icon: ImageVector? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
+    val service = error?.findPixivServiceException()
+    val title = message ?: when {
+        service == null -> stringResource(RStrings.content_error_title)
+        service.isMaintenance -> stringResource(RStrings.pixiv_maintenance_title)
+        else -> stringResource(RStrings.pixiv_server_error_title)
+    }
+    val detail = description ?: when {
+        service == null -> stringResource(RStrings.content_error_description)
+        service.isMaintenance -> stringResource(RStrings.pixiv_maintenance_description)
+        else -> stringResource(RStrings.pixiv_server_error_description, service.statusCode)
+    }
+    val stateIcon = icon ?: if (service != null) Icons.Rounded.Dns else Icons.Rounded.CloudOff
     if (compact) {
         Surface(
             modifier = modifier.fillMaxWidth(),
@@ -175,13 +198,13 @@ fun ContentErrorState(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    icon,
+                    stateIcon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
                 Text(
-                    message ?: stringResource(RStrings.content_error_title),
+                    title,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -194,14 +217,14 @@ fun ContentErrorState(
         }
     } else {
         ContentStateLayout(modifier) {
-            ContentStateIcon(icon)
+            ContentStateIcon(stateIcon)
             Text(
-                message ?: stringResource(RStrings.content_error_title),
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
             Text(
-                description ?: stringResource(RStrings.content_error_description),
+                detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

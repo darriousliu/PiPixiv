@@ -68,14 +68,18 @@ fun PagingContentState(
     emptyMessage: String? = null,
 ) {
     val overlay = pagingPresentation(loadStates, itemCount).overlay()
+    val error = (loadStates.refresh as? LoadState.Error)?.error
+        ?: (loadStates.append as? LoadState.Error)?.error
     val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     // 状态之间淡入淡出；居中加载自带出现延迟，数据回来时随列表出现淡出。
+    // 错误原因随状态一起保存，淡出中的错误页仍显示原来的原因。
     AnimatedContent(
-        targetState = overlay,
+        targetState = overlay to error,
         modifier = modifier.fillMaxSize(),
         transitionSpec = { (fadeIn(effects) togetherWith fadeOut(effects)).using(null) },
+        contentKey = { (target, _) -> target },
         label = "PagingContentState",
-    ) { target ->
+    ) { (target, targetError) ->
         if (target == PagingOverlay.None) return@AnimatedContent
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -86,10 +90,11 @@ fun PagingContentState(
                     reveal = transition.targetState == EnterExitState.Visible,
                 )
                 PagingOverlay.Empty -> ContentEmptyState(message = emptyMessage)
-                PagingOverlay.Error -> ContentErrorState(onRetry = onRetry)
+                PagingOverlay.Error -> ContentErrorState(onRetry = onRetry, error = targetError)
                 PagingOverlay.RefreshError -> ContentErrorState(
                     onRetry = onRetry,
                     modifier = Modifier.widthIn(max = 480.dp).padding(16.dp),
+                    error = targetError,
                     compact = true,
                 )
 
@@ -111,6 +116,7 @@ fun PagingAppendState(
         PagingStatus.Error -> ContentErrorState(
             onRetry = onRetry,
             modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            error = (loadStates.append as? LoadState.Error)?.error,
             compact = true,
         )
 
