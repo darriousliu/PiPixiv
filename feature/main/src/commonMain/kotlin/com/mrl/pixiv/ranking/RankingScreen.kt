@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditCalendar
@@ -32,6 +33,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -160,25 +162,12 @@ fun RankingScreen(
         )
     }
 
-    // Sync external mode selection (if any) with pager
-    LaunchedEffect(state.currentMode, availableModes) {
-        val index = availableModes.indexOf(state.currentMode)
-        if (index >= 0 && pagerState.currentPage != index) {
-            pagerState.scrollToPage(index)
-        }
-    }
-
-    // Sync pager scroll with mode selection
-    LaunchedEffect(pagerState, availableModes) {
-        snapshotFlow { pagerState.currentPage }.collectLatest { page ->
-            if (page in availableModes.indices) {
-                val mode = availableModes[page]
-                if (state.currentMode != mode) {
-                    viewModel.selectMode(mode)
-                }
-            }
-        }
-    }
+    SyncRankingPagerWithMode(
+        pagerState = pagerState,
+        availableModes = availableModes,
+        currentMode = state.currentMode,
+        onSelectMode = viewModel::selectMode,
+    )
 
     LaunchedEffect(lifecycleOwner, pagerState, availableModes) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -251,6 +240,36 @@ fun RankingScreen(
                         viewModel = viewModel,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** 让分页位置与 ViewModel 当前的榜单模式双向同步。 */
+@Composable
+internal fun SyncRankingPagerWithMode(
+    pagerState: PagerState,
+    availableModes: List<RankingMode>,
+    currentMode: RankingMode,
+    onSelectMode: (RankingMode) -> Unit,
+) {
+    // 分页收集器会长期运行，必须读取最新模式。若沿用进入页面时的旧值，
+    // 切回首个榜单时会被误判为未变化而跳过更新，返回页面后又被切回 ViewModel 里的旧榜单。
+    val latestMode by rememberUpdatedState(currentMode)
+    val latestOnSelectMode by rememberUpdatedState(onSelectMode)
+
+    LaunchedEffect(currentMode, availableModes) {
+        val index = availableModes.indexOf(currentMode)
+        if (index >= 0 && pagerState.currentPage != index) {
+            pagerState.scrollToPage(index)
+        }
+    }
+
+    LaunchedEffect(pagerState, availableModes) {
+        snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+            val mode = availableModes.getOrNull(page) ?: return@collectLatest
+            if (latestMode != mode) {
+                latestOnSelectMode(mode)
             }
         }
     }
