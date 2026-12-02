@@ -102,6 +102,7 @@ import com.mrl.pixiv.strings.switch_to_latest
 import com.mrl.pixiv.strings.users
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -167,16 +168,14 @@ fun SearchResultsScreen(
     val originalAspectRatioIllustGridState = rememberLazyStaggeredGridState()
     val novelsGridState = rememberLazyGridState()
     val usersListState = rememberLazyListState()
-    LaunchedEffect(
-        state.searchFilter,
-        state.bookmarkNumRange,
-        state.bookmarkStringRange,
-        state.searchDateRange
-    ) {
-        if (!usePagedSearchResults) {
-            squareIllustGridState.scrollToItem(0)
-            originalAspectRatioIllustGridState.scrollToItem(0)
-            novelsGridState.scrollToItem(0)
+    if (!usePagedSearchResults) {
+        LaunchedEffect(viewModel) {
+            // 跳过当前搜索条件，保留从详情返回时恢复的滚动位置。
+            viewModel.uiState.drop(1).collect {
+                squareIllustGridState.requestScrollToItem(0)
+                originalAspectRatioIllustGridState.requestScrollToItem(0)
+                novelsGridState.requestScrollToItem(0)
+            }
         }
     }
     var refreshIllustResults by remember { mutableStateOf<(() -> Unit)?>(null) }
