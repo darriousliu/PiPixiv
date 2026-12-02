@@ -106,8 +106,10 @@ private enum class HistorySource {
     Cloud,
 }
 
-private class ActiveRefreshHolder {
-    var onRefresh: () -> Unit = {}
+// Holds the active page's paging items rather than a `::refresh` reference: HotSwan's interpreter
+// writes an interpreted callable reference into this field without proxying it, which throws.
+private class ActivePagingHolder {
+    var items: LazyPagingItems<*>? = null
 }
 
 @Composable
@@ -125,7 +127,7 @@ fun HistoryScreen(
     val localNovelCount by viewModel.localNovelCount.collectAsStateWithLifecycle(0)
     var searchValue by remember { mutableStateOf(TextFieldValue(state.currentSearch)) }
     val scope = rememberCoroutineScope()
-    val activeRefresh = remember { ActiveRefreshHolder() }
+    val activePaging = remember { ActivePagingHolder() }
     val sources = remember(isPremium, historyEnabled, cloudHistoryEnabled) {
         if (isPremium && historyEnabled && cloudHistoryEnabled) {
             listOf(HistorySource.Local, HistorySource.Cloud)
@@ -210,7 +212,7 @@ fun HistoryScreen(
                             }
                         }
                     },
-                    onRefresh = { activeRefresh.onRefresh() },
+                    onRefresh = { activePaging.items?.refresh() },
                 )
                 ViewModeToggleButton(
                     currentMode = state.mode,
@@ -232,7 +234,7 @@ fun HistoryScreen(
                         AppViewMode.ILLUST -> {
                             val illusts = viewModel.localIllusts.collectAsLazyPagingItems()
                             if (isActivePage) {
-                                SideEffect { activeRefresh.onRefresh = illusts::refresh }
+                                SideEffect { activePaging.items = illusts }
                             }
                             IllustHistoryPage(
                                 illusts = illusts,
@@ -249,7 +251,7 @@ fun HistoryScreen(
                         AppViewMode.NOVEL -> {
                             val novels = viewModel.localNovels.collectAsLazyPagingItems()
                             if (isActivePage) {
-                                SideEffect { activeRefresh.onRefresh = novels::refresh }
+                                SideEffect { activePaging.items = novels }
                             }
                             NovelHistoryPage(
                                 novels = novels,
@@ -269,7 +271,7 @@ fun HistoryScreen(
                 HistorySource.Cloud -> {
                     if (!historyEnabled) {
                         if (isActivePage) {
-                            SideEffect { activeRefresh.onRefresh = {} }
+                            SideEffect { activePaging.items = null }
                         }
                         DisabledHistoryShortcut(
                             onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -279,7 +281,7 @@ fun HistoryScreen(
                             AppViewMode.ILLUST -> {
                                 val illusts = viewModel.cloudIllusts.collectAsLazyPagingItems()
                                 if (isActivePage) {
-                                    SideEffect { activeRefresh.onRefresh = illusts::refresh }
+                                    SideEffect { activePaging.items = illusts }
                                 }
                                 IllustHistoryPage(
                                     illusts = illusts,
@@ -296,7 +298,7 @@ fun HistoryScreen(
                             AppViewMode.NOVEL -> {
                                 val novels = viewModel.cloudNovels.collectAsLazyPagingItems()
                                 if (isActivePage) {
-                                    SideEffect { activeRefresh.onRefresh = novels::refresh }
+                                    SideEffect { activePaging.items = novels }
                                 }
                                 NovelHistoryPage(
                                     novels = novels,
