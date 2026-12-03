@@ -16,15 +16,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.Dp
+import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.analytics.logException
 import com.mrl.pixiv.common.analytics.recordCrashOperation
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
@@ -41,6 +44,7 @@ import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.login_other_methods
+import com.mrl.pixiv.strings.login_page_load_failed
 import com.mrl.pixiv.strings.login_webview_failed
 import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
@@ -50,6 +54,8 @@ import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewState
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -62,7 +68,7 @@ fun LoginScreen(
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val state = viewModel.asState()
-    var webViewFailed by rememberSaveable(startUrl) { mutableStateOf(false) }
+    var failure by rememberSaveable(startUrl) { mutableStateOf<LoginPageFailure?>(null) }
     val networkPreference = remember(startUrl) { requireUserPreferenceValue.networkSettings() }
     val bypassSetting = when (val configured = networkPreference.bypassSetting) {
         is BypassSetting.ECH -> BypassSetting.Direct
@@ -94,6 +100,16 @@ fun LoginScreen(
     )
     val loadingState = webViewState.loadingState
 
+    // Show the App's own error page instead of a blank or native error page when the login page cannot load.
+    LaunchedEffect(webViewState) {
+        if (failure != null) return@LaunchedEffect
+        val error = snapshotFlow {
+            webViewState.errorsForCurrentRequest.firstOrNull { it.isLoginPageLoadFailure() }
+        }.filterNotNull().first()
+        Logger.w(tag = "LoginWebView") { "Login page failed to load: ${error.code} ${error.description}" }
+        if (failure == null) failure = LoginPageFailure.PageLoadFailed
+    }
+
     Scaffold(
         modifier = modifier
             .imePadding(),
@@ -104,7 +120,7 @@ fun LoginScreen(
                     navigationIcon = {
                         IconButton(
                             onClick = { navigationManager.popBackStack() },
-                            enabled = webViewFailed || !state.loading,
+                            enabled = failure != null || !state.loading,
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(
@@ -114,14 +130,16 @@ fun LoginScreen(
                         }
                     },
                 )
-                if (!webViewFailed && nativeDesktopOverlay && state.loading) {
+                if (failure == null && nativeDesktopOverlay && state.loading) {
                     LoginLoadingOverlay(Modifier.matchParentSize(), showIndicator = false)
                 }
             }
         }
     ) { innerPadding ->
-        if (webViewFailed) {
+        val shownFailure = failure
+        if (shownFailure != null) {
             LoginWebViewError(
+                failure = shownFailure,
                 onTryOtherMethods = if (addAccount) {
                     navigationManager::popBackStack
                 } else {
@@ -152,9 +170,9 @@ fun LoginScreen(
                 navigator = webViewNavigator,
                 bypassSetting = bypassSetting,
                 onError = { error ->
-                    if (!webViewFailed) {
+                    if (failure == null) {
                         recordCrashOperation("LoginWebViewFailed")
-                        webViewFailed = true
+                        failure = LoginPageFailure.WebViewUnavailable
                         logException(error)
                     }
                 },
@@ -168,19 +186,33 @@ fun LoginScreen(
             )
         }
     }
-    if (!webViewFailed && !nativeDesktopOverlay && state.loading) {
+    if (failure == null && !nativeDesktopOverlay && state.loading) {
         LoginLoadingOverlay()
     }
 }
 
+internal enum class LoginPageFailure {
+    /** The WebView could not be created or stopped working. */
+    WebViewUnavailable,
+
+    /** The WebView works, but the login page could not be reached. */
+    PageLoadFailed,
+}
+
 @Composable
 internal fun LoginWebViewError(
+    failure: LoginPageFailure,
     onTryOtherMethods: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     ContentCrashState(
-        message = stringResource(RStrings.login_webview_failed),
+        message = stringResource(
+            when (failure) {
+                LoginPageFailure.WebViewUnavailable -> RStrings.login_webview_failed
+                LoginPageFailure.PageLoadFailed -> RStrings.login_page_load_failed
+            }
+        ),
         onAction = onTryOtherMethods,
         modifier = modifier,
         actionText = stringResource(RStrings.login_other_methods),

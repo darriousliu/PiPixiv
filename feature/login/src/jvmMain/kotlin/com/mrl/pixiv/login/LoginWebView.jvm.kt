@@ -13,6 +13,7 @@ import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import dev.nucleusframework.webview.web.ActualWebView
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebView
+import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
@@ -43,6 +44,9 @@ internal fun createLoginNativeWebView(
         FailedLoginNativeWebView(error)
     }
 }
+
+// Desktop WebViews report no load errors, so this only follows the frame flag.
+internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean = isFromMainFrame
 
 private inline fun recoverLoginWebViewFailure(onError: (Throwable) -> Unit, operation: () -> Unit) {
     try {

@@ -1,5 +1,6 @@
 <resources>
     <string name="login_webview_failed">ウェブでのログインは一時的に利用できません。トークンやCookieなど、別のログイン方法をお試しください。</string>
+    <string name="login_page_load_failed">ログインページを読み込めませんでした。ネットワークまたはプロキシの設定を確認してから戻ってやり直すか、別の方法でログインしてください。</string>
     <string name="webview_runtime_required">WebView2 ランタイムが見つからないため、ウェブでのログインや新規登録を利用できません。インストールして再試行するか、別のログイン方法をお試しください。</string>
     <string name="login_other_methods">別の方法でログイン</string>
 </resources>

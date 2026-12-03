@@ -1,6 +1,7 @@
 package com.mrl.pixiv.login
 
 import android.webkit.CookieManager
+import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebView
+import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import kotlinx.coroutines.CancellationException
@@ -38,6 +40,10 @@ private val proxyCallbackExecutor = Executor { it.run() }
 
 internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
     WebLoginAvailability.Available
+
+// An unknown scheme is a link the page cannot open, not a failure to reach the login page.
+internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean =
+    isFromMainFrame && code != WebViewClient.ERROR_UNSUPPORTED_SCHEME
 
 @Composable
 internal actual fun LoginWebView(
