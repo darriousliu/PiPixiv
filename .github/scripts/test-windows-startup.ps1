@@ -342,31 +342,40 @@ public static class PiPixivStartupWindow {
         sha256 = (Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash
     }
 
-    # Nucleus 2.5.18 extracts ANGLE from the packaged JAR into a per-user
-    # cache. Check the installed payload before running the launcher.
-    # Auto also accepts legacy AWT packages, which do not ship these entries.
+    # Nucleus 3 unpacks nucleus/native/win32-x64/* from the JARs into the
+    # directory named by -Dnucleus.native.libraryPath in the launcher config,
+    # so the JAR no longer carries these entries. Check the installed payload
+    # before running the launcher.
+    # Auto also accepts legacy AWT packages, which do not ship these files.
     if ($ExpectedWindowBackend -eq 'Tao') {
-        $jarPath = Join-Path $installDirectory 'app/desktopApp.jar'
-        $result.anglePayload = [ordered]@{ jar = $jarPath; entries = [ordered]@{} }
-        $jar = [System.IO.Compression.ZipFile]::OpenRead($jarPath)
-        try {
-            foreach ($name in @('libEGL.dll', 'libGLESv2.dll', 'nucleus_tao_gl.dll')) {
-                $entryPath = "nucleus/native/win32-x64/$name"
-                $entry = $jar.GetEntry($entryPath)
-                if ($null -eq $entry -or $entry.Length -eq 0) {
-                    throw "Installed ANGLE payload is missing or empty: $entryPath in $jarPath"
-                }
-                $stream = $entry.Open()
-                try {
-                    $result.anglePayload.entries[$entryPath] = [ordered]@{
-                        bytes = $entry.Length
-                        sha256 = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash
-                    }
-                }
-                finally { $stream.Dispose() }
+        $appDirectory = Join-Path $installDirectory 'app'
+        $launcherConfig = Join-Path $appDirectory 'PiPixiv.cfg'
+        if (-not (Test-Path -LiteralPath $launcherConfig -PathType Leaf)) {
+            throw "Installed launcher configuration does not exist: $launcherConfig"
+        }
+        $libraryPaths = @(Select-String -LiteralPath $launcherConfig `
+            -Pattern '^java-options=-Dnucleus\.native\.libraryPath=(.+)$' |
+            ForEach-Object { $_.Matches[0].Groups[1].Value.Trim() })
+        if ($libraryPaths.Count -ne 1) {
+            throw "Launcher configuration must set nucleus.native.libraryPath exactly once: $launcherConfig"
+        }
+        $nativeDirectory = [System.IO.Path]::GetFullPath(
+            $libraryPaths[0].Replace('$APPDIR', $appDirectory).Replace('$ROOTDIR', $installDirectory))
+        $result.anglePayload = [ordered]@{
+            config = $launcherConfig
+            directory = $nativeDirectory
+            files = [ordered]@{}
+        }
+        foreach ($name in @('libEGL.dll', 'libGLESv2.dll', 'nucleus_tao_gl.dll')) {
+            $path = Join-Path $nativeDirectory $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Item -LiteralPath $path).Length -eq 0) {
+                throw "Installed ANGLE payload is missing or empty: $path"
+            }
+            $result.anglePayload.files[$name] = [ordered]@{
+                bytes = (Get-Item -LiteralPath $path).Length
+                sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
             }
         }
-        finally { $jar.Dispose() }
     }
 
     $startup = [System.Diagnostics.Stopwatch]::StartNew()
