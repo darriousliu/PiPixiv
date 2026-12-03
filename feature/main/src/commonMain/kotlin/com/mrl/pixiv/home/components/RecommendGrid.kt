@@ -67,7 +67,6 @@ fun RecommendGrid(
                     }
                 },
                 sharedElementSlot = "$sharedElementGroup:$index",
-                enableTransition = true
             )
         }
 

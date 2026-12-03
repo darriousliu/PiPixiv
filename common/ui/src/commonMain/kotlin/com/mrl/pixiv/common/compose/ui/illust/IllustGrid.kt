@@ -103,7 +103,6 @@ fun LazyStaggeredGridScope.illustGrid(
                 navToPictureScreen(illusts.itemSnapshotList.items, index, cover)
             },
             sharedElementSlot = "$sharedElementGroup:$index",
-            enableTransition = true,
             rank = if (showRank) index + 1 else null,
         )
     }

@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
@@ -49,7 +48,6 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.navigationSharedImage
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.theme.workCardColors
@@ -93,7 +91,6 @@ fun SquareIllustItem(
     modifier: Modifier = Modifier,
     shouldShowTip: Boolean = false,
     shape: Shape = MaterialTheme.shapes.medium,
-    enableTransition: Boolean = !currentWindowAdaptiveInfoV2().isWidthAtLeastExpanded,
     showLabel: Boolean = false,
 ) {
     IllustItem(
@@ -107,7 +104,6 @@ fun SquareIllustItem(
         showLabel = showLabel,
         rank = null,
         shape = shape,
-        enableTransition = enableTransition,
         shouldShowTip = shouldShowTip,
     )
 }
@@ -120,7 +116,6 @@ fun RectangleIllustItem(
     onBookmarkClick: (Restrict, List<String>?, Boolean) -> Unit,
     sharedElementSlot: String,
     modifier: Modifier = Modifier,
-    enableTransition: Boolean = !currentWindowAdaptiveInfoV2().isWidthAtLeastExpanded,
     shouldShowTip: Boolean = false,
     rank: Int? = null,
 ) {
@@ -135,7 +130,6 @@ fun RectangleIllustItem(
         showLabel = true,
         rank = rank,
         shape = MaterialTheme.shapes.medium,
-        enableTransition = enableTransition,
         shouldShowTip = shouldShowTip,
     )
 }
@@ -152,14 +146,13 @@ private fun IllustItem(
     showLabel: Boolean,
     rank: Int?,
     shape: Shape,
-    enableTransition: Boolean,
     shouldShowTip: Boolean,
 ) {
     val isIllustBlocked = BlockingRepositoryV2.collectIllustBlockAsState(illust.id)
     val isUserBlocked = BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
     val isBlocked = isIllustBlocked || isUserBlocked
     val imageUrl = illust.frameCoverUrl(square, showLabel)
-    val cover = pictureCoverSource(illust, sharedElementSlot, imageUrl, enableTransition && !isBlocked)
+    val cover = pictureCoverSource(illust, sharedElementSlot, imageUrl, !isBlocked)
     var showBottomSheet by rememberSaveable { mutableStateOf(false) }
 
     IllustFrame(
