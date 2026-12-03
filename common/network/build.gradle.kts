@@ -55,6 +55,7 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.okhttp.mockwebserver)
             implementation(libs.okhttp.tls)
+            implementation(libs.kotlinx.ktor.client.mock)
         }
     }
 }

@@ -2,9 +2,6 @@ package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,22 +11,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.router.currentNavigationManager
-import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.follow.FollowingScreenBody
 import com.mrl.pixiv.follow.FollowingViewModel
-import com.mrl.pixiv.strings.word_private
-import com.mrl.pixiv.strings.word_public
 import kotlinx.coroutines.flow.SharedFlow
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import com.mrl.pixiv.follow.FollowingPage as FollowingTab
@@ -38,6 +33,7 @@ import com.mrl.pixiv.follow.FollowingPage as FollowingTab
 fun FollowingPage(
     uid: Long,
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: FollowingViewModel = koinViewModel { parametersOf(uid) },
 ) {
@@ -79,18 +75,17 @@ fun FollowingPage(
     }
     Column(modifier = modifier.fillMaxSize()) {
         if (viewModel.pages.size > 1) {
-            PrimaryTabRow(selectedTabIndex = pageIndex) {
-                viewModel.pages.forEachIndexed { index, _ ->
-                    Tab(
-                        selected = pageIndex == index,
-                        onClick = { selectedPage = index },
-                        text = { Text(stringResource(if (index == 0) RStrings.word_public else RStrings.word_private)) },
-                    )
-                }
-            }
+            LatestFilterRow(
+                selected = if (viewModel.pages[pageIndex] == FollowingTab.Public) Restrict.PUBLIC else Restrict.PRIVATE,
+                onSelect = { restrict ->
+                    val page = if (restrict == Restrict.PUBLIC) FollowingTab.Public else FollowingTab.Private
+                    selectedPage = viewModel.pages.indexOf(page)
+                },
+            )
         }
         FollowingScreenBody(
             followingUsers = followingUsers,
+            bottomContentPadding = bottomContentPadding,
             navToPictureScreen = navigationManager::navigateToPictureScreen,
             navToUserProfile = navigationManager::navigateToProfileDetailScreen,
             sharedElementGroup = "latest-following:${viewModel.pages[pageIndex].name}",

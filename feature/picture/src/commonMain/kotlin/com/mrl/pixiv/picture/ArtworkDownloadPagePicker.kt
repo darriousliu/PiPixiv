@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.getScreenHeight
 import com.mrl.pixiv.strings.artwork_download_all_originals
@@ -72,8 +73,8 @@ import com.mrl.pixiv.strings.artwork_download_pages
 import com.mrl.pixiv.strings.artwork_download_selected
 import com.mrl.pixiv.strings.artwork_download_selection_count
 import com.mrl.pixiv.strings.select_all
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
+import org.jetbrains.compose.resources.stringResource
 
 internal data class ArtworkDownloadPage(val index: Int, val thumbnailUrl: String)
 
@@ -148,7 +149,7 @@ internal fun ArtworkDownloadPagePickerContent(
                 Text(
                     text = stringResource(RStrings.artwork_download_selection_count, selectedIndices.size, pages.size),
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.tabularNumbers,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -324,7 +325,7 @@ private fun ArtworkDownloadThumbnail(
         Text(
             text = stringResource(RStrings.artwork_download_page, page.index + 1),
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.tabularNumbers,
             textAlign = TextAlign.Center,
         )
     }

@@ -6,6 +6,10 @@
     <string name="content_empty_downloads">Aucun téléchargement pour le moment</string>
     <string name="content_error_title">Chargement momentanément impossible</string>
     <string name="content_error_description">Veuillez réessayer dans un instant</string>
+    <string name="pixiv_maintenance_title">Pixiv est en maintenance</string>
+    <string name="pixiv_maintenance_description">Les serveurs de Pixiv sont en maintenance. Veuillez réessayer plus tard</string>
+    <string name="pixiv_server_error_title">Pixiv est temporairement indisponible</string>
+    <string name="pixiv_server_error_description">Les serveurs de Pixiv ont renvoyé une erreur (HTTP %1$d). Veuillez réessayer plus tard</string>
     <string name="page_unavailable_title">Page temporairement indisponible</string>
     <string name="page_unavailable_message">Cette page a rencontré un problème et ne peut pas continuer pour le moment. Revenez en arrière et réessayez.</string>
 </resources>

@@ -14,23 +14,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,9 +35,13 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
+import com.mrl.pixiv.common.compose.ui.PagingContentState
+import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
@@ -48,13 +49,11 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.load_failed
-import com.mrl.pixiv.strings.reading_manga_add_watchlist
 import com.mrl.pixiv.strings.reading_manga_chapters_empty
-import com.mrl.pixiv.strings.reading_manga_remove_watchlist
-import com.mrl.pixiv.strings.reading_manga_series
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.math.roundToInt
 
 @Composable
 fun MangaSeriesScreen(
@@ -69,12 +68,40 @@ fun MangaSeriesScreen(
     val works = viewModel.works.collectAsLazyPagingItems()
     val gridState = rememberLazyGridState()
     val layout = IllustGridDefaults.relatedLayoutParameters()
+    val cardGap = IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width)
+    val edgePadding = layout.edgePadding
+    var headerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var titleBottomInItem by remember { mutableStateOf<Int?>(null) }
+
+    fun updateTitleBottom() {
+        val header = headerCoordinates
+        val title = titleCoordinates
+        if (header != null && title != null && header.isAttached && title.isAttached) {
+            titleBottomInItem = header.localPositionOf(title, Offset.Zero).y.roundToInt() + title.size.height
+        }
+    }
+
+    val headerTitleVisible by remember(gridState) {
+        derivedStateOf {
+            val layoutInfo = gridState.layoutInfo
+            val headerItemOffset = layoutInfo.visibleItemsInfo
+                .firstOrNull { it.key == MANGA_SERIES_HEADER_KEY }?.offset?.y
+            layoutInfo.totalItemsCount == 0 || isMangaSeriesHeaderTitleVisible(
+                headerItemOffset = headerItemOffset,
+                titleBottomInItem = titleBottomInItem,
+                viewportStartOffset = layoutInfo.viewportStartOffset,
+            )
+        }
+    }
+
     MangaListScaffold(
-        title = detail?.title ?: stringResource(RStrings.reading_manga_series),
+        title = detail?.title.orEmpty(),
+        titleVisible = shouldShowMangaSeriesTopBarTitle(detail != null, headerTitleVisible),
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = works::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         ContentPullToRefreshBox(
             modifier = contentModifier.fillMaxSize(),
             isRefreshing = works.loadState.refresh is LoadState.Loading,
@@ -84,21 +111,28 @@ fun MangaSeriesScreen(
             LazyVerticalGrid(
                 state = gridState,
                 columns = layout.gridCells,
-                horizontalArrangement = layout.horizontalArrangement,
-                verticalArrangement = layout.verticalArrangement,
+                horizontalArrangement = Arrangement.spacedBy(cardGap),
+                verticalArrangement = Arrangement.spacedBy(cardGap),
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
             ) {
-                detail?.let { series ->
-                    item(key = "series_header", span = { GridItemSpan(maxLineSpan) }) {
+                // 首帧保留头部槽位，避免详情到达时改变网格的滚动锚点。
+                item(key = MANGA_SERIES_HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                    detail?.let { series ->
                         MangaSeriesHeader(
                             series = series,
                             updating = updating,
                             error = mutationError,
                             onAuthorClick = { navigationManager.navigateToProfileDetailScreen(series.user.id) },
                             onToggleWatchlist = viewModel::toggleWatchlist,
-                            modifier = Modifier.padding(bottom = 12.dp),
-                            inset = false,
+                            modifier = Modifier.onPlaced {
+                                headerCoordinates = it
+                                updateTitleBottom()
+                            },
+                            titleModifier = Modifier.onPlaced {
+                                titleCoordinates = it
+                                updateTitleBottom()
+                            },
                         )
                     }
                 }
@@ -150,87 +184,67 @@ internal fun MangaSeriesHeader(
     onAuthorClick: () -> Unit,
     onToggleWatchlist: () -> Unit,
     modifier: Modifier = Modifier,
-    inset: Boolean = true,
+    titleModifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().then(if (inset) Modifier.padding(12.dp) else Modifier),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                MangaCover(series.coverImageUrls.medium, Modifier.width(96.dp).height(136.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    InfoGroup(modifier = modifier) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            MangaCover(series.coverImageUrls.medium, Modifier.width(96.dp).height(136.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    series.title,
+                    modifier = titleModifier,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(
+                    modifier = Modifier.clip(MaterialTheme.shapes.small)
+                        .clickable(onClick = onAuthorClick)
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    UserAvatar(
+                        series.user.profileImageUrls.medium,
+                        modifier = Modifier.size(28.dp),
+                        onClick = onAuthorClick
+                    )
                     Text(
-                        series.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 3,
+                        series.user.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(
-                        modifier = Modifier.clip(MaterialTheme.shapes.small)
-                            .clickable(onClick = onAuthorClick)
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        UserAvatar(
-                            series.user.profileImageUrls.medium,
-                            modifier = Modifier.size(28.dp),
-                            onClick = onAuthorClick
-                        )
-                        Text(
-                            series.user.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    MangaEpisodeCount(series.seriesWorkCount)
                 }
+                MangaEpisodeCount(series.seriesWorkCount)
             }
-            if (series.caption.isNotBlank()) {
-                val caption = remember(series.caption) {
-                    htmlToAnnotatedString(
-                        series.caption,
-                        compactMode = true
-                    )
-                }
-                Text(
-                    caption,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        if (series.caption.isNotBlank()) {
+            val caption = remember(series.caption) {
+                htmlToAnnotatedString(
+                    series.caption,
+                    compactMode = true
                 )
             }
-            Button(
-                onClick = onToggleWatchlist,
-                enabled = !updating,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                colors = if (series.watchlistAdded) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
-            ) {
-                if (updating) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(
-                        if (series.watchlistAdded) Icons.Rounded.Check else Icons.Rounded.Add,
-                        null,
-                        Modifier.size(18.dp)
-                    )
-                }
-                Text(
-                    stringResource(if (series.watchlistAdded) RStrings.reading_manga_remove_watchlist else RStrings.reading_manga_add_watchlist),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            error?.let {
-                Text(
-                    stringResource(RStrings.load_failed, it),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+            Text(
+                caption,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        SeriesWatchButton(
+            isWatching = series.watchlistAdded,
+            onClick = onToggleWatchlist,
+            modifier = Modifier.fillMaxWidth(),
+            isUpdating = updating,
+        )
+        error?.let {
+            Text(
+                stringResource(RStrings.load_failed, it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }

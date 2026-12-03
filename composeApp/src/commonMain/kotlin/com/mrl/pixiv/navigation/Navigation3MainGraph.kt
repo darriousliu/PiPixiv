@@ -9,11 +9,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
 import androidx.compose.runtime.Composable
@@ -38,7 +39,6 @@ import com.dokar.sonner.LocalToastContentColor
 import com.dokar.sonner.Toaster
 import com.dokar.sonner.ToasterState
 import com.dokar.sonner.rememberToasterState
-import com.mrl.pixiv.MainNavigationScaffold
 import com.mrl.pixiv.MainScreen
 import com.mrl.pixiv.artwork.ArtworkScreen
 import com.mrl.pixiv.collection.CollectionScreen
@@ -50,7 +50,6 @@ import com.mrl.pixiv.common.analytics.recordCrashScreen
 import com.mrl.pixiv.common.animation.DefaultFloatAnimationSpec
 import com.mrl.pixiv.common.compose.LocalSharedTransitionScope
 import com.mrl.pixiv.common.compose.LocalToaster
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
 import com.mrl.pixiv.common.compose.layout.PaneInputScope
 import com.mrl.pixiv.common.compose.layout.PaneInputState
 import com.mrl.pixiv.common.compose.layout.SplitPaneDividerWidth
@@ -68,8 +67,6 @@ import com.mrl.pixiv.common.router.rememberNavigationState
 import com.mrl.pixiv.common.toast.ToastMessage
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
-import com.mrl.pixiv.common.util.result.LocalResultEventBus
-import com.mrl.pixiv.common.util.result.ResultEventBus
 import com.mrl.pixiv.community.CommunityUsersScreen
 import com.mrl.pixiv.community.NotificationScreen
 import com.mrl.pixiv.follow.FollowingScreen
@@ -103,6 +100,7 @@ import com.mrl.pixiv.setting.about.AboutScreen
 import com.mrl.pixiv.setting.account.AccountManagementScreen
 import com.mrl.pixiv.setting.ai.AiTranslationSettingScreen
 import com.mrl.pixiv.setting.appdata.AppDataScreen
+import com.mrl.pixiv.setting.appearance.AppearanceSettingScreen
 import com.mrl.pixiv.setting.applog.AppLogScreen
 import com.mrl.pixiv.setting.block.BlockIllustScreen
 import com.mrl.pixiv.setting.block.BlockNovelScreen
@@ -111,6 +109,7 @@ import com.mrl.pixiv.setting.block.BlockTagScreen
 import com.mrl.pixiv.setting.block.BlockUserScreen
 import com.mrl.pixiv.setting.block.CloudMuteScreen
 import com.mrl.pixiv.setting.download.DownloadScreen
+import com.mrl.pixiv.setting.gallery.ComponentGalleryScreen
 import com.mrl.pixiv.setting.network.NetworkDiagnosticScreen
 import com.mrl.pixiv.setting.network.NetworkSettingScreen
 import com.mrl.pixiv.setting.recovery.DataRecoveryScreen
@@ -133,7 +132,6 @@ fun Navigation3MainGraph(
     navigationManager: NavigationManager = koinInject { parametersOf(arrayOf(startDestination)) }
 ) {
     val toastState = rememberToasterState()
-    val resultBus = remember { ResultEventBus() }
     val recovery: DataRecoveryRepository = koinInject()
 
     rememberNavigationState(navigationManager)
@@ -141,12 +139,14 @@ fun Navigation3MainGraph(
     val paneTransitionState = remember { AdaptivePaneTransitionState() }
     val splitState = rememberSplitPaneState()
     val topRecord = navigationManager.backStack.last()
+    val recoverySnackbar = rememberHomeRecoveryNotice(
+        visible = topRecord.destination == Destination.Main && navigationManager.currentMainPage == MainPage.Home,
+        recovery = recovery,
+        onView = { navigationManager.navigate(Destination.DataRecovery()) },
+    )
     val sourceRecord = navigationManager.backStack.lastOrNull {
         it.entryId == topRecord.ownerEntryId
     } ?: topRecord
-    val showMainNavigation =
-        navigationManager.backStack.any { it.destination == Destination.Main } &&
-                !sourceRecord.destination.paneSpec.preferredFullWidth
     LaunchedEffect(topRecord.entryId) {
         inputState.activeEntryId = topRecord.entryId
         inputState.dividerFocused = false
@@ -177,7 +177,9 @@ fun Navigation3MainGraph(
             if (navigationManager.currentDestination == Destination.Main) {
                 LaunchedEffect(migration) { migration.onHomeEntered() }
             }
-            MainScreen()
+            MainScreen(homeSnackbarHost = {
+                if (recoverySnackbar != null) SnackbarHost(recoverySnackbar)
+            })
         }
 
         // 详情页
@@ -222,7 +224,7 @@ fun Navigation3MainGraph(
 
         // 搜索页
         entry<Destination.Search> {
-            SearchScreen()
+            SearchScreen(initialQuery = it.initialQuery, searchMode = it.searchMode)
         }
 
         // 搜索结果页
@@ -252,6 +254,9 @@ fun Navigation3MainGraph(
             NetworkDiagnosticScreen()
         }
 
+        entry<Destination.AppearanceSetting> {
+            AppearanceSettingScreen()
+        }
         entry<Destination.BrowsingSetting> {
             BrowsingSettingScreen()
         }
@@ -355,11 +360,7 @@ fun Navigation3MainGraph(
             )
         }
         entry<Destination.BlockSettings> {
-            BlockSettingsScreen(
-                blockedCommentsContent = { modifier ->
-                    BlockCommentsScreen(modifier = modifier, embedded = true)
-                },
-            )
+            BlockSettingsScreen()
         }
         entry<Destination.BlockIllust> {
             BlockIllustScreen()
@@ -394,6 +395,9 @@ fun Navigation3MainGraph(
 
         entry<Destination.AppLog> {
             AppLogScreen()
+        }
+        entry<Destination.ComponentGallery> {
+            ComponentGalleryScreen()
         }
         entry<Destination.Comment> {
             CommentScreen(
@@ -446,15 +450,19 @@ fun Navigation3MainGraph(
 
     HandleDeeplink(navigationManager)
     LogScreen(navigationManager)
-    EscBackHandler(navigationManager::popBackStack)
+    EscBackHandler()
     SharedTransitionLayout {
         CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
             LocalToaster provides toastState,
-            LocalResultEventBus provides resultBus,
         ) {
             ToastMessage(toastState = toastState)
-            MainNavigationScaffold(showMainNavigation, navigationManager) {
+            SessionExpiredPrompt(navigationManager)
+            // 导航属于主页面，其余页面铺满窗口；这里只提供各页面共用的底色。
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+            ) {
                 BoxWithConstraints(modifier.fillMaxSize()) {
                     val adaptiveInfo = currentWindowAdaptiveInfoV2()
                     val allowSplit =
@@ -473,13 +481,15 @@ fun Navigation3MainGraph(
                         }
                         if (!showsSidePane) inputState.dividerFocused = false
                     }
+                    val motionScheme = MaterialTheme.motionScheme
                     val strategy = remember(
                         maxWidth,
                         maxHeight,
                         allowSplit,
                         splitState,
                         inputState,
-                        paneTransitionState
+                        paneTransitionState,
+                        motionScheme,
                     ) {
                         AdaptiveSceneStrategy(
                             availableWidth = maxWidth,
@@ -488,6 +498,7 @@ fun Navigation3MainGraph(
                             inputState = inputState,
                             paneTransitionState = paneTransitionState,
                             allowSplit = allowSplit,
+                            motionScheme = motionScheme,
                         )
                     }
                     PredictiveBackNavDisplay(
@@ -525,15 +536,6 @@ fun Navigation3MainGraph(
                             }
                         }
                     )
-                    HomeRecoveryNotice(
-                        visible = topRecord.destination == Destination.Main &&
-                                navigationManager.currentMainPage == MainPage.Home,
-                        recovery = recovery,
-                        onView = { navigationManager.navigate(Destination.DataRecovery()) },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = LocalMainNavigationBottomInset.current),
-                    )
                 }
             }
         }
@@ -541,12 +543,11 @@ fun Navigation3MainGraph(
 }
 
 @Composable
-private fun HomeRecoveryNotice(
+private fun rememberHomeRecoveryNotice(
     visible: Boolean,
     recovery: DataRecoveryRepository,
     onView: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+): SnackbarHostState? {
     val hasPending by recovery.hasPending.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var shown by rememberSaveable { mutableStateOf(false) }
@@ -561,7 +562,7 @@ private fun HomeRecoveryNotice(
             onView()
         }
     }
-    if (visible && hasPending) SnackbarHost(snackbar, modifier = modifier)
+    return snackbar.takeIf { visible && hasPending }
 }
 
 @Composable

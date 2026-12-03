@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv account</string>
+    <string name="block_local">Local blocks</string>
+    <string name="block_cloud_sync_description">Mute settings sync with your Pixiv account</string>
+    <string name="block_add_user">Block a user</string>
+    <string name="block_add_tag">Block a tag</string>
+    <string name="block_removed">Unblocked</string>
+</resources>

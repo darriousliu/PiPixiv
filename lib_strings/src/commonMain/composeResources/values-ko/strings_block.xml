@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv 계정</string>
+    <string name="block_local">기기 내 차단</string>
+    <string name="block_cloud_sync_description">차단 설정은 Pixiv 계정과 동기화됩니다</string>
+    <string name="block_add_user">사용자 차단</string>
+    <string name="block_add_tag">태그 차단</string>
+    <string name="block_removed">차단 해제됨</string>
+</resources>

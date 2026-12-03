@@ -16,6 +16,7 @@ import com.mrl.pixiv.common.icons.rounded.Book
 import com.mrl.pixiv.common.icons.rounded.Bookmark
 import com.mrl.pixiv.common.icons.rounded.BookmarkBorder
 import com.mrl.pixiv.common.icons.rounded.Bookmarks
+import com.mrl.pixiv.common.icons.rounded.BrightnessMedium
 import com.mrl.pixiv.common.icons.rounded.CalendarMonth
 import com.mrl.pixiv.common.icons.rounded.Check
 import com.mrl.pixiv.common.icons.rounded.CheckCircle
@@ -27,8 +28,10 @@ import com.mrl.pixiv.common.icons.rounded.CloudOff
 import com.mrl.pixiv.common.icons.rounded.Code
 import com.mrl.pixiv.common.icons.rounded.Collections
 import com.mrl.pixiv.common.icons.rounded.CollectionsBookmark
+import com.mrl.pixiv.common.icons.rounded.Colorize
 import com.mrl.pixiv.common.icons.rounded.ContentCopy
 import com.mrl.pixiv.common.icons.rounded.ContentPaste
+import com.mrl.pixiv.common.icons.rounded.DataObject
 import com.mrl.pixiv.common.icons.rounded.Delete
 import com.mrl.pixiv.common.icons.rounded.Deselect
 import com.mrl.pixiv.common.icons.rounded.Dns
@@ -73,7 +76,7 @@ import com.mrl.pixiv.common.icons.rounded.PersonAdd
 import com.mrl.pixiv.common.icons.rounded.PersonOff
 import com.mrl.pixiv.common.icons.rounded.PersonSearch
 import com.mrl.pixiv.common.icons.rounded.Photo
-import com.mrl.pixiv.common.icons.rounded.PlayCircle
+import com.mrl.pixiv.common.icons.rounded.PlayArrow
 import com.mrl.pixiv.common.icons.rounded.Refresh
 import com.mrl.pixiv.common.icons.rounded.Router
 import com.mrl.pixiv.common.icons.rounded.Save
@@ -92,6 +95,7 @@ import com.mrl.pixiv.common.icons.rounded.Upload
 import com.mrl.pixiv.common.icons.rounded.ViewModule
 import com.mrl.pixiv.common.icons.rounded.Visibility
 import com.mrl.pixiv.common.icons.rounded.VisibilityOff
+import com.mrl.pixiv.common.icons.rounded.Wallpaper
 import com.mrl.pixiv.common.icons.rounded.Warning
 import com.mrl.pixiv.common.icons.rounded.WatchLater
 import com.mrl.pixiv.common.icons.rounded._18UpRating
@@ -139,6 +143,9 @@ val Icons.Rounded.BookmarkBorder: ImageVector
 val Icons.Rounded.Bookmarks: ImageVector
     get() = MaterialSymbols.Rounded.Bookmarks
 
+val Icons.Rounded.BrightnessMedium: ImageVector
+    get() = MaterialSymbols.Rounded.BrightnessMedium
+
 val Icons.Rounded.CalendarMonth: ImageVector
     get() = MaterialSymbols.Rounded.CalendarMonth
 
@@ -172,11 +179,17 @@ val Icons.Rounded.Collections: ImageVector
 val Icons.Rounded.CollectionsBookmark: ImageVector
     get() = MaterialSymbols.Rounded.CollectionsBookmark
 
+val Icons.Rounded.Colorize: ImageVector
+    get() = MaterialSymbols.Rounded.Colorize
+
 val Icons.Rounded.ContentCopy: ImageVector
     get() = MaterialSymbols.Rounded.ContentCopy
 
 val Icons.Rounded.ContentPaste: ImageVector
     get() = MaterialSymbols.Rounded.ContentPaste
+
+val Icons.Rounded.DataObject: ImageVector
+    get() = MaterialSymbols.Rounded.DataObject
 
 val Icons.Rounded.Delete: ImageVector
     get() = MaterialSymbols.Rounded.Delete
@@ -310,8 +323,8 @@ val Icons.Rounded.PersonSearch: ImageVector
 val Icons.Rounded.Photo: ImageVector
     get() = MaterialSymbols.Rounded.Photo
 
-val Icons.Rounded.PlayCircle: ImageVector
-    get() = MaterialSymbols.Rounded.PlayCircle
+val Icons.Rounded.PlayArrow: ImageVector
+    get() = MaterialSymbols.Rounded.PlayArrow
 
 val Icons.Rounded.Refresh: ImageVector
     get() = MaterialSymbols.Rounded.Refresh
@@ -366,6 +379,9 @@ val Icons.Rounded.Visibility: ImageVector
 
 val Icons.Rounded.VisibilityOff: ImageVector
     get() = MaterialSymbols.Rounded.VisibilityOff
+
+val Icons.Rounded.Wallpaper: ImageVector
+    get() = MaterialSymbols.Rounded.Wallpaper
 
 val Icons.Rounded.Warning: ImageVector
     get() = MaterialSymbols.Rounded.Warning

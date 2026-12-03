@@ -43,6 +43,7 @@ class ProxySettingsAtomicCommitTest {
                     }
                 }
 
+                onNodeWithText("网络方案").performClick()
                 onNodeWithText("手动代理").performClick()
                 onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("proxy.example.net")
                 onAllNodes(hasSetTextAction()).onLast().performTextReplacement("0")
@@ -50,6 +51,7 @@ class ProxySettingsAtomicCommitTest {
                 onNodeWithText("取消").performClick()
                 runOnIdle { assertEquals(emptyList(), updates) }
 
+                onNodeWithText("网络方案").performClick()
                 onNodeWithText("手动代理").performClick()
                 onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("proxy.example.net")
                 onAllNodes(hasSetTextAction()).onLast().performTextReplacement("1080")

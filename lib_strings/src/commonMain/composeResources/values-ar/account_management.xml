@@ -9,6 +9,9 @@
     <string name="switch_account">تبديل الحساب</string>
     <string name="add_account">إضافة حساب</string>
     <string name="account_needs_relogin">يلزم تسجيل الدخول مجددًا</string>
+    <string name="session_expired_title">انتهت صلاحية تسجيل الدخول</string>
+    <string name="session_expired_message">انتهت صلاحية تسجيل الدخول للحساب %1$s. يُرجى تسجيل الدخول مجددًا.</string>
+    <string name="session_expired_relogin">تسجيل الدخول مجددًا</string>
     <string name="account_current">الحساب الحالي</string>
     <string name="remove_account">إزالة الحساب</string>
     <string name="remove_account_confirmation">هل تريد إزالة %1$s؟</string>

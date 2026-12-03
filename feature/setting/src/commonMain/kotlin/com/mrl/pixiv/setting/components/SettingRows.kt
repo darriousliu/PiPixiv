@@ -1,20 +1,14 @@
 package com.mrl.pixiv.setting.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,20 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.ui.ListTrailingDropdownMenu
 
 @Composable
 internal fun SettingSectionTitle(title: String) {
@@ -50,7 +38,6 @@ internal fun SettingSectionTitle(title: String) {
 }
 
 @Composable
-@Suppress("DEPRECATION")
 internal fun SettingRow(
     title: String,
     icon: ImageVector,
@@ -59,29 +46,31 @@ internal fun SettingRow(
     supportingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
-    val shape = MaterialTheme.shapes.large
-    val colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val headline: @Composable () -> Unit = { Text(title) }
     val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
+    val shapes = settingSegmentShapes()
+    val colors = settingSegmentColors()
     if (onClick == null) {
-        // The shared Material 3 version exposes only this overload for non-clickable rows.
-        ListItem(
-            headlineContent = headline,
-            modifier = modifier.clip(shape),
-            supportingContent = supportingContent,
+        SegmentedListItem(
+            modifier = modifier,
             leadingContent = leading,
             trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = shapes,
             colors = colors,
+            content = headline,
         )
     } else {
-        ListItem(
+        SegmentedListItem(
             onClick = onClick,
             modifier = modifier,
-            shapes = ListItemDefaults.shapes(shape = shape),
-            colors = colors,
             leadingContent = leading,
-            supportingContent = supportingContent,
             trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = shapes,
+            colors = colors,
             content = headline,
         )
     }
@@ -119,99 +108,59 @@ internal fun <T> SettingChoiceRow(
     optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    SettingDropdownRow(
-        title = title,
-        icon = icon,
-        current = optionLabel(selected),
-        expanded = expanded,
-        onClick = { expanded = !expanded },
-        onDismissRequest = { expanded = false },
-        modifier = modifier,
-    ) {
-        options.forEach { option ->
-            DropdownMenuItem(
-                text = { Text(optionLabel(option)) },
-                trailingIcon = if (option == selected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null) }
-                } else {
-                    null
-                },
-                onClick = {
-                    onSelectionChange(option)
-                    expanded = false
-                },
-            )
-        }
-    }
+    SettingMenuChoiceRow(title, icon, selected, options, onSelectionChange, optionLabel, modifier)
 }
 
+/** 分段行里的下拉选择：整行可点，右侧显示当前值，选项放进单组 Expressive 菜单。 */
 @Composable
-internal fun SettingDropdownRow(
+private fun <T> SettingMenuChoiceRow(
     title: String,
     icon: ImageVector,
-    current: String,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    onDismissRequest: () -> Unit,
+    selected: T,
+    options: List<T>,
+    onSelectionChange: (T) -> Unit,
+    optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
-    items: @Composable ColumnScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
-        val stackValue = maxWidth < 350.dp * LocalDensity.current.fontScale
-        val valueWidth = if (stackValue) {
-            (maxWidth - 124.dp).coerceAtLeast(0.dp)
-        } else {
-            (maxWidth * 0.34f).coerceAtMost(176.dp)
-        }
-        val choice: @Composable () -> Unit = {
-            DropDownSelector(
-                expanded = expanded,
-                onClick = onClick,
-                onDismissRequest = onDismissRequest,
-                current = current,
-                maxValueWidth = valueWidth,
-                items = items,
-            )
-        }
-        SettingRow(
-            title = title,
-            icon = icon,
-            supportingContent = if (stackValue) choice else null,
-            trailingContent = if (stackValue) null else choice,
-        )
-    }
+    var expanded by remember { mutableStateOf(false) }
+    SettingRow(
+        title = title,
+        icon = icon,
+        modifier = modifier,
+        onClick = { expanded = true },
+        trailingContent = {
+            ListTrailingDropdownMenu(
+                optionLabel(selected),
+                expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                    options.forEachIndexed { index, option ->
+                        SelectableDropdownMenuItem(
+                            selected = option == selected,
+                            onClick = {
+                                onSelectionChange(option)
+                                expanded = false
+                            },
+                            text = { Text(optionLabel(option)) },
+                            shapes = MenuDefaults.itemShape(index, options.size),
+                            trailingContent = menuCheckMark(option == selected),
+                        )
+                    }
+                }
+            }
+        },
+    )
 }
 
-@Composable
-internal fun SettingChoiceValue(
-    value: String,
-    modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
-    maxValueWidth: Dp = 96.dp,
-    contentColor: Color? = null,
-) {
-    val style = MaterialTheme.typography.bodyMedium
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = value,
-            modifier = Modifier.widthIn(max = maxValueWidth),
-            style = if (maxLines == 1) style else style.copy(
-                hyphens = Hyphens.Auto,
-                lineBreak = LineBreak.Paragraph,
-            ),
-            color = contentColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = maxLines,
-            overflow = if (maxLines == 1) TextOverflow.Ellipsis else TextOverflow.Clip,
-        )
-        Icon(
-            imageVector = Icons.Rounded.ArrowDropDown,
-            contentDescription = null,
-            tint = contentColor ?: LocalContentColor.current,
-        )
+/**
+ * 纯文字单选、多选菜单项的选中标记：对勾放在行尾，未选中时不占位。
+ *
+ * 不放进 leadingIcon，避免选中项与未选中项的文字左缘错开。
+ */
+internal fun menuCheckMark(selected: Boolean): (@Composable () -> Unit)? =
+    if (selected) {
+        { Icon(Icons.Rounded.Check, contentDescription = null) }
+    } else {
+        null
     }
-}

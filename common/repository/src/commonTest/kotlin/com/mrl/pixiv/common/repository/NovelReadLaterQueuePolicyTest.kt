@@ -30,6 +30,12 @@ import kotlin.test.assertTrue
 
 class NovelReadLaterQueuePolicyTest {
     @Test
+    fun `initial state saves without translation when ai config is not ready`() {
+        assertEquals(NovelReadLaterState.SAVED, NovelReadLaterQueuePolicy.initialState(canTranslate = false))
+        assertEquals(NovelReadLaterState.PENDING, NovelReadLaterQueuePolicy.initialState(canTranslate = true))
+    }
+
+    @Test
     fun `local endpoint is not claimed before runtime permission is granted`() {
         val localEndpoint = "http://192.168.1.20:11434"
 

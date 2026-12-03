@@ -1,25 +1,16 @@
 package com.mrl.pixiv.novel.readlater
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,12 +21,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.novel.NovelCard
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
+import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.repository.NovelReadLaterItem
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelReadLaterState
@@ -72,7 +67,10 @@ fun NovelReadLaterScreen(
             TopAppBar(
                 title = { Text(stringResource(RStrings.read_later)) },
                 navigationIcon = {
-                    IconButton(onClick = navigationManager::popBackStack) {
+                    IconButton(
+                        onClick = navigationManager::popBackStack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(RStrings.back),
@@ -83,7 +81,8 @@ fun NovelReadLaterScreen(
         },
     ) { paddingValues ->
         NovelReadLaterPage(
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.pageViewportPadding(paddingValues),
+            bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp,
             repository = repository,
             navigationManager = navigationManager,
         )
@@ -93,6 +92,7 @@ fun NovelReadLaterScreen(
 /** Repository-backed body shared by the standalone page and My Reading. */
 @Composable
 fun NovelReadLaterPage(
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     repository: NovelReadLaterRepository = koinInject(),
     navigationManager: NavigationManager = currentNavigationManager(),
@@ -102,6 +102,7 @@ fun NovelReadLaterPage(
     val scope = rememberCoroutineScope()
     NovelReadLaterContent(
         items = items,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         onOpen = { item ->
             navigationManager.navigateToNovelDetailScreen(
@@ -137,6 +138,7 @@ fun NovelReadLaterContent(
     onOpen: (NovelReadLaterItem) -> Unit,
     onRetry: (NovelReadLaterItem) -> Unit,
     onDelete: (NovelReadLaterItem) -> Unit,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -146,9 +148,14 @@ fun NovelReadLaterContent(
                 message = stringResource(RStrings.read_later_empty),
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            NovelGrid(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = CardListSpacing.edgePadding(),
+                    top = 8.dp,
+                    end = CardListSpacing.edgePadding(),
+                    bottom = bottomContentPadding,
+                ),
             ) {
                 items(items = items, key = { "${it.novelId}_${it.targetLanguage}" }) { item ->
                     NovelReadLaterItem(
@@ -170,67 +177,50 @@ private fun NovelReadLaterItem(
     onRetry: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clickable(onClick = onOpen),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(
-                model = item.coverUrl,
-                contentDescription = item.novelTitle,
-                modifier = Modifier.size(width = 72.dp, height = 96.dp),
-                contentScale = ContentScale.Crop,
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.novelTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+    NovelCard(
+        title = item.novelTitle,
+        coverUrl = item.coverUrl,
+        author = item.novelAuthorName,
+        tags = remember(item.novelTags) { item.novelTags.map { Tag(name = it) } },
+        onClick = onOpen,
+        trailingActions = {
+            if (item.state == NovelReadLaterState.FAILED) {
+                IconButton(onClick = onRetry) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(RStrings.retry),
+                    )
+                }
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Rounded.Delete,
+                    contentDescription = stringResource(RStrings.delete),
                 )
-                Text(
-                    text = item.novelAuthorName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (item.novelCaption.isNotBlank()) {
+            }
+        },
+        metadata = {
+            if (item.state != NovelReadLaterState.SAVED) {
+                if (item.model.isNotBlank()) {
                     Text(
-                        text = item.novelCaption,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "${item.targetLanguage} · ${item.provider.name} · ${item.model}",
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = "${item.targetLanguage} · ${item.provider.name} · ${item.model}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(item.state.stringResource()),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (item.state == NovelReadLaterState.FAILED) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    },
-                )
+                item.state.stringResource()?.let { statusRes ->
+                    Text(
+                        text = stringResource(statusRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (item.state == NovelReadLaterState.FAILED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
+                    )
+                }
                 item.lastError?.takeIf { it.isNotBlank() }?.let { message ->
                     Text(
                         text = message,
@@ -241,27 +231,12 @@ private fun NovelReadLaterItem(
                     )
                 }
             }
-            Column {
-                if (item.state == NovelReadLaterState.FAILED) {
-                    IconButton(onClick = onRetry) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(RStrings.retry),
-                        )
-                    }
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = stringResource(RStrings.delete),
-                    )
-                }
-            }
-        }
-    }
+        },
+    )
 }
 
-private fun NovelReadLaterState.stringResource(): StringResource = when (this) {
+private fun NovelReadLaterState.stringResource(): StringResource? = when (this) {
+    NovelReadLaterState.SAVED -> null
     NovelReadLaterState.PENDING -> RStrings.read_later_status_pending
     NovelReadLaterState.RUNNING -> RStrings.read_later_status_running
     NovelReadLaterState.READY -> RStrings.read_later_status_ready

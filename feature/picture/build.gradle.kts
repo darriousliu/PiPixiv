@@ -42,6 +42,7 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.compose.jetbrains.ui.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.kotlinx.ktor.client.mock)
             implementation(libs.kotlinx.ktor.client.content.negotiation)

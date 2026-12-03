@@ -1,93 +1,89 @@
 package com.mrl.pixiv.setting.network.components
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.setting.components.SettingDropdownRow
+import com.mrl.pixiv.setting.components.SettingChoiceRow
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.strings.image_source
 import com.mrl.pixiv.strings.label_default
 import com.mrl.pixiv.strings.self_defined_source
+import com.mrl.pixiv.strings.setting_prefs_required
 import org.jetbrains.compose.resources.stringResource
+
+private val pictureSourceHosts = listOf(IMAGE_HOST, "i.pixiv.cat", "i.pixiv.re")
 
 @Preview
 @Composable
 fun PictureSourceWidget(
     modifier: Modifier = Modifier,
     currentSelected: String = "",
-    savePictureSourceHost: (String) -> Unit = {}
+    savePictureSourceHost: (String) -> Unit = {},
 ) {
-    val sources = mapOf(
-        IMAGE_HOST to "${stringResource(RStrings.label_default)}: $IMAGE_HOST",
-        "i.pixiv.cat" to "i.pixiv.cat",
-        "i.pixiv.re" to "i.pixiv.re"
-    )
     val selectedHost = currentSelected.ifEmpty { IMAGE_HOST }
-    val isCustomSource = selectedHost !in sources
-    var expanded by remember { mutableStateOf(false) }
-    var showCustomSourceDialog by remember { mutableStateOf(false) }
+    val customHost = selectedHost.takeUnless { it in pictureSourceHosts }
+    var editing by rememberSaveable { mutableStateOf(false) }
 
-    if (showCustomSourceDialog) {
-        EditDialog(
-            title = stringResource(RStrings.self_defined_source),
-            initialValue = if (isCustomSource) selectedHost else "",
-            onConfirm = { host ->
-                savePictureSourceHost(host.trim())
-                showCustomSourceDialog = false
-            },
-            onDismiss = { showCustomSourceDialog = false },
-            isValid = { it.isNotBlank() },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-        )
-    }
-
-    SettingDropdownRow(
-        title = stringResource(RStrings.image_source),
-        icon = Icons.Rounded.Image,
-        current = sources[selectedHost] ?: selectedHost,
-        expanded = expanded,
-        onClick = { expanded = !expanded },
-        onDismissRequest = { expanded = false },
-        modifier = modifier,
-    ) {
-        sources.forEach { (host, label) ->
-            DropdownMenuItem(
-                text = { Text(text = label) },
-                trailingIcon = {
-                    if (host == selectedHost) {
-                        Icon(Icons.Rounded.Check, contentDescription = null)
+    SettingGroup(modifier = modifier) {
+        item {
+            SettingChoiceRow(
+                title = stringResource(RStrings.image_source),
+                icon = Icons.Rounded.Image,
+                selected = selectedHost.takeIf { customHost == null },
+                options = pictureSourceHosts + listOf(null),
+                onSelectionChange = { host ->
+                    if (host == null) {
+                        editing = true
+                    } else {
+                        savePictureSourceHost(host)
                     }
                 },
-                onClick = {
-                    savePictureSourceHost(host)
-                    expanded = false
+                optionLabel = { host ->
+                    when (host) {
+                        null -> stringResource(RStrings.self_defined_source)
+                        IMAGE_HOST -> "${stringResource(RStrings.label_default)}: $IMAGE_HOST"
+                        else -> host
+                    }
                 },
             )
         }
-        DropdownMenuItem(
-            text = { Text(text = stringResource(RStrings.self_defined_source)) },
-            trailingIcon = {
-                if (isCustomSource) {
-                    Icon(Icons.Rounded.Check, contentDescription = null)
-                }
+        if (customHost != null) {
+            item {
+                SettingRow(
+                    title = stringResource(RStrings.self_defined_source),
+                    icon = Icons.Rounded.Link,
+                    onClick = { editing = true },
+                    supportingContent = { Text(customHost) },
+                )
+            }
+        }
+    }
+
+    if (editing) {
+        val required = stringResource(RStrings.setting_prefs_required)
+        SettingTextFieldDialog(
+            title = stringResource(RStrings.self_defined_source),
+            initialValue = customHost.orEmpty(),
+            onConfirm = {
+                savePictureSourceHost(it)
+                editing = false
             },
-            onClick = {
-                expanded = false
-                showCustomSourceDialog = true
-            },
+            onDismissRequest = { editing = false },
+            keyboardType = KeyboardType.Uri,
+            validate = { if (it.isBlank()) required else null },
         )
     }
 }

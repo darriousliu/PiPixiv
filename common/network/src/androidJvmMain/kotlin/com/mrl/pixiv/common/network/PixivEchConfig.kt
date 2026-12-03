@@ -10,7 +10,25 @@ import java.util.concurrent.TimeUnit
 internal data class PixivEchConfig(
     val bytes: ByteArray,
     val ttlSeconds: Long,
-)
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+
+        other as PixivEchConfig
+
+        if (ttlSeconds != other.ttlSeconds) return false
+        if (!bytes.contentEquals(other.bytes)) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = ttlSeconds.hashCode()
+        result = 31 * result + bytes.contentHashCode()
+        return result
+    }
+}
 
 internal class PixivEchConfigCache(
     private val lookup: () -> PixivEchConfig,

@@ -13,7 +13,6 @@ import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.defaultWebViewFactory
-import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Network.nw_endpoint_create_host
 import platform.Network.nw_proxy_config_create_http_connect
 import platform.Network.nw_proxy_config_create_socksv5
@@ -24,7 +23,6 @@ internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
     WebLoginAvailability.Available
 
 @Composable
-@OptIn(ExperimentalForeignApi::class)
 internal actual fun LoginWebView(
     state: WebViewState,
     navigator: WebViewNavigator,
@@ -69,7 +67,6 @@ internal actual fun LoginWebView(
     )
 }
 
-@OptIn(ExperimentalForeignApi::class)
 private fun BypassSetting.Proxy.createProxyDataStore(): WKWebsiteDataStore? {
     val endpoint = nw_endpoint_create_host(host.removeSurrounding("[", "]"), port.toString())
         ?: return null

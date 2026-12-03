@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">La operación ha fallado. Actualiza e inténtalo de nuevo.</string>
     <string name="cloud_mute_saved_refresh_failed">Tu cambio se ha guardado en Pixiv, pero no se ha podido actualizar la lista. Actualiza la lista sin volver a enviar el cambio.</string>
     <string name="cloud_mute_quota">%1$d de %2$d espacios utilizados</string>
-    <string name="cloud_mute_add_tag">Bloquear etiqueta en la nube</string>
-    <string name="cloud_mute_add_user">Bloquear usuario en la nube</string>
     <string name="cloud_mute_import">Importar bloqueos de la nube al dispositivo</string>
     <string name="cloud_mute_imported">Se han añadido %1$d reglas de bloqueo locales</string>
     <string name="cloud_mute_remove">Eliminar bloqueo en la nube</string>

@@ -31,8 +31,6 @@ import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.util.ZipEntryTooLargeException
 import com.mrl.pixiv.common.util.ZipUtil
 import com.mrl.pixiv.common.util.adaptiveFileSize1
-import com.mrl.pixiv.common.util.calculateSize
-import com.mrl.pixiv.common.util.deleteRecursively
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.SideEffect
 import com.mrl.pixiv.common.viewmodel.ViewIntent
@@ -54,6 +52,7 @@ import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.div
 import io.github.vinceglb.filekit.list
+import io.github.vinceglb.filekit.sizeRecursively
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -484,15 +483,15 @@ class AppDataViewModel(
 
     fun refreshCacheSize() {
         launchIO {
-            cacheDirSize = FileKit.cacheDir.calculateSize().adaptiveFileSize1()
+            cacheDirSize = FileKit.cacheDir.sizeRecursively().adaptiveFileSize1()
         }
     }
 
     fun clearCache() {
         launchIO {
-            val dirSize = FileKit.cacheDir.calculateSize().adaptiveFileSize1()
+            val dirSize = FileKit.cacheDir.sizeRecursively().adaptiveFileSize1()
             FileKit.cacheDir.list().forEach {
-                it.deleteRecursively()
+                it.delete(mustExist = false, recursively = true)
             }
             ToastUtil.safeShortToast(RStrings.cache_cleared, dirSize)
             refreshCacheSize()

@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.rememberWindowState
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import dev.nucleusframework.application.DecoratedWindow
-import dev.nucleusframework.application.NucleusBackend
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.darkmodedetector.getPlatformDarkModeDetector
 import dev.nucleusframework.window.NucleusDecoratedWindowTheme
@@ -79,7 +78,7 @@ object TaoDesktopThemeSmokeHarness {
     fun main(args: Array<String>) {
         val initialSystemDark = getPlatformDarkModeDetector().isDark()
         val observedTheme = AtomicReference<Pair<Boolean, Boolean>>()
-        nucleusApplication(backend = NucleusBackend.Tao, enableSingleInstance = false) {
+        nucleusApplication(enableSingleInstance = false) {
             var theme by remember { mutableStateOf(SettingTheme.SYSTEM.name) }
             ProvideDesktopTheme(theme = theme) { darkTheme ->
                 NucleusDecoratedWindowTheme(isDark = darkTheme) {

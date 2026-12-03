@@ -51,7 +51,9 @@ import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.data.Constants
-import com.mrl.pixiv.common.icons.rounded.List
+import com.mrl.pixiv.common.icons.Icons as ProjectIcons
+import com.mrl.pixiv.common.icons.rounded.OpenInNew
+import com.mrl.pixiv.common.icons.rounded.ViewModule
 import com.mrl.pixiv.common.repository.VersionManager
 import com.mrl.pixiv.common.repository.VersionManager.getCurrentFlavorAsset
 import com.mrl.pixiv.common.router.NavigationManager
@@ -61,13 +63,16 @@ import com.mrl.pixiv.common.util.RDrawables
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
 import com.mrl.pixiv.common.util.ToastUtil
+import com.mrl.pixiv.common.util.isDebug
 import com.mrl.pixiv.common.util.selectSaveFile
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.strings.about
 import com.mrl.pixiv.strings.app_logs
 import com.mrl.pixiv.strings.app_logs_feedback_hint
 import com.mrl.pixiv.strings.app_name
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.check_update
 import com.mrl.pixiv.strings.current_version
@@ -111,6 +116,7 @@ fun AboutScreen(
         onOpenTelegramChannel = { uriHandler.openUri(Constants.TELEGRAM_CHANNEL_URL) },
         onFeedback = { uriHandler.openUri(Constants.GITHUB_ISSUE_URL) },
         onOpenAppLogs = navigationManager::navigateToAppLogScreen,
+        onOpenComponentGallery = navigationManager::navigateToComponentGalleryScreen,
         onShare = {
             coroutineScope.launch {
                 ShareUtil.shareText(
@@ -226,6 +232,7 @@ internal fun AboutContent(
     onOpenTelegramChannel: () -> Unit,
     onFeedback: () -> Unit,
     onOpenAppLogs: () -> Unit,
+    onOpenComponentGallery: () -> Unit,
     onShare: () -> Unit,
     onCheckUpdate: () -> Unit,
     modifier: Modifier = Modifier,
@@ -237,7 +244,7 @@ internal fun AboutContent(
                 title = { Text(stringResource(RStrings.about)) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )
@@ -264,58 +271,91 @@ internal fun AboutContent(
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
-            SettingRow(
-                title = stringResource(RStrings.project_url),
-                icon = Icons.Rounded.Link,
-                onClick = rememberThrottleClick(onClick = onOpenProject),
-                supportingContent = { Text(Constants.GITHUB_URL) },
-            )
-            SettingRow(
-                title = stringResource(RStrings.telegram_channel),
-                icon = Icons.AutoMirrored.Rounded.Send,
-                onClick = rememberThrottleClick(onClick = onOpenTelegramChannel),
-                supportingContent = { Text(Constants.TELEGRAM_CHANNEL_URL) },
-            )
-            SettingRow(
-                title = stringResource(RStrings.feedback),
-                icon = Icons.Rounded.Feedback,
-                onClick = rememberThrottleClick(onClick = onFeedback),
-                supportingContent = { Text(stringResource(RStrings.feedback_content)) },
-            )
-            SettingRow(
-                title = stringResource(RStrings.app_logs),
-                icon = Icons.AutoMirrored.Rounded.List,
-                onClick = rememberThrottleClick(onClick = onOpenAppLogs),
-                supportingContent = { Text(stringResource(RStrings.app_logs_feedback_hint)) },
-            )
-            SettingRow(
-                title = stringResource(RStrings.share_app),
-                icon = Icons.Rounded.Share,
-                onClick = rememberThrottleClick(onClick = onShare),
-                supportingContent = { Text(stringResource(RStrings.recommend_this_app)) },
-            )
-            BoxWithConstraints {
-                val stackBadge = maxWidth < 350.dp * LocalDensity.current.fontScale
-                val badge: (@Composable () -> Unit)? = if (hasNewVersion) {
-                    {
-                        Badge {
-                            Text(
-                                text = stringResource(RStrings.new_version_available),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
-                            )
-                        }
-                    }
-                } else {
-                    null
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.project_url),
+                        icon = Icons.Rounded.Link,
+                        onClick = rememberThrottleClick(onClick = onOpenProject),
+                        supportingContent = { Text(Constants.GITHUB_URL) },
+                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                    )
                 }
-                SettingRow(
-                    title = stringResource(RStrings.check_update),
-                    icon = Icons.Rounded.Refresh,
-                    onClick = rememberThrottleClick(onClick = onCheckUpdate),
-                    supportingContent = if (stackBadge) badge else null,
-                    trailingContent = if (stackBadge) null else badge,
-                )
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.telegram_channel),
+                        icon = Icons.AutoMirrored.Rounded.Send,
+                        onClick = rememberThrottleClick(onClick = onOpenTelegramChannel),
+                        supportingContent = { Text(Constants.TELEGRAM_CHANNEL_URL) },
+                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.share_app),
+                        icon = Icons.Rounded.Share,
+                        onClick = rememberThrottleClick(onClick = onShare),
+                        supportingContent = { Text(stringResource(RStrings.recommend_this_app)) },
+                    )
+                }
+            }
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.feedback),
+                        icon = Icons.Rounded.Feedback,
+                        onClick = rememberThrottleClick(onClick = onFeedback),
+                        supportingContent = { Text(stringResource(RStrings.feedback_content)) },
+                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.app_logs),
+                        icon = Icons.AutoMirrored.Rounded.List,
+                        onClick = rememberThrottleClick(onClick = onOpenAppLogs),
+                        supportingContent = { Text(stringResource(RStrings.app_logs_feedback_hint)) },
+                    )
+                }
+            }
+            SettingGroup {
+                item {
+                    BoxWithConstraints {
+                        val stackBadge = maxWidth < 350.dp * LocalDensity.current.fontScale
+                        val badge: (@Composable () -> Unit)? = if (hasNewVersion) {
+                            {
+                                Badge {
+                                    Text(
+                                        text = stringResource(RStrings.new_version_available),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        }
+                        SettingRow(
+                            title = stringResource(RStrings.check_update),
+                            icon = Icons.Rounded.Refresh,
+                            onClick = rememberThrottleClick(onClick = onCheckUpdate),
+                            supportingContent = if (stackBadge) badge else null,
+                            trailingContent = if (stackBadge) null else badge,
+                        )
+                    }
+                }
+            }
+            if (isDebug) {
+                SettingGroup {
+                    item {
+                        SettingRow(
+                            title = "组件样张",
+                            icon = ProjectIcons.Rounded.ViewModule,
+                            onClick = rememberThrottleClick(onClick = onOpenComponentGallery),
+                            supportingContent = { Text("调试用：公共组件与状态的样式样张") },
+                        )
+                    }
+                }
             }
         }
     }

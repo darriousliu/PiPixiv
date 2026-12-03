@@ -1,14 +1,7 @@
 package com.mrl.pixiv.setting
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentPaste
@@ -31,7 +24,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -45,8 +37,11 @@ import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.setting.components.SettingGroup
+import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingSectionTitle
 import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.crash_diagnostics
@@ -144,93 +139,91 @@ internal fun PrivacySettingContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                SettingSwitchRow(
-                    title = stringResource(RStrings.r18),
-                    icon = Icons.Rounded._18UpRating,
-                    checked = isR18Enabled,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            showR18Warning = true
-                        } else {
-                            onR18EnabledChange(false)
-                        }
-                    },
-                )
-                SettingSwitchRow(
-                    title = stringResource(RStrings.default_private_bookmark),
-                    icon = Icons.Rounded.Favorite,
-                    checked = defaultPrivateBookmark,
-                    onCheckedChange = onDefaultPrivateBookmarkChange,
-                )
-                SettingSwitchRow(
-                    title = stringResource(RStrings.read_clipboard_on_search),
-                    icon = Icons.Rounded.ContentPaste,
-                    checked = readClipboardOnSearch,
-                    onCheckedChange = onReadClipboardOnSearchChange,
-                    supportingText = stringResource(RStrings.read_clipboard_on_search_desc),
-                )
-                if (showUsageAnalytics || showCrashReporting) {
-                    PrivacyDiagnostics(
-                        showUsageAnalytics = showUsageAnalytics,
-                        showCrashReporting = showCrashReporting,
-                        usageAnalyticsEnabled = usageAnalyticsEnabled,
-                        onUsageAnalyticsEnabledChange = onUsageAnalyticsEnabledChange,
-                        modifier = Modifier.padding(top = 12.dp),
+        SettingPageColumn(innerPadding) {
+            SettingGroup {
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.r18),
+                        icon = Icons.Rounded._18UpRating,
+                        checked = isR18Enabled,
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                showR18Warning = true
+                            } else {
+                                onR18EnabledChange(false)
+                            }
+                        },
                     )
                 }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.default_private_bookmark),
+                        icon = Icons.Rounded.Favorite,
+                        checked = defaultPrivateBookmark,
+                        onCheckedChange = onDefaultPrivateBookmarkChange,
+                    )
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.read_clipboard_on_search),
+                        icon = Icons.Rounded.ContentPaste,
+                        checked = readClipboardOnSearch,
+                        onCheckedChange = onReadClipboardOnSearchChange,
+                        supportingText = stringResource(RStrings.read_clipboard_on_search_desc),
+                    )
+                }
+            }
+            if (showUsageAnalytics || showCrashReporting) {
+                PrivacyDiagnostics(
+                    showUsageAnalytics = showUsageAnalytics,
+                    showCrashReporting = showCrashReporting,
+                    usageAnalyticsEnabled = usageAnalyticsEnabled,
+                    onUsageAnalyticsEnabledChange = onUsageAnalyticsEnabledChange,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         }
     }
 }
 
 @Composable
-internal fun PrivacyDiagnostics(
+private fun PrivacyDiagnostics(
     showUsageAnalytics: Boolean,
     showCrashReporting: Boolean,
     usageAnalyticsEnabled: Boolean,
     onUsageAnalyticsEnabledChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showUsageAnalytics) {
-            SettingSwitchRow(
-                title = stringResource(RStrings.usage_analytics),
-                icon = Icons.Rounded.Equalizer,
-                checked = usageAnalyticsEnabled,
-                onCheckedChange = onUsageAnalyticsEnabledChange,
-                supportingText = stringResource(RStrings.usage_analytics_description),
-            )
-        }
-        if (showCrashReporting) {
-            SettingSectionTitle(stringResource(RStrings.crash_diagnostics))
-            PrivacyDiagnosticsText(stringResource(RStrings.crash_diagnostics_description))
-            if (showUsageAnalytics) {
-                PrivacyDiagnosticsText(stringResource(RStrings.crash_diagnostics_switch_note))
+    if (showUsageAnalytics) {
+        SettingGroup(modifier = modifier) {
+            item {
+                SettingSwitchRow(
+                    title = stringResource(RStrings.usage_analytics),
+                    icon = Icons.Rounded.Equalizer,
+                    checked = usageAnalyticsEnabled,
+                    onCheckedChange = onUsageAnalyticsEnabledChange,
+                    supportingText = stringResource(RStrings.usage_analytics_description),
+                )
             }
         }
-        PrivacyDiagnosticsText(
-            text = stringResource(RStrings.privacy_not_collected_description),
-            modifier = Modifier.padding(top = 8.dp),
-        )
     }
+    if (showCrashReporting) {
+        SettingSectionTitle(stringResource(RStrings.crash_diagnostics))
+        PrivacyDiagnosticsText(stringResource(RStrings.crash_diagnostics_description))
+        if (showUsageAnalytics) {
+            PrivacyDiagnosticsText(stringResource(RStrings.crash_diagnostics_switch_note))
+        }
+    }
+    PrivacyDiagnosticsText(
+        text = stringResource(RStrings.privacy_not_collected_description),
+        modifier = Modifier.padding(top = 8.dp),
+    )
 }
 
 @Composable

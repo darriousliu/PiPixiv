@@ -122,7 +122,7 @@ class SignOutConfirmationTest {
     }
 
     private fun ComposeUiTest.openConfirmation() {
-        onNode(hasScrollToKeyAction()).performScrollToKey("sign_out")
+        onNode(hasScrollToKeyAction()).performScrollToKey("account")
         onNodeWithText("登出").performClick()
         onNodeWithText("确定要登出吗？").assertIsDisplayed()
         onNodeWithText("同时删除该账号的本地数据").assertIsOff()
@@ -136,9 +136,8 @@ class SignOutConfirmationTest {
                 languages = emptyList(),
                 hasNewVersion = false,
                 hasPendingRecovery = false,
-                useLiquidGlassNavigation = true,
+                themeColorName = "默认",
                 onLanguageChange = {},
-                onUseLiquidGlassNavigationChange = {},
                 onBack = {},
                 onNavigate = {},
                 onExportToken = {},

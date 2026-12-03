@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">Введите целое число от %1$d до %2$d.</string>
+    <string name="setting_prefs_required">Это обязательное поле.</string>
+    <string name="file_name_format_preview">Пример: %1$s</string>
+    <string name="file_name_format_reset">Восстановить значение по умолчанию</string>
+    <string name="setting_prefs_proxy_host_invalid">Введите имя хоста или IPv4-адрес без схемы и порта.</string>
+    <string name="setting_prefs_doh_https">Введите полный HTTPS-адрес.</string>
+</resources>

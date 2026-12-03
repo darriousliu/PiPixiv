@@ -3,11 +3,9 @@ package com.mrl.pixiv.common.compose
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -16,16 +14,39 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.isWidthCompact
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
+
+object IllustGridSpacing {
+    val Thumbnail = 8.dp
+
+    /** 贴边缩略图行的间隔：缩略图不单独裁切，由所在容器的圆角统一裁切。 */
+    val Seamless = 2.dp
+
+    fun cardGap(paneWidth: Dp): Dp = if (paneWidth >= 600.dp) 12.dp else 8.dp
+
+    fun edgePadding(paneInfo: PaneLayoutInfo): Dp =
+        if (paneInfo.sizeClass.isWidthAtLeastMedium) 24.dp else 16.dp
+}
+
+/** 小说、用户、漫画等整体卡片列表的页边距与条目间距，和同页的插画网格对齐。 */
+object CardListSpacing {
+    /** 列表水平内边距，按所在窗格取值。 */
+    @Composable
+    fun edgePadding(): Dp = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
+
+    /** 条目之间的垂直间距，按所在窗格宽度取值。 */
+    @Composable
+    fun itemArrangement(): Arrangement.Vertical =
+        Arrangement.spacedBy(IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width))
+}
 
 @Stable
 data class GridLayoutParams(
     val gridCells: GridCells,
     val horizontalArrangement: Arrangement.Horizontal,
     val verticalArrangement: Arrangement.Vertical,
-    val cardShape: Shape,
+    val edgePadding: Dp,
 )
 
 @Stable
@@ -33,7 +54,7 @@ data class StaggeredGridLayoutParams(
     val gridCells: StaggeredGridCells,
     val horizontalArrangement: Arrangement.Horizontal,
     val verticalArrangement: Arrangement.Vertical,
-    val cardShape: Shape,
+    val edgePadding: Dp,
 )
 
 object RecommendGridDefaults {
@@ -44,21 +65,14 @@ object RecommendGridDefaults {
         return coverLayoutParameters(paneInfo, spanCountPortrait, spanCountLandscape)
     }
 
-    @Composable
     internal fun coverLayoutParameters(
         paneInfo: PaneLayoutInfo,
         spanCountPortrait: Int,
         spanCountLandscape: Int,
     ): StaggeredGridLayoutParams {
-        val windowSizeClass = paneInfo.sizeClass
         val isPortrait = paneInfo.size.height >= paneInfo.size.width
         val spanCount = if (isPortrait) spanCountPortrait else spanCountLandscape
-
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 9f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 7f.spaceBy
-            else -> 5f.spaceBy
-        }
+        val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
 
         return StaggeredGridLayoutParams(
             gridCells = when {
@@ -66,9 +80,9 @@ object RecommendGridDefaults {
                 paneInfo.isSplit -> ConstrainedStaggeredGridCells(preferredCount = spanCount, minSize = 150.dp)
                 else -> StaggeredGridCells.Fixed(spanCount.coerceAtLeast(1))
             },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
-            cardShape = MaterialTheme.shapes.medium
+            horizontalArrangement = Arrangement.spacedBy(cardGap),
+            verticalArrangement = Arrangement.spacedBy(cardGap),
+            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
         )
     }
 }
@@ -81,60 +95,32 @@ object IllustGridDefaults {
         return relatedLayoutParameters(paneInfo, spanCountPortrait, spanCountLandscape)
     }
 
-    @Composable
     internal fun relatedLayoutParameters(
         paneInfo: PaneLayoutInfo,
         spanCountPortrait: Int,
         spanCountLandscape: Int,
     ): GridLayoutParams {
-        val windowSizeClass = paneInfo.sizeClass
         val isPortrait = paneInfo.size.height >= paneInfo.size.width
         val spanCount = if (isPortrait) spanCountPortrait else spanCountLandscape
 
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
         return GridLayoutParams(
             gridCells = when {
                 spanCount < 0 -> GridCells.Adaptive(minSize = 150.dp)
                 paneInfo.isSplit -> ConstrainedGridCells(preferredCount = spanCount, minSize = 150.dp)
                 else -> GridCells.Fixed(spanCount.coerceAtLeast(1))
             },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
-            cardShape = MaterialTheme.shapes.medium
+            horizontalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail),
+            verticalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail),
+            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
         )
     }
 
-    @Composable
-    fun userLayoutParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
-        val windowSizeClass = paneInfo.sizeClass
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
-        return GridLayoutParams(
-            gridCells = when {
-                windowSizeClass.isWidthCompact -> ConstrainedGridCells(3, minSize = 96.dp)
-                else -> GridCells.Adaptive(minSize = 120.dp)
-            },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
-            cardShape = MaterialTheme.shapes.small
-        )
-    }
+    fun userWorkCells(): GridCells = GridCells.Adaptive(minSize = 96.dp)
 
     @Composable
     fun userFollowingParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
         val windowSizeClass = paneInfo.sizeClass
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
+        val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
         return GridLayoutParams(
             gridCells = when {
                 windowSizeClass.isWidthAtLeastExpanded -> ConstrainedGridCells(3, minSize = 260.dp)
@@ -142,33 +128,9 @@ object IllustGridDefaults {
                 windowSizeClass.isWidthCompact -> GridCells.Fixed(1)
                 else -> GridCells.Fixed(1)
             },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
-            cardShape = MaterialTheme.shapes.small
-        )
-    }
-}
-
-object BlockingGridDefaults {
-    @Composable
-    fun blockingLayoutParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
-        val windowSizeClass = paneInfo.sizeClass
-
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
-        return GridLayoutParams(
-            gridCells = when {
-                windowSizeClass.isWidthAtLeastExpanded -> ConstrainedGridCells(4, minSize = 220.dp)
-                windowSizeClass.isWidthAtLeastMedium -> ConstrainedGridCells(2, minSize = 260.dp)
-                windowSizeClass.isWidthCompact -> GridCells.Fixed(1)
-                else -> GridCells.Fixed(1)
-            },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
-            cardShape = MaterialTheme.shapes.small
+            horizontalArrangement = Arrangement.spacedBy(cardGap),
+            verticalArrangement = Arrangement.spacedBy(cardGap),
+            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
         )
     }
 }

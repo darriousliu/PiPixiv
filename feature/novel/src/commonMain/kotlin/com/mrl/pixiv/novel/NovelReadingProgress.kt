@@ -1,20 +1,9 @@
 package com.mrl.pixiv.novel
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import kotlin.math.roundToInt
@@ -24,40 +13,6 @@ internal fun NovelState.withLatestReadingProgress(
     novelId: Long,
     progress: NovelReadingProgress?,
 ): NovelState = if (novel?.id == novelId) copy(restoreProgress = progress) else this
-
-@Composable
-internal fun ReadingProgressIndicator(
-    progress: Float,
-    modifier: Modifier = Modifier,
-) {
-    val percent = (progress.coerceIn(0f, 1f) * 100f)
-        .roundToInt()
-        .coerceIn(0, 100)
-    val density = LocalDensity.current
-    val bottomPadding = with(density) {
-        novelReaderContentInsets().getBottom(this).toDp()
-    }
-
-    AnimatedVisibility(
-        visible = percent > 0,
-        enter = slideInVertically(initialOffsetY = { it }),
-        exit = slideOutVertically(targetOffsetY = { it }),
-        modifier = modifier,
-    ) {
-        Text(
-            text = "$percent%",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .padding(bottom = bottomPadding + 12.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    shape = RoundedCornerShape(50)
-                )
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
-}
 
 internal fun paragraphStartItemIndex(
     hasSeriesTitle: Boolean,
@@ -74,7 +29,7 @@ internal data class ParagraphLayoutCacheKey(
     val novelId: Long?,
     val paragraphs: List<String>,
     val fontSize: Int,
-    val lineSpacingSp: Int,
+    val lineHeight: TextUnit,
     val contentWidthPx: Int,
     val density: Float,
     val fontScale: Float,
@@ -89,7 +44,7 @@ internal fun NovelState.paragraphLayoutCacheKey(
         novelId = novel?.id,
         paragraphs = paragraphs,
         fontSize = fontSize,
-        lineSpacingSp = lineSpacingSp,
+        lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp),
         contentWidthPx = contentWidthPx,
         density = density,
         fontScale = fontScale,

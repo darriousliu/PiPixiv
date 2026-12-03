@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">第 %1$d 話</string>
     <string name="reading_manga_previous">前の話</string>
     <string name="reading_manga_next">次の話</string>
-    <string name="reading_manga_add_watchlist">シリーズをフォロー</string>
-    <string name="reading_manga_remove_watchlist">シリーズのフォローを解除</string>
     <string name="reading_manga_latest">最新話を読む</string>
     <string name="reading_manga_empty">マンガシリーズはまだありません</string>
     <string name="reading_manga_watchlist_empty">マンガシリーズをフォローすると、ここで更新を確認できます</string>

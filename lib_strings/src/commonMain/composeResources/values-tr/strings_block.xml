@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv hesabı</string>
+    <string name="block_local">Yerel engellemeler</string>
+    <string name="block_cloud_sync_description">Sessize alma ayarları Pixiv hesabınızla eşitlenir</string>
+    <string name="block_add_user">Kullanıcı engelle</string>
+    <string name="block_add_tag">Etiket engelle</string>
+    <string name="block_removed">Engel kaldırıldı</string>
+</resources>

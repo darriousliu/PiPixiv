@@ -36,7 +36,7 @@ class ReadingContentTest {
             val selections = mutableListOf<ReadingTab>()
             setContent {
                 MaterialExpressiveTheme {
-                    ReadingContent(ReadingTab.NOVEL_MARKERS, { selections += it }, {}) { tab ->
+                    ReadingContent(ReadingTab.NOVEL_MARKERS, { selections += it }, {}) { tab, _ ->
                         var count by rememberSaveable { mutableIntStateOf(0) }
                         Column(Modifier.fillMaxSize().testTag("page:${tab.name}")) {
                             Button(onClick = { count++ }) { Text("${tab.name}:$count") }

@@ -80,6 +80,17 @@ class AccountSessionManager(
         }
     }
 
+    /**
+     * 当前账号的登录凭证失效后，关闭其账号数据并进入登录页。
+     * 账号记录保留：重新登录同一账号会覆盖失效凭证，本地数据随之恢复。
+     */
+    suspend fun leaveExpiredSession() = withContext(Dispatchers.Main.immediate) {
+        databases.withAccountFilesLocked {
+            if (AccountStore.current?.hasUsableCredentials() != false) return@withAccountFilesLocked
+            publishAccount(userId = null) {}
+        }
+    }
+
     private suspend fun finishLocalDeletion(userId: Long) {
         if (userId !in AccountStore.storage.pendingLocalDeletions) return
         novelReadLater.cancelAccountWork(userId)

@@ -39,6 +39,7 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(libs.compose.jetbrains.ui.test)
+            implementation(libs.compose.jetbrains.navigation3.ui)
         }
     }
 }

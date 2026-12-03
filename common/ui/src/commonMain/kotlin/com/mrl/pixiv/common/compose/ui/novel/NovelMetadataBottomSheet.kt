@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.compose.ui.novel
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,12 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -33,6 +31,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
+import com.mrl.pixiv.common.compose.ui.InfoGroup
+import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Novel
@@ -45,8 +47,6 @@ import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.novel_work_information
-import com.mrl.pixiv.strings.view_comments
-import com.mrl.pixiv.strings.view_comments_count
 import com.mrl.pixiv.strings.view_count
 import com.mrl.pixiv.strings.word_count
 import org.jetbrains.compose.resources.stringResource
@@ -239,29 +239,20 @@ internal fun NovelMetadataContent(
 
         if (novel.tags.isNotEmpty()) {
             item(key = "metadata_tags") {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    novel.tags.forEach { tag ->
-                        AssistChip(
-                            onClick = throttleClick { onTagClick(tag.name) },
-                            label = {
-                                Text(
-                                    text = buildString {
-                                        append('#')
-                                        append(tag.name)
-                                        if (tag.translatedName.isNotEmpty()) {
-                                            append(' ')
-                                            append(tag.translatedName)
-                                        }
-                                    }
-                                )
-                            },
-                        )
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    val tagMaxWidth = maxWidth
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        novel.tags.forEach { tag ->
+                            TagItem(
+                                tag = tag,
+                                onClick = { onTagClick(tag.name) },
+                                modifier = Modifier.widthIn(max = tagMaxWidth),
+                            )
+                        }
                     }
                 }
             }
@@ -277,41 +268,25 @@ internal fun NovelMetadataContent(
                         onLinkClick = onCaptionLinkClick,
                     )
                 }
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
+                InfoGroup(
+                    modifier = Modifier.padding(top = 12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Text(
                         text = caption,
                         style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }
         }
 
         item(key = "metadata_comments") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .throttleClick(onClick = onCommentClick)
-                    .padding(vertical = 16.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Comment,
-                    contentDescription = stringResource(RStrings.view_comments),
-                )
-                Text(
-                    text = novel.totalComments?.let { count ->
-                        stringResource(RStrings.view_comments_count, count)
-                    } ?: stringResource(RStrings.view_comments),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(start = 5.dp),
-                )
-            }
+            CommentEntryGroup(
+                count = novel.totalComments?.toLong(),
+                onClick = onCommentClick,
+                modifier = Modifier.padding(top = 12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
         }
     }
 }
@@ -330,7 +305,7 @@ private fun NovelMetadataStat(icon: ImageVector, label: String, count: Long) {
         )
         Text(
             text = count.toString(),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.tabularNumbers,
         )
     }
 }

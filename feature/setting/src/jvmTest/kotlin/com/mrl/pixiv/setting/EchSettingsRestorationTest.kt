@@ -7,14 +7,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.AnnotatedString
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.setting.network.components.BypassSettingEditor
 import java.util.Locale
@@ -69,8 +72,10 @@ class EchSettingsRestorationTest {
                     showContent = true
                 }
 
-                onNode(hasSetTextAction()).assertIsDisplayed().assertTextEquals(draft)
-                onNodeWithText("确认").performClick()
+                onNode(hasSetTextAction())
+                    .assertIsDisplayed()
+                    .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(draft)))
+                onNodeWithText("保存").performClick()
                 onNodeWithText(savedUrl).assertIsDisplayed()
                 runOnIdle { assertEquals(listOf<BypassSetting>(BypassSetting.ECH(savedUrl)), updates) }
             }

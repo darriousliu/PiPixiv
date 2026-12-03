@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv 帳號</string>
+    <string name="block_local">本機封鎖</string>
+    <string name="block_cloud_sync_description">屏蔽設定會與 Pixiv 帳號同步</string>
+    <string name="block_add_user">新增封鎖用戶</string>
+    <string name="block_add_tag">新增封鎖標籤</string>
+    <string name="block_removed">已解除封鎖</string>
+</resources>

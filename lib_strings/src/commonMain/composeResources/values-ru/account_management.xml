@@ -9,6 +9,9 @@
     <string name="switch_account">Сменить аккаунт</string>
     <string name="add_account">Добавить аккаунт</string>
     <string name="account_needs_relogin">Требуется повторный вход</string>
+    <string name="session_expired_title">Сеанс истёк</string>
+    <string name="session_expired_message">Срок входа для %1$s истёк. Войдите снова.</string>
+    <string name="session_expired_relogin">Войти снова</string>
     <string name="account_current">Текущий аккаунт</string>
     <string name="remove_account">Убрать аккаунт</string>
     <string name="remove_account_confirmation">Убрать аккаунт %1$s?</string>

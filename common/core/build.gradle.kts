@@ -64,7 +64,7 @@ kotlin {
             implementation(libs.mmkv)
         }
         jvmMain.dependencies {
-            implementation(libs.nucleus.window.tao)
+            implementation(libs.nucleus.window.runtime)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))

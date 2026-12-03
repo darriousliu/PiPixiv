@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.page_unavailable_message
@@ -30,6 +33,7 @@ fun ContentCrashState(
     message: String = stringResource(RStrings.page_unavailable_message),
     actionText: String = stringResource(RStrings.back),
     title: String = stringResource(RStrings.page_unavailable_title),
+    bottomInset: Dp = 0.dp,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -37,7 +41,8 @@ fun ContentCrashState(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .heightIn(min = maxHeight),
+                    .heightIn(min = maxHeight)
+                    .padding(bottom = bottomInset),
                 verticalArrangement = Arrangement.Center,
             ) {
                 ContentErrorState(

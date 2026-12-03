@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingConfig
 import androidx.paging.cachedIn
 import com.mrl.pixiv.common.data.novel.NovelSeriesDetail
-import com.mrl.pixiv.common.repository.NovelWatchlistChanges
 import com.mrl.pixiv.common.repository.NovelSeriesProgressRepository
 import com.mrl.pixiv.common.repository.NovelSeriesReadingProgress
+import com.mrl.pixiv.common.repository.NovelWatchlistChanges
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.paging.NovelSeriesPagingSource
 import com.mrl.pixiv.common.repository.paging.novelFilterPagingFlow
@@ -27,9 +27,14 @@ data class NovelSeriesState(
     val detail: NovelSeriesDetail? = null,
     val isUpdatingWatchlist: Boolean = false,
     val lastRead: NovelSeriesReadingProgress? = null,
+    val hiddenNovelIds: Set<Long> = emptySet(),
 ) {
     fun withWatchlistAdded(isAdded: Boolean): NovelSeriesState = copy(
         detail = detail?.copy(watchlistAdded = isAdded),
+    )
+
+    fun withHiddenNovels(isInitial: Boolean, ids: List<Long>): NovelSeriesState = copy(
+        hiddenNovelIds = if (isInitial) ids.toSet() else hiddenNovelIds + ids,
     )
 }
 
@@ -59,6 +64,9 @@ class NovelSeriesViewModel(
                 seriesId = seriesId,
                 onSeriesDetail = { detail ->
                     _state.update { it.copy(detail = detail) }
+                },
+                onHiddenNovels = { isInitial, hiddenNovelIds ->
+                    _state.update { it.withHiddenNovels(isInitial, hiddenNovelIds) }
                 },
             )
         },

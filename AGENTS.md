@@ -5,20 +5,20 @@
 - Kotlin 使用 Kotlin 官方代码风格，优先按 Android Studio 的项目 Code Style 格式化本次修改的文件，避免顺带格式化无关文件。
 - 编写或修改代码时，新增或改写的代码注释和文档注释（如 KDoc）必须使用中文。
 - 保留工作区中已有的用户修改；提交前检查暂存差异和 `git diff --check`。
-- 提交信息使用中文，遵循 Conventional Commits，例如 `feat(ui): 统一漫画与发现页面样式`。
+- 提交信息使用中文，遵循 Conventional Commits，如果是修复某个issue，需要带上对应issue号，例如 `feat(ui): 统一漫画与发现页面样式`。
 
 ## Git Flow 发布流程
 
 后续版本发布统一使用 Git Flow：生产分支为 `master`，开发分支为 `develop`，发布分支为 `release/vX.Y.Z`，正式版本使用注释标签 `vX.Y.Z`。
 
 1. 发布前检查工作区、远端分支及目标标签和 Release 的状态，保留用户已有修改。从最新的 `develop` 创建 `release/vX.Y.Z`；使用 Git Flow 命令时执行 `git flow release start vX.Y.Z`，当前配置的版本标签前缀为空，版本参数本身须包含 `v`。
-2. 在发布分支更新并提交版本：同步 `gradle.properties` 的 `versionName` / `versionCode`、`iosApp/Configuration/Config.xcconfig` 的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`，以及 `README.md`、`.github/README-en.md` 的当前源码版本。Gradle 与 iOS 的版本名、构建号须一致，构建号沿用项目现有编码，例如 `2.6.0 → 20600`。提交信息使用 `chore(release): 升级版本至 X.Y.Z`。
+2. 在发布分支更新并提交版本：同步 `gradle.properties` 的 `versionName` / `versionCode`、`iosApp/Configuration/Config.xcconfig` 的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`，以及根目录 `README.md`、`README-zh-TW.md`、`README-en.md`、`README-ja.md` 的当前源码版本。Gradle 与 iOS 的版本名、构建号须一致，构建号沿用项目现有编码，例如 `2.6.0 → 20600`。提交信息使用 `chore(release): 升级版本至 X.Y.Z`。同时检查四个 README 首屏徽章的内容、链接、样式和顺序是否一致：Kotlin、Compose Multiplatform 徽章动态读取 `master` 上的 `gradle/libs.versions.toml`，下载最新版、F-Droid、下载量和构建状态徽章由 shields.io 实时获取，均不写死版本号；平台、系统要求、发布渠道或 Telegram 频道等静态内容有变化时，同步修改四种语言的对应徽章。
 3. 完成版本配置检查及受影响的验证，检查暂存差异并运行 `git diff --check`，再将发布分支以 `--no-ff` 合并到 `master`，提交信息使用 `chore(release): 发布 vX.Y.Z`。
 4. 在 `master` 的发布合并提交上创建注释标签 `vX.Y.Z`，标签必须指向该发布提交，不直接指向 `develop` 或发布分支的 tip。随后将该标签以 `--no-ff` 合并回 `develop`，提交信息使用 `chore(release): 将 vX.Y.Z 发布结果合并回开发分支`。
 5. 正常推送 `master`、`develop` 与版本标签，并核对远端合并关系及标签指向。正常发布不重写已推送的分支历史，已发布的版本标签不得移动或覆盖；已有同名标签或 Release 时先核对其状态和提交，避免重复发布。
 6. 按历史 GitHub Release 格式整理中英双语的新功能、问题修复、Issue 处理情况、下载表及完整变更链接，内容以自上一正式版本以来的实际变更为准。正文只在中文与英文之间保留一条 `---` 分隔线，两处下载小节及完整变更链接前用空行分组。`.github/workflows/release.yml` 同时响应 `master` 和 `v*` 标签推送，须根据版本标签和发布提交 SHA 识别正式标签构建；只有标签构建会汇总 Release 附件。
 7. 正式发布前等待标签流水线及最终 Release 汇总任务全部成功，核对 Android Default / FOSS APK、iOS IPA、Windows x86_64 MSI、macOS arm64 DMG、Linux x86_64 tar.gz 六个附件均已上传且版本正确。流水线会将 Release 写为草稿并使用 `Release vX.Y.Z` 占位正文，因此须在汇总结束后写回最终双语正文，再正式发布为最新稳定版，避免正文或发布状态被流水线覆盖。
-8. 发布后核对公开 Release 的正文、附件和最新稳定版状态，再清理本次临时发布分支，保留正式标签及 `master` / `develop` 的合并记录。构建或发布失败时保留草稿和发布分支，处理问题后继续，不将未完成的发布报告为已完成。
+8. 发布后核对公开 Release 的正文、附件和最新稳定版状态，并确认 README 徽章显示新版本号及 `master` 上的 Kotlin、Compose Multiplatform 版本（shields.io 有缓存，可稍后复核；F-Droid 徽章随 F-Droid 收录进度更新，可能滞后）。随后清理本次临时发布分支，保留正式标签及 `master` / `develop` 的合并记录。构建或发布失败时保留草稿和发布分支，处理问题后继续，不将未完成的发布报告为已完成。
 
 ## 测试范围
 
@@ -33,6 +33,7 @@
 - 以 `lib_strings/src/commonMain/composeResources/values/` 为资源基准，检查所有 `values-*` 目录下的全部 XML，包括按功能拆分的资源文件，不能只检查 `strings.xml`。仅基准明确标记 `translatable="false"` 的固定名称、协议等资源可免翻译，不得为跳过翻译而添加该标记。
 - **新增**资源时，为所有语言补齐同名、同类型且符合对应语言的译文；**修改**原文含义、术语或参数时，逐一审核并同步所有语言，不能只改简中、繁中和英文；**删除或重命名**资源时，同步清理或重命名所有语言中的旧 key，并更新代码引用。若某种语言的现有译文仍然准确，无需强行改写，但应在验证说明中注明已审核及保留原因。
 - 各语言应保持格式占位符的编号、类型和数量一致（例如 `%1$s`、`%2$d`），可按语序调整位置；正确保留换行、转义、XML 实体和必要的标记。数组须保持条目对应，复数资源须符合目标语言的复数规则并包含 `other`。
+- 简体和繁体中文里，汉字与英文、数字（含 `%1$d` 等占位符）之间加一个半角空格，如「导出 Token」「第 %1$d 页」；中文标点两侧不加，日语不加。新增或修改中文字符串时照此执行。
 - 涉及 iOS 权限说明等原生文案时，同步检查 `iosApp/iosApp/*.lproj/InfoPlist.strings`。新增或移除语言时，还须同步 Compose 资源、iOS 本地化目录与 Xcode 语言配置，以及 `LanguageHelper.kt` 中的应用语言列表。
 - 完成多语言变更后，在项目根目录执行 `python3 scripts/check_localizations.py` 和 `git diff --check`，处理缺失、多余、重复、空译文、占位符和语言列表不一致问题。自动检查只能验证结构，不能判断译文语义是否同步；仍须逐语言审核本次文案变更，并运行相关资源编译检查。涉及 UI 布局调整时，继续遵循下方 Compose Preview 视觉验证要求。
 

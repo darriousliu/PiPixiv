@@ -1,6 +1,5 @@
 package com.mrl.pixiv.search.result.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,15 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,8 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.sheetMenu
+import com.mrl.pixiv.common.compose.ui.ListTrailingDropdownMenu
 import com.mrl.pixiv.common.compose.ui.SearchFilterSwitch
 import com.mrl.pixiv.common.data.search.SearchNumberRange
 import com.mrl.pixiv.common.data.search.SearchRatio
@@ -118,17 +116,21 @@ internal fun SearchAdvancedControls(
             val novelOptions = options.options?.novel
             SearchOptionGroup {
                 SearchOptionMenu(
-                    stringResource(RStrings.discovery_language), advanced.language,
-                    novelOptions?.lang?.options.orEmpty().map { it.code to it.name }) {
+                    label = stringResource(RStrings.discovery_language),
+                    selected = advanced.language,
+                    choices = novelOptions?.lang?.options.orEmpty().map { it.code to it.name },
+                    index = 0,
+                    count = 2,
+                ) {
                     onChange(filter.copy(novelAdvanced = advanced.copy(language = it)))
                 }
-                HorizontalDivider(
-                    Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
                 SearchOptionMenu(
-                    stringResource(RStrings.discovery_genre), advanced.genre,
-                    novelOptions?.genre?.options.orEmpty().map { it.id to it.label }) {
+                    label = stringResource(RStrings.discovery_genre),
+                    selected = advanced.genre,
+                    choices = novelOptions?.genre?.options.orEmpty().map { it.id to it.label },
+                    index = 1,
+                    count = 2,
+                ) {
                     onChange(filter.copy(novelAdvanced = advanced.copy(genre = it)))
                 }
             }
@@ -160,40 +162,45 @@ internal fun SearchAdvancedControls(
                 { valid["height"] = it })
             SearchOptionGroup {
                 SearchOptionMenu(
-                    stringResource(RStrings.discovery_ratio), advanced.ratio, listOf(
+                    label = stringResource(RStrings.discovery_ratio),
+                    selected = advanced.ratio,
+                    choices = listOf(
                         SearchRatio.PORTRAIT to stringResource(RStrings.discovery_portrait),
                         SearchRatio.LANDSCAPE to stringResource(RStrings.discovery_landscape),
                         SearchRatio.SQUARE to stringResource(RStrings.discovery_square),
-                    )
+                    ),
+                    index = 0,
+                    count = 3,
                 ) { onChange(filter.copy(illustAdvanced = advanced.copy(ratio = it))) }
-                HorizontalDivider(
-                    Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
                 SearchOptionMenu(
-                    stringResource(RStrings.discovery_tool), advanced.tool,
-                    options.options?.illust?.tool?.options.orEmpty().map { it to it }) {
+                    label = stringResource(RStrings.discovery_tool),
+                    selected = advanced.tool,
+                    choices = options.options?.illust?.tool?.options.orEmpty().map { it to it },
+                    index = 1,
+                    count = 3,
+                ) {
                     onChange(filter.copy(illustAdvanced = advanced.copy(tool = it)))
                 }
-                HorizontalDivider(
-                    Modifier.padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                )
                 SearchOptionMenu(
-                    stringResource(RStrings.discovery_language), advanced.language,
-                    options.options?.illust?.lang?.options.orEmpty().map { it.code to it.name }) {
+                    label = stringResource(RStrings.discovery_language),
+                    selected = advanced.language,
+                    choices = options.options?.illust?.lang?.options.orEmpty().map { it.code to it.name },
+                    index = 2,
+                    count = 3,
+                ) {
                     onChange(filter.copy(illustAdvanced = advanced.copy(language = it)))
                 }
             }
         }
         if (options.loading) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                LoadingIndicator(Modifier.size(32.dp))
             }
         }
         if (options.failed) {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = MaterialTheme.shapes.medium
             ) {
                 Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 4.dp)) {
@@ -266,11 +273,11 @@ private fun SearchRangeEditor(
 
 @Composable
 private fun SearchOptionGroup(content: @Composable () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
-        Column(Modifier.fillMaxWidth()) { content() }
+        content()
     }
 }
 
@@ -279,39 +286,53 @@ private fun <T> SearchOptionMenu(
     label: String,
     selected: T?,
     choices: List<Pair<T, String>>,
-    onSelect: (T?) -> Unit
+    index: Int,
+    count: Int,
+    onSelect: (T?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
+    Surface(
+        onClick = { expanded = true },
+        shape = ListItemDefaults.segmentedShapes(index, count).shape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
         Row(
-            Modifier.fillMaxWidth().clickable { expanded = true }.padding(16.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(0.8f), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                choices.firstOrNull { it.first == selected }?.second
-                    ?: stringResource(RStrings.all),
-                Modifier.weight(1.2f), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                maxLines = 3, overflow = TextOverflow.Ellipsis,
-            )
-            Icon(
-                Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(RStrings.all)) },
-                onClick = { onSelect(null); expanded = false })
-            choices.forEach { (value, text) ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = { onSelect(value); expanded = false })
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Box(
+                modifier = Modifier.weight(1.2f),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                ListTrailingDropdownMenu(
+                    text = choices.firstOrNull { it.first == selected }?.second
+                        ?: stringResource(RStrings.all),
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    val options = listOf(null to stringResource(RStrings.all)) + choices
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        containerColor = MaterialTheme.colorScheme.sheetMenu,
+                    ) {
+                        options.forEachIndexed { optionIndex, (value, text) ->
+                            val isSelected = value == selected
+                            SelectableDropdownMenuItem(
+                                selected = isSelected,
+                                onClick = {
+                                    onSelect(value)
+                                    expanded = false
+                                },
+                                text = { Text(text) },
+                                shapes = MenuDefaults.itemShape(optionIndex, options.size),
+                                colors = MenuDefaults.selectableItemColors(containerColor = MaterialTheme.colorScheme.sheetMenu),
+                                trailingContent = menuCheckMark(isSelected),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

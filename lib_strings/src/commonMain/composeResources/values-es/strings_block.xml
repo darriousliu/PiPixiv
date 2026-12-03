@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Cuenta de Pixiv</string>
+    <string name="block_local">Bloqueos locales</string>
+    <string name="block_cloud_sync_description">Los ajustes de silenciamiento se sincronizan con tu cuenta de Pixiv</string>
+    <string name="block_add_user">Bloquear usuario</string>
+    <string name="block_add_tag">Bloquear etiqueta</string>
+    <string name="block_removed">Bloqueo eliminado</string>
+</resources>

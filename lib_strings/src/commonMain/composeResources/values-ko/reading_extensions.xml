@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">제%1$d화</string>
     <string name="reading_manga_previous">이전 화</string>
     <string name="reading_manga_next">다음 화</string>
-    <string name="reading_manga_add_watchlist">시리즈 구독</string>
-    <string name="reading_manga_remove_watchlist">시리즈 구독 취소</string>
     <string name="reading_manga_latest">최신 화 읽기</string>
     <string name="reading_manga_empty">아직 만화 시리즈가 없습니다</string>
     <string name="reading_manga_watchlist_empty">만화 시리즈를 구독하면 여기에서 업데이트를 확인할 수 있습니다</string>

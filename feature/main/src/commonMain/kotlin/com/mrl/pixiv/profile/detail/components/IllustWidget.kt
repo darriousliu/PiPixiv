@@ -1,35 +1,32 @@
 package com.mrl.pixiv.profile.detail.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardColors
+import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
 import com.mrl.pixiv.common.data.Illust
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.util.throttleClick
-
-private const val SPAN_COUNT = 3
-private const val MAX_SHOW_ILLUST_COUNT = 6
 
 @Composable
 fun IllustWidget(
@@ -41,71 +38,86 @@ fun IllustWidget(
     modifier: Modifier = Modifier,
     onAllClick: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-    ) {
-        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-        Box(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = title,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.CenterStart)
-            )
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .throttleClick {
-                        onAllClick()
-                    }
-            ) {
-                Text(
-                    text = endText,
-                    fontSize = 12.sp,
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.CenterVertically)
-                        .size(12.dp),
-                    tint = Color.Blue
-                )
-            }
+    IllustWidgetLayout(
+        title = title,
+        endText = endText,
+        itemCount = illusts.size,
+        onAllClick = onAllClick,
+        modifier = modifier,
+    ) { index, visibleCount ->
+        val illust = illusts[index]
+        val isBookmarked = illust.isBookmark
+        SquareIllustItem(
+            illust = illust,
+            isBookmarked = isBookmarked,
+            onBookmarkClick = { restrict, tags, isEdit ->
+                if (isEdit || !isBookmarked) {
+                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
+                } else {
+                    BookmarkState.deleteBookmarkIllust(illust.id)
+                }
+            },
+            navToPictureScreen = { cover ->
+                navToPictureScreen(illusts.take(visibleCount), index, cover)
+            },
+            sharedElementSlot = "$sharedElementGroup:$index",
+            shape = MaterialTheme.shapes.medium,
+        )
+    }
+}
 
-        }
-        FlowRow(
-            modifier = Modifier.padding(top = 10.dp),
-            horizontalArrangement = 5f.spaceBy,
-            verticalArrangement = 5f.spaceBy,
-            maxItemsInEachRow = SPAN_COUNT,
+@Composable
+internal fun IllustWidgetLayout(
+    title: String,
+    endText: String,
+    itemCount: Int,
+    onAllClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    itemContent: @Composable (index: Int, visibleCount: Int) -> Unit,
+) {
+    Column(modifier = modifier) {
+        SectionHeader(
+            text = title,
+            action = {
+                TextButton(onClick = throttleClick(onClick = onAllClick)) {
+                    Text(
+                        text = endText,
+                        style = LocalTextStyle.current.tabularNumbers,
+                    )
+                }
+            },
+        )
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
-            val takenIllusts = illusts.take(MAX_SHOW_ILLUST_COUNT)
-            val remainder = takenIllusts.size % SPAN_COUNT
-            val spacerCount = if (remainder == 0) 0 else SPAN_COUNT - remainder
-            takenIllusts.forEachIndexed { index, illust ->
-                val isBookmarked = illust.isBookmark
-                SquareIllustItem(
-                    illust = illust,
-                    isBookmarked = isBookmarked,
-                    onBookmarkClick = { restrict, tags, isEdit ->
-                        if (isEdit || !isBookmarked) {
-                            BookmarkState.bookmarkIllust(illust.id, restrict, tags)
-                        } else {
-                            BookmarkState.deleteBookmarkIllust(illust.id)
-                        }
-                    },
-                    navToPictureScreen = { cover ->
-                        navToPictureScreen(takenIllusts, index, cover)
-                    },
-                    sharedElementSlot = "$sharedElementGroup:$index",
-                    modifier = Modifier.weight(1f)
-                )
+            val columns = with(IllustGridDefaults.userWorkCells()) {
+                with(LocalDensity.current) {
+                    calculateCrossAxisCellSizes(constraints.maxWidth, IllustGridSpacing.Thumbnail.roundToPx()).size
+                }
             }
-            if (spacerCount > 0) {
-                Spacer(modifier = Modifier.weight(spacerCount.toFloat()))
+            val visibleCount = minOf(itemCount, columns * 2)
+            Column(verticalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail)) {
+                for (rowStart in 0 until visibleCount step columns) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail),
+                    ) {
+                        repeat(columns) { column ->
+                            val index = rowStart + column
+                            if (index < visibleCount) {
+                                ElevatedCard(
+                                    modifier = Modifier.weight(1f),
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = workCardColors(),
+                                ) {
+                                    itemContent(index, visibleCount)
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
         }
     }

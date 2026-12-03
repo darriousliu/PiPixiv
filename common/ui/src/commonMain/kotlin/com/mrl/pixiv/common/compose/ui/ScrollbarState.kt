@@ -4,7 +4,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -54,7 +54,7 @@ data class ScrollbarStyle(
 fun defaultScrollbarStyle() = ScrollbarStyle(
     minimalHeight = 16.dp,
     thickness = 8.dp,
-    shape = RoundedCornerShape(4.dp),
+    shape = ShapeDefaults.ExtraSmall,
     hoverDurationMillis = 300,
     scrollDurationMillis = 300,
     hideDurationMillis = 1000,

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Compte Pixiv</string>
+    <string name="block_local">Blocages locaux</string>
+    <string name="block_cloud_sync_description">Les paramètres de masquage sont synchronisés avec votre compte Pixiv</string>
+    <string name="block_add_user">Bloquer un utilisateur</string>
+    <string name="block_add_tag">Bloquer un tag</string>
+    <string name="block_removed">Blocage levé</string>
+</resources>

@@ -35,8 +35,8 @@ class LatestPageTest {
         val viewModel = LatestViewModel()
 
         assertNotSame(
-            viewModel.newNovelLazyListState,
-            viewModel.watchlistNovelLazyListState,
+            viewModel.newNovelGridState,
+            viewModel.watchlistNovelGridState,
         )
     }
 
@@ -44,7 +44,6 @@ class LatestPageTest {
     fun mangaWatchlistKeepsItsScrollPositionSeparateFromOtherLists() {
         val viewModel = LatestViewModel()
 
-        assertNotSame(viewModel.watchlistMangaLazyListState, viewModel.watchlistNovelLazyListState)
         assertNotSame(viewModel.watchlistMangaLazyListState, viewModel.followingLazyListState)
     }
 

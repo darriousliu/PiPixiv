@@ -33,6 +33,8 @@ fun canAddCloudMute(data: MutedResp?, kind: CloudMuteInputKind, input: String): 
 data class CloudMuteState(
     val data: MutedResp? = null,
     val busy: Boolean = false,
+    /** 只在重新拉取屏蔽列表时为 true；增删和导入只占用 [busy]。 */
+    val refreshing: Boolean = false,
     val failed: Boolean = false,
     val savedRefreshFailed: Boolean = false,
     val importedCount: Int? = null,
@@ -58,7 +60,7 @@ class CloudMuteViewModel : ViewModel() {
         }
     }
 
-    fun refresh() = execute {
+    fun refresh() = execute(refreshing = true) {
         CloudMuteState(data = PixivRepository.getMuteList())
     }
 
@@ -101,11 +103,13 @@ class CloudMuteViewModel : ViewModel() {
         }
     }
 
-    private fun execute(load: suspend () -> CloudMuteState) {
+    private fun execute(refreshing: Boolean = false, load: suspend () -> CloudMuteState) {
         if (state.value.busy || accountId <= 0) return
         val requestGeneration = ++generation
         val requestAccount = accountId
-        mutableState.update { it.copy(busy = true, failed = false, importedCount = null) }
+        mutableState.update {
+            it.copy(busy = true, refreshing = refreshing, failed = false, importedCount = null)
+        }
         operation = viewModelScope.launch {
             try {
                 val next = load()
@@ -115,7 +119,9 @@ class CloudMuteViewModel : ViewModel() {
             } catch (_: Exception) {
                 if (generation == requestGeneration) mutableState.update { it.copy(failed = true) }
             } finally {
-                if (generation == requestGeneration) mutableState.update { it.copy(busy = false) }
+                if (generation == requestGeneration) {
+                    mutableState.update { it.copy(busy = false, refreshing = false) }
+                }
             }
         }
     }

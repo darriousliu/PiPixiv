@@ -1,7 +1,7 @@
 package com.mrl.pixiv.setting
 
-import androidx.compose.foundation.lazy.LazyListScope
 import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.setting.components.SettingGroupScope
 import java.util.Locale
 
 actual fun getInitialLanguages(): String? {
@@ -24,5 +24,5 @@ actual fun triggerLocaleChange(
     }
 }
 
-actual fun LazyListScope.appLinkItem() {
+internal actual fun SettingGroupScope.appLinkItem() {
 }

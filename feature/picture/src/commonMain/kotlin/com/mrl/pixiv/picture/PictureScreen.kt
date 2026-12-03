@@ -1,60 +1,56 @@
 package com.mrl.pixiv.picture
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.CapturedAnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.HideImage
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.PersonOff
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,45 +62,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.paging.compose.collectAsLazyPagingItems
-import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.ResizableSplitLayout
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.rememberSplitPaneState
 import com.mrl.pixiv.common.compose.navigationSharedImage
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.BlockSurface
-import com.mrl.pixiv.common.compose.ui.FollowButton
+import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
-import com.mrl.pixiv.common.compose.ui.TagItem
-import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
+import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
-import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
-import com.mrl.pixiv.common.kts.HSpacer
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
@@ -124,9 +115,7 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.util.conditionally
-import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.common.util.copyToClipboard
-import com.mrl.pixiv.common.util.getScreenHeight
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.util.selectSaveFile
@@ -142,15 +131,11 @@ import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.hide_illust
 import com.mrl.pixiv.strings.illust_hidden
-import com.mrl.pixiv.strings.liked
 import com.mrl.pixiv.strings.related_artworks
 import com.mrl.pixiv.strings.save_as
 import com.mrl.pixiv.strings.share
 import com.mrl.pixiv.strings.show_illust
 import com.mrl.pixiv.strings.user_blocked
-import com.mrl.pixiv.strings.view_comments
-import com.mrl.pixiv.strings.view_comments_count
-import com.mrl.pixiv.strings.viewed
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import kotlinx.coroutines.delay
@@ -195,12 +180,7 @@ fun PictureDeeplinkScreen(
 }
 
 private const val KEY_UGOIRA = "ugoira"
-private const val KEY_ILLUST_TITLE = "illust_title"
-private const val KEY_ILLUST_DATA = "illust_data"
-private const val KEY_ILLUST_TAGS = "illust_tags"
-private const val KEY_ILLUST_DIVIDER_1 = "illust_divider_1"
 private const val KEY_ILLUST_AUTHOR = "illust_author"
-private const val KEY_ILLUST_AUTHOR_OTHER_WORKS = "illust_author_other_works"
 private const val KEY_VIEW_COMMENTS = "view_comments"
 private const val KEY_ILLUST_RELATED_TITLE = "illust_related_title"
 
@@ -233,21 +213,18 @@ internal fun PictureScreen(
     val relatedLayoutParams = IllustGridDefaults.relatedLayoutParameters(
         if (useTwoPaneLayout) paneLayoutInfo.copy(isSplit = true) else paneLayoutInfo,
     )
-    val userLayoutParams = IllustGridDefaults.userLayoutParameters(paneLayoutInfo)
     val density = LocalDensity.current
-    val userSpanCount = with(userLayoutParams.gridCells) {
-        with(density) {
-            density.calculateCrossAxisCellSizes(
-                paneLayoutInfo.size.width.roundToPx(),
-                relatedLayoutParams.horizontalArrangement.spacing.roundToPx(),
-            ).size
-        }
-    }
+    val detailMargin = if (paneLayoutInfo.size.width >= 600.dp) 24.dp else 12.dp
+    val relatedCardGap = IllustGridSpacing.cardGap(paneLayoutInfo.size.width)
+    val userSpanCount = artworkAuthorColumnCount(
+        paneWidth = paneLayoutInfo.size.width,
+        edgePadding = detailMargin,
+    )
     val relatedSpanCount = with(relatedLayoutParams.gridCells) {
         with(density) {
             density.calculateCrossAxisCellSizes(
-                paneLayoutInfo.size.width.roundToPx(),
-                relatedLayoutParams.horizontalArrangement.spacing.roundToPx()
+                (paneLayoutInfo.size.width - detailMargin * 2).roundToPx(),
+                relatedCardGap.roundToPx(),
             ).size
         }
     }
@@ -261,14 +238,14 @@ internal fun PictureScreen(
     val pictureSplitState = rememberSplitPaneState(key = illust.id, initialFraction = 0.5f)
     val rightListState = rememberLazyListState()
     val currPage by remember {
-        derivedStateOf {
+        computedStateOf {
             minOf(
                 lazyListState.firstVisibleItemIndex,
                 illust.pageCount - 1
             )
         }
     }
-    val isBarVisible by remember { derivedStateOf { lazyListState.firstVisibleItemIndex <= illust.pageCount } }
+    val isBarVisible by remember { computedStateOf { lazyListState.firstVisibleItemIndex <= illust.pageCount } }
 
     val isBookmarked = illust.isBookmark
     val browsingSettings by requireUserPreferenceFlow.collectAsStateWithLifecycle {
@@ -291,6 +268,7 @@ internal fun PictureScreen(
 
     var showAdvancedBookmark by rememberSaveable { mutableStateOf(false) }
     var showDownloadPicker by rememberSaveable(illust.id) { mutableStateOf(false) }
+    var showBottomMenu by rememberSaveable(illust.id) { mutableStateOf(false) }
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -299,6 +277,7 @@ internal fun PictureScreen(
     var contextMenuOffset by remember { mutableStateOf(Offset.Zero) }
     val showPreviewControls = !browsingSettings.autoHidePreviewControls ||
             !isBarVisible ||
+            showBottomMenu ||
             arePreviewControlsVisible
 
     fun revealPreviewControls() {
@@ -307,13 +286,30 @@ internal fun PictureScreen(
             previewControlsInteractionVersion++
         }
     }
+
+    fun openBottomMenu() {
+        if (!isAnyBlocked) showBottomMenu = true
+    }
+
+    fun dismissBottomMenu() {
+        if (!showBottomMenu) return
+        showBottomMenu = false
+        revealPreviewControls()
+    }
+
     LaunchedEffect(
         browsingSettings.autoHidePreviewControls,
         isBarVisible,
         arePreviewControlsVisible,
         currPage,
         previewControlsInteractionVersion,
+        showBottomMenu,
+        isAnyBlocked,
     ) {
+        if (showBottomMenu) {
+            if (isAnyBlocked) dismissBottomMenu()
+            return@LaunchedEffect
+        }
         if (!browsingSettings.autoHidePreviewControls) {
             arePreviewControlsVisible = true
             return@LaunchedEffect
@@ -407,7 +403,7 @@ internal fun PictureScreen(
             }
         }
     }
-    val artworkActions: @Composable (Modifier) -> Unit = { toolbarModifier ->
+    val artworkActions: @Composable () -> Unit = {
         ArtworkActionToolbar(
             isBookmarked = isBookmarked,
             isPrivateBookmark = illust.isPrivateBookmark,
@@ -439,7 +435,7 @@ internal fun PictureScreen(
                     )
                 }
             },
-            modifier = toolbarModifier.navigationBarsPadding(),
+            modifier = Modifier.navigationBarsPadding(),
         )
     }
     fun saveAsImage(url: String) {
@@ -530,236 +526,90 @@ internal fun PictureScreen(
     }
 
     fun LazyListScope.illustDetailItems(
+        margin: Dp,
+        cardGap: Dp,
         currentUserSpanCount: Int,
         currentRelatedSpanCount: Int,
         currentRelatedRowCount: Int,
     ) {
-        item(key = KEY_ILLUST_TITLE) {
-            UserInfo(
+        val inset = Modifier.padding(horizontal = margin)
+        artworkInfoItems(
+            illust = illust,
+            inset = inset,
+            onSearch = { tag ->
+                navToSearchResultScreen(tag.name, false, AppViewMode.ILLUST)
+                dispatch(PictureAction.AddSearchHistory(tag.name))
+            },
+        ) { modifier ->
+            MangaSeriesContextCard(
                 illust = illust,
-                navToUserDetailScreen = navToUserDetailScreen
-            )
-        }
-        item(key = KEY_ILLUST_DATA) {
-            val caption = remember(illust.caption) {
-                illust.caption.takeIf { it.isNotEmpty() }?.let {
-                    htmlToAnnotatedString(
-                        html = illust.caption,
-                        compactMode = true,
-                    )
-                }
-            }
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SelectionContainer {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(
-                                text = convertUtcStringToLocalDateTime(illust.createDate),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = "${illust.totalView} ${stringResource(RStrings.viewed)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = "${illust.totalBookmarks} ${stringResource(RStrings.liked)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    if (caption != null) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SelectionContainer {
-                            Text(
-                                text = caption,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        if (illust.series?.id?.let { it > 0 } == true) {
-            item(key = "manga_series_context") {
-                MangaSeriesContextCard(
-                    illust = illust,
-                    onSeriesClick = navigationManager::navigateToMangaSeriesScreen,
-                    onEpisodeClick = navigationManager::navigateToSinglePictureScreen,
-                )
-            }
-        }
-        // tag
-        item(key = KEY_ILLUST_TAGS) {
-            FlowRow(
-                modifier = Modifier.padding(start = 20.dp, top = 10.dp, end = 20.dp),
-                horizontalArrangement = 5f.spaceBy,
-                verticalArrangement = 5f.spaceBy,
-            ) {
-                illust.tags?.forEach { tag ->
-                    TagItem(
-                        tag = tag,
-                        onClick = {
-                            navToSearchResultScreen(tag.name, false, AppViewMode.ILLUST)
-                            dispatch(PictureAction.AddSearchHistory(tag.name))
-                        }
-                    )
-                }
-            }
-        }
-        item(key = KEY_ILLUST_DIVIDER_1) {
-            HorizontalDivider(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 24.dp, bottom = 8.dp)
+                onSeriesClick = navigationManager::navigateToMangaSeriesScreen,
+                onEpisodeClick = navigationManager::navigateToSinglePictureScreen,
+                modifier = modifier,
             )
         }
         item(key = KEY_ILLUST_AUTHOR) {
-            //作者头像、名字、关注按钮
-            UserFollowInfo(
-                illust = illust,
-                navToUserDetailScreen = navToUserDetailScreen,
-                isFollowed = isFollowed,
-                modifier = Modifier
-                    .padding(horizontal = 15.dp)
-                    .padding(top = 10.dp)
-            )
-        }
-        item(key = KEY_ILLUST_AUTHOR_OTHER_WORKS) {
-            FlowRow(
-                modifier = Modifier
-                    .padding(horizontal = 15.dp)
-                    .padding(top = 10.dp),
-                horizontalArrangement = 5f.spaceBy,
-                maxLines = 1,
-            ) {
-                val illusts = state.userIllusts.take(currentUserSpanCount)
-                illusts.forEachIndexed { index, it ->
-                    val innerIsBookmarked = it.isBookmark
-                    SquareIllustItem(
-                        illust = it,
-                        isBookmarked = innerIsBookmarked,
-                        onBookmarkClick = { restrict, tags, isEdit ->
-                            if (isEdit || !innerIsBookmarked) {
-                                BookmarkState.bookmarkIllust(it.id, restrict, tags)
-                            } else {
-                                BookmarkState.deleteBookmarkIllust(it.id)
-                            }
-                        },
-                        navToPictureScreen = { source -> navToPictureScreen(illusts, index, source) },
-                        sharedElementSlot = "picture:$pictureIndex:other-works:$index",
-                        modifier = Modifier.weight(1f / currentUserSpanCount),
+            val works = state.userIllusts.take(currentUserSpanCount)
+            ArtworkAuthorGroup(
+                columns = currentUserSpanCount,
+                workCount = works.size,
+                modifier = inset.padding(top = 12.dp),
+                author = {
+                    UserFollowInfo(
+                        illust = illust,
+                        navToUserDetailScreen = navToUserDetailScreen,
+                        isFollowed = isFollowed,
                     )
-                }
-                if (illusts.size < currentUserSpanCount) {
-                    Spacer(modifier = Modifier.weight((currentUserSpanCount - illusts.size) / currentUserSpanCount.toFloat()))
-                }
+                },
+            ) { index, cell ->
+                DetailWorkItem(
+                    work = works[index],
+                    onOpen = { source -> navToPictureScreen(works, index, source) },
+                    sharedElementSlot = "picture:$pictureIndex:other-works:$index",
+                    modifier = cell,
+                    shape = RectangleShape,
+                )
             }
         }
         item(key = KEY_VIEW_COMMENTS) {
-            Row(
-                modifier = Modifier
-                    .padding(top = 20.dp)
-                    .fillMaxWidth()
-                    .throttleClick(indication = ripple()) {
-                        navigationManager.navigateToCommentScreen(
-                            illust.id,
-                            CommentType.ILLUST
-                        )
-                    },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Comment,
-                    contentDescription = stringResource(RStrings.view_comments)
-                )
-                5.HSpacer
-                Text(
-                    text = if (illust.totalComments != null) {
-                        stringResource(
-                            RStrings.view_comments_count,
-                            illust.totalComments!!
-                        )
-                    } else {
-                        stringResource(RStrings.view_comments)
-                    },
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            }
+            CommentEntryGroup(
+                count = illust.totalComments?.toLong(),
+                onClick = { navigationManager.navigateToCommentScreen(illust.id, CommentType.ILLUST) },
+                modifier = inset.padding(top = 12.dp),
+            )
         }
         item(key = KEY_ILLUST_RELATED_TITLE) {
-            //相关作品文字，显示在中间
-            Text(
+            SectionHeader(
                 text = stringResource(RStrings.related_artworks),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 50.dp, bottom = 10.dp),
-                style = TextStyle(
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                ),
+                modifier = inset.padding(start = 4.dp, top = 12.dp),
             )
         }
         items(
             count = currentRelatedRowCount,
             key = { index -> "${illust.id}_related_${index}" },
-            contentType = { "related_illusts" }
+            contentType = { "related_illusts" },
         ) { rowIndex ->
-            val illustsPair = (0..<currentRelatedSpanCount).mapNotNull { columnIndex ->
-                val index = rowIndex * currentRelatedSpanCount + columnIndex
-                if (index >= relatedIllusts.itemCount) return@mapNotNull null
-                val illust = relatedIllusts[index] ?: return@mapNotNull null
-                Triple(
-                    illust,
-                    illust.isBookmark,
-                    index
-                )
-            }
-            if (illustsPair.isEmpty()) return@items
-            // 相关作品
-            Row(
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 5.dp),
-                horizontalArrangement = relatedLayoutParams.horizontalArrangement
-            ) {
-                illustsPair.forEach { (illust, isBookmarked, index) ->
-                    RectangleIllustItem(
-                        illust = illust,
-                        isBookmarked = isBookmarked,
-                        onBookmarkClick = { restrict, tags, isEdit ->
-                            if (isEdit || !isBookmarked) {
-                                BookmarkState.bookmarkIllust(illust.id, restrict, tags)
-                            } else {
-                                BookmarkState.deleteBookmarkIllust(illust.id)
-                            }
-                        },
-                        navToPictureScreen = { source ->
-                            navToPictureScreen(relatedIllusts.itemSnapshotList.items, index, source)
-                        },
+            val firstIndex = rowIndex * currentRelatedSpanCount
+            val count = (relatedIllusts.itemCount - firstIndex).coerceIn(0, currentRelatedSpanCount)
+            ArtworkWorkRow(
+                columns = currentRelatedSpanCount,
+                itemCount = count,
+                spacing = cardGap,
+                modifier = inset.padding(bottom = cardGap),
+            ) { column, cell ->
+                val index = firstIndex + column
+                val work = relatedIllusts[index]
+                if (work == null) {
+                    Spacer(cell)
+                } else {
+                    DetailWorkItem(
+                        work = work,
+                        onOpen = { source -> navToPictureScreen(relatedIllusts.itemSnapshotList.items, index, source) },
                         sharedElementSlot = "picture:$pictureIndex:related:$index",
-                        modifier = Modifier.weight(1f / currentRelatedSpanCount.toFloat()),
-                        shouldShowTip = index == 0
+                        modifier = cell,
+                        showLabel = true,
+                        shouldShowTip = index == 0,
                     )
-                }
-                if (illustsPair.size < currentRelatedSpanCount) {
-                    Spacer(modifier = Modifier.weight((currentRelatedSpanCount - illustsPair.size) / currentRelatedSpanCount.toFloat()))
                 }
             }
         }
@@ -768,9 +618,9 @@ internal fun PictureScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            if (!useTwoPaneLayout) {
-                AnimatedVisibility(
-                    visible = showPreviewControls,
+            if (!useTwoPaneLayout || isAnyBlocked) {
+                CapturedAnimatedVisibility(
+                    visible = isAnyBlocked || showPreviewControls,
                     enter = fadeIn(),
                     exit = fadeOut(),
                 ) {
@@ -778,18 +628,15 @@ internal fun PictureScreen(
                         illust = illust,
                         currPage = currPage,
                         isBarVisible = isBarVisible,
-                        isIllustBlocked = isIllustBlocked,
-                        isUserBlocked = isUserBlocked,
+                        isBlocked = isAnyBlocked,
                         onBack = onBack,
                         popBackToHomeScreen = popBackToHomeScreen,
-                        navToUserDetailScreen = navToUserDetailScreen,
-                        onBlock = pictureViewModel::blockIllust,
-                        onRemoveBlock = pictureViewModel::removeBlockIllust
+                        onMore = ::openBottomMenu,
                     )
                 }
             }
         },
-    ) {
+    ) { innerPadding ->
         if (isAnyBlocked) {
             BlockSurface(
                 modifier = Modifier.fillMaxSize(),
@@ -831,10 +678,11 @@ internal fun PictureScreen(
                         LazyColumn(
                             state = lazyListState,
                             modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
                         ) {
                             illustImageItems()
                         }
-                        AnimatedVisibility(
+                        CapturedAnimatedVisibility(
                             visible = showPreviewControls,
                             enter = fadeIn(),
                             exit = fadeOut(),
@@ -843,13 +691,10 @@ internal fun PictureScreen(
                                 illust = illust,
                                 currPage = currPage,
                                 isBarVisible = isBarVisible,
-                                isIllustBlocked = isIllustBlocked,
-                                isUserBlocked = isUserBlocked,
+                                isBlocked = isAnyBlocked,
                                 onBack = onBack,
                                 popBackToHomeScreen = popBackToHomeScreen,
-                                navToUserDetailScreen = navToUserDetailScreen,
-                                onBlock = pictureViewModel::blockIllust,
-                                onRemoveBlock = pictureViewModel::removeBlockIllust
+                                onMore = ::openBottomMenu,
                             )
                         }
                     }
@@ -857,68 +702,45 @@ internal fun PictureScreen(
                 detail = {
                     // Right pane: details and related works
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        var controlsHeight by remember { mutableIntStateOf(0) }
                         val rightPaneWidth = maxWidth
+                        val rightMargin = 16.dp
+                        val rightCardGap = IllustGridSpacing.cardGap(rightPaneWidth)
                         val rightRelatedSpanCount = with(relatedLayoutParams.gridCells) {
                             with(density) {
                                 calculateCrossAxisCellSizes(
-                                    rightPaneWidth.roundToPx(),
-                                    relatedLayoutParams.horizontalArrangement.spacing.roundToPx()
+                                    (rightPaneWidth - rightMargin * 2).roundToPx(),
+                                    rightCardGap.roundToPx(),
                                 ).size
                             }
                         }
-                        val rightUserSpanCount = with(userLayoutParams.gridCells) {
-                            with(density) {
-                                calculateCrossAxisCellSizes(
-                                    rightPaneWidth.roundToPx(),
-                                    relatedLayoutParams.horizontalArrangement.spacing.roundToPx()
-                                ).size
-                            }
-                        }
+                        val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin)
                         val rightRelatedRowCount =
                             if (relatedIllusts.itemCount % rightRelatedSpanCount == 0) {
                                 relatedIllusts.itemCount / rightRelatedSpanCount
                             } else {
                                 relatedIllusts.itemCount / rightRelatedSpanCount + 1
                             }
-                        LazyColumn(
-                            state = rightListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = with(density) { controlsHeight.toDp() }),
-                        ) {
+                        ArtworkDetailList(state = rightListState, toolbar = artworkActions) {
                             illustDetailItems(
+                                margin = rightMargin,
+                                cardGap = rightCardGap,
                                 currentUserSpanCount = rightUserSpanCount,
                                 currentRelatedSpanCount = rightRelatedSpanCount,
                                 currentRelatedRowCount = rightRelatedRowCount,
                             )
                         }
-                        artworkActions(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .onSizeChanged { controlsHeight = it.height },
-                        )
                     }
                 },
             )
         } else {
-            Box(modifier = Modifier.fillMaxSize()) {
-                var controlsHeight by remember { mutableIntStateOf(0) }
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = with(density) { controlsHeight.toDp() }),
-                ) {
-                    illustImageItems()
-                    illustDetailItems(
-                        currentUserSpanCount = userSpanCount,
-                        currentRelatedSpanCount = relatedSpanCount,
-                        currentRelatedRowCount = relatedRowCount,
-                    )
-                }
-                artworkActions(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { controlsHeight = it.height },
+            ArtworkDetailList(state = lazyListState, toolbar = artworkActions) {
+                illustImageItems()
+                illustDetailItems(
+                    margin = detailMargin,
+                    cardGap = relatedCardGap,
+                    currentUserSpanCount = userSpanCount,
+                    currentRelatedSpanCount = relatedSpanCount,
+                    currentRelatedRowCount = relatedRowCount,
                 )
             }
         }
@@ -955,8 +777,27 @@ internal fun PictureScreen(
                     .fillMaxSize()
                     .throttleClick {},
             ) {
-                CircularWavyProgressIndicator(
+                LoadingIndicator(
                     modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+    }
+
+    if (showBottomMenu && !isAnyBlocked) {
+        ModalBottomSheet(onDismissRequest = ::dismissBottomMenu) {
+            ArtworkMoreSheetContent(
+                isIllustBlocked = isIllustBlocked,
+                onToggleBlock = {
+                    if (isIllustBlocked) pictureViewModel.removeBlockIllust() else pictureViewModel.blockIllust()
+                    dismissBottomMenu()
+                },
+            ) {
+                UserFollowInfo(
+                    illust = illust,
+                    navToUserDetailScreen = navToUserDetailScreen,
+                    isFollowed = isFollowed,
+                    avatarPlaceholderColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
             }
         }
@@ -991,6 +832,28 @@ internal fun PictureScreen(
     }
 }
 
+@Composable
+internal fun ArtworkDetailList(
+    state: LazyListState,
+    toolbar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { toolbar() } },
+    ) { innerPadding ->
+        // 浮层实测高度已包含导航栏和工具栏底边距，末项只再加 16 dp。
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
+            content = content,
+        )
+    }
+}
+
 private fun Modifier.onRightClickDetect(
     index: Int,
     onRightClick: (index: Int, offset: Offset) -> Unit
@@ -1016,34 +879,43 @@ private fun ImageContextMenuDropdown(
     onCopyLink: (url: String) -> Unit,
 ) {
     val density = LocalDensity.current
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        offset = with(density) {
-            DpOffset(offset.x.toDp(), offset.y.toDp())
-        }
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+            offset = with(density) { DpOffset(offset.x.toDp(), offset.y.toDp()) },
+        ),
     ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.download)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { onDownload(it) }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.save_as)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { url -> onSaveAs(url) }
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(RStrings.copy_link)) },
-            onClick = {
-                onDismiss()
-                originalUrl?.let { onCopyLink(it) }
-            }
-        )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.download)) },
+                leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                shape = MenuDefaults.itemShape(0, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onDownload)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.save_as)) },
+                leadingIcon = { Icon(Icons.Rounded.Save, contentDescription = null) },
+                shape = MenuDefaults.itemShape(1, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onSaveAs)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(RStrings.copy_link)) },
+                leadingIcon = { Icon(Icons.Rounded.Link, contentDescription = null) },
+                shape = MenuDefaults.itemShape(2, 3).shape,
+                onClick = {
+                    onDismiss()
+                    originalUrl?.let(onCopyLink)
+                },
+            )
+        }
     }
 }
 
@@ -1060,17 +932,19 @@ private fun extractFileNameAndExtension(url: String): Pair<String, String> {
 private val PREVIEW_CONTROLS_HIDE_DELAY_MS = 3.seconds
 
 @Composable
-internal expect fun Modifier.clickWithPermission(
-    onClick: () -> Unit
-): Modifier
+internal expect fun rememberClickWithPermission(onClick: () -> Unit): () -> Unit
+
+@Composable
+private fun sheetSegmentColors() =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
 
 @Composable
 private fun BottomMenu(
     onDismissRequest: () -> Unit,
     downloadSize: String,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    onDownload: () -> Unit = {},
-    onShare: () -> Unit = {}
 ) {
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -1079,46 +953,83 @@ private fun BottomMenu(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.heightIn(getScreenHeight() / 2),
+        modifier = modifier,
         sheetState = bottomSheetState,
-        containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .throttleClick(onClick = onDownload)
-                    .padding(vertical = 10.dp)
+        ImageActionSheetContent(
+            downloadSize = downloadSize,
+            onDownload = throttleClick(onClick = onDownload),
+            onShare = rememberClickWithPermission(onShare),
+        )
+    }
+}
+
+@Composable
+private fun ImageActionSheetContent(
+    downloadSize: String,
+    onDownload: () -> Unit,
+    onShare: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        BoxWithConstraints {
+            val showSizeInTitle = maxWidth < 240.dp * LocalDensity.current.fontScale
+            SegmentedListItem(
+                onClick = onDownload,
+                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                colors = sheetSegmentColors(),
+                leadingContent = { Icon(Icons.Rounded.Download, contentDescription = null) },
+                trailingContent = if (showSizeInTitle) null else {
+                    { ListTrailingMeta(downloadSize) }
+                },
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Download,
-                    contentDescription = null
-                )
                 Text(
-                    text = stringResource(RStrings.download_with_size, downloadSize),
-                    modifier = Modifier.padding(start = 10.dp)
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickWithPermission {
-                        onShare()
-                    }
-                    .padding(vertical = 10.dp)
-            ) {
-                Icon(imageVector = Icons.Rounded.Share, contentDescription = null)
-                Text(
-                    text = stringResource(RStrings.share),
-                    modifier = Modifier.padding(start = 10.dp)
+                    if (showSizeInTitle) stringResource(RStrings.download_with_size, downloadSize)
+                    else stringResource(RStrings.download)
                 )
             }
         }
+        SegmentedListItem(
+            onClick = onShare,
+            shapes = ListItemDefaults.segmentedShapes(1, 2),
+            colors = sheetSegmentColors(),
+            leadingContent = { Icon(Icons.Rounded.Share, contentDescription = null) },
+        ) {
+            Text(stringResource(RStrings.share))
+        }
     }
+}
+
+@Composable
+private fun DetailWorkItem(
+    work: Illust,
+    onOpen: (PictureCoverSource?) -> Unit,
+    sharedElementSlot: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
+    showLabel: Boolean = false,
+    shouldShowTip: Boolean = false,
+) {
+    val isBookmarked = work.isBookmark
+    SquareIllustItem(
+        illust = work,
+        isBookmarked = isBookmarked,
+        onBookmarkClick = { restrict, tags, isEdit ->
+            if (isEdit || !isBookmarked) {
+                BookmarkState.bookmarkIllust(work.id, restrict, tags)
+            } else {
+                BookmarkState.deleteBookmarkIllust(work.id)
+            }
+        },
+        navToPictureScreen = onOpen,
+        sharedElementSlot = sharedElementSlot,
+        modifier = modifier,
+        shape = shape,
+        showLabel = showLabel,
+        shouldShowTip = shouldShowTip,
+    )
 }
 
 @Composable
@@ -1127,57 +1038,20 @@ private fun UserFollowInfo(
     navToUserDetailScreen: (Long) -> Unit,
     isFollowed: Boolean,
     modifier: Modifier = Modifier,
-    isUpdatingFollow: Boolean = FollowState.isUpdating(illust.user.id),
+    avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
-    Row(
-        modifier = modifier
-    ) {
-        UserAvatar(
-            url = illust.user.profileImageUrls.medium,
-            modifier = Modifier
-                .size(30.dp)
-                .align(Alignment.CenterVertically),
-            onClick = {
-                navToUserDetailScreen(illust.user.id)
-            },
-        )
-        SelectionContainer(
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 10.dp)
-                .align(Alignment.CenterVertically)
-        ) {
-            Column {
-                Text(
-                    text = illust.user.name,
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "ID: ${illust.user.id}",
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
-            }
-        }
-        FollowButton(
-            isFollowing = isFollowed,
-            isUpdating = isUpdatingFollow,
-            onClick = {
-                if (isFollowed) {
-                    FollowState.unFollowUser(illust.user.id)
-                } else {
-                    FollowState.followUser(illust.user.id)
-                }
-            },
-        )
-    }
+    val user = illust.user
+    ArtworkAuthor(
+        user = user,
+        isFollowed = isFollowed,
+        isUpdating = FollowState.isUpdating(user.id),
+        onOpen = { navToUserDetailScreen(user.id) },
+        onFollow = {
+            if (isFollowed) FollowState.unFollowUser(user.id) else FollowState.followUser(user.id)
+        },
+        modifier = modifier,
+        avatarPlaceholderColor = avatarPlaceholderColor,
+    )
 }
 
 @Composable
@@ -1185,168 +1059,54 @@ private fun PictureTopBar(
     illust: Illust,
     currPage: Int,
     isBarVisible: Boolean,
-    isIllustBlocked: Boolean,
-    isUserBlocked: Boolean,
+    isBlocked: Boolean,
     onBack: () -> Unit,
     popBackToHomeScreen: () -> Unit,
-    navToUserDetailScreen: (Long) -> Unit,
-    onBlock: () -> Unit,
-    onRemoveBlock: () -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showBottomMenu by rememberSaveable { mutableStateOf(false) }
-    TopAppBar(
-        title = {},
+    ArtworkTopBar(
+        currentPage = currPage + 1,
+        pageCount = illust.pageCount,
+        showPage = isBarVisible,
+        isBlocked = isBlocked,
+        onBack = onBack,
+        onHome = popBackToHomeScreen,
+        onMore = onMore,
         modifier = modifier,
-        actions = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        modifier = Modifier.throttleClick { onBack() },
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.Home,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .padding(start = 15.dp)
-                            .throttleClick { popBackToHomeScreen() }
-                    )
-                }
-                if (!isIllustBlocked && !isUserBlocked) {
-                    Icon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .throttleClick {
-                                showBottomMenu = true
-                            },
-                    )
-                    this@TopAppBar.AnimatedVisibility(
-                        modifier = Modifier.align(Alignment.Center),
-                        visible = isBarVisible,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                    ) {
-                        Text(
-                            text = "${currPage + 1}/${illust.pageCount}",
-                        )
-                    }
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-        )
     )
-    if (showBottomMenu) {
-        ModalBottomSheet(
-            onDismissRequest = { showBottomMenu = false }
+}
+
+@Composable
+private fun ArtworkMoreSheetContent(
+    isIllustBlocked: Boolean,
+    onToggleBlock: () -> Unit,
+    author: @Composable () -> Unit,
+) {
+    val shapes = ListItemDefaults.segmentedShapes(0, 1)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shapes.shape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 15.dp),
-            ) {
-                UserFollowInfo(
-                    illust = illust,
-                    navToUserDetailScreen = navToUserDetailScreen,
-                    isFollowed = illust.user.isFollowing
-                )
-                BottomMenuItem(
-                    onClick = {
-                        if (isIllustBlocked) onRemoveBlock() else onBlock()
-                        showBottomMenu = false
-                    },
-                    text = stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust),
-                    modifier = Modifier.padding(vertical = 15.dp),
-                    icon = {
-                        Icon(
-                            imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
-                            contentDescription = null,
-                        )
-                    }
-                )
-            }
+            Box(Modifier.padding(16.dp)) { author() }
         }
-    }
-}
-
-@Composable
-private fun BottomMenuItem(
-    onClick: () -> Unit,
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: @Composable () -> Unit = {},
-) {
-    Row(
-        modifier = Modifier
-            .throttleClick(
-                indication = ripple(),
-                onClick = onClick
-            )
-            .fillMaxWidth()
-            .then(modifier),
-        horizontalArrangement = 10f.spaceBy,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        icon()
-        Text(
-            text = text,
-            style = TextStyle(fontSize = 16.sp),
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun UserInfo(
-    illust: Illust,
-    navToUserDetailScreen: (Long) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UserAvatar(
-            url = illust.user.profileImageUrls.medium,
-            modifier = Modifier
-                .size(40.dp),
-            onClick = {
-                navToUserDetailScreen(illust.user.id)
+        SegmentedListItem(
+            onClick = throttleClick(onClick = onToggleBlock),
+            shapes = shapes,
+            colors = sheetSegmentColors(),
+            leadingContent = {
+                Icon(
+                    imageVector = if (isIllustBlocked) Icons.Rounded.Image else Icons.Rounded.HideImage,
+                    contentDescription = null,
+                )
             },
-        )
-        SelectionContainer(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = illust.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = illust.user.name,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.hide_illust))
         }
     }
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">Saisissez un nombre entier compris entre %1$d et %2$d.</string>
+    <string name="setting_prefs_required">Ce champ est obligatoire.</string>
+    <string name="file_name_format_preview">Exemple : %1$s</string>
+    <string name="file_name_format_reset">Rétablir la valeur par défaut</string>
+    <string name="setting_prefs_proxy_host_invalid">Saisissez un nom d’hôte ou une adresse IPv4 sans schéma ni port.</string>
+    <string name="setting_prefs_doh_https">Saisissez une URL HTTPS complète.</string>
+</resources>

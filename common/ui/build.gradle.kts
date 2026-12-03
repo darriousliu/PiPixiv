@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":common:core"))
             implementation(project(":common:icons"))
             implementation(libs.html.converter)
+            implementation(libs.materialkolor)
 
             // Paging
             implementation(libs.bundles.androidx.paging)
@@ -23,6 +24,7 @@ kotlin {
             implementation(libs.bundles.coil3)
             // Navigation3
             implementation(libs.bundles.compose.navigation3)
+            implementation(libs.compose.navigationevent.compose)
             // Toast
             implementation(libs.sonner)
         }

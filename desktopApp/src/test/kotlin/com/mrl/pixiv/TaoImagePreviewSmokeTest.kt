@@ -31,7 +31,6 @@ import com.github.panpf.zoomimage.util.requiredMainThread
 import com.mrl.pixiv.common.compose.LocalSharedTransitionScope
 import com.mrl.pixiv.image.preview.ImagePreviewScreen
 import dev.nucleusframework.application.DecoratedWindow
-import dev.nucleusframework.application.NucleusBackend
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.window.tao.TaoEventCode
 import dev.nucleusframework.window.tao.TaoMouseButton
@@ -126,7 +125,7 @@ object TaoImagePreviewSmokeHarness {
         imageFile.deleteOnExit()
         if ("--skip-zoom-thread-checker" !in args) configureZoomImageMainThreadChecker()
 
-        nucleusApplication(backend = NucleusBackend.Tao, enableSingleInstance = false) {
+        nucleusApplication(enableSingleInstance = false) {
             val windowState = rememberWindowState(size = DpSize(1024.dp, 760.dp))
             DecoratedWindow(
                 onCloseRequest = ::exitApplication,

@@ -236,9 +236,25 @@ class NavigationManager(
         navigate(destination = Destination.NovelMarkers)
     }
 
-    fun navigateToSearchScreen() {
-        if (backStack.lastOrNull()?.destination != Destination.Search) {
-            navigate(Destination.Search)
+    fun navigateToSearchScreen(
+        initialQuery: String = "",
+        searchMode: AppViewMode? = null,
+    ) {
+        val destination = Destination.Search(initialQuery, searchMode)
+        if (backStack.lastOrNull()?.destination != destination) {
+            navigate(destination)
+        }
+    }
+
+    /** 结果页点搜索词：上一页就是搜索页则返回它，否则打开预填当前搜索词的搜索页。 */
+    fun navigateToSearchFromResults(searchWord: String, searchMode: AppViewMode) {
+        val records = backStack
+        val source = activeSource(records) ?: return
+        val previous = records.getOrNull(records.indexOf(source) - 1)
+        if (previous?.destination is Destination.Search) {
+            popBackStack()
+        } else {
+            navigateToSearchScreen(searchWord, searchMode)
         }
     }
 
@@ -282,6 +298,30 @@ class NavigationManager(
         navigate(destination = Destination.BlockSettings)
     }
 
+    fun navigateToCloudMute() {
+        navigate(destination = Destination.CloudMute)
+    }
+
+    fun navigateToBlockIllust() {
+        navigate(destination = Destination.BlockIllust)
+    }
+
+    fun navigateToBlockNovel() {
+        navigate(destination = Destination.BlockNovel)
+    }
+
+    fun navigateToBlockUser() {
+        navigate(destination = Destination.BlockUser)
+    }
+
+    fun navigateToBlockTag() {
+        navigate(destination = Destination.BlockTag)
+    }
+
+    fun navigateToBlockComments() {
+        navigate(destination = Destination.BlockComments)
+    }
+
     fun navigateToAppDataScreen() {
         navigate(destination = Destination.AppData)
     }
@@ -292,6 +332,10 @@ class NavigationManager(
 
     fun navigateToNetworkDiagnosticScreen() {
         navigate(destination = Destination.NetworkDiagnostic)
+    }
+
+    fun navigateToAppearanceSettingScreen() {
+        navigate(destination = Destination.AppearanceSetting)
     }
 
     fun navigateToBrowsingSettingScreen() {
@@ -330,12 +374,20 @@ class NavigationManager(
         navigate(destination = Destination.AppLog)
     }
 
+    fun navigateToComponentGalleryScreen() {
+        navigate(destination = Destination.ComponentGallery)
+    }
+
     fun navigateToCommentScreen(id: Long, type: CommentType) {
         navigate(destination = Destination.Comment(id, type))
     }
 
     fun navigateToReportCommentScreen(commentId: Long, type: ReportType) {
-        navigate(destination = Destination.Report(commentId, type))
+        navigateToReportScreen(commentId, type)
+    }
+
+    fun navigateToReportScreen(id: Long, type: ReportType) {
+        navigate(destination = Destination.Report(id, type))
     }
 
     fun navigateToNovelDetailScreen(

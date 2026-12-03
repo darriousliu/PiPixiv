@@ -15,6 +15,7 @@ import com.mrl.pixiv.common.repository.util.queryParams
 class NovelSeriesPagingSource(
     private val seriesId: Long,
     private val onSeriesDetail: (NovelSeriesDetail) -> Unit = {},
+    private val onHiddenNovels: (isInitial: Boolean, hiddenNovelIds: List<Long>) -> Unit = { _, _ -> },
     private val loadInitial: suspend (Long) -> NovelSeriesResp = {
         PixivRepository.getNovelSeries(
             seriesId = it,
@@ -33,8 +34,9 @@ class NovelSeriesPagingSource(
     },
 ) : PagingSource<String, Novel>() {
     override suspend fun load(params: LoadParams<String>): LoadResult<String, Novel> = try {
-        val response = if (params.key.isNullOrBlank()) {
-            loadInitial(seriesId).also { onSeriesDetail(it.novelSeriesDetail) }
+        val isInitial = params.key.isNullOrBlank()
+        val response = if (isInitial) {
+            loadInitial(seriesId)
         } else {
             loadMore(params.key.orEmpty().queryParams)
         }
@@ -44,6 +46,13 @@ class NovelSeriesPagingSource(
         } else {
             distinctNovels.filterNormalNovel()
         }.let(filterBlocked)
+
+        val visibleNovelIds = visibleNovels.mapTo(mutableSetOf(), Novel::id)
+        val hiddenNovelIds = distinctNovels.map(Novel::id).filterNot { it in visibleNovelIds }
+        onHiddenNovels(isInitial, hiddenNovelIds)
+        if (isInitial) {
+            onSeriesDetail(response.novelSeriesDetail)
+        }
 
         LoadResult.Page(
             data = visibleNovels,

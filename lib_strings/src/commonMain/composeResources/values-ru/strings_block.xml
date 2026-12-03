@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Аккаунт Pixiv</string>
+    <string name="block_local">Локальные блокировки</string>
+    <string name="block_cloud_sync_description">Настройки скрытия синхронизируются с вашим аккаунтом Pixiv</string>
+    <string name="block_add_user">Заблокировать пользователя</string>
+    <string name="block_add_tag">Заблокировать тег</string>
+    <string name="block_removed">Блокировка снята</string>
+</resources>

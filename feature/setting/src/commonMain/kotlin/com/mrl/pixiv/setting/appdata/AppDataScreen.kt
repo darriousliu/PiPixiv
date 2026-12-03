@@ -1,10 +1,5 @@
 package com.mrl.pixiv.setting.appdata
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
@@ -15,9 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,9 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.router.Destination
@@ -37,8 +28,10 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.clear_cache
 import com.mrl.pixiv.strings.confirm
@@ -47,8 +40,6 @@ import com.mrl.pixiv.strings.export_data
 import com.mrl.pixiv.strings.history_import_user_mismatch_desc
 import com.mrl.pixiv.strings.history_import_user_mismatch_title
 import com.mrl.pixiv.strings.import_data
-import com.mrl.pixiv.strings.migrate_data_desc
-import com.mrl.pixiv.strings.migrate_data_title
 import com.mrl.pixiv.strings.recovery_pending_notice
 import com.mrl.pixiv.strings.recovery_title
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
@@ -188,65 +179,42 @@ internal fun AppDataContent(
     ) { paddingValues ->
         SettingPageColumn(paddingValues) {
             if (onRecover != null) {
-                AppDataNotice(
-                    title = stringResource(RStrings.recovery_title),
-                    description = stringResource(RStrings.recovery_pending_notice),
-                    onClick = onRecover,
-                )
+                SettingGroup {
+                    item {
+                        SettingRow(
+                            title = stringResource(RStrings.recovery_title),
+                            icon = Icons.Rounded.Warning,
+                            supportingContent = { Text(stringResource(RStrings.recovery_pending_notice)) },
+                            onClick = onRecover,
+                        )
+                    }
+                }
             }
             migrationContent()
-            SettingRow(
-                title = stringResource(RStrings.export_data),
-                icon = Icons.Rounded.Upload,
-                onClick = onExport,
-            )
-            SettingRow(
-                title = stringResource(RStrings.import_data),
-                icon = Icons.Rounded.Download,
-                onClick = onImport,
-            )
-            SettingRow(
-                title = stringResource(RStrings.clear_cache, cacheSize),
-                icon = Icons.Rounded.Delete,
-                onClick = rememberThrottleClick(onClick = onClearCache),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun AppDataMigrationNotice(oldImageCount: Int, onClick: () -> Unit) {
-    AppDataNotice(
-        title = stringResource(RStrings.migrate_data_title),
-        description = stringResource(RStrings.migrate_data_desc, oldImageCount),
-        onClick = onClick,
-    )
-}
-
-@Composable
-private fun AppDataNotice(title: String, description: String, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Warning, contentDescription = null)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.export_data),
+                        icon = Icons.Rounded.Upload,
+                        onClick = onExport,
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.import_data),
+                        icon = Icons.Rounded.Download,
+                        onClick = onImport,
+                    )
+                }
+            }
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.clear_cache, cacheSize),
+                        icon = Icons.Rounded.Delete,
+                        onClick = rememberThrottleClick(onClick = onClearCache),
+                    )
+                }
             }
         }
     }
@@ -270,7 +238,7 @@ internal fun AppDataTopAppBar(onBack: () -> Unit) {
                 onClick = onBack,
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
             }
         }
     )

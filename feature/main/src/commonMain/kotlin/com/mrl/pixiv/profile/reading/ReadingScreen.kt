@@ -1,11 +1,8 @@
 package com.mrl.pixiv.profile.reading
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -25,10 +22,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.data.setting.ReadingTab
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
@@ -63,15 +61,25 @@ fun ReadingScreen(
         },
         onBack = navigationManager::popBackStack,
         modifier = modifier,
-    ) { tab ->
+    ) { tab, bottomContentPadding ->
         stateHolder.SaveableStateProvider(tab.name) {
             when (tab) {
-                ReadingTab.READ_LATER -> NovelReadLaterPage(navigationManager = navigationManager)
-                ReadingTab.NOVEL_MARKERS -> NovelMarkersPage(navigationManager = navigationManager)
+                ReadingTab.READ_LATER -> NovelReadLaterPage(
+                    bottomContentPadding = bottomContentPadding,
+                    navigationManager = navigationManager,
+                )
+                ReadingTab.NOVEL_MARKERS -> NovelMarkersPage(
+                    bottomContentPadding = bottomContentPadding,
+                    navigationManager = navigationManager,
+                )
                 ReadingTab.MANGA_WATCHLIST -> {
                     val viewModel = koinViewModel<MangaWatchlistViewModel>()
                     val watchlist = viewModel.series.collectAsLazyPagingItems()
-                    MangaWatchlistContent(watchlist, navigationManager = navigationManager)
+                    MangaWatchlistContent(
+                        watchlist = watchlist,
+                        navigationManager = navigationManager,
+                        bottomContentPadding = bottomContentPadding,
+                    )
                 }
             }
         }
@@ -84,7 +92,7 @@ internal fun ReadingContent(
     onSelectTab: (ReadingTab) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (ReadingTab) -> Unit,
+    content: @Composable (tab: ReadingTab, bottomContentPadding: Dp) -> Unit,
 ) {
     val pagerState =
         rememberPagerState(initialPage = initialTab.ordinal) { ReadingTab.entries.size }
@@ -112,33 +120,32 @@ internal fun ReadingContent(
             )
         },
     ) { paddingValues ->
-        Column(Modifier.fillMaxSize().padding(paddingValues)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
-                    edgePadding = 16.dp,
-                    minTabWidth = 72.dp,
-                ) {
-                    ReadingTab.entries.forEach { tab ->
-                        Tab(
-                            selected = pagerState.currentPage == tab.ordinal,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
-                            text = {
-                                Text(
-                                    text = stringResource(
-                                        when (tab) {
-                                            ReadingTab.READ_LATER -> RStrings.read_later
-                                            ReadingTab.NOVEL_MARKERS -> RStrings.novel_markers
-                                            ReadingTab.MANGA_WATCHLIST -> RStrings.reading_manga_watchlist
-                                        }
-                                    ),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                        )
-                    }
+        val bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp
+        Column(Modifier.fillMaxSize().pageViewportPadding(paddingValues)) {
+            PrimaryScrollableTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                modifier = Modifier.fillMaxWidth(),
+                edgePadding = 16.dp,
+                minTabWidth = 72.dp,
+            ) {
+                ReadingTab.entries.forEach { tab ->
+                    Tab(
+                        selected = pagerState.currentPage == tab.ordinal,
+                        onClick = { scope.launch { pagerState.animateScrollToPage(tab.ordinal) } },
+                        text = {
+                            Text(
+                                text = stringResource(
+                                    when (tab) {
+                                        ReadingTab.READ_LATER -> RStrings.read_later
+                                        ReadingTab.NOVEL_MARKERS -> RStrings.novel_markers
+                                        ReadingTab.MANGA_WATCHLIST -> RStrings.reading_manga_watchlist
+                                    }
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                    )
                 }
             }
             HorizontalPager(
@@ -146,7 +153,7 @@ internal fun ReadingContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 key = { ReadingTab.entries[it].name },
             ) { page ->
-                content(ReadingTab.entries[page])
+                content(ReadingTab.entries[page], bottomContentPadding)
             }
         }
     }

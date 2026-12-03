@@ -21,7 +21,6 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.di.Initialization
 import com.mrl.pixiv.strings.app_name
 import dev.nucleusframework.application.DecoratedWindow
-import dev.nucleusframework.application.NucleusBackend
 import dev.nucleusframework.application.nucleusApplication
 import dev.nucleusframework.window.NucleusDecoratedWindowTheme
 import dev.nucleusframework.window.TitleBar
@@ -45,7 +44,6 @@ fun main(args: Array<String>) {
     installTaoFatalErrorReporting()
     nucleusApplication(
         args = args,
-        backend = NucleusBackend.Tao,
         enableSingleInstance = false,
         defaultLocale = Locale.getDefault(),
     ) {

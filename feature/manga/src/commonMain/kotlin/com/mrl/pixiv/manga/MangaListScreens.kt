@@ -1,5 +1,8 @@
 package com.mrl.pixiv.manga
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,16 +22,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,12 +42,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.theme.workCardColors
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -68,6 +74,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private val MangaListBottomPadding = 24.dp
+
 @Composable
 fun MangaWatchlistScreen(
     modifier: Modifier = Modifier,
@@ -80,25 +88,28 @@ fun MangaWatchlistScreen(
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = series::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         MangaWatchlistContent(
             watchlist = series,
+            bottomContentPadding = bottomContentPadding,
             modifier = contentModifier,
             navigationManager = navigationManager,
         )
     }
 }
 
-/** Shared list body for the Latest tab and the independent watchlist screen. */
+/** 宿主传入列表的完整尾距，动态页额外覆盖两颗悬浮按钮。 */
 @Composable
 fun MangaWatchlistContent(
     watchlist: LazyPagingItems<MangaWatchlistEntry>,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     navigationManager: NavigationManager = currentNavigationManager(),
+    bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaWatchlistList(
         watchlist = watchlist,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         listState = listState,
         onSeriesClick = navigationManager::navigateToMangaSeriesScreen,
@@ -113,10 +124,12 @@ fun MangaWatchlistList(
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaPagedListContent(
         emptyText = stringResource(RStrings.reading_manga_watchlist_empty),
         items = watchlist,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
         listState = listState,
     ) { entry ->
@@ -141,10 +154,11 @@ fun UserMangaSeriesScreen(
         modifier = modifier,
         onBack = navigationManager::popBackStack,
         onRefresh = series::refresh,
-    ) { contentModifier ->
+    ) { contentModifier, bottomContentPadding ->
         MangaPagedListContent(
             emptyText = stringResource(RStrings.reading_manga_empty),
             items = series,
+            bottomContentPadding = bottomContentPadding,
             modifier = contentModifier,
         ) { entry ->
             MangaSeriesCard(entry) { navigationManager.navigateToMangaSeriesScreen(entry.id) }
@@ -155,18 +169,27 @@ fun UserMangaSeriesScreen(
 @Composable
 internal fun MangaListScaffold(
     title: String,
-    modifier: Modifier,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    content: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    titleVisible: Boolean = true,
+    content: @Composable (viewportModifier: Modifier, bottomContentPadding: Dp) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    AnimatedVisibility(
+                        visible = titleVisible,
+                        enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                        exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    ) {
+                        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
                             stringResource(RStrings.back)
@@ -174,14 +197,14 @@ internal fun MangaListScaffold(
                     }
                 },
                 actions = {
-                    IconButton(onClick = onRefresh) {
+                    IconButton(onClick = onRefresh, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Refresh, stringResource(RStrings.reading_refresh))
                     }
                 },
             )
         },
     ) { padding ->
-        content(Modifier.padding(padding))
+        content(Modifier.pageViewportPadding(padding), padding.calculateBottomPadding() + MangaListBottomPadding)
     }
 }
 
@@ -189,6 +212,7 @@ internal fun MangaListScaffold(
 private fun <T : Any> MangaPagedListContent(
     emptyText: String,
     items: LazyPagingItems<T>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     content: @Composable (T) -> Unit,
@@ -200,7 +224,7 @@ private fun <T : Any> MangaPagedListContent(
         hasContent = items.itemCount > 0,
         onRefresh = items::refresh,
     ) {
-        MangaListColumn(state = listState) {
+        MangaListColumn(state = listState, bottomContentPadding = bottomContentPadding) {
             if (items.itemCount == 0) {
                 item(key = "refresh_state") {
                     PagingContentState(
@@ -237,6 +261,7 @@ private fun <T : Any> MangaPagedListContent(
 /** A comfortable reading width shared by full-screen lists, embedded lists and previews. */
 @Composable
 internal fun MangaListColumn(
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
@@ -247,9 +272,12 @@ internal fun MangaListColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = state,
                 contentPadding = PaddingValues(
+                    start = CardListSpacing.edgePadding(),
                     top = 4.dp,
-                    bottom = 24.dp
-                ).withMainNavigationBottomInset(),
+                    end = CardListSpacing.edgePadding(),
+                    bottom = bottomContentPadding,
+                ),
+                verticalArrangement = CardListSpacing.itemArrangement(),
                 content = content,
             )
             VerticalScrollbar(state = state, modifier = Modifier.align(Alignment.CenterEnd))
@@ -264,72 +292,70 @@ internal fun MangaWatchlistCard(
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    ElevatedCard(
         onClick = { entry.navigableSeriesId?.let(onSeriesClick) },
+        modifier = modifier.fillMaxWidth(),
         enabled = entry.navigableSeriesId != null,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
-        if (entry.isMasked) {
-            Row(
-                Modifier.padding(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Rounded.VisibilityOff,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    entry.maskText.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                MangaCover(entry.url, Modifier.width(88.dp).height(124.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        entry.title.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+        Column {
+            if (entry.isMasked) {
+                Row(
+                    Modifier.padding(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Rounded.VisibilityOff,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    entry.user?.let { MangaAuthorLabel(it.name) }
-                    entry.publishedContentCount?.let { MangaEpisodeCount(it) }
-                    entry.lastPublishedContentDatetime?.takeIf { it.isNotBlank() }?.let { date ->
+                    Text(
+                        entry.maskText.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    MangaCover(entry.url, Modifier.width(88.dp).height(124.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            remember(date) {
-                                runCatching { convertUtcStringToLocalDateTime(date) }.getOrDefault(
-                                    date
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            entry.title.orEmpty(),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        entry.user?.let { MangaAuthorLabel(it.name) }
+                        entry.publishedContentCount?.let { MangaEpisodeCount(it) }
+                        entry.lastPublishedContentDatetime?.takeIf { it.isNotBlank() }?.let { date ->
+                            Text(
+                                remember(date) {
+                                    runCatching { convertUtcStringToLocalDateTime(date) }.getOrDefault(
+                                        date
+                                    )
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-            }
-            entry.navigableLatestId?.let { id ->
-                FilledTonalButton(
-                    onClick = { onLatestClick(id) },
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                ) {
-                    Text(
-                        stringResource(RStrings.reading_manga_latest),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                entry.navigableLatestId?.let { id ->
+                    FilledTonalButton(
+                        onClick = { onLatestClick(id) },
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    ) {
+                        Text(stringResource(RStrings.reading_manga_latest))
+                    }
                 }
             }
         }
@@ -342,11 +368,11 @@ internal fun MangaSeriesCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Card(
+    ElevatedCard(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = workCardColors(),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MangaCover(entry.coverImageUrls.medium, Modifier.width(80.dp).height(112.dp))
@@ -371,14 +397,14 @@ internal fun MangaSeriesCard(
 internal fun MangaCover(url: String?, modifier: Modifier = Modifier) {
     Box(
         modifier.clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            .background(MaterialTheme.colorScheme.workCardInset),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             Icons.AutoMirrored.Rounded.MenuBook,
             null,
             Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (!url.isNullOrBlank()) {
             AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

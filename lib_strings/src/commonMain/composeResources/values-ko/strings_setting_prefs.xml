@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_prefs_integer_range">%1$d부터 %2$d까지의 정수를 입력하세요.</string>
+    <string name="setting_prefs_required">필수 입력 항목입니다.</string>
+    <string name="file_name_format_preview">예: %1$s</string>
+    <string name="file_name_format_reset">기본값으로 재설정</string>
+    <string name="setting_prefs_proxy_host_invalid">스킴이나 포트 없이 호스트 이름 또는 IPv4 주소를 입력하세요.</string>
+    <string name="setting_prefs_doh_https">전체 HTTPS URL을 입력하세요.</string>
+</resources>

@@ -1,6 +1,5 @@
 package com.mrl.pixiv.setting.applog
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,15 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -26,15 +27,17 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -49,13 +52,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Severity
 import com.mrl.pixiv.common.analytics.FLAVOR
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.logs.AppLogEntry
 import com.mrl.pixiv.common.logs.AppLogHeader
 import com.mrl.pixiv.common.logs.AppLogSnapshot
@@ -72,6 +80,7 @@ import com.mrl.pixiv.common.util.copyToClipboard
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.components.SettingSectionTitle
+import com.mrl.pixiv.setting.components.settingSegmentColors
 import com.mrl.pixiv.strings.all
 import com.mrl.pixiv.strings.app_logs
 import com.mrl.pixiv.strings.app_logs_clear
@@ -224,13 +233,18 @@ internal fun AppLogContent(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding),
+            modifier = Modifier.fillMaxSize().pageViewportPadding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 item(key = "privacy", contentType = "notice") {
                     Text(
@@ -241,12 +255,15 @@ internal fun AppLogContent(
                     )
                 }
                 item(key = "filters", contentType = "filters") {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        modifier = Modifier.selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AppLogFilter.entries.forEach { option ->
-                            FilterChip(
+                            PillFilterChip(
                                 selected = filter == option,
                                 onClick = { filterName = option.name },
-                                label = { Text(stringResource(option.label)) },
+                                label = stringResource(option.label),
                             )
                         }
                     }
@@ -298,29 +315,44 @@ private fun AppLogActions(
     val actions = listOf(
         AppLogAction(RStrings.app_logs_copy_all, Icons.Rounded.ContentCopy, onCopyAll),
         AppLogAction(RStrings.share, Icons.Rounded.Share, onShare),
-        AppLogAction(RStrings.app_logs_clear, Icons.Rounded.Delete, onClear),
     )
+    val clearAction = AppLogAction(RStrings.app_logs_clear, Icons.Rounded.Delete, onClear)
     if (compact) {
         var expanded by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { expanded = true }, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.MoreVert, stringResource(RStrings.more))
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                for (action in actions) {
+            DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
+                    actions.forEachIndexed { index, action ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(action.label)) },
+                            leadingIcon = { Icon(action.icon, contentDescription = null) },
+                            shape = MenuDefaults.itemShape(index, actions.size).shape,
+                            onClick = {
+                                expanded = false
+                                action.onClick()
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(1, 2)) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(action.label)) },
-                        leadingIcon = { Icon(action.icon, contentDescription = null) },
+                        text = { Text(stringResource(clearAction.label)) },
+                        leadingIcon = { Icon(clearAction.icon, contentDescription = null) },
+                        shape = MenuDefaults.itemShape(0, 1).shape,
                         onClick = {
                             expanded = false
-                            action.onClick()
+                            clearAction.onClick()
                         },
                     )
                 }
             }
         }
     } else {
-        for (action in actions) {
+        for (action in actions + clearAction) {
             IconButton(onClick = action.onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
                 Icon(action.icon, stringResource(action.label))
             }
@@ -336,24 +368,27 @@ private fun LazyListScope.appLogGroup(
 ) {
     if (entries.isEmpty()) return
     item(key = group, contentType = "group") { SettingSectionTitle(stringResource(title)) }
-    items(entries, key = { "$group-${it.id}" }, contentType = { "entry" }) { entry ->
+    itemsIndexed(entries, key = { _, entry -> "$group-${entry.id}" }, contentType = { _, _ -> "entry" }) { index, entry ->
         var expanded by rememberSaveable { mutableStateOf(false) }
         AppLogRow(
             entry = entry,
             expanded = expanded,
             onToggle = { expanded = !expanded },
             onCopy = { onCopyEntry(entry) },
+            index = index,
+            count = entries.size,
         )
     }
 }
 
 @Composable
-internal fun AppLogRow(
+private fun AppLogRow(
     entry: AppLogEntry,
     expanded: Boolean,
     onToggle: () -> Unit,
     onCopy: () -> Unit,
-    modifier: Modifier = Modifier,
+    index: Int,
+    count: Int,
 ) {
     val hasStackTrace = !entry.stackTrace.isNullOrEmpty()
     val levelColor = when (entry.level) {
@@ -366,18 +401,19 @@ internal fun AppLogRow(
     } else {
         null
     }
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
+    SegmentedListItem(
+        onClick = { if (hasStackTrace) onToggle() },
+        modifier = Modifier.fillMaxWidth().semantics {
+            if (toggleLabel != null) onClick(label = toggleLabel, action = null)
+        },
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        colors = settingSegmentColors(),
+        onLongClick = onCopy,
+        onLongClickLabel = stringResource(RStrings.copy_to_clipboard),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Column(
-            modifier = Modifier.combinedClickable(
-                onClick = { if (hasStackTrace) onToggle() },
-                onClickLabel = toggleLabel,
-                onLongClick = onCopy,
-                onLongClickLabel = stringResource(RStrings.copy_to_clipboard),
-            ).padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -14,6 +14,7 @@ internal fun KotlinMultiplatformAndroidLibraryTarget.configureKotlinMultiplatfor
     }
     minSdk = 26
 
+    withHostTest {}
     withDeviceTest {
         instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

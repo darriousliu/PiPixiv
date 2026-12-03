@@ -40,7 +40,7 @@ class CommentRepliesPagingSource internal constructor(
             CommentType.NOVEL -> api.getNovelCommentReplies(commentId)
         }
     } else {
-        val query = key.orEmpty().queryParams
+        val query = key.queryParams
         when (type) {
             CommentType.ILLUST -> api.loadMoreIllustCommentReplies(query)
             CommentType.NOVEL -> api.loadMoreNovelCommentReplies(query)

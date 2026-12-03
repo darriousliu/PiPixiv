@@ -1,5 +1,8 @@
+@file:OptIn(BetaInteropApi::class)
+
 package com.mrl.pixiv.common.util
 
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc

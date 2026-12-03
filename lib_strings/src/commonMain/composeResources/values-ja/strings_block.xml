@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="block_pixiv_account">Pixiv アカウント</string>
+    <string name="block_local">端末内のブロック</string>
+    <string name="block_cloud_sync_description">ミュート設定はPixiv アカウントと同期されます</string>
+    <string name="block_add_user">ユーザーをブロック</string>
+    <string name="block_add_tag">タグをブロック</string>
+    <string name="block_removed">ブロックを解除しました</string>
+</resources>

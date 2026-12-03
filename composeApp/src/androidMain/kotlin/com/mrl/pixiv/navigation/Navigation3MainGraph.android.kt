@@ -19,11 +19,12 @@ internal actual fun HandleDeeplink(
     val intent = splashViewModel.intent.collectAsStateWithLifecycle().value
     LaunchedEffect(intent) {
         if (intent != null) {
-            val data = intent.data ?: return@LaunchedEffect
-            DestinationsDeepLink.findLinks(data.toString())
-                .singleOrNull()
+            intent.dataString
+                ?.let(DestinationsDeepLink::findLinks)
+                ?.singleOrNull()
                 ?.toDestination()
                 ?.let(navigationManager::navigate)
+            splashViewModel.consumeIntent(intent)
         }
     }
 }

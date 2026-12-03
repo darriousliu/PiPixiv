@@ -2,12 +2,16 @@ package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
+import com.mrl.pixiv.common.data.Constants.WEB_HOST
+import com.mrl.pixiv.common.data.EmptyResp
 import com.mrl.pixiv.common.data.Filter
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.auth.AuthTokenFieldReq
 import com.mrl.pixiv.common.data.auth.AuthTokenResp
 import com.mrl.pixiv.common.data.search.SearchIllustQuery
 import com.mrl.pixiv.common.data.search.SearchNovelQuery
+import com.mrl.pixiv.common.data.user.WebUserProfile
+import com.mrl.pixiv.common.data.user.WebUserProfileResp
 import com.mrl.pixiv.common.datasource.remote.AuthApi
 import com.mrl.pixiv.common.datasource.remote.PixivApi
 import com.mrl.pixiv.common.datasource.remote.createAuthApi
@@ -18,10 +22,13 @@ import com.mrl.pixiv.common.datasource.remote.createPixivApi
 import com.mrl.pixiv.common.network.ApiClient
 import com.mrl.pixiv.common.network.AuthClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
+import com.mrl.pixiv.common.network.WebClient
 import com.mrl.pixiv.common.serialize.JSON
 import de.jensklingenberg.ktorfit.Ktorfit
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -38,6 +45,7 @@ import org.koin.core.qualifier.named
 object PixivRepository : KoinComponent {
     private val authHttpClient by inject<RoutedHttpClient<HttpClient>>(named<AuthClient>())
     private val apiHttpClient by inject<RoutedHttpClient<HttpClient>>(named<ApiClient>())
+    private val webHttpClient by inject<RoutedHttpClient<HttpClient>>(named<WebClient>())
     private val authApiKey = AttributeKey<AuthApi>("PixivAuthApi")
     private val apiServicesKey = AttributeKey<ApiServices>("PixivApiServices")
 
@@ -167,6 +175,21 @@ object PixivRepository : KoinComponent {
         filter: Filter = Filter.ANDROID,
         userId: Long
     ) = withApi { it.getUserDetail(filter.value, userId) }
+
+    /**
+     * 匿名读取网页公开资料，[lang] 取 Pixiv 网页支持的语言代码，决定年龄、生日等展示文字。
+     * 用户不存在或请求失败时返回 null。
+     */
+    suspend fun getWebUserProfile(userId: Long, lang: String): WebUserProfile? =
+        webHttpClient.withClient { client ->
+            val response = client.get("https://$WEB_HOST/ajax/user/$userId") {
+                parameter("full", 1)
+                parameter("lang", lang)
+            }
+            if (!response.status.isSuccess()) return@withClient null
+            val resp = JSON.decodeFromString<WebUserProfileResp>(response.bodyAsText())
+            resp.body.takeIf { !resp.error && it.userId > 0 }
+        }
 
     suspend fun getUserIllusts(
         filter: Filter = Filter.ANDROID,
@@ -350,19 +373,19 @@ object PixivRepository : KoinComponent {
     suspend fun getNovelCommentReportTopicList() = withApi { it.getNovelCommentReportTopicList() }
 
     suspend fun reportUser(userId: Long, topicId: Int, description: String) =
-        withApi { it.reportUser(userId, topicId, description) }
+        withApi { it.reportUser(userId, topicId, description).requireReportSuccess() }
 
     suspend fun reportIllust(illustId: Long, topicId: Int, description: String) =
-        withApi { it.reportIllust(illustId, topicId, description) }
+        withApi { it.reportIllust(illustId, topicId, description).requireReportSuccess() }
 
     suspend fun reportNovel(novelId: Long, topicId: Int, description: String) =
-        withApi { it.reportNovel(novelId, topicId, description) }
+        withApi { it.reportNovel(novelId, topicId, description).requireReportSuccess() }
 
     suspend fun reportIllustComment(commentId: Long, topicId: Int, description: String) =
-        withApi { it.reportIllustComment(commentId, topicId, description) }
+        withApi { it.reportIllustComment(commentId, topicId, description).requireReportSuccess() }
 
     suspend fun reportNovelComment(commentId: Long, topicId: Int, description: String) =
-        withApi { it.reportNovelComment(commentId, topicId, description) }
+        withApi { it.reportNovelComment(commentId, topicId, description).requireReportSuccess() }
 
     // ==================== Novel Repository Methods ====================
 
@@ -462,6 +485,11 @@ object PixivRepository : KoinComponent {
 
     suspend fun postNovelMarkerDelete(novelId: Long) =
         withApi { it.postNovelMarkerDelete(novelId) }
+}
+
+private fun HttpResponse.requireReportSuccess(): EmptyResp {
+    check(status.isSuccess()) { "Report returned HTTP ${status.value}" }
+    return EmptyResp()
 }
 
 internal class InvalidRefreshGrantException : IllegalStateException("The refresh token is invalid")

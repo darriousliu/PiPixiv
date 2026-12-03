@@ -46,7 +46,11 @@ data class DestinationPaneSpec(
 
 private val sourcePaneSpec = DestinationPaneSpec(preferAsSource = true)
 private val detailPaneSpec = DestinationPaneSpec()
-private val mainPaneSpec = sourcePaneSpec.copy(canShowAsDetail = false)
+// 主页面的分栏宽度包含其自带的 96dp 折叠侧栏，内容仍保留默认的最小宽度。
+private val mainPaneSpec = sourcePaneSpec.copy(
+    canShowAsDetail = false,
+    minSourceWidth = sourcePaneSpec.minSourceWidth + 96.dp,
+)
 private val picturePaneSpec = DestinationPaneSpec(
     canShowAsDetail = false,
     minSourceWidth = 840.dp,
@@ -63,7 +67,7 @@ val Destination.paneSpec: DestinationPaneSpec
     get() = when (this) {
         Destination.Main -> mainPaneSpec
 
-        Destination.Search,
+        is Destination.Search,
         is Destination.SearchResults,
         Destination.Setting,
         Destination.BlockSettings,
@@ -102,6 +106,7 @@ val Destination.paneSpec: DestinationPaneSpec
         is Destination.Report,
         Destination.NetworkSetting,
         Destination.NetworkDiagnostic,
+        Destination.AppearanceSetting,
         Destination.BrowsingSetting,
         Destination.SearchSetting,
         Destination.HistorySetting,
@@ -117,5 +122,6 @@ val Destination.paneSpec: DestinationPaneSpec
         Destination.AccountManagement,
         Destination.AppData,
         Destination.AppLog,
+        Destination.ComponentGallery,
         Destination.About -> detailPaneSpec
     }

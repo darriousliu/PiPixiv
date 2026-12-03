@@ -5,7 +5,6 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private const val fileByteLimit = 512 * 1024

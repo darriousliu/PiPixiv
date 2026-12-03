@@ -1,9 +1,6 @@
 package com.mrl.pixiv.setting
 
-import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.LocaleHelper
-import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.strings.label_default
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -11,7 +8,7 @@ private val localeList = listOf(
     "en", "zh-CN", "zh-TW", "es", "hi", "pt", "ru", "ja", "de", "fr", "ar", "ko", "tr"
 )
 
-internal fun getLanguages(): ImmutableList<Language> {
+internal fun getLanguages(labelDefault: String): ImmutableList<Language> {
     val langs = mutableListOf<Language>()
     localeList.forEach { langTag ->
         val displayName = LocaleHelper.getLocalizedDisplayName(langTag)
@@ -21,14 +18,7 @@ internal fun getLanguages(): ImmutableList<Language> {
     }
 
     langs.sortBy { it.displayName }
-    langs.add(
-        0,
-        Language(
-            AppUtil.getString(RStrings.label_default),
-            AppUtil.getString(RStrings.label_default),
-            null
-        )
-    )
+    langs.add(0, Language(labelDefault, labelDefault, null))
 
     return langs.toImmutableList()
 }

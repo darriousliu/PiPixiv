@@ -13,7 +13,6 @@ import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.OLD_DOWNLOAD_DIR
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
-import com.mrl.pixiv.common.util.listFilesRecursively
 import com.mrl.pixiv.common.viewmodel.SideEffect
 import com.mrl.pixiv.strings.migration_manually_delete
 import com.mrl.pixiv.strings.migration_success
@@ -40,8 +39,8 @@ actual fun androidCheckOldData(updateState: (AppDataState.() -> AppDataState) ->
         count += oldDir.list()?.size ?: 0
     }
 
-    count += newDir.listFilesRecursively()
-        .filter { it.isFile && regex.matches(it.name) }.size
+    count += newDir.walk()
+        .count { it.isFile && regex.matches(it.name) }
 
     updateState { copy(oldImageCount = count) }
 }
@@ -78,7 +77,7 @@ actual fun androidMigrateData(
 
     if (newDir.exists()) {
         newFilesToRename.addAll(
-            newDir.listFilesRecursively().filter { it.isFile && regex.matches(it.name) })
+            newDir.walk().filter { it.isFile && regex.matches(it.name) })
     }
 
     val total = oldFiles.size + newFilesToRename.size

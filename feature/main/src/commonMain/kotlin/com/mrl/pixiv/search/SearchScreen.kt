@@ -1,30 +1,38 @@
 package com.mrl.pixiv.search
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.placeCursorAtEnd
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -32,39 +40,47 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ripple
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
+import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.data.AppViewMode
-import com.mrl.pixiv.common.kts.VSpacer
-import com.mrl.pixiv.common.kts.spaceBy
+import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.repository.SearchRepository
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
@@ -73,11 +89,14 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.PixivLinkTarget
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.common.util.readTextFromClipboard
-import com.mrl.pixiv.common.util.throttleClick
+import com.mrl.pixiv.common.util.clipboardChangeCount
+import com.mrl.pixiv.common.util.copyToClipboard
+import com.mrl.pixiv.common.util.readLinkTextFromClipboard
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.clear
+import com.mrl.pixiv.strings.delete
 import com.mrl.pixiv.strings.enter_keywords
 import com.mrl.pixiv.strings.find_for
 import com.mrl.pixiv.strings.id_search
@@ -86,6 +105,7 @@ import com.mrl.pixiv.strings.novel
 import com.mrl.pixiv.strings.search_history
 import com.mrl.pixiv.strings.select_pixiv_link
 import com.mrl.pixiv.strings.users
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -94,18 +114,27 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier,
+    initialQuery: String = "",
+    searchMode: AppViewMode? = null,
     viewModel: SearchViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val dispatch = viewModel::dispatch
     val state = viewModel.asState()
-    val appViewMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
+    val preferredMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
+    var entrySearchMode by rememberSaveable { mutableStateOf(searchMode) }
+    val appViewMode = entrySearchMode ?: preferredMode
     val readClipboardOnSearch by SettingRepository.userPreferenceFlow
         .collectAsStateWithLifecycle { readClipboardOnSearch }
     val searchHistory by remember(appViewMode) {
         when (appViewMode) {
-            AppViewMode.ILLUST -> SearchRepository.searchHistoryFlow.map { it.searchHistoryList }
-            AppViewMode.NOVEL -> SearchRepository.novelSearchHistoryFlow.map { it.novelSearchHistory }
+            AppViewMode.ILLUST -> SearchRepository.searchHistoryFlow.map { history ->
+                history.searchHistoryList.map { it.keyword }
+            }
+
+            AppViewMode.NOVEL -> SearchRepository.novelSearchHistoryFlow.map { history ->
+                history.novelSearchHistory.map { it.keyword }
+            }
         }
     }.collectAsStateWithLifecycle(emptyList())
     val searchIdHistory by remember(appViewMode) {
@@ -119,7 +148,9 @@ fun SearchScreen(
             }
         }
     }.collectAsStateWithLifecycle(emptyList())
-    var textState by remember { mutableStateOf(TextFieldValue(viewModel.searchWords)) }
+    val searchTextState = rememberTextFieldState(
+        initialText = if (initialQuery.isBlank()) "" else "${initialQuery.trimEnd()} ",
+    )
     var pendingLinks by remember { mutableStateOf<List<PixivLinkTarget>>(emptyList()) }
     fun handlePixivLinks(
         text: String,
@@ -143,12 +174,18 @@ fun SearchScreen(
     val coroutineScope = rememberCoroutineScope()
     LifecycleResumeEffect(readClipboardOnSearch) {
         val clipboardJob = coroutineScope.launch {
-            val handledClipboardLink = if (readClipboardOnSearch) {
-                val clipboardText = readTextFromClipboard().orEmpty()
-                viewModel.isClipboardTextChanged(clipboardText) && handlePixivLinks(
-                    text = clipboardText,
-                    alwaysShowSelection = true,
-                )
+            val handledClipboardLink = if (readClipboardOnSearch && initialQuery.isBlank()) {
+                val changeCount = clipboardChangeCount()
+                if (viewModel.shouldReadClipboard(changeCount)) {
+                    val clipboardText = readLinkTextFromClipboard().orEmpty()
+                    viewModel.markClipboardChecked(changeCount)
+                    viewModel.isClipboardTextChanged(clipboardText) && handlePixivLinks(
+                        text = clipboardText,
+                        alwaysShowSelection = true,
+                    )
+                } else {
+                    false
+                }
             } else {
                 false
             }
@@ -157,13 +194,24 @@ fun SearchScreen(
                     focusRequester.requestFocus()
                 } catch (_: Exception) {
                 }
-                textState = textState.copy(selection = TextRange(textState.text.length))
+                searchTextState.edit { placeCursorAtEnd() }
             }
         }
         onPauseOrDispose { clipboardJob.cancel() }
     }
-    val softwareKeyboardController = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
+    LaunchedEffect(searchTextState) {
+        // 文本或光标变化时，按光标所在关键词刷新补全。
+        snapshotFlow { searchTextState.text.toString() to searchTextState.selection }
+            .drop(1)
+            .collect { (text, selection) ->
+                val token = completionToken(text, selection)
+                if (token.text.isNotBlank()) {
+                    dispatch(SearchAction.SearchAutoComplete(token.text))
+                } else {
+                    dispatch(SearchAction.ClearAutoCompleteSearchWords)
+                }
+            }
+    }
 
     if (pendingLinks.isNotEmpty()) {
         PixivLinkSelectionDialog(
@@ -176,206 +224,229 @@ fun SearchScreen(
         )
     }
 
+    fun openSearchResults(query: String) {
+        focusRequester.freeFocus()
+        navigationManager.navigateToSearchResultScreen(
+            searchWord = query,
+            isIdSearch = state.isIdSearch,
+            searchMode = appViewMode,
+        )
+    }
+
+    fun addSearchHistory(query: String) {
+        if (state.isIdSearch) {
+            viewModel.addSearchIdHistory(query, appViewMode)
+        } else {
+            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
+        }
+    }
+
+    SearchScreenContent(
+        searchTextState = searchTextState,
+        focusRequester = focusRequester,
+        appViewMode = appViewMode,
+        isIdSearch = state.isIdSearch,
+        history = if (state.isIdSearch) searchIdHistory else searchHistory,
+        suggestions = state.autoCompleteSearchWords,
+        onBack = { navigationManager.popBackStack() },
+        onSearch = {
+            val query = searchTextState.text.toString().trimEnd()
+            if (handlePixivLinks(query)) {
+                focusRequester.freeFocus()
+            } else {
+                addSearchHistory(query)
+                openSearchResults(query)
+            }
+        },
+        onToggleIdSearch = { dispatch(SearchAction.UpdateIsIdSearch(!state.isIdSearch)) },
+        onModeChange = { mode ->
+            if (entrySearchMode != null) {
+                entrySearchMode = mode
+            } else {
+                viewModel.switchViewMode(mode)
+            }
+        },
+        onHistoryClick = { query ->
+            addSearchHistory(query)
+            openSearchResults(query)
+        },
+        onDeleteHistory = { query ->
+            if (state.isIdSearch) {
+                viewModel.deleteSearchIdHistory(query, appViewMode)
+            } else {
+                dispatch(SearchAction.DeleteSearchHistory(query, appViewMode))
+            }
+        },
+        onSuggestionClick = { word ->
+            val query = searchTextState.completionToken()
+                .replaceIn(searchTextState.text.toString(), word)
+                .trimEnd()
+            searchTextState.setTextAndPlaceCursorAtEnd(query)
+            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
+            openSearchResults(query)
+        },
+        onSuggestionLongClick = { word ->
+            coroutineScope.launch { copyToClipboard(word) }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun SearchScreenContent(
+    searchTextState: TextFieldState,
+    focusRequester: FocusRequester,
+    appViewMode: AppViewMode,
+    isIdSearch: Boolean,
+    history: List<String>,
+    suggestions: List<Tag>,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onToggleIdSearch: () -> Unit,
+    onModeChange: (AppViewMode) -> Unit,
+    onHistoryClick: (String) -> Unit,
+    onDeleteHistory: (String) -> Unit,
+    onSuggestionClick: (String) -> Unit,
+    onSuggestionLongClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
+    val focusManager = LocalFocusManager.current
+    val softwareKeyboardController = LocalSoftwareKeyboardController.current
+    val navigationBars = WindowInsets.navigationBars
+    val ime = WindowInsets.ime
+    val bottomInsets = navigationBars.union(ime).only(WindowInsetsSides.Bottom)
+    val density = LocalDensity.current
+    val filterScrolls = ime.getBottom(density) > navigationBars.getBottom(density)
+    val idFilter: @Composable () -> Unit = {
+        Box(Modifier.padding(vertical = 8.dp)) {
+            PillFilterChip(
+                selected = isIdSearch,
+                onClick = onToggleIdSearch,
+                label = stringResource(RStrings.id_search),
+            )
+        }
+    }
     Scaffold(
+        contentWindowInsets = pageContentWindowInsets().union(bottomInsets),
         modifier = modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
-            indication = null
+            indication = null,
         ) {
             focusManager.clearFocus()
             softwareKeyboardController?.hide()
         },
         topBar = {
             SearchScreenAppBar(
-                textState = textState,
+                state = searchTextState,
                 focusRequester = focusRequester,
-                onValueChange = {
-                    textState = it
-                    dispatch(SearchAction.UpdateSearchWords(it.text))
-                    val token = it.completionToken()
-                    if (token.text.isNotBlank()) {
-                        dispatch(SearchAction.SearchAutoComplete(token.text))
-                    } else {
-                        dispatch(SearchAction.ClearAutoCompleteSearchWords)
-                    }
-                },
-                onBack = { navigationManager.popBackStack() },
-                onSearch = search@{
-                    if (handlePixivLinks(textState.text)) {
-                        focusRequester.freeFocus()
-                        return@search
-                    }
-                    if (state.isIdSearch) {
-                        viewModel.addSearchIdHistory(textState.text)
-                    } else {
-                        dispatch(SearchAction.AddSearchHistory(textState.text))
-                    }
-                    focusRequester.freeFocus()
-                    navigationManager.navigateToSearchResultScreen(
-                        searchWord = textState.text,
-                        isIdSearch = state.isIdSearch,
-                        searchMode = appViewMode
-                    )
-                }
+                edgePadding = edgePadding,
+                onBack = onBack,
+                onSearch = onSearch,
             )
         },
         floatingActionButton = {
-            Column(
-                modifier = Modifier.imePadding()
-            ) {
-                FloatingActionButton(
-                    onClick = { dispatch(SearchAction.UpdateIsIdSearch(!state.isIdSearch)) }
-                ) {
-                    Text(
-                        text = stringResource(RStrings.id_search),
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        textDecoration = if (state.isIdSearch) null else TextDecoration.LineThrough,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                8.VSpacer
-                ViewModeToggleButton(
-                    currentMode = appViewMode,
-                    onModeChange = { newMode ->
-                        viewModel.switchViewMode(newMode)
-                    }
+            ViewModeToggleButton(
+                currentMode = appViewMode,
+                onModeChange = onModeChange,
+            )
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(innerPadding),
+        ) {
+            // 键盘展开时，筛选开关随列表滚动，给建议和历史记录保留可用高度。
+            if (!filterScrolls) {
+                Box(Modifier.padding(horizontal = edgePadding)) { idFilter() }
+            }
+            SearchInputList(
+                scrollableFilter = if (filterScrolls) idFilter else null,
+                showHistory = searchTextState.text.isEmpty(),
+                history = history,
+                suggestions = suggestions,
+                edgePadding = edgePadding,
+                bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(fabCount = 1),
+                onHistoryClick = onHistoryClick,
+                onDeleteHistory = onDeleteHistory,
+                onSuggestionClick = onSuggestionClick,
+                onSuggestionLongClick = onSuggestionLongClick,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchInputList(
+    scrollableFilter: (@Composable () -> Unit)?,
+    showHistory: Boolean,
+    history: List<String>,
+    suggestions: List<Tag>,
+    edgePadding: Dp,
+    bottomContentPadding: Dp,
+    onHistoryClick: (String) -> Unit,
+    onDeleteHistory: (String) -> Unit,
+    onSuggestionClick: (String) -> Unit,
+    onSuggestionLongClick: (String) -> Unit,
+) {
+    val containerColor = MaterialTheme.colorScheme.groupContainer
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        item(key = "section_header", contentType = "section_header") {
+            Column {
+                scrollableFilter?.invoke()
+                SectionHeader(
+                    text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
                 )
             }
         }
-    ) {
-        // 用LazyColumn构造自动补全列表，点击跳转搜索结果页面
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(it)
-                .padding(top = 8.dp)
-                .imePadding(),
-            contentPadding = PaddingValues(horizontal = 8.dp),
-            verticalArrangement = 16f.spaceBy
-        ) {
-            stickyHeader {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background),
+        if (showHistory) {
+            itemsIndexed(
+                items = history,
+                key = { _, query -> "history:$query" },
+                contentType = { _, _ -> "history" },
+            ) { index, query ->
+                SegmentedListItem(
+                    onClick = rememberThrottleClick { onHistoryClick(query) },
+                    shapes = ListItemDefaults.segmentedShapes(index, history.size),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    trailingContent = {
+                        IconButton(
+                            onClick = rememberThrottleClick { onDeleteHistory(query) },
+                            modifier = Modifier.size(48.dp),
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.delete))
+                        }
+                    },
+                    colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
                 ) {
-                    Text(
-                        text = if (textState.text.isEmpty())
-                            stringResource(RStrings.search_history)
-                        else
-                            stringResource(RStrings.find_for),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
-                    )
+                    Text(query)
                 }
             }
-            if (textState.text.isEmpty()) {
-                if (state.isIdSearch) {
-                    items(
-                        items = searchIdHistory,
-                        key = { it }
-                    ) {
-                        ListItem(
-                            onClick = rememberThrottleClick {
-                                viewModel.addSearchIdHistory(it)
-                                focusRequester.freeFocus()
-                                navigationManager.navigateToSearchResultScreen(
-                                    searchWord = it,
-                                    isIdSearch = true,
-                                    searchMode = appViewMode
-                                )
-                            },
-                            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                            content = { Text(text = it) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateItem(),
-                            trailingContent = {
-                                Icon(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .throttleClick(indication = ripple()) {
-                                            viewModel.deleteSearchIdHistory(it)
-                                        },
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "delete"
-                                )
-                            },
-                        )
-                    }
-                } else {
-                    items(
-                        items = searchHistory,
-                        key = { it.keyword }
-                    ) { item ->
-                        ListItem(
-                            onClick = rememberThrottleClick {
-                                dispatch(SearchAction.AddSearchHistory(item.keyword))
-                                focusRequester.freeFocus()
-                                navigationManager.navigateToSearchResultScreen(
-                                    searchWord = item.keyword,
-                                    isIdSearch = false,
-                                    searchMode = appViewMode
-                                )
-                            },
-                            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                            content = {
-                                Text(
-                                    text = item.keyword,
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                                .animateItem(),
-                            trailingContent = {
-                                Icon(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .throttleClick(indication = ripple()) {
-                                            dispatch(SearchAction.DeleteSearchHistory(item.keyword))
-                                        },
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "delete"
-                                )
-                            },
-                        )
-                    }
-                }
-            } else {
-                items(
-                    items = state.autoCompleteSearchWords,
-                    key = { it.name }
-                ) { word ->
-                    ListItem(
-                        onClick = rememberThrottleClick {
-                            val query = textState.completionToken().replaceIn(textState.text, word.name)
-                            dispatch(SearchAction.AddSearchHistory(query))
-                            focusRequester.freeFocus()
-                            navigationManager.navigateToSearchResultScreen(
-                                searchWord = query,
-                                isIdSearch = state.isIdSearch,
-                                searchMode = appViewMode
-                            )
-                        },
-                        onLongClick = {
-                            coroutineScope.launch {
-                                com.mrl.pixiv.common.util.copyToClipboard(word.name)
-                            }
-                        },
-                        shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                        content = {
-                            Text(
-                                text = word.name,
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        supportingContent = {
-                            if (word.translatedName.isNotBlank()) {
-                                Text(
-                                    text = word.translatedName,
-//                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        },
-                    )
+        } else {
+            itemsIndexed(
+                items = suggestions,
+                key = { _, word -> "suggestion:${word.name}" },
+                contentType = { _, _ -> "suggestion" },
+            ) { index, word ->
+                SegmentedListItem(
+                    onClick = rememberThrottleClick { onSuggestionClick(word.name) },
+                    shapes = ListItemDefaults.segmentedShapes(index, suggestions.size),
+                    modifier = Modifier.fillMaxWidth().animateItem(),
+                    supportingContent = if (word.translatedName.isNotBlank()) {
+                        { Text(word.translatedName) }
+                    } else {
+                        null
+                    },
+                    onLongClick = { onSuggestionLongClick(word.name) },
+                    colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+                ) {
+                    Text(word.name)
                 }
             }
         }
@@ -424,70 +495,52 @@ private fun PixivLinkSelectionDialog(
 
 @Composable
 private fun SearchScreenAppBar(
-    textState: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    state: TextFieldState,
     focusRequester: FocusRequester,
+    edgePadding: Dp,
     onBack: () -> Unit,
     onSearch: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
+    // 搜索页始终处于展开状态。
+    val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
     TopAppBar(
         title = {},
-        modifier = modifier,
         actions = {
+            // 顶栏操作区自带 4dp 尾部留白。
             Row(
-                modifier = Modifier
-                    .height(56.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().padding(start = edgePadding, end = edgePadding - 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    onClick = onBack,
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back"
-                    )
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                 }
                 Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .padding(horizontal = 8.dp),
-                    shape = MaterialTheme.shapes.extraLarge
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = SearchBarDefaults.inputFieldShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    TextField(
-                        value = textState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester)
-                            .throttleClick {
-                                focusRequester.requestFocus()
-                            },
-                        onValueChange = onValueChange,
+                    // 展开状态下，方向键“下”会把焦点移到下方的补全词与搜索历史。
+                    SearchBarDefaults.InputField(
+                        textFieldState = state,
+                        searchBarState = searchBarState,
+                        onSearch = { onSearch() },
+                        modifier = Modifier.focusRequester(focusRequester),
+                        textStyle = MaterialTheme.typography.bodyLarge,
                         placeholder = { Text(stringResource(RStrings.enter_keywords)) },
-                        colors = TextFieldDefaults.colors(
-                            unfocusedIndicatorColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                        ),
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = { onSearch() }
-                        ),
-                        trailingIcon = if (shouldShowSearchInputClearIcon(textState.text)) {
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingIcon = if (shouldShowSearchInputClearIcon(state.text.toString())) {
                             {
                                 IconButton(
-                                    onClick = { onValueChange(TextFieldValue()) },
+                                    onClick = { state.clearText() },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(RStrings.clear),
-                                    )
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.clear))
                                 }
                             }
                         } else {
@@ -496,7 +549,8 @@ private fun SearchScreenAppBar(
                     )
                 }
             }
-        }
+        },
+        contentPadding = PaddingValues(0.dp),
     )
 }
 

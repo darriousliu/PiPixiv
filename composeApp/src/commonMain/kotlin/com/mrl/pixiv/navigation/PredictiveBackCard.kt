@@ -66,7 +66,7 @@ internal fun PredictiveBackCard(
     val background = MaterialTheme.colorScheme.background
     // 纯黑蒙层无法区分两个黑色页面。使用主题对比色压暗浅色目的地，
     // 并略微提亮深色目的地，保持前景卡片边界清晰。
-    val destinationScrim = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f)
+    val destinationScrim = MaterialTheme.colorScheme.onBackground
     CompositionLocalProvider(LocalNavigationSharedContentEnabled provides (card == null)) {
         Box(
             modifier = Modifier.fillMaxSize()
@@ -88,7 +88,7 @@ internal fun PredictiveBackCard(
                     // 离开场景可在本帧组合结束时清理手势。绘制时读取最新状态，
                     // 避免目的页使用组合阶段捕获的旧值，多绘制一帧全屏蒙层。
                     if (showDestinationScrim && card != null && isActive(card)) {
-                        drawRect(destinationScrim)
+                        drawRect(color = destinationScrim, alpha = 0.18f)
                     }
                 }
                 .background(if (card != null) background else Color.Transparent),

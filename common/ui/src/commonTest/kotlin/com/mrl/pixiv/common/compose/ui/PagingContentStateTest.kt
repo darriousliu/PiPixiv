@@ -60,6 +60,16 @@ class PagingContentStateTest {
         )
     }
 
+    @Test
+    fun overlayFollowsThePageStatusAndKeepsTheListClearOtherwise() {
+        assertEquals(PagingOverlay.Loading, pagingPresentation(states(LoadState.Loading, idle), 0).overlay())
+        assertEquals(PagingOverlay.Empty, pagingPresentation(states(idle, idle), 0).overlay())
+        assertEquals(PagingOverlay.Error, pagingPresentation(states(failure, idle), 0).overlay())
+        assertEquals(PagingOverlay.RefreshError, pagingPresentation(states(failure, idle), 12).overlay())
+        assertEquals(PagingOverlay.None, pagingPresentation(states(LoadState.Loading, idle), 12).overlay())
+        assertEquals(PagingOverlay.None, pagingPresentation(states(idle, LoadState.Loading), 12).overlay())
+    }
+
     private fun states(refresh: LoadState, append: LoadState): CombinedLoadStates {
         val source = LoadStates(refresh = refresh, prepend = idle, append = append)
         return CombinedLoadStates(refresh, idle, append, source)

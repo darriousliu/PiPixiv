@@ -1,72 +1,81 @@
 package com.mrl.pixiv.history
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.HistoryToggleOff
-import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.CombinedLoadStates
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
-import com.mrl.pixiv.common.compose.transparentIndicatorColors
+import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
+import com.mrl.pixiv.common.compose.ui.PageFloatingActions
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Illust
@@ -79,6 +88,8 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.clear
 import com.mrl.pixiv.strings.cloud_history
 import com.mrl.pixiv.strings.enable_history_now
 import com.mrl.pixiv.strings.history_disabled_empty_desc
@@ -87,8 +98,6 @@ import com.mrl.pixiv.strings.history_setting
 import com.mrl.pixiv.strings.local_history
 import com.mrl.pixiv.strings.no_history_records
 import com.mrl.pixiv.strings.search_by_title_author
-import com.mrl.pixiv.strings.switch_to_illust_mode
-import com.mrl.pixiv.strings.switch_to_novel_mode
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -96,6 +105,12 @@ import org.koin.compose.viewmodel.koinViewModel
 private enum class HistorySource {
     Local,
     Cloud,
+}
+
+// Holds the active page's paging items rather than a `::refresh` reference: HotSwan's interpreter
+// writes an interpreted callable reference into this field without proxying it, which throws.
+private class ActivePagingHolder {
+    var items: LazyPagingItems<*>? = null
 }
 
 @Composable
@@ -111,8 +126,9 @@ fun HistoryScreen(
     val cloudHistoryEnabled = historySettings.cloudEnabled
     val localIllustCount by viewModel.localIllustCount.collectAsStateWithLifecycle(0)
     val localNovelCount by viewModel.localNovelCount.collectAsStateWithLifecycle(0)
-    var searchValue by remember { mutableStateOf(TextFieldValue(state.currentSearch)) }
+    val searchState = rememberTextFieldState(state.currentSearch)
     val scope = rememberCoroutineScope()
+    val activePaging = remember { ActivePagingHolder() }
     val sources = remember(isPremium, historyEnabled, cloudHistoryEnabled) {
         if (isPremium && historyEnabled && cloudHistoryEnabled) {
             listOf(HistorySource.Local, HistorySource.Cloud)
@@ -122,11 +138,19 @@ fun HistoryScreen(
     }
     val pagerState = rememberPagerState { sources.size }
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, sources.lastIndex)
+    val activeSource = sources.getOrElse(selectedTabIndex) { sources.last() }
+    val bottomBaseline = effectiveBottomBaseline()
+    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 2)
 
     LaunchedEffect(sources.size) {
         if (pagerState.currentPage >= sources.size) {
             pagerState.scrollToPage(sources.lastIndex.coerceAtLeast(0))
         }
+    }
+    // 输入框文本变化时同步搜索词；仅移动光标不会触发。
+    LaunchedEffect(searchState) {
+        snapshotFlow { searchState.text.toString() }
+            .collect { viewModel.dispatch(HistoryAction.UpdateSearch(it)) }
     }
 
     Scaffold(
@@ -134,12 +158,8 @@ fun HistoryScreen(
         topBar = {
             Column {
                 HistoryAppBar(
-                    searchValue = searchValue,
-                    onValueChange = {
-                        searchValue = it
-                        viewModel.dispatch(HistoryAction.UpdateSearch(it.text))
-                    },
-                    onBack = { navigationManager.popBackStack() },
+                    searchState = searchState,
+                    onBack ={ navigationManager.popBackStack() },
                     onSettings = navigationManager::navigateToHistorySettingScreen,
                 )
                 PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
@@ -163,12 +183,44 @@ fun HistoryScreen(
             }
         },
         floatingActionButton = {
-            HistoryViewModeToggleButton(
-                currentMode = state.mode,
-                onModeChange = { viewModel.dispatch(HistoryAction.UpdateMode(it)) },
-            )
+            val canScrollBackward = when (activeSource) {
+                HistorySource.Local -> when (state.mode) {
+                    AppViewMode.ILLUST -> viewModel.localIllustGridState.canScrollBackward
+                    AppViewMode.NOVEL -> viewModel.localNovelGridState.canScrollBackward
+                }
+
+                HistorySource.Cloud -> historyEnabled && when (state.mode) {
+                    AppViewMode.ILLUST -> viewModel.cloudIllustGridState.canScrollBackward
+                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
+                }
+            }
+            PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
+                BackToTopButton(
+                    visibility = canScrollBackward,
+                    onBackToTop = {
+                        when (activeSource) {
+                            HistorySource.Local -> when (state.mode) {
+                                AppViewMode.ILLUST -> viewModel.localIllustGridState.scrollToItem(0)
+                                AppViewMode.NOVEL -> viewModel.localNovelGridState.scrollToItem(0)
+                            }
+
+                            HistorySource.Cloud -> if (historyEnabled) {
+                                when (state.mode) {
+                                    AppViewMode.ILLUST -> viewModel.cloudIllustGridState.scrollToItem(0)
+                                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.scrollToItem(0)
+                                }
+                            }
+                        }
+                    },
+                    onRefresh = { activePaging.items?.refresh() },
+                )
+                ViewModeToggleButton(
+                    currentMode = state.mode,
+                    onModeChange = { viewModel.dispatch(HistoryAction.UpdateMode(it)) },
+                )
+            }
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
@@ -181,9 +233,13 @@ fun HistoryScreen(
                     when (state.mode) {
                         AppViewMode.ILLUST -> {
                             val illusts = viewModel.localIllusts.collectAsLazyPagingItems()
+                            if (isActivePage) {
+                                SideEffect { activePaging.items = illusts }
+                            }
                             IllustHistoryPage(
                                 illusts = illusts,
                                 lazyGridState = viewModel.localIllustGridState,
+                                bottomContentPadding = bottomContentPadding,
                                 isActive = isActivePage,
                                 showDisabledShortcut = !historyEnabled && localIllustCount == 0,
                                 onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -194,14 +250,19 @@ fun HistoryScreen(
 
                         AppViewMode.NOVEL -> {
                             val novels = viewModel.localNovels.collectAsLazyPagingItems()
+                            if (isActivePage) {
+                                SideEffect { activePaging.items = novels }
+                            }
                             NovelHistoryPage(
                                 novels = novels,
-                                lazyListState = viewModel.localNovelListState,
+                                lazyGridState = viewModel.localNovelGridState,
+                                bottomContentPadding = bottomContentPadding,
                                 isActive = isActivePage,
                                 showDisabledShortcut = !historyEnabled && localNovelCount == 0,
                                 onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                 navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                                 navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                                source = HistorySource.Local,
                             )
                         }
                     }
@@ -209,6 +270,9 @@ fun HistoryScreen(
 
                 HistorySource.Cloud -> {
                     if (!historyEnabled) {
+                        if (isActivePage) {
+                            SideEffect { activePaging.items = null }
+                        }
                         DisabledHistoryShortcut(
                             onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                         )
@@ -216,9 +280,13 @@ fun HistoryScreen(
                         when (state.mode) {
                             AppViewMode.ILLUST -> {
                                 val illusts = viewModel.cloudIllusts.collectAsLazyPagingItems()
+                                if (isActivePage) {
+                                    SideEffect { activePaging.items = illusts }
+                                }
                                 IllustHistoryPage(
                                     illusts = illusts,
                                     lazyGridState = viewModel.cloudIllustGridState,
+                                    bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
                                     showDisabledShortcut = false,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
@@ -229,14 +297,19 @@ fun HistoryScreen(
 
                             AppViewMode.NOVEL -> {
                                 val novels = viewModel.cloudNovels.collectAsLazyPagingItems()
+                                if (isActivePage) {
+                                    SideEffect { activePaging.items = novels }
+                                }
                                 NovelHistoryPage(
                                     novels = novels,
-                                    lazyListState = viewModel.cloudNovelListState,
+                                    lazyGridState = viewModel.cloudNovelGridState,
+                                    bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
                                     showDisabledShortcut = false,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                     navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                                     navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                                    source = HistorySource.Cloud,
                                 )
                             }
                         }
@@ -248,42 +321,10 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun HistoryViewModeToggleButton(
-    currentMode: AppViewMode,
-    onModeChange: (AppViewMode) -> Unit,
-) {
-    FloatingActionButton(
-        onClick = {
-            onModeChange(
-                when (currentMode) {
-                    AppViewMode.ILLUST -> AppViewMode.NOVEL
-                    AppViewMode.NOVEL -> AppViewMode.ILLUST
-                }
-            )
-        }
-    ) {
-        when (currentMode) {
-            AppViewMode.ILLUST -> {
-                Icon(
-                    imageVector = Icons.Rounded.Book,
-                    contentDescription = stringResource(RStrings.switch_to_novel_mode),
-                )
-            }
-
-            AppViewMode.NOVEL -> {
-                Icon(
-                    imageVector = Icons.Rounded.Image,
-                    contentDescription = stringResource(RStrings.switch_to_illust_mode),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun IllustHistoryPage(
     illusts: LazyPagingItems<Illust>,
     lazyGridState: LazyGridState,
+    bottomContentPadding: Dp,
     isActive: Boolean,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
@@ -300,7 +341,13 @@ private fun IllustHistoryPage(
     }
 
     val layoutParams = IllustGridDefaults.relatedLayoutParameters()
-    Box(modifier = Modifier.fillMaxSize()) {
+    ContentPullToRefreshBox(
+        isRefreshing = illusts.loadState.refresh is LoadState.Loading,
+        hasContent = illusts.itemCount > 0,
+        showRefreshIndicator = source == HistorySource.Cloud,
+        onRefresh = illusts::refresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         LazyVerticalGrid(
             state = lazyGridState,
             modifier = Modifier.fillMaxSize(),
@@ -308,11 +355,10 @@ private fun IllustHistoryPage(
             verticalArrangement = layoutParams.verticalArrangement,
             horizontalArrangement = layoutParams.horizontalArrangement,
             contentPadding = PaddingValues(
-                start = 8.dp,
-                top = 8.dp,
-                end = 8.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues()
-                    .calculateBottomPadding() + 88.dp
+                start = layoutParams.edgePadding,
+                top = 12.dp,
+                end = layoutParams.edgePadding,
+                bottom = bottomContentPadding,
             ),
         ) {
             illustGrid(
@@ -334,6 +380,7 @@ private fun IllustHistoryPage(
         HistoryPageOverlay(
             loadStates = illusts.loadState,
             itemCount = illusts.itemCount,
+            bottomContentPadding = bottomContentPadding,
             onRetry = illusts::retry,
             showDisabledShortcut = showDisabledShortcut,
             onOpenHistorySettings = onOpenHistorySettings,
@@ -348,30 +395,39 @@ private fun IllustHistoryPage(
 @Composable
 private fun NovelHistoryPage(
     novels: LazyPagingItems<Novel>,
-    lazyListState: LazyListState,
+    lazyGridState: LazyGridState,
+    bottomContentPadding: Dp,
     isActive: Boolean,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
     navToNovelDetailScreen: (Long) -> Unit,
     navToNovelSeriesScreen: (Long) -> Unit,
+    source: HistorySource,
 ) {
-    val controller = remember(lazyListState) {
-        keyboardScrollerController(lazyListState) {
-            lazyListState.layoutInfo.viewportSize.height.toFloat()
+    val controller = remember(lazyGridState) {
+        keyboardScrollerController(lazyGridState) {
+            lazyGridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
     if (isActive) {
         KeyEventListener(controller)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
+    ContentPullToRefreshBox(
+        isRefreshing = novels.loadState.refresh is LoadState.Loading,
+        hasContent = novels.itemCount > 0,
+        showRefreshIndicator = source == HistorySource.Cloud,
+        onRefresh = novels::refresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        NovelGrid(
             modifier = Modifier.fillMaxSize(),
-            state = lazyListState,
+            state = lazyGridState,
             contentPadding = PaddingValues(
+                start = CardListSpacing.edgePadding(),
                 top = 8.dp,
-                bottom = WindowInsets.navigationBars.asPaddingValues()
-                    .calculateBottomPadding() + 88.dp
+                end = CardListSpacing.edgePadding(),
+                bottom = bottomContentPadding,
             ),
         ) {
             items(
@@ -398,7 +454,7 @@ private fun NovelHistoryPage(
                 novels.loadState.refresh is LoadState.NotLoading &&
                 novels.loadState.append !is LoadState.NotLoading
             ) {
-                item(key = "append_state") {
+                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                     PagingAppendState(novels.loadState, novels.itemCount, novels::retry)
                 }
             }
@@ -406,12 +462,13 @@ private fun NovelHistoryPage(
         HistoryPageOverlay(
             loadStates = novels.loadState,
             itemCount = novels.itemCount,
+            bottomContentPadding = bottomContentPadding,
             onRetry = novels::retry,
             showDisabledShortcut = showDisabledShortcut,
             onOpenHistorySettings = onOpenHistorySettings,
         )
         VerticalScrollbar(
-            state = lazyListState,
+            state = lazyGridState,
             modifier = Modifier.align(Alignment.CenterEnd)
         )
     }
@@ -421,6 +478,7 @@ private fun NovelHistoryPage(
 private fun HistoryPageOverlay(
     loadStates: CombinedLoadStates,
     itemCount: Int,
+    bottomContentPadding: Dp,
     onRetry: () -> Unit,
     showDisabledShortcut: Boolean,
     onOpenHistorySettings: () -> Unit,
@@ -436,11 +494,7 @@ private fun HistoryPageOverlay(
             itemCount = itemCount,
             onRetry = onRetry,
             modifier = Modifier.fillMaxSize().padding(
-                bottom = if (itemCount > 0) {
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
-                } else {
-                    0.dp
-                },
+                bottom = if (itemCount > 0) bottomContentPadding else 0.dp,
             ),
             emptyMessage = stringResource(RStrings.no_history_records),
         )
@@ -460,7 +514,10 @@ private fun DisabledHistoryShortcut(
             description = stringResource(RStrings.history_disabled_empty_desc),
             icon = Icons.Rounded.HistoryToggleOff,
             action = {
-                Button(onClick = onOpenHistorySettings) {
+                Button(
+                    onClick = onOpenHistorySettings,
+                    colors = ButtonDefaults.filledTonalButtonColors(),
+                ) {
                     Text(text = stringResource(RStrings.enable_history_now))
                 }
             },
@@ -470,44 +527,74 @@ private fun DisabledHistoryShortcut(
 
 @Composable
 internal fun HistoryAppBar(
-    searchValue: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    searchState: TextFieldState,
     onSettings: () -> Unit,
     onBack: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     TopAppBar(
         title = {
-            TextField(
-                value = searchValue,
-                onValueChange = onValueChange,
-                colors = transparentIndicatorColors.copy(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent
-                ),
-                placeholder = {
-                    Text(
-                        text = stringResource(RStrings.search_by_title_author),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
-                    IconButton(
-                        onClick = { onValueChange(TextFieldValue()) },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Clear,
-                            contentDescription = "Clear"
-                        )
-                    }
-                },
-                singleLine = true,
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            )
+            Surface(
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                BasicTextField(
+                    state = searchState,
+                    modifier = Modifier.fillMaxSize(),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = { focusManager.clearFocus() },
+                    decorator = { innerTextField ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = 16.dp,
+                                    end = if (searchState.text.isNotEmpty()) 4.dp else 16.dp,
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (searchState.text.isEmpty()) {
+                                    Text(
+                                        text = stringResource(RStrings.search_by_title_author),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                innerTextField()
+                            }
+                            if (searchState.text.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { searchState.clearText() },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Clear,
+                                        contentDescription = stringResource(RStrings.clear),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            }
         },
         actions = {
             IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) {
@@ -524,7 +611,7 @@ internal fun HistoryAppBar(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back"
+                    contentDescription = stringResource(RStrings.back),
                 )
             }
         }

@@ -6,6 +6,10 @@
     <string name="content_empty_downloads">لا توجد مهام تنزيل بعد</string>
     <string name="content_error_title">يتعذر التحميل حاليًا</string>
     <string name="content_error_description">يرجى إعادة المحاولة بعد قليل</string>
+    <string name="pixiv_maintenance_title">Pixiv قيد الصيانة</string>
+    <string name="pixiv_maintenance_description">خوادم Pixiv قيد الصيانة. يرجى المحاولة لاحقًا</string>
+    <string name="pixiv_server_error_title">Pixiv غير متاح مؤقتًا</string>
+    <string name="pixiv_server_error_description">أعادت خوادم Pixiv خطأً (HTTP %1$d). يرجى المحاولة لاحقًا</string>
     <string name="page_unavailable_title">الصفحة غير متاحة مؤقتًا</string>
     <string name="page_unavailable_message">واجهت هذه الصفحة مشكلة ولا يمكن المتابعة حاليًا. ارجع وحاول مرة أخرى.</string>
 </resources>

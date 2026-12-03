@@ -1,16 +1,20 @@
 package com.mrl.pixiv.search.result
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -23,13 +27,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +39,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,29 +47,37 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.analytics.trackTab
+import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
+import com.mrl.pixiv.common.compose.layout.PageFabBottomSpacing
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
+import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.setting.SearchResultDisplayMode
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
 import com.mrl.pixiv.common.kts.itemIndexKey
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.paged.PageControls
 import com.mrl.pixiv.common.paged.PagedIllustGrid
 import com.mrl.pixiv.common.paged.PagedNovelList
@@ -75,7 +85,6 @@ import com.mrl.pixiv.common.paged.PagedUserList
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.feed.FeedCapability
-import com.mrl.pixiv.common.repository.feed.PagedFeedState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
@@ -93,21 +102,16 @@ import com.mrl.pixiv.strings.switch_to_latest
 import com.mrl.pixiv.strings.users
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-internal enum class SearchResultContentLayout(
-    val compactNovelTitle: Boolean = false,
-    val novelHorizontalPadding: Int = 16,
-) {
+internal enum class SearchResultContentLayout {
     SQUARE_ILLUST,
     ORIGINAL_ASPECT_RATIO_ILLUST,
-    COMPACT_NOVEL_LIST(
-        compactNovelTitle = true,
-        novelHorizontalPadding = 0,
-    ),
+    NOVEL_GRID,
 }
 
 internal fun resolveSearchResultContentLayout(
@@ -121,7 +125,7 @@ internal fun resolveSearchResultContentLayout(
                 SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST
         }
 
-        AppViewMode.NOVEL -> SearchResultContentLayout.COMPACT_NOVEL_LIST
+        AppViewMode.NOVEL -> SearchResultContentLayout.NOVEL_GRID
     }
 
 @Composable
@@ -162,18 +166,16 @@ fun SearchResultsScreen(
 
     val squareIllustGridState = rememberLazyGridState()
     val originalAspectRatioIllustGridState = rememberLazyStaggeredGridState()
-    val novelsListState = rememberLazyListState()
+    val novelsGridState = rememberLazyGridState()
     val usersListState = rememberLazyListState()
-    LaunchedEffect(
-        state.searchFilter,
-        state.bookmarkNumRange,
-        state.bookmarkStringRange,
-        state.searchDateRange
-    ) {
-        if (!usePagedSearchResults) {
-            squareIllustGridState.scrollToItem(0)
-            originalAspectRatioIllustGridState.scrollToItem(0)
-            novelsListState.scrollToItem(0)
+    if (!usePagedSearchResults) {
+        LaunchedEffect(viewModel) {
+            // 跳过当前搜索条件，保留从详情返回时恢复的滚动位置。
+            viewModel.uiState.drop(1).collect {
+                squareIllustGridState.requestScrollToItem(0)
+                originalAspectRatioIllustGridState.requestScrollToItem(0)
+                novelsGridState.requestScrollToItem(0)
+            }
         }
     }
     var refreshIllustResults by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -204,8 +206,8 @@ fun SearchResultsScreen(
                             }
                     }
 
-                    AppViewMode.NOVEL -> keyboardScrollerController(novelsListState) {
-                        novelsListState.layoutInfo.viewportSize.height.toFloat()
+                    AppViewMode.NOVEL -> keyboardScrollerController(novelsGridState) {
+                        novelsGridState.layoutInfo.viewportSize.height.toFloat()
                     }
                 }
             }
@@ -216,22 +218,21 @@ fun SearchResultsScreen(
         }
     }
 
-    @Composable
-    fun ManualPagingToolbar(
-        state: PagedFeedState<*>,
-        page: SearchResultsPage,
-        modifier: Modifier = Modifier,
-    ) {
-        PageControls(
-            // The page status owns failure feedback and its retry action.
-            state = state.copy(error = null),
-            onPreviousPage = { viewModel.loadPreviousManualPage(page) },
-            onNextPage = { viewModel.loadNextManualPage(page) },
-            onLoadPage = { viewModel.loadManualPage(page, it) },
-            onRetry = { viewModel.refreshManualPage(page) },
-            modifier = modifier,
-        )
+    val manualIllustResults = if (usePagedSearchResults && searchMode == AppViewMode.ILLUST) {
+        viewModel.manualIllustResults.collectAsStateWithLifecycle().value
+    } else null
+    val manualNovelResults = if (usePagedSearchResults && searchMode == AppViewMode.NOVEL) {
+        viewModel.manualNovelResults.collectAsStateWithLifecycle().value
+    } else null
+    val manualUserResults = if (usePagedSearchResults) {
+        viewModel.manualUserResults.collectAsStateWithLifecycle().value
+    } else null
+    val activeManualResults = when (page) {
+        SearchResultsPage.IllustsOrNovel -> manualIllustResults ?: manualNovelResults
+        SearchResultsPage.Users -> manualUserResults
     }
+    val showPopularNotice = activeManualResults != null && page == SearchResultsPage.IllustsOrNovel &&
+            viewModel.isPopularPreview(isPremium)
 
     KeyEventListener(controller)
 
@@ -240,7 +241,8 @@ fun SearchResultsScreen(
         trackTab("SearchResults", page)
     }
 
-    Scaffold(
+    SearchResultLayout(
+        modifier = modifier,
         topBar = {
             Column {
                 SearchResultAppBar(
@@ -258,6 +260,9 @@ fun SearchResultsScreen(
                         viewModel.dispatch(SearchResultAction.UpdateSearchDateRange(it))
                     },
                     popBack = navigationManager::popBackStack,
+                    onSearchClick = {
+                        navigationManager.navigateToSearchFromResults(state.searchWords, searchMode)
+                    },
                     showBottomSheet = {
                         showBottomSheet = true
                     },
@@ -284,12 +289,28 @@ fun SearchResultsScreen(
                 }
             }
         },
+        pagingControls = {
+            if (activeManualResults != null) {
+                if (activeManualResults.capability != FeedCapability.SINGLE_PAGE) {
+                    key(page) {
+                        PageControls(
+                            state = activeManualResults.copy(error = null),
+                            onPreviousPage = { viewModel.loadPreviousManualPage(page) },
+                            onNextPage = { viewModel.loadNextManualPage(page) },
+                            onLoadPage = { viewModel.loadManualPage(page, it) },
+                            onRetry = { viewModel.refreshManualPage(page) },
+                        )
+                    }
+                } else if (showPopularNotice) {
+                    PopularPreviewNotice(onSwitchToLatest = viewModel::switchToLatestSort)
+                }
+            }
+        },
         floatingActionButton = {
-            val currentPage = pages[pagerState.currentPage]
             val onRefresh: () -> Unit = if (usePagedSearchResults) {
-                { viewModel.refreshManualPage(currentPage) }
+                { viewModel.refreshManualPage(page) }
             } else {
-                when (currentPage) {
+                when (page) {
                     SearchResultsPage.IllustsOrNovel -> {
                         when (searchMode) {
                             AppViewMode.ILLUST -> refreshIllustResults ?: {}
@@ -300,7 +321,7 @@ fun SearchResultsScreen(
                     SearchResultsPage.Users -> refreshUserResults ?: {}
                 }
             }
-            val scrollState = when (currentPage) {
+            val scrollState = when (page) {
                 SearchResultsPage.IllustsOrNovel -> {
                     when (searchMode) {
                         AppViewMode.ILLUST -> when (searchResultIllustLayout) {
@@ -309,7 +330,7 @@ fun SearchResultsScreen(
                                 originalAspectRatioIllustGridState
                         }
 
-                        AppViewMode.NOVEL -> novelsListState
+                        AppViewMode.NOVEL -> novelsGridState
                     }
                 }
 
@@ -328,25 +349,16 @@ fun SearchResultsScreen(
                 onRefresh = onRefresh,
             )
         },
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
-    ) {
+    ) { bottomContentPadding ->
         HorizontalPager(
             state = pagerState,
-            modifier = modifier.padding(it),
+            modifier = Modifier.fillMaxSize(),
         ) { index ->
-            val navigationBarBottomPadding = WindowInsets.navigationBars.asPaddingValues()
-                .calculateBottomPadding()
-
             when (pages[index]) {
                 SearchResultsPage.IllustsOrNovel -> {
                     when (contentLayout) {
                         SearchResultContentLayout.SQUARE_ILLUST,
                         SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST -> {
-                            val manualIllustResults = if (usePagedSearchResults) {
-                                viewModel.manualIllustResults.collectAsStateWithLifecycle().value
-                            } else {
-                                null
-                            }
                             val searchResults = if (usePagedSearchResults) {
                                 null
                             } else {
@@ -389,15 +401,6 @@ fun SearchResultsScreen(
 
                             val isRefreshing = manualIllustResults?.isLoading
                                 ?: (searchResults?.loadState?.refresh is LoadState.Loading)
-                            val showPopularPreviewNotice =
-                                manualIllustResults != null &&
-                                        viewModel.isPopularPreview(isPremium)
-                            val showPagingControls =
-                                manualIllustResults?.capability != null &&
-                                        manualIllustResults.capability != FeedCapability.SINGLE_PAGE
-                            val bottomContentPadding = navigationBarBottomPadding +
-                                    if (showPagingControls || showPopularPreviewNotice) 88.dp else 0.dp
-
                             ContentPullToRefreshBox(
                                 hasContent = (manualIllustResults?.items?.size
                                     ?: searchResults?.itemCount ?: 0) > 0,
@@ -422,9 +425,9 @@ fun SearchResultsScreen(
                                             horizontalArrangement =
                                                 squareLayoutParams.horizontalArrangement,
                                             contentPadding = PaddingValues(
-                                                start = 8.dp,
-                                                top = 8.dp,
-                                                end = 8.dp,
+                                                start = squareLayoutParams.edgePadding,
+                                                top = 12.dp,
+                                                end = squareLayoutParams.edgePadding,
                                                 bottom = bottomContentPadding,
                                             ),
                                         ) {
@@ -457,7 +460,6 @@ fun SearchResultsScreen(
                                                             loadStates = searchResults.loadState,
                                                             itemCount = searchResults.itemCount,
                                                             onRetry = searchResults::retry,
-                                                            modifier = Modifier.padding(bottom = 72.dp),
                                                         )
                                                     }
                                                 }
@@ -480,9 +482,9 @@ fun SearchResultsScreen(
                                             horizontalArrangement =
                                                 originalAspectRatioLayoutParams.horizontalArrangement,
                                             contentPadding = PaddingValues(
-                                                start = 8.dp,
-                                                top = 8.dp,
-                                                end = 8.dp,
+                                                start = originalAspectRatioLayoutParams.edgePadding,
+                                                top = 12.dp,
+                                                end = originalAspectRatioLayoutParams.edgePadding,
                                                 bottom = bottomContentPadding,
                                             ),
                                         ) {
@@ -546,7 +548,6 @@ fun SearchResultsScreen(
                                                             loadStates = searchResults.loadState,
                                                             itemCount = searchResults.itemCount,
                                                             onRetry = searchResults::retry,
-                                                            modifier = Modifier.padding(bottom = 72.dp),
                                                         )
                                                     }
                                                 }
@@ -562,51 +563,20 @@ fun SearchResultsScreen(
                                     ManualSearchResultsStatus(
                                         state = manualIllustResults,
                                         onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        modifier = Modifier.padding(
-                                            bottom = maxOf(
-                                                bottomContentPadding,
-                                                navigationBarBottomPadding + 80.dp
-                                            )
-                                        ),
+                                        modifier = Modifier.padding(bottom = bottomContentPadding),
                                     )
                                 } else if (searchResults != null) {
                                     PagingContentState(
                                         loadStates = searchResults.loadState,
                                         itemCount = searchResults.itemCount,
                                         onRetry = searchResults::retry,
-                                        modifier = Modifier.padding(
-                                            bottom = maxOf(
-                                                bottomContentPadding,
-                                                navigationBarBottomPadding + 80.dp
-                                            )
-                                        ),
-                                    )
-                                }
-                                if (manualIllustResults != null && showPagingControls) {
-                                    ManualPagingToolbar(
-                                        state = manualIllustResults,
-                                        page = SearchResultsPage.IllustsOrNovel,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding()
-                                    )
-                                } else if (showPopularPreviewNotice) {
-                                    PopularPreviewNotice(
-                                        onSwitchToLatest = viewModel::switchToLatestSort,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding(),
+                                        modifier = Modifier.padding(bottom = bottomContentPadding),
                                     )
                                 }
                             }
                         }
 
-                        SearchResultContentLayout.COMPACT_NOVEL_LIST -> {
-                            val manualNovelResults = if (usePagedSearchResults) {
-                                viewModel.manualNovelResults.collectAsStateWithLifecycle().value
-                            } else {
-                                null
-                            }
+                        SearchResultContentLayout.NOVEL_GRID -> {
                             val novelSearchResults = if (usePagedSearchResults) {
                                 null
                             } else {
@@ -630,7 +600,7 @@ fun SearchResultsScreen(
                                     eventId = manualNovelResults.scrollToTopEventId,
                                     lastConsumedEventId = lastConsumedNovelScrollEventId,
                                     onEventConsumed = { lastConsumedNovelScrollEventId = it },
-                                    onScrollToTop = { novelsListState.scrollToItem(0) },
+                                    onScrollToTop = { novelsGridState.scrollToItem(0) },
                                 )
                             }
                             if (novelSearchResults != null) {
@@ -641,15 +611,6 @@ fun SearchResultsScreen(
 
                             val isNovelRefreshing = manualNovelResults?.isLoading
                                 ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
-                            val showPopularPreviewNotice =
-                                manualNovelResults != null &&
-                                        viewModel.isPopularPreview(isPremium)
-                            val showPagingControls =
-                                manualNovelResults?.capability != null &&
-                                        manualNovelResults.capability != FeedCapability.SINGLE_PAGE
-                            val bottomContentPadding = navigationBarBottomPadding +
-                                    if (showPagingControls || showPopularPreviewNotice) 88.dp else 0.dp
-
                             ContentPullToRefreshBox(
                                 hasContent = (manualNovelResults?.items?.size
                                     ?: novelSearchResults?.itemCount ?: 0) > 0,
@@ -663,13 +624,13 @@ fun SearchResultsScreen(
                                 },
                                 state = novelPullRefreshState,
                             ) {
-                                LazyColumn(
+                                NovelGrid(
                                     modifier = Modifier.fillMaxSize(),
-                                    state = novelsListState,
+                                    state = novelsGridState,
                                     contentPadding = PaddingValues(
-                                        start = contentLayout.novelHorizontalPadding.dp,
+                                        start = CardListSpacing.edgePadding(),
                                         top = 10.dp,
-                                        end = contentLayout.novelHorizontalPadding.dp,
+                                        end = CardListSpacing.edgePadding(),
                                         bottom = bottomContentPadding,
                                     ),
                                 ) {
@@ -678,7 +639,6 @@ fun SearchResultsScreen(
                                             state = manualNovelResults,
                                             onNovelClick = navigationManager::navigateToNovelDetailScreen,
                                             onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                            compactTitle = contentLayout.compactNovelTitle,
                                         )
                                     } else if (novelSearchResults != null) {
                                         items(
@@ -696,7 +656,6 @@ fun SearchResultsScreen(
                                                         )
                                                     },
                                                     onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                                    compactTitle = contentLayout.compactNovelTitle,
                                                     onBookmarkClick = { isBookmarked, restrict, tags ->
                                                         if (isBookmarked) {
                                                             BookmarkState.deleteBookmarkNovel(novel.id)
@@ -719,59 +678,32 @@ fun SearchResultsScreen(
                                             novelSearchResults.loadState.refresh is LoadState.NotLoading &&
                                             novelSearchResults.loadState.append !is LoadState.NotLoading
                                         ) {
-                                            item(key = "append_state") {
+                                            item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                                                 PagingAppendState(
                                                     loadStates = novelSearchResults.loadState,
                                                     itemCount = novelSearchResults.itemCount,
                                                     onRetry = novelSearchResults::retry,
-                                                    modifier = Modifier.padding(bottom = 72.dp),
                                                 )
                                             }
                                         }
                                     }
                                 }
                                 VerticalScrollbar(
-                                    state = novelsListState,
+                                    state = novelsGridState,
                                     modifier = Modifier.align(Alignment.CenterEnd)
                                 )
                                 if (manualNovelResults != null) {
                                     ManualSearchResultsStatus(
                                         state = manualNovelResults,
                                         onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        modifier = Modifier.padding(
-                                            bottom = maxOf(
-                                                bottomContentPadding,
-                                                navigationBarBottomPadding + 80.dp
-                                            )
-                                        ),
+                                        modifier = Modifier.padding(bottom = bottomContentPadding),
                                     )
                                 } else if (novelSearchResults != null) {
                                     PagingContentState(
                                         loadStates = novelSearchResults.loadState,
                                         itemCount = novelSearchResults.itemCount,
                                         onRetry = novelSearchResults::retry,
-                                        modifier = Modifier.padding(
-                                            bottom = maxOf(
-                                                bottomContentPadding,
-                                                navigationBarBottomPadding + 80.dp
-                                            )
-                                        ),
-                                    )
-                                }
-                                if (manualNovelResults != null && showPagingControls) {
-                                    ManualPagingToolbar(
-                                        state = manualNovelResults,
-                                        page = SearchResultsPage.IllustsOrNovel,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding()
-                                    )
-                                } else if (showPopularPreviewNotice) {
-                                    PopularPreviewNotice(
-                                        onSwitchToLatest = viewModel::switchToLatestSort,
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .navigationBarsPadding(),
+                                        modifier = Modifier.padding(bottom = bottomContentPadding),
                                     )
                                 }
                             }
@@ -780,11 +712,6 @@ fun SearchResultsScreen(
                 }
 
                 SearchResultsPage.Users -> {
-                    val manualUserResults = if (usePagedSearchResults) {
-                        viewModel.manualUserResults.collectAsStateWithLifecycle().value
-                    } else {
-                        null
-                    }
                     val userSearchResults = if (usePagedSearchResults) {
                         null
                     } else {
@@ -813,12 +740,6 @@ fun SearchResultsScreen(
 
                     val isUserRefreshing = manualUserResults?.isLoading
                         ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
-                    val showPagingControls =
-                        manualUserResults?.capability != null &&
-                                manualUserResults.capability != FeedCapability.SINGLE_PAGE
-                    val bottomContentPadding = navigationBarBottomPadding +
-                            if (showPagingControls) 88.dp else 0.dp
-
                     ContentPullToRefreshBox(
                         hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
                         ?: 0) > 0,
@@ -836,12 +757,12 @@ fun SearchResultsScreen(
                             modifier = Modifier.fillMaxSize(),
                             state = usersListState,
                             contentPadding = PaddingValues(
-                                start = 16.dp,
+                                start = CardListSpacing.edgePadding(),
                                 top = 10.dp,
-                                end = 16.dp,
+                                end = CardListSpacing.edgePadding(),
                                 bottom = bottomContentPadding,
                             ),
-                            verticalArrangement = 10f.spaceBy,
+                            verticalArrangement = CardListSpacing.itemArrangement(),
                         ) {
                             if (manualUserResults != null) {
                                 PagedUserList(
@@ -889,7 +810,6 @@ fun SearchResultsScreen(
                                             loadStates = userSearchResults.loadState,
                                             itemCount = userSearchResults.itemCount,
                                             onRetry = userSearchResults::retry,
-                                            modifier = Modifier.padding(bottom = 72.dp),
                                         )
                                     }
                                 }
@@ -903,33 +823,14 @@ fun SearchResultsScreen(
                             ManualSearchResultsStatus(
                                 state = manualUserResults,
                                 onRetry = { viewModel.refreshManualPage(SearchResultsPage.Users) },
-                                modifier = Modifier.padding(
-                                    bottom = maxOf(
-                                        bottomContentPadding,
-                                        navigationBarBottomPadding + 80.dp
-                                    )
-                                ),
+                                modifier = Modifier.padding(bottom = bottomContentPadding),
                             )
                         } else if (userSearchResults != null) {
                             PagingContentState(
                                 loadStates = userSearchResults.loadState,
                                 itemCount = userSearchResults.itemCount,
                                 onRetry = userSearchResults::retry,
-                                modifier = Modifier.padding(
-                                    bottom = maxOf(
-                                        bottomContentPadding,
-                                        navigationBarBottomPadding + 80.dp
-                                    )
-                                ),
-                            )
-                        }
-                        if (manualUserResults != null && showPagingControls) {
-                            ManualPagingToolbar(
-                                state = manualUserResults,
-                                page = SearchResultsPage.Users,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .navigationBarsPadding(),
+                                modifier = Modifier.padding(bottom = bottomContentPadding),
                             )
                         }
                     }
@@ -957,6 +858,53 @@ fun SearchResultsScreen(
 }
 
 @Composable
+internal fun SearchResultLayout(
+    topBar: @Composable () -> Unit,
+    pagingControls: @Composable () -> Unit,
+    floatingActionButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (bottomContentPadding: Dp) -> Unit,
+) {
+    val baseline = maxOf(
+        effectiveBottomBaseline(),
+        WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
+    )
+    val viewportInsets = pageContentWindowInsets()
+    val direction = LocalLayoutDirection.current
+
+    Scaffold(
+        modifier = modifier,
+        topBar = topBar,
+        contentWindowInsets = viewportInsets,
+        bottomBar = {
+            // 页码栏与提示只使用 FAB 旁的剩余宽度，两侧拥有独立的点击区。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(viewportInsets.only(WindowInsetsSides.Horizontal))
+                    .padding(end = PageFabBottomSpacing, bottom = baseline),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) { pagingControls() }
+                Box(Modifier.padding(bottom = PageFabBottomSpacing)) { floatingActionButton() }
+            }
+        },
+    ) { innerPadding ->
+        // Scaffold 已测得整行高度；仅把底部占位传入列表，让结果仍可滚过透明底栏。
+        val controlsHeight = innerPadding.calculateBottomPadding() - baseline
+        Box(
+            Modifier.fillMaxSize().padding(
+                start = innerPadding.calculateStartPadding(direction),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(direction),
+            ),
+        ) {
+            content(baseline.fabContentBottomPadding(fabCount = 1, overlayHeight = controlsHeight))
+        }
+    }
+}
+
+@Composable
 private fun ScrollToTopOnPageChange(
     eventId: Long,
     lastConsumedEventId: Long?,
@@ -975,30 +923,20 @@ private fun ScrollToTopOnPageChange(
 }
 
 @Composable
-private fun PopularPreviewNotice(
+internal fun PopularPreviewNotice(
     onSwitchToLatest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 1.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    InfoGroup(modifier = modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
+        Text(
+            text = stringResource(RStrings.popular_preview_paging_unavailable),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        TextButton(
+            onClick = onSwitchToLatest,
+            modifier = Modifier.align(Alignment.End),
         ) {
-            Text(
-                text = stringResource(RStrings.popular_preview_paging_unavailable),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            TextButton(onClick = onSwitchToLatest) {
-                Text(text = stringResource(RStrings.switch_to_latest))
-            }
+            Text(text = stringResource(RStrings.switch_to_latest))
         }
     }
 }

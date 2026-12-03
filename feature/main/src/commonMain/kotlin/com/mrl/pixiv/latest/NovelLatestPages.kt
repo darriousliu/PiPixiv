@@ -1,12 +1,10 @@
 package com.mrl.pixiv.latest
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,9 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Card
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,20 +27,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil3.compose.AsyncImage
-import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
-import com.mrl.pixiv.common.compose.layout.withMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.novel.NovelWatchlistSeries
@@ -62,14 +62,16 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun NewNovelPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
 ) {
     NovelFeedPage(
         page = LatestPage.NovelNew,
         novels = viewModel.newNovels,
-        listState = viewModel.newNovelLazyListState,
+        gridState = viewModel.newNovelGridState,
         refreshFlow = refreshFlow,
+        bottomContentPadding = bottomContentPadding,
         modifier = modifier,
     )
 }
@@ -78,17 +80,18 @@ fun NewNovelPage(
 private fun NovelFeedPage(
     page: LatestPage,
     novels: Flow<PagingData<Novel>>,
-    listState: LazyListState,
+    gridState: LazyGridState,
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val pagingItems = novels.collectAsLazyPagingItems()
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = pagingItems.loadState.refresh is LoadState.Loading
-    val controller = remember(listState) {
-        keyboardScrollerController(listState) {
-            listState.layoutInfo.viewportSize.height.toFloat()
+    val controller = remember(gridState) {
+        keyboardScrollerController(gridState) {
+            gridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -110,10 +113,10 @@ private fun NovelFeedPage(
         state = pullRefreshState,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
+            NovelGrid(
                 modifier = Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp).withMainNavigationBottomInset(),
+                state = gridState,
+                contentPadding = latestNovelListPadding(bottomContentPadding),
             ) {
                 items(
                     count = pagingItems.itemCount,
@@ -139,12 +142,11 @@ private fun NovelFeedPage(
                     pagingItems.loadState.refresh is LoadState.NotLoading &&
                     pagingItems.loadState.append !is LoadState.NotLoading
                 ) {
-                    item(key = "append_state") {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                         PagingAppendState(
                             loadStates = pagingItems.loadState,
                             itemCount = pagingItems.itemCount,
                             onRetry = pagingItems::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -154,12 +156,11 @@ private fun NovelFeedPage(
                 itemCount = pagingItems.itemCount,
                 onRetry = pagingItems::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (pagingItems.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (pagingItems.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
             )
             VerticalScrollbar(
-                state = listState,
+                state = gridState,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
@@ -169,17 +170,18 @@ private fun NovelFeedPage(
 @Composable
 fun NovelWatchlistPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val watchlist = viewModel.novelWatchlist.collectAsLazyPagingItems()
-    val listState = viewModel.watchlistNovelLazyListState
+    val gridState = viewModel.watchlistNovelGridState
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = watchlist.loadState.refresh is LoadState.Loading
-    val controller = remember(listState) {
-        keyboardScrollerController(listState) {
-            listState.layoutInfo.viewportSize.height.toFloat()
+    val controller = remember(gridState) {
+        keyboardScrollerController(gridState) {
+            gridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -201,10 +203,10 @@ fun NovelWatchlistPage(
         state = pullRefreshState,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
+            NovelGrid(
                 modifier = Modifier.fillMaxSize(),
-                state = listState,
-                contentPadding = PaddingValues(vertical = 8.dp).withMainNavigationBottomInset(),
+                state = gridState,
+                contentPadding = latestNovelListPadding(bottomContentPadding),
             ) {
                 items(
                     count = watchlist.itemCount,
@@ -225,12 +227,11 @@ fun NovelWatchlistPage(
                     watchlist.loadState.refresh is LoadState.NotLoading &&
                     watchlist.loadState.append !is LoadState.NotLoading
                 ) {
-                    item(key = "append_state") {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
                         PagingAppendState(
                             loadStates = watchlist.loadState,
                             itemCount = watchlist.itemCount,
                             onRetry = watchlist::retry,
-                            modifier = Modifier.padding(bottom = 136.dp),
                         )
                     }
                 }
@@ -240,13 +241,12 @@ fun NovelWatchlistPage(
                 itemCount = watchlist.itemCount,
                 onRetry = watchlist::retry,
                 modifier = Modifier.padding(
-                    bottom = LocalMainNavigationBottomInset.current +
-                            if (watchlist.itemCount > 0) 136.dp else 0.dp,
+                    bottom = if (watchlist.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
                 ),
                 emptyMessage = stringResource(RStrings.novel_watchlist_empty),
             )
             VerticalScrollbar(
-                state = listState,
+                state = gridState,
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
@@ -262,13 +262,11 @@ private fun NovelWatchlistItem(
     val seriesId = series.id?.takeIf { it > 0L }
     val canOpenSeries = seriesId != null && !series.isMasked
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .clickable(enabled = canOpenSeries) {
-                seriesId?.let(onSeriesClick)
-            },
+    ElevatedCard(
+        onClick = { seriesId?.let(onSeriesClick) },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = canOpenSeries,
+        shape = MaterialTheme.shapes.large,
     ) {
         if (series.isMasked) {
             Text(
@@ -278,7 +276,7 @@ private fun NovelWatchlistItem(
                     .padding(20.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            return@Card
+            return@ElevatedCard
         }
 
         Row(
@@ -292,7 +290,7 @@ private fun NovelWatchlistItem(
                     modifier = Modifier
                         .width(84.dp)
                         .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(MaterialTheme.colorScheme.workCardInset),
                 )
             } else {
                 AsyncImage(

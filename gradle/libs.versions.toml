@@ -1,20 +1,20 @@
 [versions]
 accompanist = "0.37.3"
 activity-compose = "1.13.0"
-agp = "9.5.2"
+agp = "9.5.3"
 androidx-test-espresso-espresso-core = "3.7.0"
 androidx-test-ext-junit = "1.3.0"
 annotation = "1.11.0"
 appcompat = "1.8.0"
-asm = "9.11.1"
 baselineprofile = "1.5.0"
 benchmark-macro-junit4 = "1.5.0"
 coil3 = "3.6.3"
+colorpicker = "1.3.0"
 collections-immutable = "0.5.2"
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 composeHotReload = "1.3.0"
-composeMultiplatform = "1.13.0-rc01"
-conscrypt = "2.9.0"
+composeMultiplatform = "1.13.0"
+conscrypt = "2.10.0"
 core-ktx = "1.19.1"
 coroutines = "1.11.0"
 datetime = "0.8.0"
@@ -25,7 +25,7 @@ gifkt = "0.3.3"
 google-services = "4.6.0"
 hotswan = "2.3.0"
 htmlconverter = "1.1.1"
-jetbrain-material3 = "1.13.0-rc01"
+jetbrain-material3 = "1.13.0"
 jetbrains-lifecycle = "2.11.0"
 jetbrains-material3-adaptive = "1.3.0"
 jetbrains-navigation3 = "1.2.0"
@@ -33,45 +33,41 @@ kermit = "2.2.0"
 koin = "4.2.2"
 koinAnnotation = "2.3.1"
 konfig = "0.24.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.14"
-ktor = "3.6.1"
+ktor = "3.6.2"
 ktorfit = "2.7.5"
 lifecycle = "2.11.1"
-lottie = "6.7.1"
 markdown = "0.46.0"
 material = "1.14.0"
 material3 = "1.5.0"
 material3-navigation3 = "1.3.0"
+materialkolor = "6.1.0"
 miuix = "0.9.4"
 mmkv = "2.4.3"
 mmkv-kotlin = "1.5.2"
 mp_stools = "1.6.3"
 navigation-event = "1.2.0"
 navigation3 = "1.2.2"
-nucleus = "2.5.18"
+nucleus = "3.0.1"
 okhttp = "5.5.1"
 okio = "3.18.2"
 paging = "3.5.3"
 profileinstaller = "1.4.1"
 room3 = "3.0.3"
-sentry-bom = "8.65.0"
 sentry-kmp = "0.30.0"
-sentry-plugin = "6.27.0"
+sentry-plugin = "6.28.0"
 serialization = "1.13.0"
 sonner = "0.4.0"
 splashscreen = "1.2.0"
 sqlite = "2.7.1"
-tracing = "2.0.5"
 uiautomator = "2.4.1"
 webkit = "1.18.0"
 webview = "1.0.3"
-window = "1.5.1"
 work = "2.12.0"
 zoomimage = "1.7.0"
 
 [libraries]
-asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
 androidx-annotation = { module = "androidx.annotation:annotation", version.ref = "annotation" }
@@ -89,12 +85,11 @@ androidx-room3-runtime = { group = "androidx.room3", name = "room3-runtime", ver
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidx-test-ext-junit" }
-androidx-tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
-androidx-window = { module = "androidx.window:window", version.ref = "window" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 coil3-bom = { module = "io.coil-kt.coil3:coil-bom", version.ref = "coil3" }
+colorpicker = { module = "com.github.skydoves:colorpicker-compose", version.ref = "colorpicker" }
 coil3-compose = { module = "io.coil-kt.coil3:coil-compose" }
 coil3-core = { module = "io.coil-kt.coil3:coil-core" }
 coil3-gif = { module = "io.coil-kt.coil3:coil-gif" }
@@ -172,17 +167,15 @@ kotlinx-ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = 
 kotlinx-ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 kotlinx-ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 kotlinx-ktorfit-lite = { module = "de.jensklingenberg.ktorfit:ktorfit-lib-light", version.ref = "ktorfit" }
-kotlinx-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 kotlinx-serialization-json-okio = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json-okio", version.ref = "serialization" }
 #serialization-xml-core = { module = "io.github.pdvrieze.xmlutil:core-android", version.ref = "xml_serialization" }
 #serialization-xml = { module = "io.github.pdvrieze.xmlutil:serialization-android", version.ref = "xml_serialization" }
 ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
-lottie = { module = "com.airbnb.android:lottie", version.ref = "lottie" }
-lottie-compose = { module = "com.airbnb.android:lottie-compose", version.ref = "lottie" }
 markdown-core = { module = "com.mikepenz:multiplatform-markdown-renderer", version.ref = "markdown" }
 markdown-m3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdown" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
+materialkolor = { module = "com.materialkolor:material-kolor-material3", version.ref = "materialkolor" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
 mmkv = { module = "com.tencent:mmkv", version.ref = "mmkv" }
 mmkv-kotlin = { module = "io.github.darriousliu:mmkv-kotlin", version.ref = "mmkv-kotlin" }
@@ -191,15 +184,12 @@ mmkv-kotlin-nativelib-macos = { module = "io.github.darriousliu:mmkv-kotlin-nati
 mmkv-kotlin-nativelib-windows = { module = "io.github.darriousliu:mmkv-kotlin-nativelib-windows", version.ref = "mmkv-kotlin" }
 mp_stools = { module = "io.github.darriousliu:mp_stools", version.ref = "mp_stools" }
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
-nucleus-window-tao = { module = "dev.nucleusframework:nucleus.decorated-window-tao", version.ref = "nucleus" }
+nucleus-window-runtime = { module = "dev.nucleusframework:nucleus.window-runtime", version.ref = "nucleus" }
 okhttp = { module = "com.squareup.okhttp3:okhttp" }
 okhttp-bom = { module = "com.squareup.okhttp3:okhttp-bom", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3" }
 okhttp-tls = { module = "com.squareup.okhttp3:okhttp-tls" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
-sentry-android = { module = "io.sentry:sentry-android" }
-sentry-bom = { module = "io.sentry:sentry-bom", version.ref = "sentry-bom" }
-sentry-compose = { module = "io.sentry:sentry-compose-android" }
 sentry-multiplatform = { module = "io.sentry:sentry-kotlin-multiplatform", version.ref = "sentry-kmp" }
 sonner = { module = "io.github.brdominguez:compose-sonner", version.ref = "sonner" }
 uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
@@ -231,7 +221,6 @@ koin = ["koin", "koin-compose", "koin-annotations", "koin-compose-viewmodel"]
 kotlinx-coroutines = ["kotlinx-coroutines-core", "kotlinx-coroutines-android"]
 kotlinx-ktor = ["kotlinx-ktor-client-core", "kotlinx-ktor-client-logging", "kotlinx-ktor-client-content-negotiation", "kotlinx-ktor-serialization-kotlinx-json", "kotlinx-ktorfit-lite"]
 kotlinx-serialization = ["kotlinx-serialization-json", "kotlinx-serialization-json-okio"]
-lottie = ["lottie", "lottie-compose"]
 markdown = ["markdown-core", "markdown-m3"]
 
 [plugins]

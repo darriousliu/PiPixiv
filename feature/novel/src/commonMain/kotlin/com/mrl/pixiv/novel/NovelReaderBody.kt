@@ -41,6 +41,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -49,6 +50,15 @@ import coil3.request.ImageRequest
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.ai_translation_in_progress
 import org.jetbrains.compose.resources.stringResource
+
+// 中文正文的基础行高比例，用户设置的行距在此基础上增减。
+private const val NOVEL_READER_LINE_HEIGHT_RATIO = 1.75f
+
+internal val novelReaderParagraphHorizontalPadding = 16.dp
+
+internal fun novelReaderLineHeight(fontSize: Int, lineSpacingSp: Int): TextUnit =
+    (fontSize * NOVEL_READER_LINE_HEIGHT_RATIO + lineSpacingSp)
+        .coerceAtLeast(fontSize.toFloat()).sp
 
 private data class ParagraphRenderData(
     val annotatedText: AnnotatedString,
@@ -97,10 +107,10 @@ internal fun NovelParagraph(
     val linkColor = MaterialTheme.colorScheme.primary
     val textStyle = MaterialTheme.typography.bodyLarge.copy(
         fontSize = fontSize.sp,
-        lineHeight = (fontSize + lineSpacingSp + 8).sp
+        lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp)
     )
     val renderData = remember(
-        span, linkColor, uriHandler, onPixivImageClick, onUploadedImageClick, paragraphIndex,
+        span, linkColor, uriHandler, onPixivImageClick, onUploadedImageClick, paragraphIndex, textStyle,
     ) {
         buildParagraphRenderData(
             span = span,
@@ -115,7 +125,7 @@ internal fun NovelParagraph(
 
     val baseTextModifier = Modifier
         .fillMaxWidth()
-        .padding(horizontal = 16.dp)
+        .padding(horizontal = novelReaderParagraphHorizontalPadding)
         .combinedClickable(
             interactionSource = null,
             indication = null,

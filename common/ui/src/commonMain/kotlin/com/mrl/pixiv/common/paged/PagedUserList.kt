@@ -1,24 +1,13 @@
 package com.mrl.pixiv.common.paged
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Card
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.compose.ui.FollowButton
+import com.mrl.pixiv.common.compose.ui.UserPreviewCard
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
-import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.user.UserPreview
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.feed.PagedFeedState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
@@ -64,53 +53,31 @@ private fun PagedUserItem(
     val illusts = userPreview.illusts.toImmutableList()
     val user = userPreview.user
 
-    Card(modifier = modifier) {
-        if (showIllusts) {
-            Row {
-                val preview = illusts.take(USER_PREVIEW_SIZE)
-                preview.forEachIndexed { index, illust ->
-                    PreviewIllust(
-                        illust = illust,
-                        allIllusts = illusts,
-                        index = index,
-                        navToPictureScreen = navToPictureScreen,
-                        sharedElementSlot = "paged-user-preview:$rowIndex:${user.id}:$index",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                if (preview.size < USER_PREVIEW_SIZE) {
-                    Spacer(modifier = Modifier.weight((USER_PREVIEW_SIZE - preview.size).toFloat()))
-                }
+    val preview = if (showIllusts) illusts.take(USER_PREVIEW_SIZE) else emptyList()
+    UserPreviewCard(
+        userName = user.name,
+        userAvatar = user.profileImageUrls.medium,
+        isFollowed = user.isFollowing,
+        onClick = navToUserProfile,
+        onFollowClick = {
+            if (user.isFollowing) {
+                FollowState.unFollowUser(user.id)
+            } else {
+                FollowState.followUser(user.id)
             }
-        }
-        Row(
-            modifier = Modifier.padding(8.dp),
-            horizontalArrangement = 8f.spaceBy,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            UserAvatar(
-                url = user.profileImageUrls.medium,
-                onClick = navToUserProfile,
-                modifier = Modifier.size(40.dp),
-            )
-            Text(
-                text = user.name,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            FollowButton(
-                isFollowing = user.isFollowing,
-                isUpdating = isUpdatingFollow,
-                onClick = {
-                    if (user.isFollowing) {
-                        FollowState.unFollowUser(user.id)
-                    } else {
-                        FollowState.followUser(user.id)
-                    }
-                },
-            )
-        }
+        },
+        modifier = modifier,
+        isUpdatingFollow = isUpdatingFollow,
+        thumbnailCount = preview.size,
+    ) { index, thumbnailModifier ->
+        PreviewIllust(
+            illust = preview[index],
+            allIllusts = illusts,
+            index = index,
+            navToPictureScreen = navToPictureScreen,
+            sharedElementSlot = "paged-user-preview:$rowIndex:${user.id}:$index",
+            modifier = thumbnailModifier,
+        )
     }
 }
 
@@ -139,7 +106,6 @@ private fun PreviewIllust(
         },
         sharedElementSlot = sharedElementSlot,
         modifier = modifier,
-        elevation = 0.dp,
         shape = RectangleShape,
     )
 }

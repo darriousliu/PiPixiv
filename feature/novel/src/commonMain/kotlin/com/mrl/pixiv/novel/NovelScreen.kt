@@ -1,27 +1,28 @@
 package com.mrl.pixiv.novel
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
@@ -39,19 +40,21 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.unfilled.Info
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -59,6 +62,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,15 +77,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -93,7 +97,6 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelMetadataBottomSheet
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
 import com.mrl.pixiv.common.compose.ui.novel.resolveNovelCaptionLink
 import com.mrl.pixiv.common.data.AppViewMode
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -107,12 +110,10 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.StatusBarVisibilityEffect
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.novel.series.NovelSeriesSheet
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
-import com.mrl.pixiv.strings.back_to_top
 import com.mrl.pixiv.strings.cancel
-import com.mrl.pixiv.strings.chapter_next
-import com.mrl.pixiv.strings.chapter_previous
 import com.mrl.pixiv.strings.delete_translation
 import com.mrl.pixiv.strings.export_txt_button
 import com.mrl.pixiv.strings.font_size_value
@@ -167,9 +168,9 @@ internal fun resolveNovelTranslationListAnchorItemIndex(
 @Composable
 fun NovelScreen(
     novelId: Long,
+    modifier: Modifier = Modifier,
     markerPage: Int? = null,
     readLaterTargetLanguage: String? = null,
-    modifier: Modifier = Modifier,
     viewModel: NovelViewModel = koinViewModel {
         parametersOf(novelId, markerPage ?: 0)
     },
@@ -183,16 +184,26 @@ fun NovelScreen(
         entryNovelId = novelId,
         loadedNovelId = state.novel?.id,
     )
-    val currentNovelId = chapterStateKey
-    val isNovelBlocked = BlockingRepositoryV2.collectNovelBlockAsState(currentNovelId)
+    val isNovelBlocked = BlockingRepositoryV2.collectNovelBlockAsState(chapterStateKey)
     val listState = key(chapterStateKey) {
         rememberLazyListState()
     }
     val scrollScope = rememberCoroutineScope()
-    val canScrollBack by remember(listState) { derivedStateOf { listState.canScrollBackward } }
+    val chromeScope = rememberCoroutineScope()
+    val chromeController = remember(chapterStateKey) { NovelReaderChromeController(chromeScope) }
+    DisposableEffect(chromeController) {
+        onDispose { chromeController.dispose() }
+    }
+    val motionScheme = MaterialTheme.motionScheme
+    val canScrollBack by remember(listState) { computedStateOf { listState.canScrollBackward } }
+    val isListScrolled by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+        }
+    }
     var readerContentWidthPx by remember {
         mutableIntStateOf(with(density) {
-            (paneInfo.size.width.roundToPx() - 2 * 16.dp.roundToPx()).coerceAtLeast(0)
+            novelReaderContentWidthPx(paneInfo.size.width.roundToPx())
         })
     }
     var resizeReadingAnchor by remember(chapterStateKey) {
@@ -214,6 +225,8 @@ fun NovelScreen(
     }
     var showBookmarkBottomSheet by remember { mutableStateOf(false) }
     var showMetadataBottomSheet by remember(state.novel?.id) { mutableStateOf(false) }
+    // 章节目录弹层对应的系列；为空时不显示。
+    var seriesSheetId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.loading, state.novel?.id, readLaterTargetLanguage) {
         if (!state.loading &&
             state.novel?.id == novelId &&
@@ -225,15 +238,27 @@ fun NovelScreen(
         }
     }
 
-    // 沉浸逻辑: 滚动到正文区域时隐藏TopBar和FAB
+    // 首个可见项的整数键表示已滚动到正文。
     val isContentVisible by remember(listState) {
-        derivedStateOf {
-            listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key is Int // index
+        computedStateOf {
+            listState.layoutInfo.visibleItemsInfo.firstOrNull()?.key is Int
         }
     }
-    var manuallyShowTopBar by remember { mutableStateOf(false) }
-    val showBar = !isContentVisible || manuallyShowTopBar
-    val readingProgressFraction by remember(
+    LaunchedEffect(chromeController, listState) {
+        snapshotFlow { isContentVisible }
+            .distinctUntilChanged()
+            .collect { chromeController.onContentBoundaryChanged(it) }
+    }
+    val isResumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
+        .isAtLeast(Lifecycle.State.RESUMED)
+    val chromePaused =
+        state.showBottomSheet || showMetadataBottomSheet || showBookmarkBottomSheet ||
+            seriesSheetId != null || !isResumed
+    LaunchedEffect(chromeController, chromePaused) {
+        chromeController.setPaused(chromePaused)
+    }
+    val showBar = chromeController.mode == NovelReaderChromeMode.Toolbar
+    val readingProgressFraction = remember(
         state.novel?.id,
         state.paragraphs,
         state.isTranslating,
@@ -255,9 +280,12 @@ fun NovelScreen(
             )
         }
     }
+    val readingProgressPercent by remember(readingProgressFraction) {
+        derivedStateOf { readingProgressPercent(readingProgressFraction.value) }
+    }
     val currentMarkerPage by remember(state.novel?.id, state.paragraphSpans, listState) {
-        derivedStateOf {
-            val novel = state.novel ?: return@derivedStateOf 1
+        computedStateOf {
+            val novel = state.novel ?: return@computedStateOf 1
             val paragraphStartIndex =
                 paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
             val paragraphItem = listState.layoutInfo.visibleItemsInfo.firstOrNull { itemInfo ->
@@ -273,13 +301,6 @@ fun NovelScreen(
 
     if (!paneInfo.isSplit) {
         StatusBarVisibilityEffect(hidden = state.novel != null && !isNovelBlocked && !showBar)
-    }
-
-    LaunchedEffect(manuallyShowTopBar) {
-        if (manuallyShowTopBar) {
-            delay(3000.milliseconds) // 3秒后自动隐藏
-            manuallyShowTopBar = false
-        }
     }
 
     val latestState = rememberUpdatedState(state)
@@ -338,7 +359,12 @@ fun NovelScreen(
         if (viewModel.handledRestoreVersion == state.restoreVersion) return@LaunchedEffect
         if (state.isTranslating) return@LaunchedEffect
         val novel = state.novel ?: return@LaunchedEffect
-        val resolvedProgress = state.restoreProgress ?: return@LaunchedEffect
+        val resolvedProgress = state.restoreProgress ?: run {
+            // 这一版没有可恢复的进度，也算处理完。否则第一次保存写入 restoreProgress 后，
+            // 之后的保存都会被当成恢复未完成而跳过，重建时退回第一次停下的位置。
+            viewModel.handledRestoreVersion = state.restoreVersion
+            return@LaunchedEffect
+        }
         if (state.paragraphs.isEmpty()) return@LaunchedEffect
         val paragraphStartIndex =
             paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
@@ -403,6 +429,14 @@ fun NovelScreen(
             resizeReadingAnchor = null
             return@LaunchedEffect
         }
+        val anchorItemIndex = paragraphStartItemIndex(
+            novel.series.title != null,
+            novel.caption.isNotEmpty()
+        ) + anchor.paragraphIndex
+        // 换行后长段落变矮，列表沿用的像素偏移可能越过锚点段落；段落离开组合就不会回报新布局，先滚回段首。
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == anchorItemIndex }) {
+            listState.scrollToItem(anchorItemIndex)
+        }
         val layout = withTimeoutOrNull(500.milliseconds) {
             while (paragraphLayouts[anchor.paragraphIndex] == null) {
                 delay(16.milliseconds)
@@ -415,18 +449,16 @@ fun NovelScreen(
                 val line = layout.getLineForOffset(anchor.charIndex.coerceIn(0, paragraph.length))
                 val padding = (-listState.layoutInfo.viewportStartOffset).coerceAtLeast(0)
                 listState.scrollToItem(
-                    index = paragraphStartItemIndex(
-                        novel.series.title != null,
-                        novel.caption.isNotEmpty()
-                    ) +
-                            anchor.paragraphIndex,
+                    index = anchorItemIndex,
                     scrollOffset = (layout.getLineTop(line) + padding).toInt().coerceAtLeast(0),
                 )
-                // Keep the resize marker through the scroll-idle observer's next frame.
-                withFrameNanos { }
             }
         }
+        // Keep the resize marker through the scroll-idle observer's next frame.
+        withFrameNanos { }
         resizeReadingAnchor = null
+        // 拖动分隔条不会触发滚动停止事件，换行后立即记下当前位置，重建时不会退回拖动前的进度。
+        saveReadingProgress()
     }
 
     LaunchedEffect(state.novel?.id, state.isTranslating) {
@@ -481,6 +513,7 @@ fun NovelScreen(
         }
     }
 
+    val fallbackLanguageTag = LocalLocale.current.toLanguageTag()
     val requestTranslation: () -> Unit = request@{
         val novel = state.novel ?: return@request
         viewModel.translationListAnchor = NovelTranslationListAnchor(
@@ -490,79 +523,21 @@ fun NovelScreen(
         )
         saveReadingProgress()
         viewModel.dispatch(
-            NovelIntent.TranslateNovel(forceRefresh = state.isTranslated)
+            NovelIntent.TranslateNovel(
+                fallbackLanguageTag = fallbackLanguageTag,
+                forceRefresh = state.isTranslated,
+            )
         )
     }
 
-    val readerInsets = novelReaderContentInsets()
+    val topBarInsets = if (platform is Platform.Android) {
+        novelReaderContentInsets()
+    } else {
+        TopAppBarDefaults.windowInsets
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        floatingActionButton = {
-            if (!state.loading && state.novel != null && !isNovelBlocked) {
-                // 统一排列阅读操作，避免正文层的回顶按钮与章节按钮互相覆盖。
-                Column(
-                    modifier = Modifier
-                        .padding(
-                            readerInsets.only(WindowInsetsSides.Bottom).asPaddingValues()
-                        )
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = 12.spaceBy,
-                ) {
-                    AnimatedVisibility(
-                        visible = showBar && canScrollBack && !state.isTranslating,
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                    ) {
-                        FloatingActionButton(
-                            onClick = { scrollScope.launch { listState.animateScrollToItem(0) } },
-                        ) {
-                            Icon(
-                                Icons.Rounded.ArrowUpward,
-                                contentDescription = stringResource(RStrings.back_to_top),
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = showBar && (state.prevNovelId != null || state.nextNovelId != null),
-                        enter = slideInVertically(initialOffsetY = { it }),
-                        exit = slideOutVertically(targetOffsetY = { it }),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = 12.spaceBy,
-                        ) {
-                            if (state.prevNovelId != null) {
-                                FloatingActionButton(
-                                    onClick = {
-                                        saveReadingProgress()
-                                        viewModel.dispatch(NovelIntent.NavigateToChapter(state.prevNovelId))
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(RStrings.chapter_previous),
-                                    )
-                                }
-                            }
-                            if (state.nextNovelId != null) {
-                                FloatingActionButton(
-                                    onClick = {
-                                        saveReadingProgress()
-                                        viewModel.dispatch(NovelIntent.NavigateToChapter(state.nextNovelId))
-                                    },
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = stringResource(RStrings.chapter_next),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
+        containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = novelReaderScaffoldInsets(),
     ) { paddingValues ->
         when {
@@ -579,11 +554,12 @@ fun NovelScreen(
 
             state.novel != null -> {
                 Box(
-                    modifier = Modifier.padding(paddingValues),
+                    modifier = Modifier.novelReaderViewportPadding(paddingValues),
                 ) {
                     if (isNovelBlocked) {
                         BlockSurface(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.fillMaxSize()
+                                .padding(bottom = paddingValues.calculateBottomPadding()),
                             icon = {
                                 Icon(
                                     imageVector = Icons.Rounded.HideImage,
@@ -606,13 +582,13 @@ fun NovelScreen(
                             }
                         )
                     } else {
+                        val toolbarBottomPadding = paddingValues.novelReaderToolbarBottomPadding()
                         NovelReaderContent(
                             state = state,
                             listState = listState,
-                            readingProgressFraction = readingProgressFraction,
+                            toolbarBottomPadding = toolbarBottomPadding,
                             onParagraphTextLayout = { paragraphIndex, layout ->
-                                // Keep results isolated until the new width's cache is composed. Keep old
-                                // layouts intact until that callback captures the character anchor.
+                                // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
                                 if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
                                     paragraphLayouts[paragraphIndex] = layout
                                 }
@@ -635,9 +611,7 @@ fun NovelScreen(
                                     readerContentWidthPx = width
                                 }
                             },
-                            onContentClick = {
-                                manuallyShowTopBar = !manuallyShowTopBar
-                            },
+                            onContentClick = chromeController::onToggleRequest,
                             onTagClick = { tag ->
                                 navigationManager.navigateToSearchResultScreen(
                                     searchWord = tag,
@@ -658,7 +632,8 @@ fun NovelScreen(
                                 navigationManager.navigateToProfileDetailScreen(userId)
                             },
                             onSeriesClick = { seriesId ->
-                                navigationManager.navigateToNovelSeriesScreen(seriesId)
+                                saveReadingProgress()
+                                seriesSheetId = seriesId
                             },
                             onCaptionLinkClick = { url ->
                                 when (val target = resolveNovelCaptionLink(url)) {
@@ -685,29 +660,74 @@ fun NovelScreen(
                                 )
                             }
                         )
+                        val actions = novelReaderToolbarActions(
+                            prevNovelId = state.prevNovelId,
+                            nextNovelId = state.nextNovelId,
+                            canScrollBack = canScrollBack,
+                            isTranslating = state.isTranslating,
+                        )
+                        NovelReaderBottomBar(
+                            chrome = resolveNovelReaderBottomChrome(
+                                mode = chromeController.mode,
+                                actions = actions,
+                                isTranslating = state.isTranslating,
+                            ),
+                            actions = actions,
+                            progressPercent = readingProgressPercent,
+                            onPreviousChapter = {
+                                state.prevNovelId?.let { chapterId ->
+                                    chromeController.onInteraction()
+                                    saveReadingProgress()
+                                    viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+                                }
+                            },
+                            onScrollToTop = {
+                                chromeController.onInteraction()
+                                scrollScope.launch { listState.animateScrollToItem(0) }
+                            },
+                            onNextChapter = {
+                                state.nextNovelId?.let { chapterId ->
+                                    chromeController.onInteraction()
+                                    saveReadingProgress()
+                                    viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+                                }
+                            },
+                            onCapsuleClick = chromeController::onToggleRequest,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .padding(bottom = toolbarBottomPadding),
+                        )
                     }
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(topBarInsets)
+                            .background(MaterialTheme.colorScheme.surface),
+                    )
                     AnimatedVisibility(
                         visible = showBar,
-                        enter = slideInVertically(initialOffsetY = { -it }),
-                        exit = slideOutVertically(targetOffsetY = { -it })
+                        enter = slideInVertically(motionScheme.fastSpatialSpec()) { -it } +
+                            fadeIn(motionScheme.fastEffectsSpec()),
+                        exit = slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
+                            fadeOut(motionScheme.fastEffectsSpec()),
                     ) {
-                        val topBarColor = MaterialTheme.colorScheme.surface
-                        val topBarInsets = if (platform is Platform.Android) {
-                            readerInsets
+                        val defaultTopBarColors = TopAppBarDefaults.topAppBarColors()
+                        val colors = if (isListScrolled) {
+                            defaultTopBarColors.copy(
+                                containerColor = defaultTopBarColors.scrolledContainerColor,
+                            )
                         } else {
-                            TopAppBarDefaults.windowInsets
+                            defaultTopBarColors
                         }
                         TopAppBar(
                             title = {},
-                            modifier = Modifier.dropShadow(RectangleShape) {
-                                radius = 2f
-                                color = topBarColor
-                                val isExit = transition.currentState == EnterExitState.Visible &&
-                                        transition.targetState == EnterExitState.PostExit
-                                alpha = if (isContentVisible && !isExit) 1f else 0f
-                            },
                             navigationIcon = {
-                                IconButton(onClick = navigationManager::popBackStack) {
+                                IconButton(
+                                    onClick = {
+                                        chromeController.onInteraction()
+                                        navigationManager.popBackStack()
+                                    },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.ArrowBack,
                                         contentDescription = stringResource(RStrings.back)
@@ -719,8 +739,10 @@ fun NovelScreen(
                                     if (state.isTranslating) {
                                         IconButton(
                                             onClick = {
+                                                chromeController.onInteraction()
                                                 viewModel.dispatch(NovelIntent.CancelTranslation)
-                                            }
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Close,
@@ -728,7 +750,13 @@ fun NovelScreen(
                                             )
                                         }
                                     } else if (!state.isTranslated) {
-                                        IconButton(onClick = requestTranslation) {
+                                        IconButton(
+                                            onClick = {
+                                                chromeController.onInteraction()
+                                                requestTranslation()
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Translate,
                                                 contentDescription = stringResource(
@@ -738,7 +766,10 @@ fun NovelScreen(
                                         }
                                     }
                                     IconButton(
-                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBookmark) },
+                                        onClick = {
+                                            chromeController.onInteraction()
+                                            viewModel.dispatch(NovelIntent.ToggleBookmark)
+                                        },
                                         onLongClick = { showBookmarkBottomSheet = true }
                                     ) {
                                         val isBookmark = state.novel.isBookmark
@@ -754,11 +785,11 @@ fun NovelScreen(
                                     state.novel.series.id?.takeIf { it > 0L }?.let { seriesId ->
                                         IconButton(
                                             onClick = {
+                                                chromeController.onInteraction()
                                                 saveReadingProgress()
-                                                navigationManager.navigateToNovelSeriesScreen(
-                                                    seriesId
-                                                )
+                                                seriesSheetId = seriesId
                                             },
+                                            shapes = IconButtonDefaults.shapes(),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Rounded.List,
@@ -769,7 +800,8 @@ fun NovelScreen(
                                         }
                                     }
                                     IconButton(
-                                        onClick = { showMetadataBottomSheet = true }
+                                        onClick = { showMetadataBottomSheet = true },
+                                        shapes = IconButtonDefaults.shapes(),
                                     ) {
                                         Icon(
                                             Icons.Rounded.Info,
@@ -779,7 +811,8 @@ fun NovelScreen(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) }
+                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) },
+                                        shapes = IconButtonDefaults.shapes(),
                                     ) {
                                         Icon(
                                             Icons.Rounded.MoreVert,
@@ -789,7 +822,7 @@ fun NovelScreen(
                                 }
                             },
                             windowInsets = topBarInsets.only(WindowInsetsSides.Top),
-                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                            colors = colors,
                         )
                     }
                 }
@@ -820,9 +853,26 @@ fun NovelScreen(
         NovelMetadataBottomSheet(
             novel = state.novel,
             onDismissRequest = { showMetadataBottomSheet = false },
-            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+            onSeriesClick = { seriesId ->
+                saveReadingProgress()
+                seriesSheetId = seriesId
+            },
             navigationManager = navigationManager,
             onBeforeCommentClick = { saveReadingProgress() },
+        )
+    }
+
+    val seriesSheet = seriesSheetId
+    if (seriesSheet != null && state.novel != null && !isNovelBlocked) {
+        NovelSeriesSheet(
+            seriesId = seriesSheet,
+            currentNovelId = state.novel.id,
+            onDismissRequest = { seriesSheetId = null },
+            onChapterClick = { chapterId ->
+                // 进度已在打开目录时保存；这里在本页切换章节，不新开阅读页。
+                viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+            },
+            onAuthorClick = navigationManager::navigateToProfileDetailScreen,
         )
     }
 
@@ -855,7 +905,7 @@ fun NovelScreen(
                     viewModel.dispatch(NovelIntent.ToggleDisplayOriginalText)
                 },
                 onDeleteTranslation = {
-                    viewModel.dispatch(NovelIntent.DeleteNovelTranslation)
+                    viewModel.dispatch(NovelIntent.DeleteNovelTranslation(fallbackLanguageTag))
                 },
                 onRegenerateTranslation = {
                     viewModel.dispatch(NovelIntent.ToggleBottomSheet)
@@ -879,6 +929,29 @@ fun NovelScreen(
     }
 }
 
+/**
+ * 以外部状态为唯一数据源的分档滑块：每次重组将 [value] 同步到 [SliderState]，
+ * 拖动时仅通过 [onValueChange] 上报，由调用方更新状态后再回写。
+ */
+@Composable
+private fun SteppedSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+) {
+    val sliderState = remember(steps, valueRange) {
+        SliderState(value = value, steps = steps, trackRange = valueRange)
+    }
+    sliderState.value = value
+    Slider(state = sliderState, onValueChange = onValueChange)
+}
+
+@Composable
+private fun sheetSegmentColors() =
+    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NovelBottomSheetContent(
     state: NovelState,
@@ -899,33 +972,45 @@ private fun NovelBottomSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        val colors =
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        val colors = sheetSegmentColors()
 
-        // 字号调整
-        ListItem(
-            headlineContent = {
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            // 字号调整
+            SegmentedListItem(
+                supportingContent = {
+                    SteppedSlider(
+                        value = state.fontSize.toFloat(),
+                        onValueChange = { onFontSizeChange(it.roundToInt()) },
+                        valueRange = 10f..32f,
+                        steps = 21
+                    )
+                },
+                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                colors = colors
+            ) {
                 Text(
                     text = stringResource(RStrings.font_size_value, state.fontSize),
                     style = MaterialTheme.typography.titleMedium
                 )
-            },
-            supportingContent = {
-                Slider(
-                    value = state.fontSize.toFloat(),
-                    onValueChange = { onFontSizeChange(it.roundToInt()) },
-                    valueRange = 10f..32f,
-                    steps = 21
-                )
-            },
-            colors = colors
-        )
+            }
 
-        // 行间距调整
-        ListItem(
-            headlineContent = {
+            // 行间距调整
+            SegmentedListItem(
+                supportingContent = {
+                    SteppedSlider(
+                        value = state.lineSpacingSp.toFloat(),
+                        onValueChange = { onLineSpacingChange(it.roundToInt()) },
+                        valueRange = -10f..10f,
+                        steps = 19
+                    )
+                },
+                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                colors = colors
+            ) {
                 Text(
                     text = stringResource(
                         RStrings.line_spacing_value,
@@ -933,168 +1018,183 @@ private fun NovelBottomSheetContent(
                     ),
                     style = MaterialTheme.typography.titleMedium
                 )
-            },
-            supportingContent = {
-                Slider(
-                    value = state.lineSpacingSp.toFloat(),
-                    onValueChange = { onLineSpacingChange(it.roundToInt()) },
-                    valueRange = -10f..10f,
-                    steps = 19
-                )
-            },
-            colors = colors
-        )
+            }
+        }
 
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onToggleMarker),
-            enabled = !state.markerUpdating && !state.isTranslating,
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = {
-                Column {
-                    Text(text = stringResource(RStrings.novel_marker))
-                    state.markerPage?.let { page ->
-                        Text(
-                            text = stringResource(RStrings.novel_marker_page, page),
-                            style = MaterialTheme.typography.bodySmall,
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            val articleCount = if (state.novel == null) 3 else 4
+
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onToggleMarker),
+                enabled = !state.markerUpdating && !state.isTranslating,
+                shapes = ListItemDefaults.segmentedShapes(0, articleCount),
+                content = {
+                    Column {
+                        Text(text = stringResource(RStrings.novel_marker))
+                        state.markerPage?.let { page ->
+                            Text(
+                                text = stringResource(RStrings.novel_marker_page, page),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                leadingContent = {
+                    if (state.markerUpdating) {
+                        LoadingIndicator(
+                            modifier = Modifier.size(24.dp),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (state.markerPage == currentMarkerPage) {
+                                Icons.Rounded.Bookmark
+                            } else {
+                                Icons.Rounded.BookmarkBorder
+                            },
+                            contentDescription = null,
                         )
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            leadingContent = {
-                if (state.markerUpdating) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (state.markerPage == currentMarkerPage) {
-                            Icons.Rounded.Bookmark
-                        } else {
-                            Icons.Rounded.BookmarkBorder
-                        },
-                        contentDescription = null,
-                    )
-                }
-            },
-            colors = colors,
-        )
+                },
+                colors = colors,
+            )
 
-        // 导出按钮
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onExport),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.export_txt_button)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.FileDownload,
-                    contentDescription = stringResource(RStrings.export_txt_button)
+            state.novel?.let { novel ->
+                NovelReadLaterListItem(
+                    novel = novel,
+                    shapes = ListItemDefaults.segmentedShapes(1, articleCount),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = colors,
                 )
-            },
-            colors = colors,
-        )
+            }
 
-        // 分享按钮
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onShare),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.share_link)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = stringResource(RStrings.share_link)
-                )
-            },
-            colors = colors,
-        )
-
-        state.novel?.let { novel ->
-            NovelReadLaterListItem(
-                novel = novel,
-                modifier = Modifier.fillMaxWidth(),
-                colors = colors,
-            )
-        }
-
-        if (state.isTranslated && !state.isTranslating) {
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onRegenerateTranslation),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(text = stringResource(RStrings.regenerate_translation))
-                },
+            // 导出按钮
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onExport),
+                shapes = ListItemDefaults.segmentedShapes(articleCount - 2, articleCount),
+                content = { Text(text = stringResource(RStrings.export_txt_button)) },
                 modifier = Modifier
                     .fillMaxWidth(),
                 leadingContent = {
                     Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(RStrings.regenerate_translation)
+                        imageVector = Icons.Rounded.FileDownload,
+                        contentDescription = stringResource(RStrings.export_txt_button)
                     )
                 },
                 colors = colors,
             )
 
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onToggleDisplayedText),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(
-                        text = stringResource(
-                            if (state.isShowingOriginalText) {
-                                RStrings.show_translated_text
-                            } else {
-                                RStrings.show_original_text
-                            }
-                        )
-                    )
-                },
+            // 分享按钮
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onShare),
+                shapes = ListItemDefaults.segmentedShapes(articleCount - 1, articleCount),
+                content = { Text(text = stringResource(RStrings.share_link)) },
                 modifier = Modifier
                     .fillMaxWidth(),
                 leadingContent = {
                     Icon(
-                        imageVector = if (state.isShowingOriginalText) {
-                            Icons.Rounded.Translate
-                        } else {
-                            Icons.Rounded.Visibility
-                        },
-                        contentDescription = stringResource(
-                            if (state.isShowingOriginalText) {
-                                RStrings.show_translated_text
-                            } else {
-                                RStrings.show_original_text
-                            }
-                        )
-                    )
-                },
-                colors = colors,
-            )
-
-            ListItem(
-                onClick = rememberThrottleClick(onClick = onDeleteTranslation),
-                shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                content = {
-                    Text(text = stringResource(RStrings.delete_translation))
-                },
-                modifier = Modifier
-                    .fillMaxWidth(),
-                leadingContent = {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = stringResource(RStrings.delete_translation)
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = stringResource(RStrings.share_link)
                     )
                 },
                 colors = colors,
             )
         }
 
-        ListItem(
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            val showTranslationActions = state.isTranslated && !state.isTranslating
+            val translationCount = if (showTranslationActions) 4 else 1
+
+            if (showTranslationActions) {
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onRegenerateTranslation),
+                    shapes = ListItemDefaults.segmentedShapes(0, translationCount),
+                    content = {
+                        Text(text = stringResource(RStrings.regenerate_translation))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(RStrings.regenerate_translation)
+                        )
+                    },
+                    colors = colors,
+                )
+
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onToggleDisplayedText),
+                    shapes = ListItemDefaults.segmentedShapes(1, translationCount),
+                    content = {
+                        Text(
+                            text = stringResource(
+                                if (state.isShowingOriginalText) {
+                                    RStrings.show_translated_text
+                                } else {
+                                    RStrings.show_original_text
+                                }
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = if (state.isShowingOriginalText) {
+                                Icons.Rounded.Translate
+                            } else {
+                                Icons.Rounded.Visibility
+                            },
+                            contentDescription = stringResource(
+                                if (state.isShowingOriginalText) {
+                                    RStrings.show_translated_text
+                                } else {
+                                    RStrings.show_original_text
+                                }
+                            )
+                        )
+                    },
+                    colors = colors,
+                )
+
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onDeleteTranslation),
+                    shapes = ListItemDefaults.segmentedShapes(2, translationCount),
+                    content = {
+                        Text(text = stringResource(RStrings.delete_translation))
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = stringResource(RStrings.delete_translation)
+                        )
+                    },
+                    colors = colors,
+                )
+            }
+
+            SegmentedListItem(
+                onClick = rememberThrottleClick(onClick = onAiSetting),
+                shapes = ListItemDefaults.segmentedShapes(translationCount - 1, translationCount),
+                content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
+                modifier = Modifier
+                    .fillMaxWidth(),
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(RStrings.ai_translation_setting)
+                    )
+                },
+                colors = colors,
+            )
+        }
+
+        SegmentedListItem(
             onClick = rememberThrottleClick(onClick = onBlockNovel),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
+            shapes = ListItemDefaults.segmentedShapes(0, 1),
             content = {
                 Text(
                     text = stringResource(
@@ -1110,21 +1210,6 @@ private fun NovelBottomSheetContent(
                     contentDescription = stringResource(
                         if (isNovelBlocked) RStrings.show_novel else RStrings.hide_novel
                     )
-                )
-            },
-            colors = colors,
-        )
-
-        ListItem(
-            onClick = rememberThrottleClick(onClick = onAiSetting),
-            shapes = ListItemDefaults.shapes(shape = RectangleShape),
-            content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
-            modifier = Modifier
-                .fillMaxWidth(),
-            leadingContent = {
-                Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = stringResource(RStrings.ai_translation_setting)
                 )
             },
             colors = colors,

@@ -7,8 +7,6 @@
     <string name="reading_manga_episode_order">अध्याय %1$d</string>
     <string name="reading_manga_previous">पिछला अध्याय</string>
     <string name="reading_manga_next">अगला अध्याय</string>
-    <string name="reading_manga_add_watchlist">शृंखला फ़ॉलो करें</string>
-    <string name="reading_manga_remove_watchlist">शृंखला फ़ॉलो करना बंद करें</string>
     <string name="reading_manga_latest">नवीनतम अध्याय पढ़ें</string>
     <string name="reading_manga_empty">अभी कोई मंगा शृंखला नहीं है</string>
     <string name="reading_manga_watchlist_empty">मंगा शृंखला फ़ॉलो करने पर उसके अपडेट यहाँ दिखाई देंगे</string>

@@ -2,6 +2,7 @@ package com.mrl.pixiv.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.mmkv.withAccountStorageLock
@@ -153,7 +157,11 @@ internal fun LoginOptionContent(
         },
         floatingActionButton = {
             if (onBack == null) {
-                FloatingActionButton(onClick = onNetworkSettings) {
+                FloatingActionButton(
+                    onClick = onNetworkSettings,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = stringResource(RStrings.network_setting),
@@ -161,16 +169,18 @@ internal fun LoginOptionContent(
                 }
             }
         }
-    ) {
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .padding(it)
+                .pageViewportPadding(innerPadding)
+                .centeredColumnWidth(SingleColumnWidths.Form)
+                .fillMaxHeight()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = 16.dp,
                     top = if (onBack == null) 75.dp else 24.dp,
                     end = 16.dp,
-                    bottom = if (onBack == null) 96.dp else 24.dp,
+                    bottom = innerPadding.calculateBottomPadding() + if (onBack == null) 96.dp else 24.dp,
                 ),
             verticalArrangement = 10f.spaceBy,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -194,6 +204,7 @@ internal fun LoginOptionContent(
             }
             Button(
                 onClick = onSignUp,
+                colors = ButtonDefaults.filledTonalButtonColors(),
                 enabled = availability == WebLoginAvailability.Available,
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),

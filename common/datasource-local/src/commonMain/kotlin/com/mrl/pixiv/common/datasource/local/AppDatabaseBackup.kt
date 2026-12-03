@@ -100,8 +100,7 @@ object AppDatabaseBackup {
                 }
             }
         }
-        if (!hasTranslations) return false
-        return try {
+        return hasTranslations && try {
             timing.measure(DatabaseBackupStep.RestoreTranslations) { global.restoreTranslations(globalPath) }
             true
         } catch (cancelled: CancellationException) {

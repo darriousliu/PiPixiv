@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">Не удалось выполнить операцию. Обновите и попробуйте снова.</string>
     <string name="cloud_mute_saved_refresh_failed">Изменение сохранено в Pixiv, но не удалось обновить список. Обновите список, не отправляя изменение повторно.</string>
     <string name="cloud_mute_quota">Использовано %1$d из %2$d</string>
-    <string name="cloud_mute_add_tag">Заблокировать тег в облаке</string>
-    <string name="cloud_mute_add_user">Заблокировать пользователя в облаке</string>
     <string name="cloud_mute_import">Импортировать облачные блокировки локально</string>
     <string name="cloud_mute_imported">Добавлено локальных правил блокировки: %1$d</string>
     <string name="cloud_mute_remove">Снять облачную блокировку</string>

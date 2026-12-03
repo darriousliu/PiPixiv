@@ -36,6 +36,10 @@ actual suspend fun readTextFromClipboard(): String? = try {
     null
 }
 
+actual suspend fun readLinkTextFromClipboard(): String? = readTextFromClipboard()
+
+actual suspend fun clipboardChangeCount(): Long? = null
+
 internal suspend fun Clipboard.writePlainText(text: String) {
     setClipEntry(ClipEntry(StringSelection(text)))
 }
@@ -43,6 +47,7 @@ internal suspend fun Clipboard.writePlainText(text: String) {
 internal suspend fun Clipboard.readPlainText(): String? {
     val transferable = getClipEntry()?.asAwtTransferable ?: return null
     return if (transferable.isDataFlavorSupported(DataFlavor.stringFlavor)) {
+        @Suppress("BlockingMethodInNonBlockingContext")
         transferable.getTransferData(DataFlavor.stringFlavor) as? String
     } else {
         null

@@ -4,27 +4,32 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.theme.sheetMenu
+import com.mrl.pixiv.common.compose.ui.ListTrailingDropdownMenu
+import com.mrl.pixiv.common.compose.ui.PillFilterChip
+import com.mrl.pixiv.common.compose.ui.ScrollableDropdownMenuGroup
+import com.mrl.pixiv.common.compose.ui.rememberRevealAppendedItems
+import com.mrl.pixiv.common.compose.ui.revealInMenuGroup
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.collection.CollectionSearchOrder
 import com.mrl.pixiv.common.data.collection.CollectionSearchQuery
@@ -140,6 +151,7 @@ internal fun CollectionFilterSheetContent(
     onApply: () -> Unit,
 ) {
     val draft = state.draft
+    val scrollState = rememberScrollState()
     Column(Modifier.fillMaxWidth()) {
         Text(
             stringResource(RStrings.discovery_collection_filters),
@@ -148,18 +160,20 @@ internal fun CollectionFilterSheetContent(
         )
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 560.dp)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+                .verticalScroll(scrollState).padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (isOwner) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    draft.restrict == Restrict.PUBLIC,
-                    { onDraftChange(draft.copy(restrict = Restrict.PUBLIC, period = null)) },
-                    label = { Text(stringResource(RStrings.word_public)) })
-                FilterChip(
-                    draft.restrict == Restrict.PRIVATE,
-                    { onDraftChange(draft.copy(restrict = Restrict.PRIVATE, period = null)) },
-                    label = { Text(stringResource(RStrings.word_private)) })
+                PillFilterChip(
+                    selected = draft.restrict == Restrict.PUBLIC,
+                    onClick = { onDraftChange(draft.copy(restrict = Restrict.PUBLIC, period = null)) },
+                    label = stringResource(RStrings.word_public),
+                )
+                PillFilterChip(
+                    selected = draft.restrict == Restrict.PRIVATE,
+                    onClick = { onDraftChange(draft.copy(restrict = Restrict.PRIVATE, period = null)) },
+                    label = stringResource(RStrings.word_private),
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedTextField(
@@ -178,17 +192,21 @@ internal fun CollectionFilterSheetContent(
                         { onMoreSuggestions(true) })
                 }
             }
-            CollectionBookmarkTagMenu(bookmarkTags, tagPage, onLoadMoreTags) {
+            CollectionBookmarkTagMenu(
+                tags = bookmarkTags,
+                selected = draft.bookmarkTag.takeIf { it.isNotBlank() },
+                page = tagPage,
+                onMore = onLoadMoreTags,
+            ) {
                 onDraftChange(draft.copy(bookmarkTag = it.orEmpty()))
             }
             if (isOwner) {
-                HorizontalDivider()
                 when (state.sync) {
                     CollectionSyncState.CHECKING -> Box(
-                        Modifier.fillMaxWidth(),
+                        Modifier.fillMaxWidth().padding(top = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        LoadingIndicator(Modifier.size(32.dp))
                     }
 
                     CollectionSyncState.SYNCING, CollectionSyncState.FAILED -> {
@@ -198,6 +216,7 @@ internal fun CollectionFilterSheetContent(
                                     RStrings.discovery_collection_syncing else RStrings.discovery_collection_sync_failed
                             ),
                             onRetry = onRetrySync,
+                            modifier = Modifier.padding(top = 4.dp),
                         )
                     }
 
@@ -206,6 +225,7 @@ internal fun CollectionFilterSheetContent(
                 if (state.sync == CollectionSyncState.READY) {
                     Text(
                         stringResource(RStrings.discovery_advanced_filters),
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -224,48 +244,57 @@ internal fun CollectionFilterSheetContent(
                             { onMoreSuggestions(false) })
                     }
                     var monthsExpanded by remember { mutableStateOf(false) }
-                    Box {
-                        CollectionFilterChoice(
-                            label = stringResource(RStrings.discovery_bookmark_month),
-                            value = draft.period ?: stringResource(RStrings.all),
-                            onClick = { monthsExpanded = true },
-                        )
-                        DropdownMenu(monthsExpanded, { monthsExpanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(RStrings.all)) },
-                                onClick = {
-                                    onDraftChange(draft.copy(period = null)); monthsExpanded = false
-                                })
-                            state.periods.forEach { period ->
-                                DropdownMenuItem(
-                                    text = { Text("${period.name} (${period.count})") },
+                    CollectionFilterChoice(
+                        label = stringResource(RStrings.discovery_bookmark_month),
+                        expanded = monthsExpanded,
+                        value = draft.period ?: stringResource(RStrings.all),
+                        onClick = { monthsExpanded = true },
+                        onDismissRequest = { monthsExpanded = false },
+                    ) {
+                        val scrollState = rememberScrollState()
+                        val options = listOf(null to stringResource(RStrings.all)) +
+                            state.periods.map { it.name to "${it.name} (${it.count})" }
+                        ScrollableDropdownMenuGroup(
+                            shapes = MenuDefaults.groupShape(0, 1),
+                            containerColor = MaterialTheme.colorScheme.sheetMenu,
+                            scrollState = scrollState,
+                        ) {
+                            options.forEachIndexed { index, (period, label) ->
+                                val isSelected = period == draft.period
+                                SelectableDropdownMenuItem(
+                                    selected = isSelected,
                                     onClick = {
-                                        onDraftChange(draft.copy(period = period.name)); monthsExpanded =
-                                        false
-                                    })
+                                        onDraftChange(draft.copy(period = period))
+                                        monthsExpanded = false
+                                    },
+                                    text = { Text(label) },
+                                    shapes = MenuDefaults.itemShape(index, options.size),
+                                    modifier = if (isSelected) Modifier.revealInMenuGroup(scrollState) else Modifier,
+                                    trailingContent = menuCheckMark(isSelected),
+                                    colors = MenuDefaults.selectableItemColors(
+                                        containerColor = MaterialTheme.colorScheme.sheetMenu,
+                                    ),
+                                )
                             }
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CollectionSearchOrder.entries.forEach { order ->
-                            FilterChip(
-                                draft.order == order,
-                                { onDraftChange(draft.copy(order = order)) },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            if (order == CollectionSearchOrder.NEWEST)
-                                                RStrings.discovery_bookmarked_newest else RStrings.discovery_bookmarked_oldest
-                                        )
-                                    )
-                                })
+                            PillFilterChip(
+                                selected = draft.order == order,
+                                onClick = { onDraftChange(draft.copy(order = order)) },
+                                label = stringResource(
+                                    if (order == CollectionSearchOrder.NEWEST)
+                                        RStrings.discovery_bookmarked_newest else RStrings.discovery_bookmarked_oldest
+                                ),
+                            )
                         }
                     }
                     if (state.optionsLoading) Box(
                         Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        LoadingIndicator(Modifier.size(32.dp))
                     }
                     if (state.optionsFailed) CollectionFilterNotice(
                         message = stringResource(RStrings.discovery_options_failed),
@@ -274,10 +303,7 @@ internal fun CollectionFilterSheetContent(
                 }
             }
         }
-        HorizontalDivider(
-            Modifier.padding(top = 16.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
+        if (scrollState.maxValue > 0) HorizontalDivider()
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -299,34 +325,81 @@ internal fun CollectionFilterSheetContent(
 @Composable
 private fun CollectionBookmarkTagMenu(
     tags: List<RestrictBookmarkTag>,
+    selected: String?,
     page: CollectionTagPage,
     onMore: () -> Unit,
     onSelect: (String?) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        CollectionFilterChoice(
-            label = stringResource(RStrings.discovery_bookmark_tag_list),
-            onClick = { expanded = true })
-        DropdownMenu(expanded, { expanded = false }) {
-            tags.forEach { tag ->
-                DropdownMenuItem(
-                    text = { Text(tag.displayName + (tag.count?.let { " ($it)" } ?: "")) },
-                    onClick = { onSelect(tag.name); expanded = false })
+    CollectionFilterChoice(
+        label = stringResource(RStrings.discovery_bookmark_tag_list),
+        expanded = expanded,
+        onClick = { expanded = true },
+        onDismissRequest = { expanded = false },
+    ) {
+        val scrollState = rememberScrollState()
+        val revealAppended = rememberRevealAppendedItems(scrollState, tags.size)
+        val showLoadMore = !page.failed && page.nextUrl != null && !page.loading
+        val actionCount = (if (page.loading) 1 else 0) +
+            (if (page.failed || showLoadMore) 1 else 0)
+        val groupCount = (if (tags.isNotEmpty()) 1 else 0) +
+            (if (actionCount > 0) 1 else 0)
+        if (tags.isNotEmpty()) {
+            ScrollableDropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(0, groupCount),
+                containerColor = MaterialTheme.colorScheme.sheetMenu,
+                scrollState = scrollState,
+            ) {
+                tags.forEachIndexed { index, tag ->
+                    val isSelected = tag.name == selected
+                    SelectableDropdownMenuItem(
+                        selected = isSelected,
+                        onClick = {
+                            onSelect(tag.name)
+                            expanded = false
+                        },
+                        text = { Text(tag.displayName + (tag.count?.let { " ($it)" } ?: "")) },
+                        shapes = MenuDefaults.itemShape(index, tags.size),
+                        modifier = if (isSelected) Modifier.revealInMenuGroup(scrollState) else Modifier,
+                        trailingContent = menuCheckMark(isSelected),
+                        colors = MenuDefaults.selectableItemColors(
+                            containerColor = MaterialTheme.colorScheme.sheetMenu,
+                        ),
+                    )
+                }
             }
-            if (page.loading) DropdownMenuItem(text = {
-                CircularProgressIndicator(
-                    Modifier.size(24.dp),
-                    strokeWidth = 2.dp
-                )
-            }, enabled = false, onClick = {})
-            if (page.failed) DropdownMenuItem(
-                text = { Text(stringResource(RStrings.discovery_retry)) },
-                onClick = onMore
-            )
-            else if (page.nextUrl != null && !page.loading) DropdownMenuItem(
-                text = { Text(stringResource(RStrings.discovery_load_more)) }, onClick = onMore
-            )
+        }
+        if (actionCount > 0) {
+            if (tags.isNotEmpty()) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(groupCount - 1, groupCount),
+                containerColor = MaterialTheme.colorScheme.sheetMenu,
+            ) {
+                if (page.loading) {
+                    DropdownMenuItem(
+                        text = { LoadingIndicator(Modifier.size(24.dp)) },
+                        enabled = false,
+                        onClick = {},
+                        shape = MenuDefaults.itemShape(0, actionCount).shape,
+                    )
+                }
+                if (page.failed || showLoadMore) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(
+                                    if (page.failed) RStrings.discovery_retry else RStrings.discovery_load_more
+                                )
+                            )
+                        },
+                        onClick = {
+                            revealAppended()
+                            onMore()
+                        },
+                        shape = MenuDefaults.itemShape(actionCount - 1, actionCount).shape,
+                    )
+                }
+            }
         }
     }
 }
@@ -343,26 +416,63 @@ private fun CollectionTagSuggestions(
         TextButton(onClick = { expanded = true }, enabled = !loading && options.tags.isNotEmpty()) {
             Text(stringResource(RStrings.discovery_tag_suggestions))
         }
-        DropdownMenu(expanded, { expanded = false }) {
-            options.tags.filter { it.name.length <= 100 }.forEach { tag ->
-                DropdownMenuItem(
-                    text = { Text("${tag.name} (${tag.count})") },
-                    onClick = { onSelect(tag.name); expanded = false })
+        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+            val tags = options.tags.filter { it.name.length <= 100 }
+            val scrollState = rememberScrollState()
+            val revealAppended = rememberRevealAppendedItems(scrollState, tags.size)
+            val showLoadMore = options.nextUrl != null
+            val groupCount = (if (tags.isNotEmpty()) 1 else 0) + (if (showLoadMore) 1 else 0)
+            if (tags.isNotEmpty()) {
+                ScrollableDropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(0, groupCount),
+                    containerColor = MaterialTheme.colorScheme.sheetMenu,
+                    scrollState = scrollState,
+                ) {
+                    tags.forEachIndexed { index, tag ->
+                        DropdownMenuItem(
+                            text = { Text("${tag.name} (${tag.count})") },
+                            onClick = {
+                                onSelect(tag.name)
+                                expanded = false
+                            },
+                            shape = MenuDefaults.itemShape(index, tags.size).shape,
+                        )
+                    }
+                }
             }
-            if (options.nextUrl != null) DropdownMenuItem(
-                text = { Text(stringResource(RStrings.discovery_load_more)) },
-                enabled = !loading,
-                onClick = onMore
-            )
+            if (showLoadMore) {
+                if (tags.isNotEmpty()) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(groupCount - 1, groupCount),
+                    containerColor = MaterialTheme.colorScheme.sheetMenu,
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(RStrings.discovery_load_more)) },
+                        enabled = !loading,
+                        onClick = {
+                            revealAppended()
+                            onMore()
+                        },
+                        shape = MenuDefaults.itemShape(0, 1).shape,
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CollectionFilterChoice(label: String, value: String? = null, onClick: () -> Unit) {
+private fun CollectionFilterChoice(
+    label: String,
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    value: String? = null,
+    onClick: () -> Unit,
+    menuContent: @Composable ColumnScope.() -> Unit,
+) {
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
@@ -370,28 +480,28 @@ private fun CollectionFilterChoice(label: String, value: String? = null, onClick
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            value?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                Icons.Rounded.ExpandMore,
-                null,
-                Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            ListTrailingDropdownMenu(value, expanded, onDismissRequest, fitBelow = true, menuContent = menuContent)
         }
     }
 }
 
+private fun menuCheckMark(selected: Boolean): (@Composable () -> Unit)? =
+    if (selected) {
+        { Icon(Icons.Rounded.Check, contentDescription = null) }
+    } else {
+        null
+    }
+
 @Composable
-private fun CollectionFilterNotice(message: String, onRetry: () -> Unit) {
+private fun CollectionFilterNotice(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Surface(
+        modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Column(
             Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)

@@ -17,6 +17,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
 internal data class MigrationTiming(
@@ -164,7 +165,7 @@ internal class MigrationMetrics(private val storage: MigrationStorage) {
         val stats = MigrationMemory().also { memory = it }
         sampler = scope.launch {
             while (true) {
-                delay(100)
+                delay(100.milliseconds)
                 stats.sample()
                 runCatching { sampleDisk() }
             }

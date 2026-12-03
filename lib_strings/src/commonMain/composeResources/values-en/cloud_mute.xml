@@ -7,8 +7,6 @@
     <string name="cloud_mute_failed">Could not complete the operation. Refresh and try again.</string>
     <string name="cloud_mute_saved_refresh_failed">Your change was saved to Pixiv, but the list could not refresh. Refresh the list without submitting again.</string>
     <string name="cloud_mute_quota">Used %1$d of %2$d slots</string>
-    <string name="cloud_mute_add_tag">Mute a tag</string>
-    <string name="cloud_mute_add_user">Mute a user</string>
     <string name="cloud_mute_import">Import cloud mutes locally</string>
     <string name="cloud_mute_imported">Added %1$d local mute rules</string>
     <string name="cloud_mute_remove">Remove cloud mute</string>

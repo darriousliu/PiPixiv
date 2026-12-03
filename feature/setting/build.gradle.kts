@@ -22,6 +22,10 @@ kotlin {
 
             implementation(project.dependencies.platform(libs.coil3.bom))
             implementation(libs.bundles.coil3)
+            implementation(libs.colorpicker)
+            implementation(libs.compose.navigationevent.compose)
+            // Destination 继承自 NavKey，Kotlin 2.5 起构造调用要求显式依赖其声明模块（KTLC-398）
+            implementation(libs.compose.androidx.navigation3.runtime)
 
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.datetime)

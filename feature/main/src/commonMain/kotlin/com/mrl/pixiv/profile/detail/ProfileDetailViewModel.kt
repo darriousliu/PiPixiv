@@ -10,6 +10,7 @@ import com.mrl.pixiv.common.data.user.IllustsWithNextUrl
 import com.mrl.pixiv.common.data.user.UserDetailResp
 import com.mrl.pixiv.common.data.user.UserIllustsResp
 import com.mrl.pixiv.common.data.user.UserNovelsResp
+import com.mrl.pixiv.common.data.user.WebUserProfile
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -24,6 +25,10 @@ import com.mrl.pixiv.common.viewmodel.ViewIntent
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -45,10 +50,16 @@ data class ProfileDetailState(
     val userBookmarksNovels: ImmutableList<Novel> = persistentListOf(),
     val userInfo: UserDetailResp = UserDetailResp(),
     val isUpdatingFollow: Boolean = false,
+    /** 打开「详细资料」时读取的网页公开资料，用于补齐 App 接口缺少的字段。 */
+    val webProfile: WebUserProfile? = null,
+    val isLoadingWebProfile: Boolean = false,
 )
 
 sealed class ProfileDetailAction : ViewIntent {
     data object LoadUserData : ProfileDetailAction()
+
+    /** [lang] 为 Pixiv 网页语言代码，同一语言只请求一次，失败后下次打开弹窗再试。 */
+    data class LoadWebProfile(val lang: String) : ProfileDetailAction()
 }
 
 @KoinViewModel
@@ -58,6 +69,8 @@ class ProfileDetailViewModel(
     initialState = ProfileDetailState(),
 ) {
     private val originalUserBookmarksNovels = MutableStateFlow<List<Novel>?>(null)
+    private var webProfileLang: String? = null
+    private var webProfileJob: Job? = null
 
     init {
         observeNovelBookmarkFilterSettings()
@@ -67,6 +80,7 @@ class ProfileDetailViewModel(
     override suspend fun handleIntent(intent: ProfileDetailAction) {
         when (intent) {
             is ProfileDetailAction.LoadUserData -> loadUserData()
+            is ProfileDetailAction.LoadWebProfile -> loadWebProfile(intent.lang)
         }
     }
 
@@ -127,6 +141,31 @@ class ProfileDetailViewModel(
             }.filterBlockedTags()
             updateState {
                 copy(userNovels = initialFilteredUserNovels.toImmutableList())
+            }
+        }
+    }
+
+    private fun loadWebProfile(lang: String) {
+        if (lang == webProfileLang) return
+        webProfileJob?.cancel()
+        webProfileLang = lang
+        webProfileJob = viewModelScope.launch(Dispatchers.IO) {
+            val userId = uid ?: requireUserInfoValue.user.id
+            updateState { copy(isLoadingWebProfile = true) }
+            val profile = try {
+                PixivRepository.getWebUserProfile(userId, lang)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.w(e, tag = "ProfileDetailViewModel") { "Unable to load web profile" }
+                null
+            }
+            if (profile?.userId == userId) {
+                updateState { copy(webProfile = profile, isLoadingWebProfile = false) }
+            } else {
+                // 失败时保留 App 资料，并允许下次打开弹窗时重试。
+                webProfileLang = null
+                updateState { copy(isLoadingWebProfile = false) }
             }
         }
     }

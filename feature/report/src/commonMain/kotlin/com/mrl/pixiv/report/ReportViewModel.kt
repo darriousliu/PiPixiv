@@ -13,11 +13,26 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.koin.android.annotation.KoinViewModel
 
+enum class ReportSubmission { Idle, Submitting, Failed, Succeeded }
+
 @Stable
 data class ReportCommentState(
     val topicList: ImmutableList<ReportTopic> = persistentListOf(),
     val selectedTopicId: Int? = null,
-)
+    val submission: ReportSubmission = ReportSubmission.Idle,
+) {
+    val canEdit: Boolean
+        get() = submission == ReportSubmission.Idle || submission == ReportSubmission.Failed
+}
+
+internal fun ReportCommentState.withTopics(topics: List<ReportTopic>): ReportCommentState =
+    copy(
+        topicList = topics.toPersistentList(),
+        selectedTopicId = selectedTopicId?.takeIf { id -> topics.any { it.topicId == id } },
+    )
+
+internal fun ReportCommentState.selectTopic(topicId: Int): ReportCommentState =
+    copy(selectedTopicId = topicId)
 
 @KoinViewModel
 class ReportCommentViewModel(
@@ -45,21 +60,23 @@ class ReportCommentViewModel(
                 ReportType.NOVEL_COMMENT -> PixivRepository.getNovelCommentReportTopicList()
             }
             updateState {
-                ReportCommentState(topicList = resp.topicList.toPersistentList())
+                withTopics(resp.topicList)
             }
         }
     }
 
     fun selectTopic(topicId: Int) {
         updateState {
-            ReportCommentState(selectedTopicId = topicId)
+            this.selectTopic(topicId)
         }
     }
 
     fun submitReport() {
-        launchIO {
-            val topicId = state.selectedTopicId ?: return@launchIO
-            val description = reportContent.text.toString().ifBlank { return@launchIO }
+        val topicId = state.selectedTopicId ?: return
+        val description = reportContent.text.toString()
+        if (!state.canEdit || description.isBlank()) return
+        updateState { copy(submission = ReportSubmission.Submitting) }
+        launchIO(onError = { updateState { copy(submission = ReportSubmission.Failed) } }) {
             when (type) {
                 ReportType.USER -> PixivRepository.reportUser(
                     userId = id,
@@ -91,6 +108,7 @@ class ReportCommentViewModel(
                     description = description
                 )
             }
+            updateState { copy(submission = ReportSubmission.Succeeded) }
         }
     }
 }

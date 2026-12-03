@@ -21,11 +21,13 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isIOS
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.SettingViewModel
+import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.network.components.AppApiProxySetting
 import com.mrl.pixiv.setting.network.components.BypassSettingEditor
 import com.mrl.pixiv.setting.network.components.PictureSourceWidget
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.network_diagnostic_title
 import com.mrl.pixiv.strings.network_setting
 import org.jetbrains.compose.resources.stringResource
@@ -77,18 +79,22 @@ internal fun NetworkSettingContent(
                         onClick = onBack,
                         shapes = IconButtonDefaults.shapes(),
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
                     }
                 },
             )
         },
     ) { innerPadding ->
         SettingPageColumn(innerPadding) {
-            SettingRow(
-                title = stringResource(RStrings.network_diagnostic_title),
-                icon = Icons.Rounded.NetworkCheck,
-                onClick = onOpenDiagnostic,
-            )
+            SettingGroup {
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.network_diagnostic_title),
+                        icon = Icons.Rounded.NetworkCheck,
+                        onClick = onOpenDiagnostic,
+                    )
+                }
+            }
             BypassSettingEditor(
                 bypassSetting = bypassSetting,
                 onUpdate = onBypassSettingChange,

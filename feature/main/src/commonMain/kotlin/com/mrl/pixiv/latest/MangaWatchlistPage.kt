@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -14,6 +15,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun MangaWatchlistPage(
     refreshFlow: SharedFlow<LatestPage>,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
 ) {
@@ -35,6 +37,7 @@ fun MangaWatchlistPage(
 
     MangaWatchlistContent(
         watchlist = watchlist,
+        bottomContentPadding = bottomContentPadding,
         listState = listState,
         modifier = modifier,
     )

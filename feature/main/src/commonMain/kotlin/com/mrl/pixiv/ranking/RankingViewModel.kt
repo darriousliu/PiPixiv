@@ -1,6 +1,6 @@
 package com.mrl.pixiv.ranking
 
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
@@ -87,7 +87,7 @@ class RankingViewModel : BaseMviViewModel<RankingState, ViewIntent>(
     initialState = RankingState()
 ), KoinComponent {
     private val lazyStaggeredGridStates = mutableStateMapOf<RankingMode, LazyStaggeredGridState>()
-    private val lazyListStates = mutableStateMapOf<RankingMode, LazyListState>()
+    private val novelGridStates = mutableStateMapOf<RankingMode, LazyGridState>()
     private val illustRankingList = mutableStateMapOf<RankingMode, Flow<PagingData<Illust>>>()
     private val novelRankingList = mutableStateMapOf<RankingMode, Flow<PagingData<Novel>>>()
     private val illustRankingDate = mutableStateMapOf<RankingMode, LocalDate?>()
@@ -117,9 +117,9 @@ class RankingViewModel : BaseMviViewModel<RankingState, ViewIntent>(
         }
     }
 
-    fun getLazyListState(mode: RankingMode): LazyListState {
-        return lazyListStates.getOrPut(mode) {
-            LazyListState()
+    fun getNovelGridState(mode: RankingMode): LazyGridState {
+        return novelGridStates.getOrPut(mode) {
+            LazyGridState()
         }
     }
 

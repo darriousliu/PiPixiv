@@ -2,6 +2,7 @@ package com.mrl.pixiv.comment
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,9 +12,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -39,16 +41,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.comment.components.CommentContentInset
+import com.mrl.pixiv.comment.components.CommentDivider
 import com.mrl.pixiv.comment.components.CommentInput
 import com.mrl.pixiv.comment.components.CommentInputPlaceholder
 import com.mrl.pixiv.comment.components.CommentItem
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.sheetMenu
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
+import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.data.comment.Comment
 import com.mrl.pixiv.common.kts.VSpacer
-import com.mrl.pixiv.common.kts.hPadding
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.CommentRepository
@@ -60,8 +66,9 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.common.viewmodel.state
-import com.mrl.pixiv.strings.content_loading
+import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.comment_success
+import com.mrl.pixiv.strings.content_loading
 import com.mrl.pixiv.strings.delete_comment_success
 import com.mrl.pixiv.strings.no_comments
 import com.mrl.pixiv.strings.no_replies
@@ -80,6 +87,13 @@ fun CommentScreen(
     viewModel: CommentViewModel = koinViewModel { parametersOf(id, type) },
 ) {
     val navigationManager = currentNavigationManager()
+    val onReportComment: (Long) -> Unit = { commentId ->
+        val reportType = when (type) {
+            CommentType.ILLUST -> ReportType.ILLUST_COMMENT
+            CommentType.NOVEL -> ReportType.NOVEL_COMMENT
+        }
+        navigationManager.navigateToReportCommentScreen(commentId, reportType)
+    }
     val emojis by CommentRepository.emojiCacheFlow.collectAsStateWithLifecycle()
     val stamps by CommentRepository.stampsCacheFlow.collectAsStateWithLifecycle()
     val comments = viewModel.commentList.collectAsLazyPagingItems()
@@ -142,11 +156,12 @@ fun CommentScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = { navigationManager.popBackStack() }
+                        onClick = { navigationManager.popBackStack() },
+                        shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = null
+                            contentDescription = stringResource(RStrings.back),
                         )
                     }
                 }
@@ -183,9 +198,10 @@ fun CommentScreen(
                 .padding(innerPadding)
                 .fillMaxSize(),
         ) {
+            val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
             LazyColumn(
                 state = listState,
-                contentPadding = 8.hPadding,
+                contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = 16.dp),
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
@@ -219,12 +235,7 @@ fun CommentScreen(
                             onBlockComment = {
                                 BlockingRepositoryV2.blockComment(comment)
                             },
-                            onReportComment = {
-                                navigationManager.navigateToReportCommentScreen(
-                                    comment.id,
-                                    ReportType.ILLUST_COMMENT
-                                )
-                            },
+                            onReportComment = { onReportComment(comment.id) },
                             onNavToUserProfile = {
                                 navigationManager.navigateToProfileDetailScreen(comment.user.id)
                             },
@@ -240,7 +251,7 @@ fun CommentScreen(
                         )
                         if (index != comments.itemCount - 1) {
                             8.VSpacer
-                            HorizontalDivider()
+                            CommentDivider()
                         }
                     }
                 }
@@ -282,6 +293,7 @@ fun CommentScreen(
                     replies = replies,
                     listState = repliesListState,
                     navigationManager = navigationManager,
+                    onReportComment = onReportComment,
                     onReply = { comment, index ->
                         viewModel.setSubCommentReplyTarget(comment)
                         showInputSheet = true
@@ -339,9 +351,7 @@ fun CommentScreen(
                 },
                 replyTarget = state.subCommentReplyTarget,
                 onClearReplyTarget = { viewModel.setSubCommentReplyTarget(null) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding(),
+                modifier = Modifier.fillMaxWidth(),
                 focusRequester = focusRequester
             )
         }
@@ -354,6 +364,7 @@ private fun RepliesContent(
     replies: LazyPagingItems<Comment>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     navigationManager: NavigationManager,
+    onReportComment: (Long) -> Unit,
     onReply: (Comment, Int) -> Unit,
     onCancelReply: () -> Unit,
     onDeleteComment: (Long) -> Unit,
@@ -361,7 +372,7 @@ private fun RepliesContent(
 ) {
     LazyColumn(
         state = listState,
-        contentPadding = 8.hPadding,
+        contentPadding = PaddingValues(horizontal = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())),
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
@@ -375,18 +386,14 @@ private fun RepliesContent(
         item(key = parentComment.id) {
             CommentItem(
                 comment = parentComment,
+                menuContainerColor = MaterialTheme.colorScheme.sheetMenu,
                 onReplyComment = {
                     onReply(parentComment, 0)
                 },
                 onBlockComment = {
                     BlockingRepositoryV2.blockComment(parentComment)
                 },
-                onReportComment = {
-                    navigationManager.navigateToReportCommentScreen(
-                        parentComment.id,
-                        ReportType.ILLUST_COMMENT
-                    )
-                },
+                onReportComment = { onReportComment(parentComment.id) },
                 onNavToUserProfile = {
                     navigationManager.navigateToProfileDetailScreen(parentComment.user.id)
                 },
@@ -396,7 +403,7 @@ private fun RepliesContent(
                 onViewReplies = null,
                 modifier = Modifier.fillMaxWidth(),
             )
-            HorizontalDivider()
+            CommentDivider()
         }
 
         items(
@@ -407,23 +414,19 @@ private fun RepliesContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(start = CommentContentInset)
                     .padding(vertical = 8.dp)
-                    .padding(start = 32.dp)
             ) {
                 CommentItem(
                     comment = comment,
+                    menuContainerColor = MaterialTheme.colorScheme.sheetMenu,
                     onReplyComment = {
                         onReply(comment, index + 1)
                     },
                     onBlockComment = {
                         BlockingRepositoryV2.blockComment(comment)
                     },
-                    onReportComment = {
-                        navigationManager.navigateToReportCommentScreen(
-                            comment.id,
-                            ReportType.ILLUST_COMMENT
-                        )
-                    },
+                    onReportComment = { onReportComment(comment.id) },
                     onNavToUserProfile = {
                         navigationManager.navigateToProfileDetailScreen(comment.user.id)
                     },
@@ -435,7 +438,7 @@ private fun RepliesContent(
                 )
                 if (index != replies.itemCount - 1) {
                     8.VSpacer
-                    HorizontalDivider()
+                    CommentDivider()
                 }
             }
         }

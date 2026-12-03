@@ -4,10 +4,10 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
+import com.mrl.pixiv.setting.components.SettingGroupScope
 
 actual fun getInitialLanguages(): String? {
     return AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
@@ -22,9 +22,9 @@ actual fun triggerLocaleChange(currentLanguage: String, labelDefault: String) {
     AppCompatDelegate.setApplicationLocales(locale)
 }
 
-actual fun LazyListScope.appLinkItem() {
+internal actual fun SettingGroupScope.appLinkItem() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        item(KEY_DEFAULT_OPEN_LINK) {
+        item {
             val context = LocalContext.current
             AppLinkSettingItem(
                 onClick = {

@@ -32,7 +32,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,17 +43,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.uuid.Uuid
 import kotlinx.io.IOException
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okio.ByteString.Companion.toByteString
 import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.Uuid
 
 enum class NovelReadLaterState {
+    SAVED,
     PENDING,
     RUNNING,
     READY,
@@ -103,6 +100,10 @@ data class NovelReadLaterFailureTransition(
 
 object NovelReadLaterQueuePolicy {
     const val MAX_AUTOMATIC_RETRIES = 3
+
+    fun initialState(canTranslate: Boolean): NovelReadLaterState {
+        return if (canTranslate) NovelReadLaterState.PENDING else NovelReadLaterState.SAVED
+    }
 
     fun failureTransition(
         retryCount: Int,
@@ -268,9 +269,7 @@ class NovelReadLaterRepository(
     ) {
         val account = databases.requireCurrent()
         val normalizedConfig = config.normalizedForQueue()
-        require(normalizedConfig.isReadyForQueue()) {
-            "AI translation configuration is incomplete."
-        }
+        val canTranslate = normalizedConfig.isReadyForQueue()
         val now = currentTimeMillis()
         val entity = NovelReadLaterEntity(
             novelId = novel.id,
@@ -283,13 +282,13 @@ class NovelReadLaterRepository(
             novelTagsJson = encodeNovelReadLaterTags(novel.tags.map { it.name }),
             addedAtMillis = now,
             provider = normalizedConfig.provider.name,
-            model = normalizedConfig.model,
-            endpoint = normalizedConfig.endpoint,
-            responseApi = normalizedConfig.responseApi,
-            extraBody = normalizedConfig.extraBody,
-            configFingerprint = buildNovelAiConfigFingerprint(normalizedConfig),
+            model = if (canTranslate) normalizedConfig.model else "",
+            endpoint = if (canTranslate) normalizedConfig.endpoint else "",
+            responseApi = canTranslate && normalizedConfig.responseApi,
+            extraBody = if (canTranslate) normalizedConfig.extraBody else "",
+            configFingerprint = if (canTranslate) buildNovelAiConfigFingerprint(normalizedConfig) else "",
             sourceMd5 = "",
-            state = NovelReadLaterState.PENDING.name,
+            state = NovelReadLaterQueuePolicy.initialState(canTranslate).name,
             attemptToken = "",
             retryCount = 0,
             lastError = null,
@@ -456,7 +455,7 @@ class NovelReadLaterRepository(
                         activeTask = ActiveTask(
                             key = key,
                             attemptToken = attemptToken,
-                            job = requireNotNull(ownedJob),
+                            job = ownedJob,
                         )
                     }
                 }
@@ -525,7 +524,7 @@ class NovelReadLaterRepository(
             coroutineScope {
                 val body = async {
                     if (bodyCacheHit) {
-                        requireNotNull(cached).translatedText
+                        cached.translatedText
                     } else {
                         translationService.translate(
                             text = sourceText,
@@ -546,10 +545,9 @@ class NovelReadLaterRepository(
                 }
                 val metadata = async {
                     if (metadataCacheHit) {
-                        val cachedMetadata = requireNotNull(cached)
                         NovelMetadataTranslation(
-                            title = cachedMetadata.translatedTitle,
-                            caption = cachedMetadata.translatedCaption,
+                            title = cached.translatedTitle,
+                            caption = cached.translatedCaption,
                         )
                     } else {
                         translationService.translateMetadata(
@@ -574,7 +572,7 @@ class NovelReadLaterRepository(
                 body.await()
                 metadata.await()
             }
-            coroutineContext.ensureActive()
+            currentCoroutineContext().ensureActive()
             dao.updateResult(
                 userId = item.userId,
                 novelId = item.novelId,

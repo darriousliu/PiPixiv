@@ -74,6 +74,38 @@ class NovelSeriesPagingSourceTest {
         )
     }
 
+    @Test
+    fun reportsHiddenChaptersForInitialAndAppendLoads() = runTest {
+        val detail = seriesDetail()
+        val nextUrl = "https://app-api.pixiv.net/v2/novel/series?series_id=7&offset=30"
+        val hiddenPages = mutableListOf<Pair<Boolean, List<Long>>>()
+        val adultNovel = novel(id = 10).copy(xRestrict = XRestrict.R18)
+        val source = NovelSeriesPagingSource(
+            seriesId = detail.id,
+            onHiddenNovels = { isInitial, ids -> hiddenPages.add(isInitial to ids) },
+            loadInitial = {
+                response(detail, listOf(adultNovel, adultNovel), nextUrl)
+            },
+            loadMore = {
+                response(detail, listOf(novel(id = 11), novel(id = 12)))
+            },
+            isR18Enabled = { false },
+            filterBlocked = { novels -> novels.filterNot { it.id == 12L } },
+        )
+
+        val initial = assertIs<PagingSource.LoadResult.Page<String, Novel>>(
+            source.load(PagingSource.LoadParams.Refresh(null, 30, false)),
+        )
+        assertEquals(emptyList(), initial.data)
+        assertEquals(nextUrl, initial.nextKey)
+
+        val appended = assertIs<PagingSource.LoadResult.Page<String, Novel>>(
+            source.load(PagingSource.LoadParams.Append(nextUrl, 30, false)),
+        )
+        assertEquals(listOf(11L), appended.data.map(Novel::id))
+        assertEquals(listOf(true to listOf(10L), false to listOf(12L)), hiddenPages)
+    }
+
     private fun response(
         detail: NovelSeriesDetail,
         novels: List<Novel>,

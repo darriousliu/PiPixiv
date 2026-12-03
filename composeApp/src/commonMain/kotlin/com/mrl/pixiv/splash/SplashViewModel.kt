@@ -1,15 +1,14 @@
 package com.mrl.pixiv.splash
 
 import androidx.compose.runtime.Stable
-import com.mrl.pixiv.common.coroutine.CancelException
 import com.mrl.pixiv.common.datasource.local.AccountDatabaseProvider
 import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.AuthManager
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.ViewIntent
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.koin.android.annotation.KoinViewModel
 
 expect class Intent
@@ -42,7 +41,24 @@ class SplashViewModel(
 
     fun markSlowUiShown() = migration.markSlowUiShown()
 
-    val intent: MutableStateFlow<Intent?> = MutableStateFlow(null)
+    private val pendingIntent = MutableStateFlow<Intent?>(null)
+    val intent = pendingIntent.asStateFlow()
+    private var receivedLaunchIntent = false
+
+    fun receiveLaunchIntent(intent: Intent?) {
+        // 配置变更沿用内存里的最新状态，只有新进程才接收保存的待处理深链。
+        if (receivedLaunchIntent) return
+        receivedLaunchIntent = true
+        pendingIntent.value = intent
+    }
+
+    fun receiveIntent(intent: Intent) {
+        pendingIntent.value = intent
+    }
+
+    fun consumeIntent(handled: Intent) {
+        pendingIntent.compareAndSet(handled, null)
+    }
 
     init {
         dispatch(SplashAction.IsLoginIntent)
@@ -55,33 +71,11 @@ class SplashViewModel(
         }
     }
 
-    private fun refreshAccessToken(userId: Long) {
-        launchIO(
-            onError = {
-                if (it !is CancellationException && it !is CancelException) routeAfterRefresh()
-            }
-        ) {
-            AuthManager.requireUserAccessToken(userId)
-            routeAfterRefresh()
-        }
-    }
-
-    private fun routeAfterRefresh() {
-        if (AccountStore.current?.hasUsableCredentials() == true) {
-            routeToHome()
-        } else {
-            routeToLogin()
-        }
-    }
-
     private suspend fun routeFromSession() {
         AuthManager.applyStartupDebugOverrides()
         val session = AccountStore.current
-        when {
-            session == null || !session.hasUsableCredentials() -> routeToLogin()
-            session.hasExpired() -> refreshAccessToken(session.userId)
-            else -> routeToHome()
-        }
+        // access token 过期时也直接进首页，由各请求按需刷新，避免弱网时卡在 Splash 等待超时。
+        if (session == null || !session.hasUsableCredentials()) routeToLogin() else routeToHome()
     }
 
     private fun routeToLogin() {

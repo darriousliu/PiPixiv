@@ -1,5 +1,6 @@
 package com.mrl.pixiv.search.result.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,15 +13,17 @@ import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,14 +35,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserInfoFlow
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
+import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.bookmark_range
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
+import com.mrl.pixiv.strings.date_range
+import com.mrl.pixiv.strings.filter
 import com.mrl.pixiv.strings.label_default
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateRange
@@ -61,6 +69,7 @@ internal fun SearchResultAppBar(
     onBookmarkStringRangeChanged: (String?) -> Unit,
     onSearchDateRangeChanged: (LocalDateRange?) -> Unit,
     popBack: () -> Unit,
+    onSearchClick: () -> Unit,
     showBottomSheet: () -> Unit,
     modifier: Modifier = Modifier,
     showFilterAction: Boolean = true,
@@ -70,83 +79,34 @@ internal fun SearchResultAppBar(
     val isPremium by requireUserInfoFlow.map { it.profile.isPremium }
         .collectAsStateWithLifecycle(false)
 
-    TopAppBar(
+    SearchResultAppBarContent(
+        searchWords = searchWords,
+        hasDateRange = searchDateRange != null,
+        hasBookmarkRange = bookmarkNumRange != null,
+        onBack = popBack,
+        onSearchClick = onSearchClick,
+        onDateRangeClick = { showDateRangePicker = true },
+        onBookmarkRangeClick = { showBookmarkMenu = true },
+        onFilterClick = showBottomSheet,
         modifier = modifier,
-        title = {
-            Text(
-                text = searchWords,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .throttleClick { popBack() },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        showFilterAction = showFilterAction,
+    ) {
+        if (isPremium) {
+            PremiumBookmarkRangeSelector(
+                expanded = showBookmarkMenu,
+                onDismissRequest = { showBookmarkMenu = false },
+                bookmarkNumRange = bookmarkNumRange,
+                onBookmarkNumRangeChanged = onBookmarkNumRangeChanged,
             )
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = popBack,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back"
-                )
-            }
-        },
-        actions = {
-            if (showFilterAction) {
-                // Date Range Picker
-                IconButton(
-                    onClick = { showDateRangePicker = true },
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CalendarMonth,
-                        contentDescription = "Date Range",
-                        tint = if (searchDateRange != null) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                    )
-                }
-                // Bookmark Range
-                IconButton(
-                    onClick = {
-                        showBookmarkMenu = true
-                    },
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CollectionsBookmark,
-                        contentDescription = "Bookmark Range",
-                        tint = if (bookmarkNumRange != null) MaterialTheme.colorScheme.primary else LocalContentColor.current
-                    )
-                    if (isPremium) {
-                        PremiumBookmarkRangeSelector(
-                            expanded = showBookmarkMenu,
-                            onDismissRequest = { showBookmarkMenu = false },
-                            bookmarkNumRange = bookmarkNumRange,
-                            onBookmarkNumRangeChanged = onBookmarkNumRangeChanged
-                        )
-                    } else {
-                        NonPremiumBookmarkRangeSelector(
-                            expanded = showBookmarkMenu,
-                            onDismissRequest = { showBookmarkMenu = false },
-                            selectedRange = bookmarkStringRange,
-                            onBookmarkStringRangeChanged = onBookmarkStringRangeChanged
-                        )
-                    }
-                }
-                //筛选按钮
-                IconButton(
-                    onClick = showBottomSheet,
-                    shapes = IconButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FilterAlt,
-                        contentDescription = "Filter"
-                    )
-                }
-            }
+        } else {
+            NonPremiumBookmarkRangeSelector(
+                expanded = showBookmarkMenu,
+                onDismissRequest = { showBookmarkMenu = false },
+                selectedRange = bookmarkStringRange,
+                onBookmarkStringRangeChanged = onBookmarkStringRangeChanged,
+            )
         }
-    )
+    }
     if (showDateRangePicker) {
         val selectableDates = remember {
             object : SelectableDates {
@@ -227,13 +187,85 @@ internal fun SearchResultAppBar(
 }
 
 @Composable
+internal fun SearchResultAppBarContent(
+    searchWords: String,
+    hasDateRange: Boolean,
+    hasBookmarkRange: Boolean,
+    onBack: () -> Unit,
+    onSearchClick: () -> Unit,
+    onDateRangeClick: () -> Unit,
+    onBookmarkRangeClick: () -> Unit,
+    onFilterClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showFilterAction: Boolean = true,
+    bookmarkMenu: @Composable () -> Unit = {},
+) {
+    TopAppBar(
+        modifier = modifier,
+        title = {
+            Text(
+                text = searchWords,
+                modifier = Modifier.fillMaxWidth().throttleClick(onClick = onSearchClick),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
+            }
+        },
+        actions = {
+            if (showFilterAction) {
+                SearchRangeButton(
+                    active = hasDateRange,
+                    onClick = onDateRangeClick,
+                    icon = Icons.Rounded.CalendarMonth,
+                    contentDescription = stringResource(RStrings.date_range),
+                )
+                Box {
+                    SearchRangeButton(
+                        active = hasBookmarkRange,
+                        onClick = onBookmarkRangeClick,
+                        icon = Icons.Rounded.CollectionsBookmark,
+                        contentDescription = stringResource(RStrings.bookmark_range),
+                    )
+                    bookmarkMenu()
+                }
+                IconButton(onClick = onFilterClick, shapes = IconButtonDefaults.shapes()) {
+                    Icon(Icons.Rounded.FilterAlt, contentDescription = stringResource(RStrings.filter))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SearchRangeButton(
+    active: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    contentDescription: String,
+) {
+    if (active) {
+        FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(icon, contentDescription = contentDescription)
+        }
+    } else {
+        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+            Icon(icon, contentDescription = contentDescription)
+        }
+    }
+}
+
+@Composable
 private fun PremiumBookmarkRangeSelector(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     bookmarkNumRange: IntRange?,
     onBookmarkNumRangeChanged: (IntRange?) -> Unit
 ) {
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest
     ) {
@@ -251,23 +283,20 @@ private fun PremiumBookmarkRangeSelector(
             ">50000" to (50000..Int.MAX_VALUE)
         )
 
-        ranges.forEach { (label, range) ->
-            val isSelected = range == bookmarkNumRange
-            DropdownMenuItem(
-                text = { Text(text = label) },
-                trailingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null
-                        )
-                    }
-                } else null,
-                onClick = {
-                    onBookmarkNumRangeChanged(range)
-                    onDismissRequest()
-                }
-            )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            ranges.forEachIndexed { index, (label, range) ->
+                val isSelected = range == bookmarkNumRange
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = {
+                        onBookmarkNumRangeChanged(range)
+                        onDismissRequest()
+                    },
+                    text = { Text(text = label) },
+                    shapes = MenuDefaults.itemShape(index, ranges.size),
+                    trailingContent = menuCheckMark(isSelected),
+                )
+            }
         }
     }
 }
@@ -279,7 +308,7 @@ private fun NonPremiumBookmarkRangeSelector(
     selectedRange: String?,
     onBookmarkStringRangeChanged: (String?) -> Unit
 ) {
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
     ) {
@@ -297,23 +326,27 @@ private fun NonPremiumBookmarkRangeSelector(
             "50000 users入り" to "50000 users入り",
         )
 
-        ranges.forEach { (label, range) ->
-            val isSelected = range == selectedRange
-            DropdownMenuItem(
-                text = { Text(text = label) },
-                trailingIcon = if (isSelected) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = null
-                        )
-                    }
-                } else null,
-                onClick = {
-                    onBookmarkStringRangeChanged(range)
-                    onDismissRequest()
-                }
-            )
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+            ranges.forEachIndexed { index, (label, range) ->
+                val isSelected = range == selectedRange
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = {
+                        onBookmarkStringRangeChanged(range)
+                        onDismissRequest()
+                    },
+                    text = { Text(text = label) },
+                    shapes = MenuDefaults.itemShape(index, ranges.size),
+                    trailingContent = menuCheckMark(isSelected),
+                )
+            }
         }
     }
 }
+
+internal fun menuCheckMark(selected: Boolean): (@Composable () -> Unit)? =
+    if (selected) {
+        { Icon(Icons.Rounded.Check, contentDescription = null) }
+    } else {
+        null
+    }

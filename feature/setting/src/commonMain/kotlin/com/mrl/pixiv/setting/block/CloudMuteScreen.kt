@@ -1,49 +1,37 @@
 package com.mrl.pixiv.setting.block
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.unfilled.Cloud
 import androidx.compose.material.icons.rounded.unfilled.Delete
-import androidx.compose.material.icons.rounded.unfilled.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,22 +39,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentErrorState
+import com.mrl.pixiv.common.compose.ui.ContentLoadingState
+import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.setting.components.SettingSectionTitle
+import com.mrl.pixiv.setting.components.SettingTextFieldDialog
+import com.mrl.pixiv.setting.components.settingSegmentColors
+import com.mrl.pixiv.strings.block_add_tag
+import com.mrl.pixiv.strings.block_add_user
 import com.mrl.pixiv.strings.block_tags
 import com.mrl.pixiv.strings.block_user
 import com.mrl.pixiv.strings.cancel
-import com.mrl.pixiv.strings.cloud_mute_add_tag
-import com.mrl.pixiv.strings.cloud_mute_add_user
-import com.mrl.pixiv.strings.cloud_mute_back
 import com.mrl.pixiv.strings.cloud_mute_description
 import com.mrl.pixiv.strings.cloud_mute_import
 import com.mrl.pixiv.strings.cloud_mute_imported
@@ -84,63 +76,55 @@ import com.mrl.pixiv.strings.no_blocked_items
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+private val CloudMuteLeadingSize = 40.dp
+
 @Composable
 fun CloudMuteScreen(
     modifier: Modifier = Modifier,
     viewModel: CloudMuteViewModel = koinViewModel(),
-    embedded: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val navigation = currentNavigationManager()
     var addKind by rememberSaveable { mutableStateOf<CloudMuteInputKind?>(null) }
-    var input by rememberSaveable { mutableStateOf("") }
     var removeUserId by rememberSaveable { mutableStateOf<Long?>(null) }
     var removeTag by rememberSaveable { mutableStateOf<String?>(null) }
 
     CloudMutePage(
         state = state,
-        modifier = modifier,
         onBack = navigation::popBackStack,
-        embedded = embedded,
         onRefresh = viewModel::refresh,
-        onAdd = { input = ""; addKind = it },
+        onAdd = { addKind = it },
         onImport = viewModel::importToLocal,
         onRemoveUser = { removeUserId = it },
         onRemoveTag = { removeTag = it },
+        modifier = modifier,
     )
+
     addKind?.let { kind ->
-        AlertDialog(
-            onDismissRequest = { addKind = null },
-            title = { Text(stringResource(if (kind == CloudMuteInputKind.Tag) RStrings.cloud_mute_add_tag else RStrings.cloud_mute_add_user)) },
-            text = {
-                CloudMuteInputContent(kind, input, onValueChange = { input = it })
+        CloudMuteAddDialog(
+            kind = kind,
+            state = state,
+            onConfirm = {
+                viewModel.add(kind, it)
+                addKind = null
             },
-            confirmButton = {
-                TextButton(
-                    onClick = { viewModel.add(kind, input); addKind = null },
-                    enabled = !state.busy && canAddCloudMute(state.data, kind, input),
-                ) { Text(stringResource(RStrings.confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { addKind = null }) {
-                    Text(
-                        stringResource(
-                            RStrings.cancel
-                        )
-                    )
-                }
-            },
+            onDismiss = { addKind = null },
         )
     }
+
     if (removeUserId != null || removeTag != null) {
+        val dismiss = {
+            removeUserId = null
+            removeTag = null
+        }
         AlertDialog(
-            onDismissRequest = { removeUserId = null; removeTag = null },
+            onDismissRequest = dismiss,
             title = { Text(stringResource(RStrings.cloud_mute_remove)) },
             text = {
                 Text(
                     stringResource(
                         RStrings.cloud_mute_remove_description,
-                        removeTag ?: removeUserId.toString()
+                        removeTag ?: removeUserId.toString(),
                     )
                 )
             },
@@ -150,351 +134,282 @@ fun CloudMuteScreen(
                     onClick = {
                         removeUserId?.let(viewModel::removeUser)
                         removeTag?.let(viewModel::removeTag)
-                        removeUserId = null
-                        removeTag = null
+                        dismiss()
                     },
                 ) { Text(stringResource(RStrings.confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = { removeUserId = null; removeTag = null }) {
-                    Text(
-                        stringResource(RStrings.cancel)
-                    )
-                }
+                TextButton(onClick = dismiss) { Text(stringResource(RStrings.cancel)) }
             },
         )
     }
 }
 
+@Composable
+internal fun CloudMuteAddDialog(
+    kind: CloudMuteInputKind,
+    state: CloudMuteState,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val isUser = kind == CloudMuteInputKind.User
+    val inputError = stringResource(RStrings.cloud_mute_input_hint)
+    SettingTextFieldDialog(
+        title = cloudMuteAddTitle(kind),
+        initialValue = "",
+        onConfirm = onConfirm,
+        onDismissRequest = onDismiss,
+        supportingText = stringResource(if (isUser) RStrings.cloud_mute_user_id else RStrings.cloud_mute_tag),
+        keyboardType = if (isUser) KeyboardType.Number else KeyboardType.Text,
+        validate = { value ->
+            inputError.takeUnless { !state.busy && canAddCloudMute(state.data, kind, value) }
+        },
+    )
+}
 
 @Composable
-private fun CloudMutePage(
+internal fun CloudMutePage(
     state: CloudMuteState,
-    modifier: Modifier = Modifier,
-    embedded: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onAdd: (CloudMuteInputKind) -> Unit,
     onImport: () -> Unit,
     onRemoveUser: (Long) -> Unit,
     onRemoveTag: (String) -> Unit,
-) {
-    if (embedded) {
-        CloudMuteContent(state, modifier, onRefresh, onAdd, onImport, onRemoveUser, onRemoveTag)
-    } else {
-        Scaffold(
-            modifier = modifier,
-            topBar = {
-                TopAppBar(
-                    title = { Text(stringResource(RStrings.cloud_mute_title)) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                stringResource(RStrings.cloud_mute_back)
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = onRefresh, enabled = !state.busy) {
-                            Icon(Icons.Rounded.Refresh, stringResource(RStrings.cloud_mute_refresh))
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            CloudMuteContent(
-                state, Modifier.padding(padding), onRefresh, onAdd, onImport,
-                onRemoveUser, onRemoveTag, showRefreshAction = false,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun CloudMuteContent(
-    state: CloudMuteState,
     modifier: Modifier = Modifier,
-    onRefresh: () -> Unit = {},
-    onAdd: (CloudMuteInputKind) -> Unit = {},
-    onImport: () -> Unit = {},
-    onRemoveUser: (Long) -> Unit = {},
-    onRemoveTag: (String) -> Unit = {},
-    showRefreshAction: Boolean = true,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 8.dp,
-                bottom = 32.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (showRefreshAction) item(key = "refresh") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onRefresh, enabled = !state.busy) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(RStrings.cloud_mute_refresh))
-                    }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            BlockTopAppBar(stringResource(RStrings.cloud_mute_title), onBack) {
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = !state.busy,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(Icons.Rounded.Refresh, stringResource(RStrings.cloud_mute_refresh))
                 }
             }
-            item(key = "description") {
-                Text(
-                    stringResource(RStrings.cloud_mute_description),
-                    modifier = Modifier.padding(bottom = 12.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (state.busy) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            if (state.failed) item(key = "error") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.savedRefreshFailed) {
-                        Text(
-                            stringResource(RStrings.cloud_mute_saved_refresh_failed),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                    ContentErrorState(
-                        onRetry = { if (!state.busy) onRefresh() },
-                        compact = state.data != null,
-                    )
-                }
-            }
-            state.importedCount?.let { count ->
-                item(key = "imported") {
-                    Text(
-                        stringResource(RStrings.cloud_mute_imported, count),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            state.data?.let { data ->
-                item(key = "quota") {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Cloud,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    stringResource(
-                                        RStrings.cloud_mute_quota,
-                                        data.mutedCount,
-                                        data.muteLimitCount
-                                    ), style = MaterialTheme.typography.titleSmall
-                                )
-                            }
-                            LinearProgressIndicator(
-                                progress = {
-                                    if (data.muteLimitCount > 0) (data.mutedCount.toFloat() / data.muteLimitCount).coerceIn(
-                                        0f,
-                                        1f
-                                    ) else 0f
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        HorizontalDivider(
-                            Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        )
-                        val canAdd = !state.busy && data.mutedCount < data.muteLimitCount
-                        CloudMuteAddRow(
-                            stringResource(RStrings.cloud_mute_add_tag),
-                            canAdd
-                        ) { onAdd(CloudMuteInputKind.Tag) }
-                        CloudMuteAddRow(
-                            stringResource(RStrings.cloud_mute_add_user),
-                            canAdd
-                        ) { onAdd(CloudMuteInputKind.User) }
-                    }
-                }
-                item(key = "import") {
-                    OutlinedButton(
-                        onClick = onImport,
-                        enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                    ) {
-                        Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(stringResource(RStrings.cloud_mute_import))
-                    }
-                }
-                item(key = "users-title") { CloudMuteSectionTitle(stringResource(RStrings.block_user)) }
-                items(
-                    data.mutedUsers.distinctBy { it.user.id },
-                    key = { "user:${it.user.id}" }) { muted ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        ListItem(
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = {
-                                if (muted.user.profileImageUrls.medium.isNotBlank()) {
-                                    UserAvatar(
-                                        muted.user.profileImageUrls.medium,
-                                        Modifier.size(40.dp)
-                                    )
-                                } else {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Person,
-                                            null,
-                                            Modifier.padding(8.dp).size(24.dp),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            },
-                            headlineContent = {
-                                Text(
-                                    muted.user.name.ifBlank { muted.user.id.toString() },
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            supportingContent = {
-                                Text(
-                                    "ID: ${muted.user.id}",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = { onRemoveUser(muted.user.id) },
-                                    enabled = !state.busy
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Delete,
-                                        stringResource(RStrings.cloud_mute_remove)
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
-                if (data.mutedUsers.isEmpty()) item(key = "users-empty") { CloudMuteEmptySection() }
-                item(key = "tags-title") { CloudMuteSectionTitle(stringResource(RStrings.block_tags)) }
-                items(
-                    data.mutedTags.distinctBy { it.tag.name },
-                    key = { "tag:${it.tag.name}" }) { muted ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        ListItem(
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = {
-                                Icon(
-                                    Icons.Rounded.Tag,
-                                    null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            },
-                            headlineContent = {
-                                Text(
-                                    muted.tag.name,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = { onRemoveTag(muted.tag.name) },
-                                    enabled = !state.busy
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Delete,
-                                        stringResource(RStrings.cloud_mute_remove)
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
-                if (data.mutedTags.isEmpty()) item(key = "tags-empty") { CloudMuteEmptySection() }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CloudMuteAddRow(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth()
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color =
-            if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                alpha = 0.38f
-            )
-        Icon(Icons.Rounded.Add, null, tint = color)
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = color)
-        Icon(
-            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            null,
-            Modifier.size(20.dp),
-            tint = color
+        },
+    ) { padding ->
+        CloudMuteContent(
+            state = state,
+            onRefresh = onRefresh,
+            onAdd = onAdd,
+            onImport = onImport,
+            onRemoveUser = onRemoveUser,
+            onRemoveTag = onRemoveTag,
+            contentPadding = padding,
         )
     }
 }
 
 @Composable
-private fun CloudMuteSectionTitle(title: String) {
-    Text(
-        title,
-        Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
+private fun CloudMuteContent(
+    state: CloudMuteState,
+    onRefresh: () -> Unit,
+    onAdd: (CloudMuteInputKind) -> Unit,
+    onImport: () -> Unit,
+    onRemoveUser: (Long) -> Unit,
+    onRemoveTag: (String) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    val bottomPadding = contentPadding.calculateBottomPadding()
+    val contentModifier = modifier.fillMaxSize().padding(
+        top = contentPadding.calculateTopPadding(),
+        start = contentPadding.calculateStartPadding(layoutDirection),
+        end = contentPadding.calculateEndPadding(layoutDirection),
     )
+    val data = state.data
+    if (data == null) {
+        val statusModifier = contentModifier.padding(bottom = bottomPadding)
+        if (state.failed) {
+            ContentErrorState(
+                onRetry = onRefresh,
+                modifier = statusModifier,
+                description = if (state.savedRefreshFailed) {
+                    stringResource(RStrings.cloud_mute_saved_refresh_failed)
+                } else {
+                    null
+                },
+            )
+        } else {
+            ContentLoadingState(statusModifier)
+        }
+        return
+    }
+
+    val canAdd = !state.busy && data.mutedCount < data.muteLimitCount
+    ContentPullToRefreshBox(
+        isRefreshing = state.refreshing,
+        hasContent = true,
+        onRefresh = onRefresh,
+        modifier = contentModifier,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = bottomPadding + 16.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                item(key = "description") {
+                    Text(
+                        stringResource(RStrings.cloud_mute_description),
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.failed) {
+                    item(key = "error") { ContentErrorState(onRetry = onRefresh, compact = true) }
+                }
+                state.importedCount?.let { count ->
+                    item(key = "imported") {
+                        Text(
+                            stringResource(RStrings.cloud_mute_imported, count),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                item(key = "quota") {
+                    SegmentedListItem(
+                        shapes = ListItemDefaults.segmentedShapes(0, 1),
+                        colors = settingSegmentColors(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        leadingContent = { Icon(Icons.Rounded.Cloud, contentDescription = null) },
+                        supportingContent = {
+                            val progress = if (data.muteLimitCount > 0) {
+                                (data.mutedCount.toFloat() / data.muteLimitCount).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            LinearProgressIndicator(
+                                progress = { progress },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            )
+                        },
+                    ) {
+                        Text(stringResource(RStrings.cloud_mute_quota, data.mutedCount, data.muteLimitCount))
+                    }
+                }
+                item(key = "import") {
+                    FilledTonalButton(
+                        onClick = onImport,
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    ) {
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(RStrings.cloud_mute_import))
+                    }
+                }
+
+                val mutedUsers = data.mutedUsers.distinctBy { it.user.id }
+                item(key = "users-title") { SettingSectionTitle(stringResource(RStrings.block_user)) }
+                item(key = "add-user") {
+                    CloudMuteAddRow(CloudMuteInputKind.User, mutedUsers.size + 1, canAdd, onAdd)
+                }
+                itemsIndexed(mutedUsers, key = { _, muted -> "user:${muted.user.id}" }) { index, muted ->
+                    val user = muted.user
+                    SegmentedListItem(
+                        shapes = ListItemDefaults.segmentedShapes(index + 1, mutedUsers.size + 1),
+                        colors = settingSegmentColors(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        leadingContent = {
+                            UserAvatar(
+                                user.profileImageUrls.medium.ifBlank { "" },
+                                Modifier.size(CloudMuteLeadingSize),
+                            )
+                        },
+                        supportingContent = { Text("ID: ${user.id}") },
+                        trailingContent = {
+                            CloudMuteRemoveButton(!state.busy) { onRemoveUser(user.id) }
+                        },
+                    ) {
+                        Text(user.name.ifBlank { user.id.toString() })
+                    }
+                }
+                if (mutedUsers.isEmpty()) {
+                    item(key = "users-empty") { CloudMuteEmptySection() }
+                }
+
+                val mutedTags = data.mutedTags.distinctBy { it.tag.name }
+                item(key = "tags-title") { SettingSectionTitle(stringResource(RStrings.block_tags)) }
+                item(key = "add-tag") {
+                    CloudMuteAddRow(CloudMuteInputKind.Tag, mutedTags.size + 1, canAdd, onAdd)
+                }
+                itemsIndexed(mutedTags, key = { _, muted -> "tag:${muted.tag.name}" }) { index, muted ->
+                    SegmentedListItem(
+                        shapes = ListItemDefaults.segmentedShapes(index + 1, mutedTags.size + 1),
+                        colors = settingSegmentColors(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        leadingContent = { Icon(Icons.Rounded.Tag, contentDescription = null) },
+                        trailingContent = {
+                            CloudMuteRemoveButton(!state.busy) { onRemoveTag(muted.tag.name) }
+                        },
+                    ) {
+                        Text(muted.tag.name)
+                    }
+                }
+                if (mutedTags.isEmpty()) {
+                    item(key = "tags-empty") { CloudMuteEmptySection() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CloudMuteAddRow(
+    kind: CloudMuteInputKind,
+    segmentCount: Int,
+    enabled: Boolean,
+    onAdd: (CloudMuteInputKind) -> Unit,
+) {
+    SegmentedListItem(
+        onClick = { onAdd(kind) },
+        enabled = enabled,
+        shapes = ListItemDefaults.segmentedShapes(0, segmentCount),
+        colors = settingSegmentColors(),
+        leadingContent = {
+            if (kind == CloudMuteInputKind.User) {
+                Box(Modifier.size(CloudMuteLeadingSize), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                }
+            } else {
+                Icon(Icons.Rounded.Add, contentDescription = null)
+            }
+        },
+    ) {
+        Text(cloudMuteAddTitle(kind))
+    }
+}
+
+@Composable
+private fun cloudMuteAddTitle(kind: CloudMuteInputKind): String =
+    stringResource(
+        when (kind) {
+            CloudMuteInputKind.Tag -> RStrings.block_add_tag
+            CloudMuteInputKind.User -> RStrings.block_add_user
+        }
+    )
+
+@Composable
+private fun CloudMuteRemoveButton(enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+        Icon(Icons.Rounded.Delete, stringResource(RStrings.cloud_mute_remove))
+    }
 }
 
 @Composable
 private fun CloudMuteEmptySection() {
-    Text(
-        stringResource(RStrings.no_blocked_items),
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 12.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-}
-
-
-@Composable
-private fun CloudMuteInputContent(
-    kind: CloudMuteInputKind,
-    input: String,
-    onValueChange: (String) -> Unit
-) {
-    OutlinedTextField(
-        value = input,
-        onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(if (kind == CloudMuteInputKind.Tag) RStrings.cloud_mute_tag else RStrings.cloud_mute_user_id)) },
-        supportingText = { Text(stringResource(RStrings.cloud_mute_input_hint)) },
-        keyboardOptions = KeyboardOptions(keyboardType = if (kind == CloudMuteInputKind.User) KeyboardType.Number else KeyboardType.Text),
-        singleLine = true,
-    )
+    ContentEmptyState(message = stringResource(RStrings.no_blocked_items), compact = true)
 }
