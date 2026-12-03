@@ -7,6 +7,8 @@ import java.util.Locale
  * Utility class to change the application's language in runtime.
  */
 actual object LocaleHelper {
+    actual fun currentLanguageTag(): String = Locale.getDefault().toLanguageTag()
+
     actual fun formatCount(count: Long, languageTag: String): String =
         NumberFormat.getIntegerInstance(Locale.forLanguageTag(languageTag)).format(count)
 

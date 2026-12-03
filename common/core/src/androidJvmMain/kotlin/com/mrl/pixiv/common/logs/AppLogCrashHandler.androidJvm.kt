@@ -11,7 +11,7 @@ internal actual fun chainPlatformAppLogCrashHandler() {
         }
         if (previous != null) {
             previous.uncaughtException(thread, error)
-        } else if (error !is ThreadDeath) {
+        } else {
             platformLogWriter().log(Severity.Assert, "Unhandled exception", "AppCrash", error)
         }
     }

@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.Constants.HashSalt
 import com.mrl.pixiv.common.data.setting.UserPreference
 import com.mrl.pixiv.common.util.DeviceInfo
+import com.mrl.pixiv.common.util.LocaleHelper
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.encodedPath
 import io.ktor.utils.io.core.toByteArray
@@ -72,7 +73,7 @@ internal object NetworkUtil : KoinComponent {
     }
 
     fun addAppHeaders(request: HttpRequestBuilder) {
-        val locale = Locale.current
+        val locale = Locale(LocaleHelper.currentLanguageTag())
         val instantNow = Clock.System.now()
         val timeZone = TimeZone.currentSystemDefault()
         val isoDate = "${instantNow.toLocalDateTime(timeZone).format(iso8601DateTimeFormat)}${

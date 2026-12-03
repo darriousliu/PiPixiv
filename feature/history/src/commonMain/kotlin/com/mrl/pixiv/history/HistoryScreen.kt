@@ -16,8 +16,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
@@ -40,16 +43,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -125,7 +126,7 @@ fun HistoryScreen(
     val cloudHistoryEnabled = historySettings.cloudEnabled
     val localIllustCount by viewModel.localIllustCount.collectAsStateWithLifecycle(0)
     val localNovelCount by viewModel.localNovelCount.collectAsStateWithLifecycle(0)
-    var searchValue by remember { mutableStateOf(TextFieldValue(state.currentSearch)) }
+    val searchState = rememberTextFieldState(state.currentSearch)
     val scope = rememberCoroutineScope()
     val activePaging = remember { ActivePagingHolder() }
     val sources = remember(isPremium, historyEnabled, cloudHistoryEnabled) {
@@ -146,18 +147,19 @@ fun HistoryScreen(
             pagerState.scrollToPage(sources.lastIndex.coerceAtLeast(0))
         }
     }
+    // 输入框文本变化时同步搜索词；仅移动光标不会触发。
+    LaunchedEffect(searchState) {
+        snapshotFlow { searchState.text.toString() }
+            .collect { viewModel.dispatch(HistoryAction.UpdateSearch(it)) }
+    }
 
     Scaffold(
         modifier = modifier,
         topBar = {
             Column {
                 HistoryAppBar(
-                    searchValue = searchValue,
-                    onValueChange = {
-                        searchValue = it
-                        viewModel.dispatch(HistoryAction.UpdateSearch(it.text))
-                    },
-                    onBack = { navigationManager.popBackStack() },
+                    searchState = searchState,
+                    onBack ={ navigationManager.popBackStack() },
                     onSettings = navigationManager::navigateToHistorySettingScreen,
                 )
                 PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
@@ -527,8 +529,7 @@ private fun DisabledHistoryShortcut(
 
 @Composable
 internal fun HistoryAppBar(
-    searchValue: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    searchState: TextFieldState,
     onSettings: () -> Unit,
     onBack: () -> Unit = {},
 ) {
@@ -541,23 +542,22 @@ internal fun HistoryAppBar(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
                 BasicTextField(
-                    value = searchValue,
-                    onValueChange = onValueChange,
+                    state = searchState,
                     modifier = Modifier.fillMaxSize(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    decorationBox = { innerTextField ->
+                    onKeyboardAction = { focusManager.clearFocus() },
+                    decorator = { innerTextField ->
                         Row(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(
                                     start = 16.dp,
-                                    end = if (searchValue.text.isNotEmpty()) 4.dp else 16.dp,
+                                    end = if (searchState.text.isNotEmpty()) 4.dp else 16.dp,
                                 ),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -571,7 +571,7 @@ internal fun HistoryAppBar(
                                 modifier = Modifier.weight(1f),
                                 contentAlignment = Alignment.CenterStart,
                             ) {
-                                if (searchValue.text.isEmpty()) {
+                                if (searchState.text.isEmpty()) {
                                     Text(
                                         text = stringResource(RStrings.search_by_title_author),
                                         style = MaterialTheme.typography.bodyLarge,
@@ -582,9 +582,9 @@ internal fun HistoryAppBar(
                                 }
                                 innerTextField()
                             }
-                            if (searchValue.text.isNotEmpty()) {
+                            if (searchState.text.isNotEmpty()) {
                                 IconButton(
-                                    onClick = { onValueChange(TextFieldValue()) },
+                                    onClick = { searchState.clearText() },
                                     shapes = IconButtonDefaults.shapes(),
                                 ) {
                                     Icon(

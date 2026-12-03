@@ -41,11 +41,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -499,6 +501,8 @@ private fun SearchScreenAppBar(
     onBack: () -> Unit,
     onSearch: () -> Unit,
 ) {
+    // 搜索页始终处于展开状态。
+    val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
     TopAppBar(
         title = {},
         actions = {
@@ -515,13 +519,11 @@ private fun SearchScreenAppBar(
                     shape = SearchBarDefaults.inputFieldShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    // 页面已展开，保留输入框默认的方向键与焦点处理。
-                    @Suppress("DEPRECATION")
+                    // 展开状态下，方向键“下”会把焦点移到下方的补全词与搜索历史。
                     SearchBarDefaults.InputField(
-                        state = state,
+                        textFieldState = state,
+                        searchBarState = searchBarState,
                         onSearch = { onSearch() },
-                        expanded = true,
-                        onExpandedChange = {},
                         modifier = Modifier.focusRequester(focusRequester),
                         textStyle = MaterialTheme.typography.bodyLarge,
                         placeholder = { Text(stringResource(RStrings.enter_keywords)) },

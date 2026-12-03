@@ -7,10 +7,16 @@ import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.currentLocale
 import platform.Foundation.languageIdentifier
+import platform.Foundation.localeIdentifier
 import platform.Foundation.localeWithLocaleIdentifier
 import platform.Foundation.numberWithLongLong
+import platform.Foundation.preferredLanguages
 
 actual object LocaleHelper {
+    actual fun currentLanguageTag(): String =
+        NSLocale.preferredLanguages.firstOrNull() as? String
+            ?: NSLocale.currentLocale.localeIdentifier
+
     actual fun formatCount(count: Long, languageTag: String): String = NSNumberFormatter().apply {
         locale = NSLocale.localeWithLocaleIdentifier(languageTag)
         numberStyle = NSNumberFormatterDecimalStyle

@@ -15,4 +15,7 @@ expect object LocaleHelper {
      * @param lang empty for system language
      */
     fun getLocalizedDisplayName(lang: String?): String
+
+    /** 读取当前首选语言的 BCP 47 标签，供非 Composable 代码使用；不会随语言切换自动通知。 */
+    fun currentLanguageTag(): String
 }
