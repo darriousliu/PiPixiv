@@ -90,6 +90,17 @@ class AdaptiveSceneStrategyTest {
     }
 
     @Test
+    fun mainReservesItsOwnRailWidthBeforeHostingADetail() {
+        val main = entry("main", Destination.Main)
+        val settings = entry("settings", Destination.Setting, "main")
+        val entries = listOf(main, settings)
+
+        // 侧栏位于主页面内部：360dp 内容 + 96dp 侧栏 + 分隔条 + 420dp 详情。
+        assertNull(scene(entries, width = 899.dp).source)
+        assertSame(main, scene(entries, width = 900.dp).source)
+    }
+
+    @Test
     fun previousEntriesKeepEveryIntermediateRightPaneVisit() {
         val main = entry("main", Destination.Main)
         val source = entry("following", Destination.Following(1))

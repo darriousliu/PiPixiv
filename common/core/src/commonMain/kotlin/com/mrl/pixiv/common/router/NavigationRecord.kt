@@ -46,7 +46,11 @@ data class DestinationPaneSpec(
 
 private val sourcePaneSpec = DestinationPaneSpec(preferAsSource = true)
 private val detailPaneSpec = DestinationPaneSpec()
-private val mainPaneSpec = sourcePaneSpec.copy(canShowAsDetail = false)
+// 主页面的分栏宽度包含其自带的 96dp 折叠侧栏，内容仍保留默认的最小宽度。
+private val mainPaneSpec = sourcePaneSpec.copy(
+    canShowAsDetail = false,
+    minSourceWidth = sourcePaneSpec.minSourceWidth + 96.dp,
+)
 private val picturePaneSpec = DestinationPaneSpec(
     canShowAsDetail = false,
     minSourceWidth = 840.dp,

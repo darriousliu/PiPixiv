@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.separatingVerticalHingeBounds
 import androidx.compose.runtime.Composable
@@ -38,7 +39,6 @@ import com.dokar.sonner.LocalToastContentColor
 import com.dokar.sonner.Toaster
 import com.dokar.sonner.ToasterState
 import com.dokar.sonner.rememberToasterState
-import com.mrl.pixiv.MainNavigationScaffold
 import com.mrl.pixiv.MainScreen
 import com.mrl.pixiv.artwork.ArtworkScreen
 import com.mrl.pixiv.collection.CollectionScreen
@@ -150,9 +150,6 @@ fun Navigation3MainGraph(
     val sourceRecord = navigationManager.backStack.lastOrNull {
         it.entryId == topRecord.ownerEntryId
     } ?: topRecord
-    val showMainNavigation =
-        navigationManager.backStack.any { it.destination == Destination.Main } &&
-                !sourceRecord.destination.paneSpec.preferredFullWidth
     LaunchedEffect(topRecord.entryId) {
         inputState.activeEntryId = topRecord.entryId
         inputState.dividerFocused = false
@@ -465,7 +462,11 @@ fun Navigation3MainGraph(
         ) {
             ToastMessage(toastState = toastState)
             SessionExpiredPrompt(navigationManager)
-            MainNavigationScaffold(showMainNavigation, navigationManager) {
+            // 导航属于主页面，其余页面铺满窗口；这里只提供各页面共用的底色。
+            Surface(
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground,
+            ) {
                 BoxWithConstraints(modifier.fillMaxSize()) {
                     val adaptiveInfo = currentWindowAdaptiveInfoV2()
                     val allowSplit =
