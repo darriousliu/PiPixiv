@@ -67,8 +67,6 @@ import com.mrl.pixiv.common.router.rememberNavigationState
 import com.mrl.pixiv.common.toast.ToastMessage
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
-import com.mrl.pixiv.common.util.result.LocalResultEventBus
-import com.mrl.pixiv.common.util.result.ResultEventBus
 import com.mrl.pixiv.community.CommunityUsersScreen
 import com.mrl.pixiv.community.NotificationScreen
 import com.mrl.pixiv.follow.FollowingScreen
@@ -134,7 +132,6 @@ fun Navigation3MainGraph(
     navigationManager: NavigationManager = koinInject { parametersOf(arrayOf(startDestination)) }
 ) {
     val toastState = rememberToasterState()
-    val resultBus = remember { ResultEventBus() }
     val recovery: DataRecoveryRepository = koinInject()
 
     rememberNavigationState(navigationManager)
@@ -458,7 +455,6 @@ fun Navigation3MainGraph(
         CompositionLocalProvider(
             LocalSharedTransitionScope provides this,
             LocalToaster provides toastState,
-            LocalResultEventBus provides resultBus,
         ) {
             ToastMessage(toastState = toastState)
             SessionExpiredPrompt(navigationManager)
