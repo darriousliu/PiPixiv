@@ -37,11 +37,11 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 ## Features
 
 - 🎨 **Illustrations and manga**: Browse recommendations, rankings, followed artists' updates, and UGOIRA animations. Download originals individually or in batches and manage the download queue.
-- 📖 **Novel reader**: Read in an immersive view with adjustable font size and line spacing. Reading progress is saved automatically, with series contents, Pixiv reading markers, and TXT export.
+- 📖 **Novel reader**: Read in an immersive view with adjustable font size and line spacing, and switch chapters from a bottom toolbar. Reading progress is saved automatically, with series contents, Pixiv reading markers, and TXT export.
 - 🤖 **AI translation**: Translate novels with OpenAI, Claude, Gemini, or compatible endpoints. Translations stream in and are cached locally.
 - 👥 **Multiple accounts**: Sign in with OAuth or a web cookie and switch accounts instantly. Browsing history and reading progress are kept separately for each account.
 - 🌐 **Network options**: Use the system proxy, a direct connection, or an HTTP / SOCKS proxy. Android and desktop also support ECH, and a built-in network check helps diagnose problems.
-- 🖥️ **Every screen size**: Adaptive layouts for phones, tablets, and desktops, 13 interface languages, and keyboard shortcuts on desktop.
+- 🖥️ **Screens and appearance**: Adaptive layouts for phones, tablets, and desktops, a customizable theme color and dark mode, 13 interface languages, and keyboard shortcuts on desktop.
 
 <details>
 <summary><b>Full feature list</b></summary>
@@ -50,6 +50,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 - Sign in with a Pixiv account (OAuth) or with a web cookie (PHPSESSID), without entering a token manually.
 - Add, switch, or remove accounts in **Settings → Switch accounts**. Browsing history, search history, Read Later, and novel reading progress are stored per account. Removing an account keeps its local data by default.
+- An expired access token no longer delays startup; it is refreshed when a request needs it. If your sign-in has expired, a dialog asks you to sign in again.
 - Confirm before signing out.
 
 #### Browsing
@@ -68,11 +69,13 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Novels
 
-- Immersive reading with adjustable font size and line spacing and a draggable scrollbar. Your position is kept when you change the layout.
+- Immersive reading with adjustable font size and line spacing and a draggable scrollbar. Your position is kept when you change the layout or resize a split pane, and the text column has a maximum width on wide screens.
+- A floating toolbar at the bottom of the reader offers previous chapter, back to top, and next chapter. While you read, it shrinks to a progress pill that expands when tapped.
 - See the full title, tags, synopsis, publication date, and statistics. While reading, view series information and jump to the author's profile or the series contents.
 - Open and zoom in on images embedded in a novel.
-- Continue a series from its contents page, which shows the last-read chapter and progress percentage.
+- Continue a series from its contents page, which shows the last-read chapter and progress percentage. While reading, open the chapter list in a bottom sheet to jump to another chapter.
 - Reading progress is saved and restored automatically. Supports Pixiv novel reading markers and TXT export.
+- Add novels to Read Later, even without AI translation set up.
 
 #### AI translation
 
@@ -84,6 +87,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 #### Search
 
 - Search illustrations, novels, and users, sorted by popularity, date, and more.
+- Tap the search term on a results page to add more tags to the current search.
 - Set the default matching mode, sorting, and AI content filter. Illustration and novel searches each remember their last sorting and filters across restarts.
 - Show results as a continuous scroll or in pages, with previous / next and jump-to-page controls where supported.
 - Illustration results can use square thumbnails or an original-aspect-ratio waterfall layout. Novel cards appear in one column on phones and gain columns as the list gets wider.
@@ -92,6 +96,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 #### Users and bookmarks
 
 - View an author's bio, profile, workspace, illustration / manga / novel submissions, and public bookmarks. Tap the avatar to enlarge it, or a novel preview to start reading.
+- A profile's **Details** sheet fills in the bio, website, social links, gender, and age from the Pixiv website when the app API leaves them out.
 - View following lists, with public and private tabs for your own follows.
 - Read and post comments.
 - Bookmark illustrations and novels, follow or unfollow authors, and filter bookmarks by tag.
@@ -100,11 +105,13 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 - Use the system proxy by default, or switch to a direct connection or a manual HTTP / SOCKS proxy. New requests use the saved setting immediately. Android and desktop also offer an ECH mode. The connection modes available for web sign-in vary by platform.
 - Set a custom App API proxy domain in **Network settings**, and run a **Network check** for DNS, the Pixiv API, the Pixiv website, sign-in, and image downloads.
+- When Pixiv is under maintenance or its servers return an error, pages say so instead of showing a generic network error.
 - Choose whether R-18 content is shown and whether the clipboard is read when you open Search. Android Default, iOS, and desktop users can turn off anonymous usage statistics.
 - Block artworks, users, and tags, and filter long novel tags by length and segment count.
 
 #### Settings and data
 
+- Choose a theme color in **Settings → Appearance**: use your wallpaper colors on Android 12 and later, pick one of 10 presets, or set a custom color. You can also set the palette style and dark mode, use a pure black background in dark mode, and check changes in a live preview.
 - General settings: language, image source, grid columns, private bookmarks, and more. The bottom navigation can be a floating liquid-glass bar or a standard bar.
 - Deep link support.
 - Clear the cache and import or export backups in **App data**. If any items are pending after an upgrade, retry them one by one in **Data recovery**, or import and export legacy data packages.
@@ -113,14 +120,13 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Desktop
 
-- Follow the system light / dark theme, or choose one manually.
 - Press `R` in a list to scroll to the top or refresh, use the arrow keys to scroll, and press `Esc` to go back.
 
 </details>
 
 ## Download
 
-Current source version: **2.7.0**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
+Current source version: **2.8.0**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
 
 | Platform | Requirement | Package |
 | --- | --- | --- |
@@ -195,7 +201,7 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 
 | Area | Choice |
 | --- | --- |
-| UI | Compose Multiplatform, Material 3 adaptive layouts |
+| UI | Compose Multiplatform, Material 3 Expressive, adaptive layouts; MaterialKolor generates theme colors from a seed color |
 | Navigation | Navigation 3 |
 | Dependency injection | Koin, Koin Annotations (KSP) |
 | Networking | Ktor and Ktorfit; OkHttp engine on Android and desktop, Darwin engine on iOS |
@@ -238,7 +244,7 @@ The app version is maintained in [`gradle.properties`](./gradle.properties) and 
 
 ## Contributing
 
-Issues and pull requests are welcome. Conventions for code style, commit messages, localization, and UI checks are in [AGENTS.md](./AGENTS.md).
+Issues and pull requests are welcome. Conventions for code style, commit messages, localization, and UI checks are in [AGENTS.md](./AGENTS.md), and the UI design guidelines are in [DESIGN.md](./DESIGN.md).
 
 ## Star history
 
