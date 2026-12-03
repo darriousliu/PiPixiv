@@ -189,9 +189,7 @@ fun HistoryScreen(
                     AppViewMode.NOVEL -> viewModel.localNovelGridState.canScrollBackward
                 }
 
-                HistorySource.Cloud -> if (!historyEnabled) {
-                    false
-                } else when (state.mode) {
+                HistorySource.Cloud -> historyEnabled && when (state.mode) {
                     AppViewMode.ILLUST -> viewModel.cloudIllustGridState.canScrollBackward
                     AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
                 }

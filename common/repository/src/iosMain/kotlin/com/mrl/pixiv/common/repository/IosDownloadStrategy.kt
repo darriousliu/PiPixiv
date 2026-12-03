@@ -105,7 +105,6 @@ private data class DownloadTaskKey(val illustId: Long, val index: Int) {
     }
 }
 
-@OptIn(ExperimentalForeignApi::class)
 @Single
 class IosDownloadStrategy(
     private val downloadDao: DownloadDao,

@@ -131,13 +131,11 @@ internal fun <T : Any> Flow<PagingData<T>>.filterHistoryBySearch(
         .cachedIn(scope)
 
 private fun Illust.matches(search: String): Boolean {
-    if (search.isBlank()) return true
-    return title.contains(search, ignoreCase = true) ||
+    return search.isBlank() || title.contains(search, ignoreCase = true) ||
             user.name.contains(search, ignoreCase = true)
 }
 
 private fun Novel.matches(search: String): Boolean {
-    if (search.isBlank()) return true
-    return title.contains(search, ignoreCase = true) ||
+    return search.isBlank() || title.contains(search, ignoreCase = true) ||
             user.name.contains(search, ignoreCase = true)
 }

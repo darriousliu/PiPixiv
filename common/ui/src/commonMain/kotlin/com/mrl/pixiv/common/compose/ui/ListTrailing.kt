@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
@@ -103,7 +102,6 @@ fun ListTrailingDropdown(
  * 菜单里有 [ScrollableDropdownMenuGroup] 时传入 `fitBelow = true`。下方空间够放一段列表时，
  * 菜单限高并往下弹，可滚动组让出高度。否则，菜单限高在空间较大的一侧。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ListTrailingDropdownMenu(
     text: String?,

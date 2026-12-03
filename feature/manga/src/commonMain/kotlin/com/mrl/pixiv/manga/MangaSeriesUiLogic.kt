@@ -8,8 +8,8 @@ internal fun isMangaSeriesHeaderTitleVisible(
     titleBottomInItem: Int?,
     viewportStartOffset: Int,
 ): Boolean {
-    if (headerItemOffset == null) return false
-    return titleBottomInItem == null || headerItemOffset + titleBottomInItem > viewportStartOffset
+    return headerItemOffset != null &&
+        (titleBottomInItem == null || headerItemOffset + titleBottomInItem > viewportStartOffset)
 }
 
 /** 详情已加载且头部标题离开视口时显示顶栏标题。 */

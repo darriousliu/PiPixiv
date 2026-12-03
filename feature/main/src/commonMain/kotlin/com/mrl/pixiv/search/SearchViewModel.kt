@@ -76,7 +76,6 @@ class SearchViewModel : BaseMviViewModel<SearchState, SearchAction>(
             is SearchAction.AddSearchHistory -> addSearchHistory(intent)
             is SearchAction.DeleteSearchHistory -> deleteSearchHistory(intent)
             is SearchAction.UpdateIsIdSearch -> updateState { copy(isIdSearch = intent.isIdSearch) }
-            else -> Unit
         }
     }
 
@@ -143,8 +142,7 @@ internal class ClipboardTextChangeTracker {
     private var lastChangeCount: Long? = null
 
     fun shouldRead(changeCount: Long?): Boolean {
-        if (changeCount == null) return true
-        return lastChangeCount != changeCount
+        return changeCount == null || lastChangeCount != changeCount
     }
 
     fun markChecked(changeCount: Long?) {

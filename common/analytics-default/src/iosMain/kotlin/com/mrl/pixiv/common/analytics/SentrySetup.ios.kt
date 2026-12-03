@@ -72,7 +72,7 @@ internal actual fun initializePlatformSentry(dsn: String, appVersion: String, ap
     }
 }
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(BetaInteropApi::class)
 private fun detectIosRuntime(): IosRuntimeInfo {
     val bundle = NSBundle.mainBundle
     val processInfo = NSProcessInfo.processInfo

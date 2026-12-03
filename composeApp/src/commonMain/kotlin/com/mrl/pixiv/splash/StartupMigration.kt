@@ -163,7 +163,7 @@ class StartupMigration(
         return cleanupMs
     }
 
-    private suspend inline fun checkpointWal(
+    private inline fun checkpointWal(
         storage: MigrationStorage,
         databaseLabel: String,
         finalAttempt: Boolean,
@@ -634,7 +634,7 @@ private fun logStartupError(storage: MigrationStorage, step: String, error: Exce
     }
 }
 
-private suspend inline fun safeStep(storage: MigrationStorage, step: String, block: () -> Unit) {
+private inline fun safeStep(storage: MigrationStorage, step: String, block: () -> Unit) {
     try {
         block()
     } catch (error: Exception) {
@@ -663,7 +663,7 @@ private inline fun MutableList<MigrationStep>.preferences(
     }
 }
 
-private suspend inline fun <T> MutableList<MigrationStep>.measure(name: String, block: () -> T): T {
+private inline fun <T> MutableList<MigrationStep>.measure(name: String, block: () -> T): T {
     val start = TimeSource.Monotonic.markNow()
     try {
         return block()
@@ -672,7 +672,7 @@ private suspend inline fun <T> MutableList<MigrationStep>.measure(name: String, 
     }
 }
 
-private suspend inline fun MutableList<MigrationStep>.measureRows(name: String, block: () -> Long) {
+private inline fun MutableList<MigrationStep>.measureRows(name: String, block: () -> Long) {
     val start = TimeSource.Monotonic.markNow()
     var rows = 0L
     try {

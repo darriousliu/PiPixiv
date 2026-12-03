@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,7 +34,6 @@ import com.mrl.pixiv.common.router.MainPage
  * 复用失活槽位，跨页切换时可能在同一测量阶段将已失活槽位中的 movableContent 重新挂载到新页，
  * 触发 ApplyOnDeactivatedNodeAssertion 崩溃。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MainPageContent(
     selectedPage: MainPage,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuGroupShapes
@@ -37,7 +36,6 @@ val LongMenuGroupMaxHeight: Dp = 320.dp
  * 组高最多 [maxHeight]，超出部分在圆角和阴影内滚动。
  * 菜单整体限高时，本组优先让出高度，为同一菜单中的其他组留出空间。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ColumnScope.ScrollableDropdownMenuGroup(
     shapes: MenuGroupShapes,
@@ -90,7 +88,6 @@ private class RevealInMenuGroupNode(
  * 触发加载前调用返回的函数，记录当前内容底部。等 [itemCount] 增加且新内容测量完成后，
  * 将第一条新项滚到可见区域上部三分之一处。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun rememberRevealAppendedItems(scrollState: ScrollState, itemCount: Int): () -> Unit {
     var revealFrom by remember { mutableStateOf<Int?>(null) }

@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.mrl.pixiv.novel.series
 
 import androidx.compose.animation.AnimatedVisibility
@@ -21,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -213,11 +210,7 @@ internal fun NovelSeriesList(
 ) {
     val detail = state.detail
     val lastRead = state.lastRead
-    val isLastReadBlocked = if (lastRead != null) {
-        BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
-    } else {
-        false
-    }
+    val isLastReadBlocked = lastRead != null && BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
     val readingTarget = continueReadingTarget(
         lastRead = lastRead,
         hasDetail = detail != null,

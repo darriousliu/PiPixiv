@@ -101,9 +101,7 @@ private fun String.isLoopbackImageSource(): Boolean = isLoopbackTarget() ||
 @OptIn(ExperimentalForeignApi::class)
 private fun String.isLoopbackTarget(): Boolean {
     val host = trim().removeSuffix(".").removeSurrounding("[", "]").substringBefore('%').lowercase()
-    if (host == "localhost" || host.endsWith(".localhost")) return true
-
-    return memScoped {
+    return host == "localhost" || host.endsWith(".localhost") || memScoped {
         val ipv4 = alloc<in_addr>()
         if (inet_aton(host, ipv4.ptr) == 1) {
             val bytes = ipv4.ptr.reinterpret<UByteVar>()

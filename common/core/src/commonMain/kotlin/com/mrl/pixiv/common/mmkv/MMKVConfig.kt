@@ -96,7 +96,7 @@ fun closeAccountMMKV(userId: Long) {
 fun mmkvOwner(id: String, rootPath: String? = null): MMKVOwner = object : MMKVOwner {
     override val id = id
     override val kv by lazy {
-        if (rootPath == null) super<MMKVOwner>.kv else mmkvOperation { mmkvWithID(id, rootPath = rootPath) }
+        if (rootPath == null) super.kv else mmkvOperation { mmkvWithID(id, rootPath = rootPath) }
     }
 }
 
@@ -131,7 +131,7 @@ fun MMKVOwner.mmkvStringSet(default: Set<String>? = null) =
 fun MMKVOwner.mmkvBytes(default: ByteArray = byteArrayOf()) =
     MMKVProperty(MMKV_KMP::getByteArray, MMKV_KMP::set, default)
 
-inline fun <reified V : Any?> MMKVOwner.mmkvSerializable(defaultValue: V) =
+inline fun <reified V> MMKVOwner.mmkvSerializable(defaultValue: V) =
     MMKVSerializableProperty(serializer(), defaultValue)
 
 fun <V> MMKVProperty<V>.asMutableStateFlow() = MMKVStateFlowProperty(this)

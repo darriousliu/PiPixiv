@@ -219,8 +219,8 @@ internal enum class TransitionKind { Forward, Back, Predictive }
  * 共享图片的 entryId 不一定指向上一页（作品首图沿用瀑布流的封面标识），因此不以它判断。
  */
 internal fun Scene<*>.returnsWithSharedImage(target: Scene<*>?): Boolean {
-    if (this !is AdaptiveScene || target !is AdaptiveScene || source != null) return false
-    return top.record.destination.sharedImageFromOpener != null &&
+    return this is AdaptiveScene && target is AdaptiveScene && source == null &&
+        top.record.destination.sharedImageFromOpener != null &&
         target.top.contentKey == previousEntries.lastOrNull()?.contentKey
 }
 

@@ -24,7 +24,6 @@ internal fun IconButtonColors.containerColor(enabled: Boolean): Color =
 internal fun IconButtonColors.contentColor(enabled: Boolean): Color =
     if (enabled) contentColor else disabledContentColor
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IconButton(
     onClick: () -> Unit,

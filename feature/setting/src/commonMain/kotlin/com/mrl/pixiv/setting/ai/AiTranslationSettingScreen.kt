@@ -643,8 +643,7 @@ private val extraBodyJson = Json {
 }
 
 private fun String.isValidExtraBodyJson(): Boolean {
-    if (isBlank()) return true
-    return runCatching { extraBodyJson.parseToJsonElement(this) as? JsonObject }
+    return isBlank() || runCatching { extraBodyJson.parseToJsonElement(this) as? JsonObject }
         .getOrNull() != null
 }
 

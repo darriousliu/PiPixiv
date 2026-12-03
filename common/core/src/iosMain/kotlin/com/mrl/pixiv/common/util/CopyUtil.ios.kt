@@ -22,7 +22,7 @@ actual suspend fun readTextFromClipboard(): String? = withContext(Dispatchers.IO
 }
 
 actual suspend fun clipboardChangeCount(): Long? = withContext(Dispatchers.IO) {
-    UIPasteboard.generalPasteboard.changeCount.toLong()
+    UIPasteboard.generalPasteboard.changeCount
 }
 
 actual suspend fun readLinkTextFromClipboard(): String? = withContext(Dispatchers.IO) {

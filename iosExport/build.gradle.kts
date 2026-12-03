@@ -1,5 +1,4 @@
 @file:OptIn(
-    org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class,
     org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl::class,
 )
 

@@ -43,7 +43,6 @@ private val memoryWarningObservers = mutableListOf<NSObjectProtocol>()
 // 需持有强引用，否则 dispatch source 会被释放而停止回调。
 private var memoryPressureSource: dispatch_source_t = null
 
-@OptIn(ExperimentalForeignApi::class)
 internal actual fun createPlatformCoilMemoryCache(context: PlatformContext): MemoryCache {
     val isAppExtension = isIosAppExtensionProcess(
         bundlePath = NSBundle.mainBundle.bundlePath,
