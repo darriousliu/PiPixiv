@@ -19,7 +19,11 @@ kotlin {
 
             // Navigation3
             implementation(libs.compose.androidx.navigation3.runtime)
-            implementation(libs.compose.webview.multiplatform)
+            implementation(libs.compose.webview.multiplatform.get().copy()) {
+                // composewebview 仍依赖 Nucleus 2.x 的窗口模块，3.0 已改名为 window-runtime / window-core。
+                exclude(group = "dev.nucleusframework", module = "nucleus.decorated-window-tao")
+                exclude(group = "dev.nucleusframework", module = "nucleus.decorated-window-core")
+            }
             implementation(libs.okio)
             implementation(libs.kotlinx.ktor.client.core)
             implementation(libs.kotlinx.ktor.client.content.negotiation)
