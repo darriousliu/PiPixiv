@@ -42,7 +42,6 @@ import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.login_other_methods
 import com.mrl.pixiv.strings.login_webview_failed
-import com.mrl.pixiv.strings.login_webview_route_unavailable
 import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
 import dev.nucleusframework.webview.request.WebRequestInterceptResult
@@ -51,14 +50,8 @@ import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewState
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-
-private enum class LoginWebViewFailure(val message: StringResource) {
-    Runtime(RStrings.login_webview_failed),
-    NetworkRoute(RStrings.login_webview_route_unavailable),
-}
 
 @Composable
 fun LoginScreen(
@@ -69,8 +62,7 @@ fun LoginScreen(
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val state = viewModel.asState()
-    var webViewFailure by rememberSaveable(startUrl) { mutableStateOf<LoginWebViewFailure?>(null) }
-    val webViewFailed = webViewFailure != null
+    var webViewFailed by rememberSaveable(startUrl) { mutableStateOf(false) }
     val networkPreference = remember(startUrl) { requireUserPreferenceValue.networkSettings() }
     val bypassSetting = when (val configured = networkPreference.bypassSetting) {
         is BypassSetting.ECH -> BypassSetting.Direct
@@ -128,10 +120,8 @@ fun LoginScreen(
             }
         }
     ) { innerPadding ->
-        val failure = webViewFailure
-        if (failure != null) {
+        if (webViewFailed) {
             LoginWebViewError(
-                message = failure.message,
                 onTryOtherMethods = if (addAccount) {
                     navigationManager::popBackStack
                 } else {
@@ -162,14 +152,10 @@ fun LoginScreen(
                 navigator = webViewNavigator,
                 bypassSetting = bypassSetting,
                 onError = { error ->
-                    if (webViewFailure == null) {
+                    if (!webViewFailed) {
                         recordCrashOperation("LoginWebViewFailed")
-                        webViewFailure = if (error is WebLoginRouteUnavailableException) {
-                            LoginWebViewFailure.NetworkRoute
-                        } else {
-                            logException(error)
-                            LoginWebViewFailure.Runtime
-                        }
+                        webViewFailed = true
+                        logException(error)
                     }
                 },
                 onCreated = { webview ->
@@ -189,13 +175,12 @@ fun LoginScreen(
 
 @Composable
 internal fun LoginWebViewError(
-    message: StringResource,
     onTryOtherMethods: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     ContentCrashState(
-        message = stringResource(message),
+        message = stringResource(RStrings.login_webview_failed),
         onAction = onTryOtherMethods,
         modifier = modifier,
         actionText = stringResource(RStrings.login_other_methods),

@@ -56,13 +56,19 @@ internal actual fun LoginWebView(
         loginWebViewProxy.withLock {
             var controller: ProxyController? = null
             try {
+                // Without a proxy override the WebView keeps the system network, as before.
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-                    val proxyController = ProxyController.getInstance()
-                    controller = proxyController
-                    withContext(NonCancellable) { proxyController.applyRoute(bypassSetting) }
-                } else if (bypassSetting != BypassSetting.System) {
-                    currentOnError(WebLoginRouteUnavailableException())
-                    return@withLock
+                    try {
+                        val proxyController = ProxyController.getInstance()
+                        controller = proxyController
+                        withContext(NonCancellable) { proxyController.applyRoute(bypassSetting) }
+                    } catch (error: RuntimeException) {
+                        if (error is CancellationException) throw error
+                        Logger.w(error, tag = "LoginWebView") {
+                            "Could not apply the WebView route; using the system network"
+                        }
+                        controller?.let { withContext(NonCancellable) { it.restoreSystemRoute() } }
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 try {
@@ -77,8 +83,8 @@ internal actual fun LoginWebView(
                 awaitCancellation()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: RuntimeException) {
-                currentOnError(WebLoginRouteUnavailableException())
+            } catch (error: RuntimeException) {
+                currentOnError(error)
             } finally {
                 val proxyController = controller
                 withContext(NonCancellable) {

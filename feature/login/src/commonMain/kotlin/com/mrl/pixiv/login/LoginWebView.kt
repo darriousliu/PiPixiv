@@ -14,9 +14,6 @@ internal enum class WebLoginAvailability {
 
 internal expect suspend fun checkWebLoginAvailability(): WebLoginAvailability
 
-internal class WebLoginRouteUnavailableException :
-    IllegalStateException("Web sign-in cannot apply the selected network route")
-
 @Composable
 internal expect fun LoginWebView(
     state: WebViewState,

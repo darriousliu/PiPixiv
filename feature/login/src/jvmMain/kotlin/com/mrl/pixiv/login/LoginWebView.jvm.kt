@@ -66,13 +66,8 @@ internal actual fun LoginWebView(
     onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // Desktop WebViews have no per-view proxy, so web sign-in always uses the system network.
     val currentOnError by rememberUpdatedState(onError)
-    if (bypassSetting != BypassSetting.System) {
-        LaunchedEffect(state, bypassSetting) {
-            currentOnError(WebLoginRouteUnavailableException())
-        }
-        return
-    }
     // The native factory reads this before it creates the desktop WebView.
     state.webSettings.desktopWebSettings.incognito = true
     if (!System.getProperty("os.name").startsWith("Windows")) {

@@ -80,7 +80,6 @@ import com.mrl.pixiv.strings.app_api_proxy_title
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.image_source
-import com.mrl.pixiv.strings.login_webview_route_unavailable
 import com.mrl.pixiv.strings.network_diagnostic_api
 import com.mrl.pixiv.strings.network_diagnostic_attempted_route
 import com.mrl.pixiv.strings.network_diagnostic_bytes
@@ -267,9 +266,6 @@ internal fun NetworkDiagnosticContent(
                         ResultSummary(web, webRun, stringResource(RStrings.network_diagnostic_website))
                         ResultSummary(login, loginRun, stringResource(RStrings.network_diagnostic_login))
                         Text(stringResource(RStrings.network_diagnostic_web_http_only))
-                        if (webViewRouteUnavailable(settings.bypassSetting, currentPlatform)) {
-                            Text(stringResource(RStrings.login_webview_route_unavailable))
-                        }
                     },
                 ) {
                     web?.let { DiagnosticDetails { ResultDetails(it) } }
@@ -696,13 +692,6 @@ private fun NetworkDiagnosticResult.ipv6FailedBeforeIpv4(): Boolean {
 
 private fun isIpv4Address(value: String) =
     value.count { it == '.' } == 3 && value.all { it.isDigit() || it == '.' }
-
-private fun webViewRouteUnavailable(setting: BypassSetting, currentPlatform: Platform): Boolean =
-    when (currentPlatform) {
-        is Platform.Android -> false
-        is Platform.Desktop -> setting != BypassSetting.System
-        is Platform.Apple -> setting == BypassSetting.Direct || setting is BypassSetting.ECH
-    }
 
 @Composable
 private fun configuredRouteLabel(setting: BypassSetting): String = when (setting) {

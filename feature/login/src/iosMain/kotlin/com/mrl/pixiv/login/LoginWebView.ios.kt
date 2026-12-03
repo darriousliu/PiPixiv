@@ -2,9 +2,7 @@ package com.mrl.pixiv.login
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
@@ -32,19 +30,10 @@ internal actual fun LoginWebView(
     onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // WKWebView can only follow a manual proxy. Every other route uses the system network.
     val store = remember(state, bypassSetting) {
-        when (bypassSetting) {
-            BypassSetting.System -> WKWebsiteDataStore.nonPersistentDataStore()
-            is BypassSetting.Proxy -> bypassSetting.createProxyDataStore()
-            else -> null
-        }
-    }
-    if (store == null) {
-        val currentOnError by rememberUpdatedState(onError)
-        LaunchedEffect(state, bypassSetting) {
-            currentOnError(WebLoginRouteUnavailableException())
-        }
-        return
+        (bypassSetting as? BypassSetting.Proxy)?.createProxyDataStore()
+            ?: WKWebsiteDataStore.nonPersistentDataStore()
     }
 
     // Login only requests the initial page and lets WKWebView handle intercepted redirects.
