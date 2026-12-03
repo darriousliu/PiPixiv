@@ -23,7 +23,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -62,9 +61,7 @@ import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.RDrawables
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
-import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.util.isDebug
-import com.mrl.pixiv.common.util.selectSaveFile
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
@@ -77,9 +74,6 @@ import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.check_update
 import com.mrl.pixiv.strings.current_version
 import com.mrl.pixiv.strings.download
-import com.mrl.pixiv.strings.download_failed
-import com.mrl.pixiv.strings.download_success
-import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.feedback
 import com.mrl.pixiv.strings.feedback_content
 import com.mrl.pixiv.strings.ic_launcher
@@ -89,9 +83,6 @@ import com.mrl.pixiv.strings.recommend_content
 import com.mrl.pixiv.strings.recommend_this_app
 import com.mrl.pixiv.strings.share_app
 import com.mrl.pixiv.strings.telegram_channel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +97,6 @@ fun AboutScreen(
     val hasNewVersion by VersionManager.hasNewVersion.collectAsStateWithLifecycle()
     val latestVersionInfo by VersionManager.latestVersionInfo.collectAsStateWithLifecycle()
     var showUpdateDialog by retain { mutableStateOf(false) }
-    var downloadJob by remember { mutableStateOf<Job?>(null) }
 
     AboutContent(
         versionName = AppUtil.versionName,
@@ -140,35 +130,10 @@ fun AboutScreen(
         UpdateReleaseDialog(
             title = asset?.name ?: release.tagName,
             releaseNotes = releaseNotes,
-            isDownloading = downloadJob != null,
             onDownload = {
-                if (asset == null) {
-                    uriHandler.openUri(Constants.GITHUB_RELEASE_URL)
-                } else if (downloadJob == null) {
-                    downloadJob = coroutineScope.launch(start = CoroutineStart.LAZY) {
-                        try {
-                            val saved = VersionManager.saveUpdateAsset(asset) { suggestedName ->
-                                selectSaveFile(suggestedName, null, RStrings.export_failed)
-                            }
-                            if (saved) {
-                                showUpdateDialog = false
-                                ToastUtil.safeShortToast(RStrings.download_success)
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            ToastUtil.safeShortToast(RStrings.download_failed)
-                        } finally {
-                            downloadJob = null
-                        }
-                    }
-                    downloadJob?.start()
-                }
+                uriHandler.openUri(asset?.downloadUrl ?: Constants.GITHUB_RELEASE_URL)
             },
-            onDismiss = {
-                downloadJob?.cancel()
-                showUpdateDialog = false
-            },
+            onDismiss = { showUpdateDialog = false },
         )
     }
 }
@@ -177,14 +142,13 @@ fun AboutScreen(
 private fun UpdateReleaseDialog(
     title: String,
     releaseNotes: String,
-    isDownloading: Boolean,
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = onDownload, enabled = !isDownloading) {
+            TextButton(onClick = onDownload) {
                 Text(text = stringResource(RStrings.download))
             }
         },
@@ -196,9 +160,6 @@ private fun UpdateReleaseDialog(
         title = { Text(title) },
         text = {
             Column {
-                if (isDownloading) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 12.dp))
-                }
                 val typography = MaterialTheme.typography
                 Markdown(
                     content = releaseNotes,
