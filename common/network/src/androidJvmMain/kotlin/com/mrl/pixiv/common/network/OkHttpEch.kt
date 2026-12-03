@@ -5,6 +5,7 @@ import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.Constants.STATIC_IMAGE_HOST
+import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import com.mrl.pixiv.common.data.Constants.hostMap
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.ECH
 import com.mrl.pixiv.common.serialize.JSON
@@ -329,7 +330,7 @@ internal fun parseFallbackAddresses(value: String): List<InetAddress> =
 
 internal class PixivEchSslSocketFactory(
     private val delegate: SSLSocketFactory,
-    private val configureApiTls: (SSLSocket) -> Unit,
+    private val configureEchTls: (SSLSocket) -> Unit,
 ) : SSLSocketFactory() {
     override fun getDefaultCipherSuites(): Array<String> =
         delegate.defaultCipherSuites
@@ -400,7 +401,7 @@ internal class PixivEchSslSocketFactory(
         return try {
             when (host?.lowercase()) {
                 // 保留真实的内层域名，使用 ECH 加密 ClientHello，HTTP Host 与证书校验均不变。
-                in PIXIV_ECH_HOSTS -> configureApiTls(sslSocket)
+                in PIXIV_ECH_HOSTS -> configureEchTls(sslSocket)
                 in PIXIV_NO_SNI_HOSTS -> sslSocket.sslParameters = sslSocket.sslParameters.apply {
                     serverNames = emptyList()
                 }
@@ -438,14 +439,16 @@ private const val MAX_ORIGIN_DNS_THREADS = 8
 private val FALLBACK_ADDRESS_SEPARATOR = Regex("[,\\s]+")
 internal const val PIXIV_API_DNS_ALIAS = "$API_HOST.cdn.cloudflare.net"
 internal const val PIXIV_AUTH_DNS_ALIAS = "$AUTH_HOST.cdn.cloudflare.net"
-private val PIXIV_ECH_HOSTS = setOf(API_HOST, AUTH_HOST)
+internal const val PIXIV_WEB_DNS_ALIAS = "$WEB_HOST.cdn.cloudflare.net"
+private val PIXIV_ECH_HOSTS = setOf(API_HOST, AUTH_HOST, WEB_HOST)
 private val PIXIV_NO_SNI_HOSTS = setOf(IMAGE_HOST, STATIC_IMAGE_HOST)
 private val PIXIV_BYPASS_HOSTS =
     PIXIV_ECH_HOSTS + PIXIV_NO_SNI_HOSTS
 private val PIXIV_DNS_ALIASES = mapOf(
-    // API/OAuth 使用各自的 CDN 入口，网站源站会拒绝 API 请求并返回 421/403。
+    // API、OAuth 与网站各走自己的 CDN 入口，网站源站会拒绝 API 请求并返回 421/403。
     API_HOST to PIXIV_API_DNS_ALIAS,
     AUTH_HOST to PIXIV_AUTH_DNS_ALIAS,
+    WEB_HOST to PIXIV_WEB_DNS_ALIAS,
     IMAGE_HOST to "$IMAGE_HOST.cdn.cloudflare.net",
     STATIC_IMAGE_HOST to "$STATIC_IMAGE_HOST.cdn.cloudflare.net",
 )

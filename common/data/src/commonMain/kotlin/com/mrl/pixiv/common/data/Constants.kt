@@ -14,6 +14,7 @@ object Constants {
     const val IMAGE_HOST = "i.pximg.net"
     const val STATIC_IMAGE_HOST = "s.pximg.net"
     const val AUTH_HOST = "oauth.secure.pixiv.net"
+    // App 接口、登录与网站共用同一组 Cloudflare 入口。
     private const val PIXIV_API_FALLBACK = "104.18.42.239,172.64.145.17"
     private const val PIXIV_IMAGE_FALLBACK =
         "210.140.139.129,210.140.139.130,210.140.139.131,210.140.139.132," +
@@ -22,6 +23,7 @@ object Constants {
     val hostMap: Map<String, String> = mapOf(
         API_HOST to PIXIV_API_FALLBACK,
         AUTH_HOST to PIXIV_API_FALLBACK,
+        WEB_HOST to PIXIV_API_FALLBACK,
         IMAGE_HOST to PIXIV_IMAGE_FALLBACK,
         STATIC_IMAGE_HOST to PIXIV_IMAGE_FALLBACK,
         "doh" to "doh.dns.sb",

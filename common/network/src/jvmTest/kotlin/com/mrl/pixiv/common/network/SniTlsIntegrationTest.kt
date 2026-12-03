@@ -40,6 +40,17 @@ class SniTlsIntegrationTest {
     }
 
     @Test
+    fun webKeepsOriginalInnerServerNameAndHttpHost() {
+        withTlsServer(WEB_HOST) { server, client ->
+            val request = execute(server, client, WEB_HOST)
+
+            assertEquals(listOf(WEB_HOST), request.handshakeServerNames)
+            assertEquals(WEB_HOST, request.url.host)
+            assertEquals(server.port, request.url.port)
+        }
+    }
+
+    @Test
     fun imageClientHelloOmitsSniAndKeepsStrictHostnameVerification() {
         withTlsServer(IMAGE_HOST) { server, client ->
             val request = execute(server, client, IMAGE_HOST)
@@ -161,6 +172,7 @@ class SniTlsIntegrationTest {
     private companion object {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
+        const val WEB_HOST = "www.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
         const val UNKNOWN_HOST = "unrelated.example"
