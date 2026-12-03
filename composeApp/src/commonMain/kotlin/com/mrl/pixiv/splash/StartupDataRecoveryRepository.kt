@@ -15,12 +15,12 @@ import com.mrl.pixiv.common.repository.recovery.MigrationItem
 import com.mrl.pixiv.common.util.BackupArchive
 import com.mrl.pixiv.common.util.BackupSpaceException
 import com.mrl.pixiv.common.util.ZipUtil
-import com.mrl.pixiv.common.util.deleteRecursively
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
 import io.github.vinceglb.filekit.cacheDir
 import io.github.vinceglb.filekit.createDirectories
+import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.div
 import io.github.vinceglb.filekit.toKotlinxIoPath
 import io.github.vinceglb.filekit.write
@@ -279,6 +279,6 @@ private suspend fun <T> withWorkDirectory(block: suspend (PlatformFile) -> T): T
     try {
         return block(work)
     } finally {
-        withContext(NonCancellable) { work.deleteRecursively() }
+        withContext(NonCancellable) { work.delete(mustExist = false, recursively = true) }
     }
 }
