@@ -1,6 +1,4 @@
-@file:OptIn(
-    org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl::class,
-)
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -16,13 +14,20 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
-    swiftExport {
-        moduleName = "PiPixivKit"
-        flattenPackage = "com.mrl.pixiv.ios"
+    // Kotlin 2.5 起使用 export { swift { } }；直接声明的 api 依赖会自动导出，无需再逐个 export()
+    export {
+        @OptIn(ExperimentalSwiftExportDsl::class)
+        swift {
+            moduleName = "PiPixivKit"
+            rootPackage = "com.mrl.pixiv.ios"
 
-        export(platformApiDependency) {
-            moduleName = "PiPixivPlatform"
-            flattenPackage = "com.mrl.pixiv.common"
+            // 注册 Xcode 构建阶段调用的 embedSwiftExportForXcode 任务
+            xcodeIntegration {
+                configure(platformApiDependency) {
+                    moduleName = "PiPixivPlatform"
+                    rootPackage = "com.mrl.pixiv.common"
+                }
+            }
         }
     }
 

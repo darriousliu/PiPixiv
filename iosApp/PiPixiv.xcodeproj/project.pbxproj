@@ -432,7 +432,7 @@
 			repositoryURL = "https://github.com/Tencent/MMKV.git";
 			requirement = {
 				kind = exactVersion;
-				version = 2.4.1;
+				version = 2.4.3;
 			};
 		};
 		B9F01D010000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
@@ -448,7 +448,7 @@
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
 			requirement = {
 				kind = exactVersion;
-				version = 9.30.2;
+				version = 9.35.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

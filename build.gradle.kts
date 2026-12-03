@@ -26,7 +26,10 @@ plugins {
 // HotSwan 需在各 Compose 模块自身配置时应用。开启按需配置或并行同步后，模块可能先于 app 完成配置，
 // app 再向其传播插件会晚于 AGP 的变体回调而导致构建失败。预览构建与 app 模块保持一致，不应用插件。
 // 桌面端 JVM 编译不插桩（见 gradle.properties 的 hotswan.desktopEnabled），Nucleus 启动时不会初始化 HotSwan 运行时。
-if (providers.gradleProperty("composePreview").orNull != "true") {
+// hotSwanEnabled 为 false 时整体不应用（见 gradle.properties 中的兼容性说明）。
+if (providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
+    providers.gradleProperty("composePreview").orNull != "true"
+) {
     val hotswanPluginId = libs.plugins.hotswan.compiler.get().pluginId
     subprojects {
         plugins.withId("org.jetbrains.kotlin.plugin.compose") {

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.files.Path
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val entryLimit = 1000
 private const val crashFlushTimeoutMillis = 2_000L
@@ -48,7 +49,7 @@ object AppLogStore {
         runCatching {
             val revision = recorder.record(Severity.Assert, message, tag, throwable)
             runBlocking {
-                withTimeoutOrNull(crashFlushTimeoutMillis) { recorder.awaitWrites(revision) }
+                withTimeoutOrNull(crashFlushTimeoutMillis.milliseconds) { recorder.awaitWrites(revision) }
             }
         }
     }
