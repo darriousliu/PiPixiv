@@ -430,6 +430,7 @@
     <string name="download_storage_permission_required">Zum Herunterladen von Bildern ist eine Speicherberechtigung erforderlich. Erlaube den Speicherzugriff und versuche es erneut.</string>
     <string name="novel_series_continue_reading">Weiterlesen</string>
     <string name="novel_series_last_read">Zuletzt gelesenes Kapitel</string>
+    <string name="novel_series_current_chapter">Aktuelles Kapitel</string>
     <string name="novel_series_chapters_hidden">Die Kapitel sind aufgrund der Blockierungsregeln oder der R-18-Einstellung ausgeblendet</string>
     <string name="search_content_type">Bildtyp</string>
     <string name="search_type_all">Alle Typen</string>

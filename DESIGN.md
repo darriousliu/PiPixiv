@@ -11,7 +11,6 @@ material:
 PiPixiv 设计的共享默认值。
 
 - 完整规则见 [docs/design-language/design.md](docs/design-language/design.md)。
-- 还没定下来的事项见 [docs/design-language/open-issues.md](docs/design-language/open-issues.md)。
 - 落地样例是调试包「关于」里的「组件样张」页（`feature/setting/.../gallery/ComponentGalleryScreen.kt`）。新组件先对照样张，再写进页面。
 
 | 项目 | 取值 |

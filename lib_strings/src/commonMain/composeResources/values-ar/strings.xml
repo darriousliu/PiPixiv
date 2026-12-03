@@ -430,6 +430,7 @@
     <string name="download_storage_permission_required">يلزم إذن الوصول إلى التخزين لتنزيل الصور. اسمح بالوصول إلى التخزين ثم أعد المحاولة.</string>
     <string name="novel_series_continue_reading">متابعة القراءة</string>
     <string name="novel_series_last_read">آخر فصل تمت قراءته</string>
+    <string name="novel_series_current_chapter">الفصل الحالي</string>
     <string name="novel_series_chapters_hidden">الفصول مخفية بسبب قواعد الحظر أو إعداد R-18</string>
     <string name="search_content_type">نوع العمل</string>
     <string name="search_type_all">جميع الأنواع</string>

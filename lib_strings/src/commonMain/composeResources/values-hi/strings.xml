@@ -430,6 +430,7 @@
     <string name="download_storage_permission_required">चित्र डाउनलोड करने के लिए स्टोरेज की अनुमति चाहिए। स्टोरेज की अनुमति देकर फिर से प्रयास करें।</string>
     <string name="novel_series_continue_reading">पढ़ना जारी रखें</string>
     <string name="novel_series_last_read">पिछली बार पढ़ा गया अध्याय</string>
+    <string name="novel_series_current_chapter">वर्तमान अध्याय</string>
     <string name="novel_series_chapters_hidden">ब्लॉक नियमों या R-18 सेटिंग के कारण अध्याय छिपाए गए हैं</string>
     <string name="search_content_type">चित्र का प्रकार</string>
     <string name="search_type_all">सभी प्रकार</string>

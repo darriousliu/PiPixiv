@@ -42,6 +42,30 @@ class NovelSeriesUiLogicTest {
     }
 
     @Test
+    fun continueReadingIsHiddenWhenTheRecordedChapterIsOpenInTheReader() {
+        val progress = NovelSeriesReadingProgress(novelId = 7, title = "Chapter", fraction = 0.42f)
+
+        assertNull(continueReadingTarget(progress, true, emptySet(), false, currentNovelId = 7L))
+        assertEquals(progress, continueReadingTarget(progress, true, emptySet(), false, currentNovelId = 8L))
+    }
+
+    @Test
+    fun currentChapterMarkTakesPriorityOverLastRead() {
+        assertEquals(NovelSeriesChapterMark.Current, novelSeriesChapterMark(7, currentNovelId = 7, lastReadNovelId = 7))
+        assertEquals(NovelSeriesChapterMark.LastRead, novelSeriesChapterMark(5, currentNovelId = 7, lastReadNovelId = 5))
+        assertNull(novelSeriesChapterMark(3, currentNovelId = 7, lastReadNovelId = 5))
+        assertEquals(NovelSeriesChapterMark.LastRead, novelSeriesChapterMark(5, currentNovelId = null, lastReadNovelId = 5))
+    }
+
+    @Test
+    fun initialScrollKeepsThePreviousChapterAboveTheCurrentOne() {
+        assertNull(novelSeriesInitialScrollIndex(chapterIndex = -1, firstChapterItemIndex = 1))
+        assertNull(novelSeriesInitialScrollIndex(chapterIndex = 0, firstChapterItemIndex = 1))
+        assertEquals(1, novelSeriesInitialScrollIndex(chapterIndex = 1, firstChapterItemIndex = 1))
+        assertEquals(11, novelSeriesInitialScrollIndex(chapterIndex = 10, firstChapterItemIndex = 2))
+    }
+
+    @Test
     fun hiddenChapterExplanationRequiresACompletedRefreshAndOnlyHiddenChapters() {
         assertTrue(shouldExplainHiddenChapters(refreshDone = true, visibleCount = 0, hiddenCount = 1))
         assertFalse(shouldExplainHiddenChapters(refreshDone = false, visibleCount = 0, hiddenCount = 1))

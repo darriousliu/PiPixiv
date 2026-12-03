@@ -110,6 +110,7 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.StatusBarVisibilityEffect
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
+import com.mrl.pixiv.novel.series.NovelSeriesSheet
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
@@ -224,6 +225,8 @@ fun NovelScreen(
     }
     var showBookmarkBottomSheet by remember { mutableStateOf(false) }
     var showMetadataBottomSheet by remember(state.novel?.id) { mutableStateOf(false) }
+    // 章节目录弹层对应的系列；为空时不显示。
+    var seriesSheetId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.loading, state.novel?.id, readLaterTargetLanguage) {
         if (!state.loading &&
             state.novel?.id == novelId &&
@@ -249,7 +252,8 @@ fun NovelScreen(
     val isResumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
         .isAtLeast(Lifecycle.State.RESUMED)
     val chromePaused =
-        state.showBottomSheet || showMetadataBottomSheet || showBookmarkBottomSheet || !isResumed
+        state.showBottomSheet || showMetadataBottomSheet || showBookmarkBottomSheet ||
+            seriesSheetId != null || !isResumed
     LaunchedEffect(chromeController, chromePaused) {
         chromeController.setPaused(chromePaused)
     }
@@ -355,7 +359,12 @@ fun NovelScreen(
         if (viewModel.handledRestoreVersion == state.restoreVersion) return@LaunchedEffect
         if (state.isTranslating) return@LaunchedEffect
         val novel = state.novel ?: return@LaunchedEffect
-        val resolvedProgress = state.restoreProgress ?: return@LaunchedEffect
+        val resolvedProgress = state.restoreProgress ?: run {
+            // 这一版没有可恢复的进度，也算处理完。否则第一次保存写入 restoreProgress 后，
+            // 之后的保存都会被当成恢复未完成而跳过，重建时退回第一次停下的位置。
+            viewModel.handledRestoreVersion = state.restoreVersion
+            return@LaunchedEffect
+        }
         if (state.paragraphs.isEmpty()) return@LaunchedEffect
         val paragraphStartIndex =
             paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
@@ -420,6 +429,14 @@ fun NovelScreen(
             resizeReadingAnchor = null
             return@LaunchedEffect
         }
+        val anchorItemIndex = paragraphStartItemIndex(
+            novel.series.title != null,
+            novel.caption.isNotEmpty()
+        ) + anchor.paragraphIndex
+        // 换行后长段落变矮，列表沿用的像素偏移可能越过锚点段落；段落离开组合就不会回报新布局，先滚回段首。
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == anchorItemIndex }) {
+            listState.scrollToItem(anchorItemIndex)
+        }
         val layout = withTimeoutOrNull(500.milliseconds) {
             while (paragraphLayouts[anchor.paragraphIndex] == null) {
                 delay(16.milliseconds)
@@ -432,18 +449,16 @@ fun NovelScreen(
                 val line = layout.getLineForOffset(anchor.charIndex.coerceIn(0, paragraph.length))
                 val padding = (-listState.layoutInfo.viewportStartOffset).coerceAtLeast(0)
                 listState.scrollToItem(
-                    index = paragraphStartItemIndex(
-                        novel.series.title != null,
-                        novel.caption.isNotEmpty()
-                    ) +
-                            anchor.paragraphIndex,
+                    index = anchorItemIndex,
                     scrollOffset = (layout.getLineTop(line) + padding).toInt().coerceAtLeast(0),
                 )
-                // Keep the resize marker through the scroll-idle observer's next frame.
-                withFrameNanos { }
             }
         }
+        // Keep the resize marker through the scroll-idle observer's next frame.
+        withFrameNanos { }
         resizeReadingAnchor = null
+        // 拖动分隔条不会触发滚动停止事件，换行后立即记下当前位置，重建时不会退回拖动前的进度。
+        saveReadingProgress()
     }
 
     LaunchedEffect(state.novel?.id, state.isTranslating) {
@@ -617,7 +632,8 @@ fun NovelScreen(
                                 navigationManager.navigateToProfileDetailScreen(userId)
                             },
                             onSeriesClick = { seriesId ->
-                                navigationManager.navigateToNovelSeriesScreen(seriesId)
+                                saveReadingProgress()
+                                seriesSheetId = seriesId
                             },
                             onCaptionLinkClick = { url ->
                                 when (val target = resolveNovelCaptionLink(url)) {
@@ -769,10 +785,9 @@ fun NovelScreen(
                                     state.novel.series.id?.takeIf { it > 0L }?.let { seriesId ->
                                         IconButton(
                                             onClick = {
+                                                chromeController.onInteraction()
                                                 saveReadingProgress()
-                                                navigationManager.navigateToNovelSeriesScreen(
-                                                    seriesId
-                                                )
+                                                seriesSheetId = seriesId
                                             },
                                             shapes = IconButtonDefaults.shapes(),
                                         ) {
@@ -838,9 +853,26 @@ fun NovelScreen(
         NovelMetadataBottomSheet(
             novel = state.novel,
             onDismissRequest = { showMetadataBottomSheet = false },
-            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+            onSeriesClick = { seriesId ->
+                saveReadingProgress()
+                seriesSheetId = seriesId
+            },
             navigationManager = navigationManager,
             onBeforeCommentClick = { saveReadingProgress() },
+        )
+    }
+
+    val seriesSheet = seriesSheetId
+    if (seriesSheet != null && state.novel != null && !isNovelBlocked) {
+        NovelSeriesSheet(
+            seriesId = seriesSheet,
+            currentNovelId = state.novel.id,
+            onDismissRequest = { seriesSheetId = null },
+            onChapterClick = { chapterId ->
+                // 进度已在打开目录时保存；这里在本页切换章节，不新开阅读页。
+                viewModel.dispatch(NovelIntent.NavigateToChapter(chapterId))
+            },
+            onAuthorClick = navigationManager::navigateToProfileDetailScreen,
         )
     }
 

@@ -85,11 +85,12 @@ private const val KEY_SPACER_END = "spacer_end"
 
 private val novelReaderMaxColumnWidth = 680.dp
 
-private fun Density.novelReaderColumnInsetPx(viewportWidthPx: Int): Int =
-    (viewportWidthPx - novelReaderMaxColumnWidth.roundToPx()).coerceAtLeast(0) / 2
+// 正文列宽到上限后保持不变。两侧留白相差的 1 像素放在末端，列宽不随视口宽度的奇偶来回变化。
+private fun Density.novelReaderColumnWidthPx(viewportWidthPx: Int): Int =
+    minOf(viewportWidthPx, novelReaderMaxColumnWidth.roundToPx()).coerceAtLeast(0)
 
 internal fun Density.novelReaderContentWidthPx(viewportWidthPx: Int): Int =
-    (viewportWidthPx - 2 * novelReaderColumnInsetPx(viewportWidthPx) -
+    (novelReaderColumnWidthPx(viewportWidthPx) -
         2 * novelReaderParagraphHorizontalPadding.roundToPx()).coerceAtLeast(0)
 
 @Composable
@@ -143,7 +144,11 @@ internal fun NovelReaderContent(
     }).coerceAtLeast(0L)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val horizontalInset = with(density) { novelReaderColumnInsetPx(constraints.maxWidth).toDp() }
+        val columnWidthPx = density.novelReaderColumnWidthPx(constraints.maxWidth)
+        val startInsetPx = (constraints.maxWidth - columnWidthPx).coerceAtLeast(0) / 2
+        val endInsetPx = (constraints.maxWidth - columnWidthPx - startInsetPx).coerceAtLeast(0)
+        val startInset = with(density) { startInsetPx.toDp() }
+        val endInset = with(density) { endInsetPx.toDp() }
         LazyColumn(
             modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
                 val contentWidth = density.novelReaderContentWidthPx(constraints.maxWidth)
@@ -157,9 +162,9 @@ internal fun NovelReaderContent(
             },
             state = listState,
             contentPadding = PaddingValues(
-                start = horizontalInset,
+                start = startInset,
                 top = topContentPadding.calculateTopPadding(),
-                end = horizontalInset,
+                end = endInset,
                 bottom = toolbarBottomPadding + novelReaderToolbarHeight,
             ),
             horizontalAlignment = Alignment.CenterHorizontally

@@ -430,6 +430,7 @@
     <string name="download_storage_permission_required">Для загрузки изображений необходимо разрешение на доступ к хранилищу. Предоставьте его и повторите попытку.</string>
     <string name="novel_series_continue_reading">Продолжить чтение</string>
     <string name="novel_series_last_read">Последняя прочитанная глава</string>
+    <string name="novel_series_current_chapter">Текущая глава</string>
     <string name="novel_series_chapters_hidden">Главы скрыты из-за правил блокировки или настройки R-18</string>
     <string name="search_content_type">Тип изображения</string>
     <string name="search_type_all">Все типы</string>
