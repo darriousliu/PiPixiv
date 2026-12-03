@@ -47,6 +47,7 @@ internal suspend fun Clipboard.writePlainText(text: String) {
 internal suspend fun Clipboard.readPlainText(): String? {
     val transferable = getClipEntry()?.asAwtTransferable ?: return null
     return if (transferable.isDataFlavorSupported(DataFlavor.stringFlavor)) {
+        @Suppress("BlockingMethodInNonBlockingContext")
         transferable.getTransferData(DataFlavor.stringFlavor) as? String
     } else {
         null

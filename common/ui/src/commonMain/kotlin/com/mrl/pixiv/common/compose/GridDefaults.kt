@@ -14,7 +14,6 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.isWidthCompact
-import com.mrl.pixiv.common.kts.spaceBy
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 
@@ -131,30 +130,6 @@ object IllustGridDefaults {
             },
             horizontalArrangement = Arrangement.spacedBy(cardGap),
             verticalArrangement = Arrangement.spacedBy(cardGap),
-            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
-        )
-    }
-}
-
-object BlockingGridDefaults {
-    @Composable
-    fun blockingLayoutParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
-        val windowSizeClass = paneInfo.sizeClass
-
-        val horizontalArrangement = when {
-            windowSizeClass.isWidthAtLeastExpanded -> 7f.spaceBy
-            windowSizeClass.isWidthAtLeastMedium -> 5f.spaceBy
-            else -> 5f.spaceBy
-        }
-        return GridLayoutParams(
-            gridCells = when {
-                windowSizeClass.isWidthAtLeastExpanded -> ConstrainedGridCells(4, minSize = 220.dp)
-                windowSizeClass.isWidthAtLeastMedium -> ConstrainedGridCells(2, minSize = 260.dp)
-                windowSizeClass.isWidthCompact -> GridCells.Fixed(1)
-                else -> GridCells.Fixed(1)
-            },
-            horizontalArrangement = horizontalArrangement,
-            verticalArrangement = horizontalArrangement,
             edgePadding = IllustGridSpacing.edgePadding(paneInfo),
         )
     }

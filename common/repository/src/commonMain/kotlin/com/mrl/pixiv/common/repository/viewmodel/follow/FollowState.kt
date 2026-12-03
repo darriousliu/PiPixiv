@@ -9,8 +9,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 
 val User.isFollowing: Boolean
     get() = FollowState.state[id] ?: isFollowed
@@ -63,7 +63,7 @@ internal class FollowRequestState(
         jobs[userId]?.let { return it }
         val job = launchLazyRequest {
             request()
-            if (jobs[userId] === coroutineContext[Job]) {
+            if (jobs[userId] === currentCoroutineContext()[Job]) {
                 state[userId] = isFollowing
             }
         }

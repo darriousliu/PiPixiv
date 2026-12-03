@@ -32,7 +32,7 @@ const val USER_PREVIEW_CARD_MAX_THUMBNAILS = 3
  * 不单独裁切，由卡片圆角裁切；不足三张时用同尺寸占位方块补齐，[thumbnailCount] 为 0 时不显示这一行。下部是头像、用户名和关注按钮。
  *
  * @param thumbnailCount 缩略图数量，超过上限时按上限处理
- * @param thumbnail 第 [index] 张缩略图的内容，需要使用传入的 modifier（已含等宽与方形约束）
+ * @param thumbnail 第 index 张缩略图的内容，需要使用传入的 modifier（已含等宽与方形约束）
  * @param subtitle 用户名下方的次要文字（例如账号），为空时不显示
  * @param showFollowButton 是否显示关注按钮（例如用户本人不显示）
  */

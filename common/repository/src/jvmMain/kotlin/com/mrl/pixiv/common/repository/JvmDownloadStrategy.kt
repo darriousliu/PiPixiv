@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import coil3.annotation.InternalCoilApi
 import coil3.util.MimeTypeMap
 import com.mrl.pixiv.common.analytics.recordCrashOperation
+import com.mrl.pixiv.common.coroutine.withIOContext
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
@@ -124,7 +125,7 @@ class JvmDownloadStrategy(
         url: String,
         illustId: Long,
         subFolder: String?
-    ) {
+    ) = withIOContext {
         val (zipBytes, _) = downloadBytes(url, entity)
 
         val tempZip = File.createTempFile("ugoira_$illustId", ".zip")

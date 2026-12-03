@@ -43,13 +43,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.uuid.Uuid
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import okio.ByteString.Companion.toByteString
 import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.Uuid
 
 enum class NovelReadLaterState {
     SAVED,
@@ -573,7 +572,7 @@ class NovelReadLaterRepository(
                 body.await()
                 metadata.await()
             }
-            coroutineContext.ensureActive()
+            currentCoroutineContext().ensureActive()
             dao.updateResult(
                 userId = item.userId,
                 novelId = item.novelId,
