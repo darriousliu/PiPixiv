@@ -120,7 +120,7 @@
 
 ## 下载
 
-当前源码版本：**2.7.0**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
+当前源码版本：**2.8.0**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
 
 | 平台 | 系统要求 | 安装包 |
 | --- | --- | --- |
