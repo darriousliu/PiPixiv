@@ -275,6 +275,7 @@ private fun BookmarkedTagsSection(
                             tag = tag,
                             onClick = { onSearch(tag.name) },
                             modifier = Modifier.widthIn(max = chipMaxWidth),
+                            longClickActions = false,
                         )
                     }
                 }

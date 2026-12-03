@@ -38,11 +38,17 @@ import com.mrl.pixiv.strings.copy_to_clipboard
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * 作品标签。
+ *
+ * @param longClickActions 长按时是否弹出屏蔽、收藏、复制菜单。标签本身就是收藏标签等场景传 false，只保留点击。
+ */
 @Composable
 fun TagItem(
     tag: Tag,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    longClickActions: Boolean = true,
 ) {
     val coroutineScope = rememberCoroutineScope()
     var showCollectionDialog by rememberSaveable { mutableStateOf(false) }
@@ -53,7 +59,9 @@ fun TagItem(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .throttleClick(
                 indication = ripple(),
-                onLongClick = { showCollectionDialog = true },
+                onLongClick = if (longClickActions) {
+                    { showCollectionDialog = true }
+                } else null,
                 onClick = onClick,
             )
             .heightIn(min = 32.dp)
