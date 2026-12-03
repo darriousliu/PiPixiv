@@ -150,6 +150,7 @@
       "translated": "Translation",
       "original": "Original",
       "badge": "Streaming",
+      "sourceLang": "ja",
       "samples": [
         {
           "source": "放課後の図書室には、雨の匂いが満ちていた。",

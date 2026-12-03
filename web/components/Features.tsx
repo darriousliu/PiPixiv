@@ -70,6 +70,7 @@ export function Features({ dict }: { dict: Dictionary["features"] }) {
           <Card icon="translate" title={dict.ai.title} body={dict.ai.body} span={7} accent>
             <TranslateDemo
               samples={dict.ai.samples}
+              sourceLang={dict.ai.sourceLang}
               labels={{ translated: dict.ai.translated, original: dict.ai.original, badge: dict.ai.badge }}
             />
           </Card>

@@ -2,7 +2,7 @@
 
 PiPixiv 的项目介绍页。基于 **Next.js 16（App Router）+ React 19**，开启了 Cache Components 与 React Compiler：
 
-- 页面在构建时预渲染为静态 HTML（`/zh`、`/en`），首屏不依赖客户端 JS，对 SEO 友好；
+- 页面在构建时预渲染为静态 HTML（`/zh`、`/zh-TW`、`/en`、`/ja`），首屏不依赖客户端 JS，对 SEO 友好；
 - 版本号、下载链接、Star 数和累计下载量在服务端从 GitHub API 获取，用 `'use cache'` + `cacheLife('hours')` 缓存，每小时后台刷新；
 - 只有导航、截图轮播、平台识别、数字动画等交互部分是客户端组件。
 

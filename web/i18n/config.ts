@@ -4,7 +4,7 @@
  *   2. 创建 `i18n/dictionaries/<code>.json`（结构与 zh.json 相同），并在 `dictionaries.ts` 中登记；
  *   3. （可选）在 `assets/screenshots/<code>/` 放入该语言的截图，并在 `lib/screenshots.ts` 中引用。
  */
-export const locales = ["zh", "en"] as const;
+export const locales = ["zh", "zh-TW", "en", "ja"] as const;
 
 export type Locale = (typeof locales)[number];
 
@@ -24,12 +24,23 @@ export const localeMeta: Record<
     label: string;
     /** 紧凑切换按钮上的简短标签。 */
     short: string;
-    /** 映射到该语言的 Accept-Language 主子标签。 */
+    /**
+     * 映射到该语言的 Accept-Language 标签（小写）。按前缀匹配，多种语言都匹配时取最长的那个，
+     * 例如 `zh-hant-tw` 同时匹配 `zh` 和 `zh-hant`，归到繁体中文。
+     */
     matches: string[];
   }
 > = {
-  zh: { htmlLang: "zh-CN", ogLocale: "zh_CN", label: "简体中文", short: "中", matches: ["zh"] },
+  zh: { htmlLang: "zh-CN", ogLocale: "zh_CN", label: "简体中文", short: "简", matches: ["zh"] },
+  "zh-TW": {
+    htmlLang: "zh-TW",
+    ogLocale: "zh_TW",
+    label: "繁體中文",
+    short: "繁",
+    matches: ["zh-hant", "zh-tw", "zh-hk", "zh-mo"],
+  },
   en: { htmlLang: "en", ogLocale: "en_US", label: "English", short: "EN", matches: ["en"] },
+  ja: { htmlLang: "ja", ogLocale: "ja_JP", label: "日本語", short: "日", matches: ["ja"] },
 };
 
 export function isLocale(value: string | undefined | null): value is Locale {
@@ -50,9 +61,23 @@ export function matchLocale(acceptLanguage: string | null | undefined): Locale {
     .sort((a, b) => b.q - a.q);
 
   for (const { tag } of ranked) {
-    const primary = tag.split("-")[0];
-    const found = locales.find((l) => l === tag || localeMeta[l].matches.includes(primary));
+    const found = matchTag(tag);
     if (found) return found;
   }
   return fallbackLocale;
+}
+
+/** 找出与单个语言标签（小写）匹配得最具体的受支持语言。 */
+function matchTag(tag: string): Locale | undefined {
+  let best: Locale | undefined;
+  let bestLength = 0;
+  for (const l of locales) {
+    for (const m of localeMeta[l].matches) {
+      if ((tag === m || tag.startsWith(`${m}-`)) && m.length > bestLength) {
+        best = l;
+        bestLength = m.length;
+      }
+    }
+  }
+  return best;
 }

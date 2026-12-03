@@ -68,6 +68,8 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
     <html
       lang={localeMeta[locale].htmlLang}
       className={`${sans.variable} ${icons.variable}`}
+      // 页面导航时由 Next.js 暂时关闭平滑滚动，避免路由切换带出滚动动画。
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body>

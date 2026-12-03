@@ -1,0 +1,418 @@
+{
+  "meta": {
+    "title": "PiPixiv — オープンソースの非公式Pixivクライアント｜マルチプラットフォーム対応",
+    "description": "PiPixivは、Compose Multiplatformで開発されたオープンソースの非公式Pixivクライアントです。Android、iOS、Windows、macOS、Linuxに対応。イラスト、うごイラ、マンガ、小説、AI小説翻訳をひとつのアプリで楽しめます。",
+    "ogTitle": "PiPixiv — どの画面でもPixivを",
+    "keywords": [
+      "PiPixiv",
+      "Pixiv",
+      "Pixiv クライアント",
+      "Pixiv 非公式アプリ",
+      "Compose Multiplatform",
+      "イラスト",
+      "漫画",
+      "小説",
+      "オープンソース"
+    ]
+  },
+  "common": {
+    "skipToContent": "本文へ移動"
+  },
+  "nav": {
+    "label": "メインナビゲーション",
+    "home": "PiPixiv ホーム",
+    "links": {
+      "features": "機能",
+      "showcase": "アプリ画面",
+      "download": "ダウンロード",
+      "opensource": "オープンソース",
+      "faq": "よくある質問"
+    },
+    "download": "ダウンロード",
+    "star": "Star",
+    "starLabel": "GitHubでPiPixivにスターを付ける",
+    "telegramLabel": "PiPixivのTelegramチャンネル",
+    "openMenu": "メニューを開く",
+    "closeMenu": "メニューを閉じる",
+    "toLight": "ライトに切り替え",
+    "toDark": "ダークに切り替え",
+    "language": "言語を切り替え"
+  },
+  "platforms": {
+    "android": "Android",
+    "ios": "iOS",
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux"
+  },
+  "platformHints": {
+    "android": "Android向け",
+    "ios": "iPhone・iPad向け",
+    "windows": "Windows向け",
+    "macos": "macOS向け · Apple Silicon",
+    "linux": "Linux向け"
+  },
+  "hero": {
+    "releasePill": "{version}を公開しました",
+    "releasePillFallback": "最新版を見る",
+    "title": [
+      "どの画面でも",
+      "{pixiv}を楽しもう"
+    ],
+    "lead": "PiPixivは、Compose Multiplatformで開発されたオープンソースの非公式Pixivクライアントです。イラスト、うごイラ、マンガ、小説を、スマートフォンでもタブレットでもパソコンでも快適に楽しめます。",
+    "download": "無料ダウンロード",
+    "source": "ソースコードを見る",
+    "platformsLabel": "対応プラットフォーム",
+    "chips": {
+      "ugoira": "UGOIRA（うごイラ）",
+      "translate": "AI小説翻訳",
+      "accounts": "アカウントをすぐ切り替え"
+    },
+    "downloadHint": "Android · iOS · デスクトップ"
+  },
+  "ticker": {
+    "label": "機能一覧",
+    "rows": [
+      [
+        "イラスト",
+        "マンガ",
+        "小説",
+        "UGOIRA（うごイラ）",
+        "ランキング",
+        "新着作品",
+        "閲覧履歴",
+        "あとで読む",
+        "AI翻訳",
+        "一括ダウンロード",
+        "ブックマークタグ",
+        "コメント"
+      ],
+      [
+        "複数アカウント",
+        "Cookieでログイン",
+        "ネットワーク診断",
+        "ECH",
+        "HTTP / SOCKSプロキシ",
+        "ダークモード",
+        "リキッドガラスのナビゲーション",
+        "ブロック設定",
+        "ディープリンク",
+        "バックアップと復元",
+        "キーボードショートカット",
+        "ページ送り"
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "機能",
+    "title": [
+      "イラストも連載も小説も",
+      "ひとつのアプリで"
+    ],
+    "lead": "ホームのおすすめやランキングから、UGOIRA（うごイラ）や長編小説まで。PiPixivなら、Pixivの作品をどれも快適に楽しめます。",
+    "ranking": {
+      "title": "おすすめ・ランキング・新着",
+      "body": "ホームでは、好みに合った作品がタイル状に並びます。新着作品は、発見・ブックマーク・フォロー中に分かれています。デイリー、ウィークリー、マンスリーのほか、男子に人気、女子に人気、オリジナル、ルーキー、AI生成のランキングもあり、過去のランキングも見られます。",
+      "chips": [
+        "デイリー",
+        "男子に人気",
+        "女子に人気",
+        "オリジナル",
+        "ルーキー",
+        "ウィークリー",
+        "マンスリー",
+        "AI生成",
+        "過去"
+      ]
+    },
+    "illust": {
+      "title": "イラストとうごイラ",
+      "body": "複数ページの作品やUGOIRA（うごイラ）に対応しています。プレビューの画質を選び、自由に拡大・縮小できます。元画像のダウンロードやGIFへの書き出しはワンタップ。複数ページの作品は一括でダウンロードでき、ファイル名も指定できます。",
+      "stats": [
+        {
+          "value": "元画像",
+          "label": "高画質ダウンロード"
+        },
+        {
+          "value": "GIF",
+          "label": "うごイラの書き出し"
+        },
+        {
+          "value": "一括",
+          "label": "ダウンロードキュー"
+        }
+      ]
+    },
+    "ai": {
+      "title": "AI小説翻訳",
+      "body": "OpenAI、Claude、Geminiや互換APIに対応し、ローカルネットワーク上のサービスにも接続できます。訳文は生成と同時に表示され、端末にキャッシュされます。原文と訳文はいつでも切り替えられ、「あとで読む」に追加した小説はキューに入れてまとめて翻訳できます。",
+      "translated": "訳文",
+      "original": "原文",
+      "badge": "ストリーミング",
+      "sourceLang": "en",
+      "samples": [
+        {
+          "source": "After school, the library was filled with the smell of rain.",
+          "output": "放課後の図書室には、雨の匂いが満ちていた。"
+        },
+        {
+          "source": "Without looking back, she gave a small wave.",
+          "output": "彼女は振り返らずに、小さく手を振った。"
+        },
+        {
+          "source": "There are as many stories as there are stars.",
+          "output": "星の数だけ、物語がある。"
+        }
+      ]
+    },
+    "reader": {
+      "title": "小説に没頭できるビューア",
+      "body": "フォントサイズや行間を調整でき、スクロールバーをドラッグすれば読みたい箇所にすぐ移動できます。表示を変えても読んでいた位置はそのまま。進捗は自動で保存され、シリーズの目次から続きをすぐに読めます。しおりやTXTへのエクスポートにも対応しています。",
+      "fontSize": "フォントサイズ",
+      "lineHeight": "行間",
+      "progress": "第3章 · 既読"
+    },
+    "accounts": {
+      "title": "アカウントをすぐ切り替え",
+      "body": "「設定 → アカウントを切り替える」で、アカウントの追加・切り替え・削除ができます。閲覧履歴、検索履歴、「あとで読む」、読書の進捗はアカウントごとに保存されます。"
+    },
+    "network": {
+      "title": "ネットワーク診断",
+      "body": "「システムのプロキシ」「直接接続」「手動プロキシ」を選べます。手動プロキシはHTTP / SOCKSに対応し、Androidとデスクトップ版ではECHも使えます。ワンタップで接続状況を確認し、問題の原因を探せます。",
+      "checks": [
+        "DNS 名前解決",
+        "Pixiv API",
+        "ログインの接続先",
+        "画像のダウンロード"
+      ]
+    },
+    "privacy": {
+      "title": "プライバシーとブロック",
+      "body": "R-18コンテンツの表示やクリップボードの読み取りを設定できます。作品・ユーザー・タグを指定してブロックしたり、長すぎる小説のタグを除外したりできます。「匿名の利用統計」はいつでもオフにできます。",
+      "toggles": [
+        "R-18 作品を表示",
+        "匿名の利用統計"
+      ]
+    },
+    "search": {
+      "title": "検索と作品探し",
+      "body": "イラスト、小説、ユーザーを検索し、人気順や新しい順に並べ替えたり、AI生成作品を絞り込んだりできます。結果は連続スクロールでもページ送りでも閲覧できます。タグは長押しでブックマークやコピーができます。",
+      "query": "風景",
+      "sort": "人気順",
+      "tags": [
+        "#オリジナル",
+        "#風景",
+        "#空",
+        "#夕焼け"
+      ]
+    },
+    "data": {
+      "title": "データは自分で管理",
+      "body": "閲覧履歴は端末に保存され、検索や消去、自動整理ができます。アプリデータのバックアップはインポート・エクスポートに対応。アップデート後に復元待ちの項目は個別に再試行でき、端末内のログはいつでも確認できます。",
+      "pills": [
+        "閲覧履歴",
+        "バックアップを書き出す",
+        "データの復元"
+      ]
+    }
+  },
+  "showcase": {
+    "eyebrow": "アプリ画面",
+    "title": "手のひらでも、見やすく",
+    "lead": "AndroidとiOSで、Material 3に沿った共通の画面デザインを採用しています。",
+    "tabsLabel": "アプリの画面",
+    "tabs": {
+      "ranking": {
+        "title": "ランキング",
+        "body": "デイリー、ウィークリー、マンスリー、オリジナル、ルーキー、AI生成をスワイプで切り替えられます。過去のランキングはカレンダーから見られます。"
+      },
+      "detail": {
+        "title": "作品詳細",
+        "body": "作品全体を大きな画像で表示し、タグには訳も添えています。ダウンロード、ブックマーク、共有は、画面に浮かぶ丸みのあるツールバーから操作できます。"
+      },
+      "novel": {
+        "title": "小説ビューア",
+        "body": "表紙、シリーズ、タグ、あらすじがひと目で分かります。翻訳、目次、ブックマークは画面上部から使えます。"
+      },
+      "settings": {
+        "title": "リキッドガラスのナビゲーション",
+        "body": "画面に浮かぶリキッドガラスのナビゲーションバーを使えます。「設定」で標準の下部ナビゲーションバーにも切り替えられます。"
+      },
+      "network": {
+        "title": "ネットワーク設定",
+        "body": "「システムのプロキシ」「直接接続」「手動プロキシ」をワンタップで切り替えられます。接続に問題があれば「ネットワーク診断」で確認できます。ダークモードでも使えます。"
+      }
+    },
+    "highlights": [
+      "Material 3デザイン",
+      "ライト・ダークテーマ",
+      "多言語対応",
+      "AndroidとiOSで共通の画面"
+    ]
+  },
+  "bigScreen": {
+    "eyebrow": "大画面",
+    "title": "大画面に合わせたレイアウト",
+    "lead": "画面幅が600dp以上になるとサイドナビゲーションに切り替わります。840dp以上ではイラスト一覧と作品詳細が横に並び、画像は全体が見えるように表示されます。デスクトップ版はキーボードでも操作できます。",
+    "tabsLabel": "デスクトップ版の画面",
+    "tabs": {
+      "search": {
+        "title": "横幅を活かしたタイル表示",
+        "body": "検索結果、ランキング、おすすめが画面いっぱいに並びます。列数は「設定」で調整できます。"
+      },
+      "detail": {
+        "title": "作品詳細を2カラムで",
+        "body": "左には作品全体、右には作者、タグの訳、関連作品を表示します。ダウンロード、ブックマーク、共有は、画面に浮かぶ丸みのあるツールバーにまとまっています。"
+      },
+      "novel": {
+        "title": "一覧と本文を横並びに",
+        "body": "小説ランキングと本文を左右に並べて表示します。翻訳、目次、ブックマークは画面上部にあります。"
+      },
+      "ai": {
+        "title": "設定画面も2カラム",
+        "body": "設定一覧の隣に「AI翻訳設定」を開き、エンドポイント、モデル、生成タイムアウト、最大同時リクエスト数を設定できます。"
+      }
+    },
+    "keysLabel": "デスクトップ版のショートカット",
+    "keys": {
+      "refresh": "先頭に戻る／更新",
+      "scroll": "一覧をスクロール",
+      "back": "前のページに戻る",
+      "theme": "システムのテーマに従う"
+    }
+  },
+  "screens": {
+    "phones": {
+      "search": {
+        "caption": "検索",
+        "alt": "PiPixivで「風景」を検索した結果"
+      },
+      "detail": {
+        "caption": "作品詳細",
+        "alt": "作品の大きな画像とタグが並ぶPiPixivの作品詳細画面"
+      },
+      "ranking": {
+        "caption": "ランキング",
+        "alt": "PiPixivのオリジナルランキング"
+      },
+      "tags": {
+        "caption": "人気タグ",
+        "alt": "人気タグが並ぶPiPixivの検索画面"
+      },
+      "settings": {
+        "caption": "設定",
+        "alt": "「リキッドガラスのナビゲーション」を切り替えられるPiPixivの設定画面"
+      },
+      "network": {
+        "caption": "ネットワーク設定",
+        "alt": "ダークモードで表示したPiPixivのネットワーク設定"
+      },
+      "novel": {
+        "caption": "小説ビューア",
+        "alt": "PiPixivの小説詳細画面と本文画面"
+      }
+    },
+    "desktop": {
+      "search": "PiPixivデスクトップ版で「風景」を検索した結果",
+      "detail": "PiPixivデスクトップ版の作品詳細画面。左に大きな作品画像、右に作者情報と関連作品",
+      "novel": "PiPixivデスクトップ版で小説ランキングと本文を並べた画面",
+      "ai": "PiPixivデスクトップ版の「AI翻訳設定」画面"
+    }
+  },
+  "download": {
+    "eyebrow": "ダウンロード",
+    "title": "お使いのOSを選択",
+    "lead": "インストール用ファイルはすべてGitHub Actionsで自動ビルドし、GitHub Releasesで公開しています。",
+    "latest": "最新バージョン",
+    "released": "{date}公開",
+    "changelog": "更新履歴",
+    "recommended": "お使いの端末向け",
+    "requirements": {
+      "android": "Android 8.0以降",
+      "ios": "iOS 18以降",
+      "windows": "x86_64",
+      "macos": "Apple Silicon",
+      "linux": "x86_64"
+    },
+    "actions": {
+      "androidDefault": "APKをダウンロード",
+      "ios": "IPAをダウンロード",
+      "iosHelp": "IPAのインストール方法",
+      "windows": "MSIをダウンロード",
+      "macos": "DMGをダウンロード",
+      "linux": "tar.gzをダウンロード"
+    }
+  },
+  "opensource": {
+    "eyebrow": "オープンソース",
+    "title": [
+      "オープンソースで、",
+      "着実に開発"
+    ],
+    "body": "PiPixivはApache-2.0ライセンスでソースコードを公開しています。Compose Multiplatformを使い、ひとつのKotlinコードベースで5つのプラットフォームに対応しています。Issueでの報告や機能提案、PRを歓迎します。",
+    "github": "GitHubリポジトリ",
+    "telegram": "Telegramチャンネル",
+    "stats": {
+      "stars": "GitHub Stars",
+      "downloads": "累計ダウンロード数",
+      "platforms": "対応プラットフォーム",
+      "license": "ライセンス"
+    },
+    "techLabel": "使用技術"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "よくある質問",
+    "items": [
+      {
+        "id": "official",
+        "q": "PiPixivはPixivの公式アプリですか？",
+        "a": "PiPixivはコミュニティが開発するオープンソースの非公式クライアントで、pixiv Inc.とは関係ありません。ご自身のPixivアカウントでログインしてください。作品の著作権はそれぞれの作者に帰属します。"
+      },
+      {
+        "id": "price",
+        "q": "利用料金はかかりますか？",
+        "a": "PiPixivは無料で利用できます。ソースコードはApache-2.0ライセンスでGitHubに公開しています。"
+      },
+      {
+        "id": "login",
+        "q": "どのようにログインできますか？",
+        "a": "Pixivアカウントでのログイン（OAuth認証）と、Web版のCookie（PHPSESSID）を使ったログインに対応しています。Tokenを手入力する必要はありません。「設定 → アカウントを切り替える」から、複数のアカウントを追加して切り替えられます。"
+      },
+      {
+        "id": "ios",
+        "q": "iOS版はどうやってインストールしますか？",
+        "a": "ReleaseからIPAをダウンロードし、AltStoreやSideStoreなどの署名ツールを使って端末にインストールしてください。iOS 18以降が必要です。"
+      },
+      {
+        "id": "network",
+        "q": "Pixivに接続できないときは？",
+        "a": "「設定 → ネットワーク設定」で「システムのプロキシ」「直接接続」「手動プロキシ（HTTP / SOCKS）」を切り替えられます。Androidとデスクトップ版ではECHも利用でき、App API プロキシのドメインも指定できます。「ネットワーク診断」ではDNS、Pixiv API、公式サイト、ログイン、画像のダウンロードを順に確認して、問題の原因を探せます。"
+      },
+      {
+        "id": "feedback",
+        "q": "不具合はどこに報告すればよいですか？",
+        "a": "不具合は[GitHub Issues](https://github.com/darriousliu/PiPixiv/issues)にお寄せください。新バージョンやお知らせはTelegramチャンネルの[@PiPixivChannel](https://t.me/PiPixivChannel)でも案内します。「設定 → について → アプリのログ」から今回と前回の実行ログをコピーし、報告に添えていただけると原因の調査に役立ちます。"
+      }
+    ]
+  },
+  "cta": {
+    "title": "さっそくPixivを楽しもう",
+    "body": "無料で使えるオープンソースのアプリです。Android、iOS、Windows、macOS、Linuxに対応しています。",
+    "download": "PiPixivをダウンロード",
+    "star": "GitHubでスターを付ける"
+  },
+  "footer": {
+    "disclaimer": "オープンソースの非公式Pixivクライアントで、pixiv Inc.とは関係ありません。スクリーンショットに掲載した作品の著作権は、それぞれの作者に帰属します。",
+    "pages": "ページ",
+    "project": "プロジェクト",
+    "community": "コミュニティ",
+    "repo": "GitHubリポジトリ",
+    "releases": "Releases",
+    "issues": "不具合を報告",
+    "telegram": "Telegramチャンネル",
+    "readme": "日本語README",
+    "license": "Apache-2.0 License",
+    "builtWith": "KotlinとCompose Multiplatformで開発"
+  }
+}

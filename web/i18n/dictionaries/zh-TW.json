@@ -1,0 +1,418 @@
+{
+  "meta": {
+    "title": "PiPixiv — 開放原始碼的跨平台第三方 Pixiv 用戶端",
+    "description": "PiPixiv 是完全以 Compose Multiplatform 開發的開放原始碼第三方 Pixiv 用戶端，支援 Android、iOS、Windows、macOS 與 Linux。插畫、動圖、漫畫、小說和 AI 小說翻譯，一個應用程式就能搞定。",
+    "ogTitle": "PiPixiv — 在各種螢幕上暢遊 Pixiv",
+    "keywords": [
+      "PiPixiv",
+      "Pixiv",
+      "Pixiv 用戶端",
+      "Pixiv 第三方 App",
+      "Compose Multiplatform",
+      "插畫",
+      "漫畫",
+      "小說",
+      "開源軟體"
+    ]
+  },
+  "common": {
+    "skipToContent": "跳至主要內容"
+  },
+  "nav": {
+    "label": "主導覽",
+    "home": "PiPixiv 首頁",
+    "links": {
+      "features": "功能",
+      "showcase": "介面",
+      "download": "下載",
+      "opensource": "開放原始碼",
+      "faq": "常見問題"
+    },
+    "download": "下載",
+    "star": "Star",
+    "starLabel": "在 GitHub 上為 PiPixiv 加星",
+    "telegramLabel": "PiPixiv Telegram 頻道",
+    "openMenu": "開啟選單",
+    "closeMenu": "關閉選單",
+    "toLight": "切換為淺色",
+    "toDark": "切換為深色",
+    "language": "切換語言"
+  },
+  "platforms": {
+    "android": "Android",
+    "ios": "iOS",
+    "windows": "Windows",
+    "macos": "macOS",
+    "linux": "Linux"
+  },
+  "platformHints": {
+    "android": "適用於 Android",
+    "ios": "適用於 iPhone 與 iPad",
+    "windows": "適用於 Windows",
+    "macos": "適用於 macOS · Apple Silicon",
+    "linux": "適用於 Linux"
+  },
+  "hero": {
+    "releasePill": "新版本 {version} 已發布",
+    "releasePillFallback": "查看最新版本",
+    "title": [
+      "在各種螢幕上",
+      "暢遊 {pixiv}"
+    ],
+    "lead": "PiPixiv 是開放原始碼的第三方 Pixiv 用戶端，完全以 Compose Multiplatform 開發。無論用手機、平板或電腦，看插畫、動圖、漫畫和小說都一樣順手。",
+    "download": "免費下載",
+    "source": "查看原始碼",
+    "platformsLabel": "支援的平台",
+    "chips": {
+      "ugoira": "UGOIRA 動圖",
+      "translate": "AI 小說翻譯",
+      "accounts": "即時切換多個帳號"
+    },
+    "downloadHint": "Android · iOS · 桌面"
+  },
+  "ticker": {
+    "label": "功能總覽",
+    "rows": [
+      [
+        "插畫",
+        "漫畫",
+        "小說",
+        "UGOIRA 動圖",
+        "排行榜",
+        "最新動態",
+        "瀏覽歷史",
+        "稍後閱讀",
+        "AI 翻譯",
+        "批次下載",
+        "收藏標籤",
+        "留言"
+      ],
+      [
+        "多帳號",
+        "使用 Cookie 登入",
+        "網路自我檢測",
+        "ECH",
+        "HTTP / SOCKS 代理",
+        "深色模式",
+        "液態玻璃導覽",
+        "封鎖設定",
+        "深層連結",
+        "備份與還原",
+        "鍵盤快速鍵",
+        "分頁瀏覽"
+      ]
+    ]
+  },
+  "features": {
+    "eyebrow": "功能",
+    "title": [
+      "看圖、追連載、讀小說",
+      "一個應用程式就夠了"
+    ],
+    "lead": "從首頁推薦到排行榜，從 UGOIRA 動圖到長篇小說，用 PiPixiv 逛 Pixiv，怎麼看都順手。",
+    "ranking": {
+      "title": "推薦、排行、新作",
+      "body": "首頁以瀑布流呈現個人化推薦，最新動態依探索、收藏和追蹤分類。排行榜有每日、每週、每月、男性熱門、女性熱門、原創、新人與 AI 生成等分類，也能回顧過去的排行。",
+      "chips": [
+        "每日",
+        "男性熱門",
+        "女性熱門",
+        "原創",
+        "新人",
+        "每週",
+        "每月",
+        "AI 生成",
+        "過去"
+      ]
+    },
+    "illust": {
+      "title": "插畫與動圖",
+      "body": "支援多張圖片的作品和 UGOIRA 動圖，預覽時可選擇畫質並自由縮放。一鍵下載原圖或匯出 GIF，也能批次下載多張圖片並自訂檔名。",
+      "stats": [
+        {
+          "value": "原圖",
+          "label": "高畫質下載"
+        },
+        {
+          "value": "GIF",
+          "label": "匯出動圖"
+        },
+        {
+          "value": "批次",
+          "label": "下載佇列"
+        }
+      ]
+    },
+    "ai": {
+      "title": "AI 小說翻譯",
+      "body": "支援 OpenAI、Claude、Gemini 與相容的 API，也能連接區域網路內的服務。譯文即時逐步顯示並快取在裝置上，可隨時切換原文與譯文。「稍後閱讀」的小說也能排入佇列批次翻譯。",
+      "translated": "譯文",
+      "original": "原文",
+      "badge": "串流輸出",
+      "sourceLang": "ja",
+      "samples": [
+        {
+          "source": "放課後の図書室には、雨の匂いが満ちていた。",
+          "output": "放學後的圖書室裡，瀰漫著雨的氣味。"
+        },
+        {
+          "source": "彼女は振り返らずに、小さく手を振った。",
+          "output": "她沒有回頭，只是輕輕揮了揮手。"
+        },
+        {
+          "source": "星の数だけ、物語がある。",
+          "output": "有多少顆星星，就有多少個故事。"
+        }
+      ]
+    },
+    "reader": {
+      "title": "沉浸式小說閱讀",
+      "body": "可調整字型大小和行距，拖曳捲軸快速跳到想讀的位置，調整排版時也會保留閱讀位置。進度會自動儲存，從系列目錄一鍵接著讀，也支援閱讀書籤和匯出 TXT。",
+      "fontSize": "字型大小",
+      "lineHeight": "行距",
+      "progress": "第 3 章 · 已讀"
+    },
+    "accounts": {
+      "title": "即時切換多個帳號",
+      "body": "在「設定 → 切換帳戶」新增、切換或移除帳號。瀏覽歷史、搜尋歷史紀錄、稍後閱讀和閱讀進度都會依帳號分開儲存。"
+    },
+    "network": {
+      "title": "網路自我檢測",
+      "body": "可使用系統代理、直接連線或手動設定 HTTP / SOCKS 代理，Android 與桌面版也支援 ECH。一鍵檢查連線，快速找出問題。",
+      "checks": [
+        "DNS 解析",
+        "Pixiv API",
+        "登入端點",
+        "圖片下載"
+      ]
+    },
+    "privacy": {
+      "title": "隱私與封鎖",
+      "body": "可設定是否顯示 R-18 內容、是否讀取剪貼簿，也能依作品、使用者或標籤封鎖不想看的內容，並過濾過長的小說標籤。匿名使用統計可隨時關閉。",
+      "toggles": [
+        "顯示 R-18 內容",
+        "匿名使用統計"
+      ]
+    },
+    "search": {
+      "title": "搜尋與探索",
+      "body": "搜尋插畫、小說和使用者，可依人氣或最新排序，也能篩選 AI 作品。搜尋結果可連續捲動或跳頁瀏覽，長按標籤即可收藏或複製。",
+      "query": "風景",
+      "sort": "人氣",
+      "tags": [
+        "#オリジナル",
+        "#風景",
+        "#空",
+        "#夕焼け"
+      ]
+    },
+    "data": {
+      "title": "資料由你掌握",
+      "body": "瀏覽歷史儲存在裝置上，可搜尋、清除或自動清理。應用程式資料可匯入、匯出備份，升級後還能逐項重試待復原的項目，並隨時查看裝置上的記錄。",
+      "pills": [
+        "瀏覽歷史",
+        "匯出備份",
+        "資料復原"
+      ]
+    }
+  },
+  "showcase": {
+    "eyebrow": "介面",
+    "title": "拿在手上，一樣細緻",
+    "lead": "Android 與 iOS 採用相同的介面，遵循 Material 3 設計規範。",
+    "tabsLabel": "應用程式介面",
+    "tabs": {
+      "ranking": {
+        "title": "排行榜",
+        "body": "滑一下就能切換每日、每週、每月、原創、新人與 AI 生成排行，也能點選日曆回顧過去的排行。"
+      },
+      "detail": {
+        "title": "作品詳細資訊",
+        "body": "大圖完整呈現作品，標籤附上譯名，下載、收藏和分享則集中在浮動工具列。"
+      },
+      "novel": {
+        "title": "小說閱讀",
+        "body": "封面、系列、標籤和簡介一目了然，翻譯、目錄和收藏都在頂端工具列。"
+      },
+      "settings": {
+        "title": "液態玻璃導覽",
+        "body": "可使用浮動的液態玻璃導覽列，也能在「設定」切回標準的底部導覽列。"
+      },
+      "network": {
+        "title": "網路設定",
+        "body": "一鍵切換「系統代理」、「直接連線」或「手動代理」，搭配「網路自我檢測」快速找出問題。深色模式同樣細緻。"
+      }
+    },
+    "highlights": [
+      "Material 3 設計",
+      "深色與淺色主題",
+      "多語言介面",
+      "Android 與 iOS 採用相同介面"
+    ]
+  },
+  "bigScreen": {
+    "eyebrow": "大螢幕",
+    "title": "大螢幕有自己的版面",
+    "lead": "寬度達 600dp 時切換為側邊導覽，從 840dp 起，插畫列表與作品詳細資訊並排顯示，作品保留完整畫幅。桌面版也能用鍵盤操作。",
+    "tabsLabel": "桌面版介面",
+    "tabs": {
+      "search": {
+        "title": "寬螢幕瀑布流",
+        "body": "搜尋結果、排行和推薦鋪滿寬螢幕，也能在「設定」調整格線欄數。"
+      },
+      "detail": {
+        "title": "雙欄作品詳細資訊",
+        "body": "左側顯示完整作品畫幅，右側顯示作者、標籤譯名和相關作品。下載、收藏與分享集中在浮動工具列。"
+      },
+      "novel": {
+        "title": "列表與閱讀畫面並排",
+        "body": "小說排行與正文左右並排，翻譯、目錄和收藏都在頂端工具列。"
+      },
+      "ai": {
+        "title": "雙欄設定",
+        "body": "在設定清單旁即可開啟「AI 翻譯設定」，調整介面位址、模型、生成逾時和最大並行請求數。"
+      }
+    },
+    "keysLabel": "桌面版快速鍵",
+    "keys": {
+      "refresh": "回到頂端／重新整理",
+      "scroll": "捲動清單",
+      "back": "返回上一頁",
+      "theme": "跟隨系統主題"
+    }
+  },
+  "screens": {
+    "phones": {
+      "search": {
+        "caption": "搜尋",
+        "alt": "在 PiPixiv 搜尋「風景」的結果"
+      },
+      "detail": {
+        "caption": "作品詳細資訊",
+        "alt": "PiPixiv 的作品詳細資訊頁，顯示大圖和標籤"
+      },
+      "ranking": {
+        "caption": "排行榜",
+        "alt": "PiPixiv 的原創排行榜"
+      },
+      "tags": {
+        "caption": "熱門標籤",
+        "alt": "PiPixiv 的搜尋頁面與熱門標籤"
+      },
+      "settings": {
+        "caption": "設定",
+        "alt": "PiPixiv 的設定頁面，可開關「液態玻璃導覽」"
+      },
+      "network": {
+        "caption": "網路設定",
+        "alt": "PiPixiv 的「網路設定」頁面，使用深色模式"
+      },
+      "novel": {
+        "caption": "小說閱讀",
+        "alt": "PiPixiv 的小說詳細資訊和閱讀頁面"
+      }
+    },
+    "desktop": {
+      "search": "PiPixiv 桌面版搜尋「風景」的結果",
+      "detail": "PiPixiv 桌面版的作品詳細資訊頁，左側是大圖，右側是作者資訊和相關作品",
+      "novel": "PiPixiv 桌面版並排顯示小說排行與閱讀頁面",
+      "ai": "PiPixiv 桌面版的「AI 翻譯設定」頁面"
+    }
+  },
+  "download": {
+    "eyebrow": "下載",
+    "title": "選擇你的平台",
+    "lead": "所有安裝檔均由 GitHub Actions 自動建置，並發布在 GitHub Releases。",
+    "latest": "最新版本",
+    "released": "{date} 發布",
+    "changelog": "更新紀錄",
+    "recommended": "適合你的裝置",
+    "requirements": {
+      "android": "Android 8.0 以上",
+      "ios": "iOS 18 以上",
+      "windows": "x86_64",
+      "macos": "Apple Silicon",
+      "linux": "x86_64"
+    },
+    "actions": {
+      "androidDefault": "下載 APK",
+      "ios": "下載 IPA",
+      "iosHelp": "如何安裝 IPA？",
+      "windows": "下載 MSI",
+      "macos": "下載 DMG",
+      "linux": "下載 tar.gz"
+    }
+  },
+  "opensource": {
+    "eyebrow": "開放原始碼",
+    "title": [
+      "公開原始碼，",
+      "用心開發"
+    ],
+    "body": "PiPixiv 採用 Apache-2.0 授權公開原始碼。同一套 Kotlin 程式碼透過 Compose Multiplatform 在五個平台上執行。歡迎提交 Issue、提出功能建議或送出 PR。",
+    "github": "GitHub 儲存庫",
+    "telegram": "Telegram 頻道",
+    "stats": {
+      "stars": "GitHub Stars",
+      "downloads": "累計下載次數",
+      "platforms": "支援平台",
+      "license": "開放原始碼授權"
+    },
+    "techLabel": "開發技術"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "常見問題",
+    "items": [
+      {
+        "id": "official",
+        "q": "PiPixiv 是 Pixiv 官方應用程式嗎？",
+        "a": "不是。PiPixiv 是由社群開發的開放原始碼第三方用戶端，與 pixiv Inc. 無關。請使用自己的 Pixiv 帳號登入，所有作品的著作權均屬原作者所有。"
+      },
+      {
+        "id": "price",
+        "q": "需要付費嗎？",
+        "a": "PiPixiv 可免費使用，原始碼以 Apache-2.0 授權公開於 GitHub。"
+      },
+      {
+        "id": "login",
+        "q": "支援哪些登入方式？",
+        "a": "可以用 Pixiv 帳號登入（OAuth 驗證），也可以使用網頁版的 Cookie（PHPSESSID）登入，無須手動輸入 Token。可在「設定 → 切換帳戶」新增或切換帳號。"
+      },
+      {
+        "id": "ios",
+        "q": "如何安裝 iOS 版？",
+        "a": "請從 Release 下載 IPA 安裝檔，再使用 AltStore、SideStore 等簽署工具安裝至裝置。需要 iOS 18 或更新版本。"
+      },
+      {
+        "id": "network",
+        "q": "無法連上 Pixiv 怎麼辦？",
+        "a": "可在「設定 → 網路設定」切換為系統代理、直接連線或手動設定 HTTP / SOCKS 代理。Android 和桌面版還可使用 ECH，也能自訂 App API 代理網域。「網路自我檢測」會逐項檢查 DNS、Pixiv API、官方網站、登入與圖片下載，協助找出問題。"
+      },
+      {
+        "id": "feedback",
+        "q": "遇到問題該如何回報？",
+        "a": "歡迎在 [GitHub Issues](https://github.com/darriousliu/PiPixiv/issues) 回報問題。新版本與公告也會同步發布到 Telegram 頻道 [@PiPixivChannel](https://t.me/PiPixivChannel)。你可以從「設定 → 關於 → 應用程式記錄」複製這次和上次執行的記錄，附在回報中有助於釐清問題。"
+      }
+    ]
+  },
+  "cta": {
+    "title": "現在就開始暢遊 Pixiv",
+    "body": "免費、原始碼公開，支援 Android、iOS、Windows、macOS 與 Linux。",
+    "download": "下載 PiPixiv",
+    "star": "在 GitHub 上加星"
+  },
+  "footer": {
+    "disclaimer": "開放原始碼的第三方 Pixiv 用戶端，與 pixiv Inc. 無關。頁面截圖中的作品著作權均屬各自的原作者所有。",
+    "pages": "頁面",
+    "project": "專案",
+    "community": "社群",
+    "repo": "GitHub 儲存庫",
+    "releases": "Releases",
+    "issues": "回報問題",
+    "telegram": "Telegram 頻道",
+    "readme": "繁體中文 README",
+    "license": "Apache-2.0 License",
+    "builtWith": "以 Kotlin 與 Compose Multiplatform 開發"
+  }
+}

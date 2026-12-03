@@ -149,6 +149,7 @@
       "translated": "译文",
       "original": "原文",
       "badge": "流式输出",
+      "sourceLang": "ja",
       "samples": [
         {
           "source": "放課後の図書室には、雨の匂いが満ちていた。",

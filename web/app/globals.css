@@ -44,6 +44,8 @@
 
   --font-stack: var(--font-sans), "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Hiragino Sans GB",
     "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-tc: var(--font-sans), "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC",
+    "Noto Sans CJK TC", system-ui, -apple-system, sans-serif;
   --font-ja: var(--font-sans), "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
@@ -163,7 +165,13 @@ ol {
   padding: 0;
   list-style: none;
 }
+/* 按语言换 CJK 字体。同时改写 --font-stack，body 等直接引用它的元素才会跟着整页语言变。 */
+[lang="zh-TW"] {
+  --font-stack: var(--font-tc);
+  font-family: var(--font-tc);
+}
 [lang="ja"] {
+  --font-stack: var(--font-ja);
   font-family: var(--font-ja);
 }
 
