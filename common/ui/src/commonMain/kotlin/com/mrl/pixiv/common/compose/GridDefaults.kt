@@ -21,6 +21,9 @@ import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 object IllustGridSpacing {
     val Thumbnail = 8.dp
 
+    /** 贴边缩略图行的间隔：缩略图不单独裁切，由所在容器的圆角统一裁切。 */
+    val Seamless = 2.dp
+
     fun cardGap(paneWidth: Dp): Dp = if (paneWidth >= 600.dp) 12.dp else 8.dp
 
     fun edgePadding(paneInfo: PaneLayoutInfo): Dp =

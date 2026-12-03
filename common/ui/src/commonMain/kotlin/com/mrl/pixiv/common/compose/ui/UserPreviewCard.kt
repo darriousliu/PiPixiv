@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
@@ -27,7 +28,7 @@ const val USER_PREVIEW_CARD_MAX_THUMBNAILS = 3
 /**
  * 用户预览卡片：标准 ElevatedCard 独立内容卡片，整卡点击打开用户主页。
  *
- * 上部是最多 [USER_PREVIEW_CARD_MAX_THUMBNAILS] 张方形缩略图，贴卡片顶部、等宽、间隔 2dp，
+ * 上部是最多 [USER_PREVIEW_CARD_MAX_THUMBNAILS] 张方形缩略图，贴卡片顶部、等宽、间隔 [IllustGridSpacing.Seamless]，
  * 不单独裁切，由卡片圆角裁切；不足三张时用同尺寸占位方块补齐，[thumbnailCount] 为 0 时不显示这一行。下部是头像、用户名和关注按钮。
  *
  * @param thumbnailCount 缩略图数量，超过上限时按上限处理
@@ -60,7 +61,7 @@ fun UserPreviewCard(
             if (count > 0) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(IllustGridSpacing.Seamless),
                 ) {
                     repeat(count) { index ->
                         thumbnail(index, Modifier.weight(1f).aspectRatio(1f))

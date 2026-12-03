@@ -3,6 +3,7 @@ package com.mrl.pixiv.common.compose.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -41,6 +42,7 @@ object InfoGroupDefaults {
  * @param index 当前段的位置，从 0 开始
  * @param count 列表的总段数
  * @param color 分组底色，可在底部面板中提高一级
+ * @param contentPadding 内容与容器边缘的距离，贴边内容传零并由分组圆角裁切
  */
 @Composable
 fun InfoGroup(
@@ -49,12 +51,13 @@ fun InfoGroup(
     index: Int = 0,
     count: Int = 1,
     color: Color = MaterialTheme.colorScheme.groupContainer,
+    contentPadding: PaddingValues = PaddingValues(InfoGroupDefaults.ContentPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = ListItemDefaults.segmentedShapes(index, count).shape
     val body: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.padding(InfoGroupDefaults.ContentPadding),
+            modifier = Modifier.padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(InfoGroupDefaults.ItemSpacing),
             content = content,
         )

@@ -63,6 +63,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
@@ -566,6 +568,7 @@ internal fun PictureScreen(
                     onOpen = { source -> navToPictureScreen(works, index, source) },
                     sharedElementSlot = "picture:$pictureIndex:other-works:$index",
                     modifier = cell,
+                    shape = RectangleShape,
                 )
             }
         }
@@ -1006,6 +1009,7 @@ private fun DetailWorkItem(
     onOpen: (PictureCoverSource?) -> Unit,
     sharedElementSlot: String,
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.medium,
     showLabel: Boolean = false,
     shouldShowTip: Boolean = false,
 ) {
@@ -1023,7 +1027,7 @@ private fun DetailWorkItem(
         navToPictureScreen = onOpen,
         sharedElementSlot = sharedElementSlot,
         modifier = modifier,
-        shape = if (showLabel) MaterialTheme.shapes.medium else MaterialTheme.shapes.small,
+        shape = shape,
         showLabel = showLabel,
         shouldShowTip = shouldShowTip,
     )

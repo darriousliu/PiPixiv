@@ -3,6 +3,7 @@ package com.mrl.pixiv.picture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
@@ -39,7 +40,6 @@ import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.InfoGroup
-import com.mrl.pixiv.common.compose.ui.InfoGroupDefaults
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Illust
@@ -160,11 +160,12 @@ internal fun ArtworkAuthorGroup(
             author()
         }
         if (workCount > 0) {
-            InfoGroup(index = 1, count = 2) {
+            // 作品缩略图贴满分段，与用户预览卡片一致，由分段圆角裁切。
+            InfoGroup(index = 1, count = 2, contentPadding = PaddingValues()) {
                 ArtworkWorkRow(
                     columns = columns,
                     itemCount = workCount,
-                    spacing = IllustGridSpacing.Thumbnail,
+                    spacing = IllustGridSpacing.Seamless,
                     item = work,
                 )
             }
@@ -219,9 +220,8 @@ internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int {
     val cells = IllustGridDefaults.userWorkCells()
     return with(cells) {
         with(density) {
-            val inset = edgePadding.roundToPx() + InfoGroupDefaults.ContentPadding.roundToPx()
-            val available = (paneWidth.roundToPx() - 2 * inset).coerceAtLeast(0)
-            calculateCrossAxisCellSizes(available, IllustGridSpacing.Thumbnail.roundToPx()).size
+            val available = (paneWidth.roundToPx() - 2 * edgePadding.roundToPx()).coerceAtLeast(0)
+            calculateCrossAxisCellSizes(available, IllustGridSpacing.Seamless.roundToPx()).size
         }
     }
 }
