@@ -6,9 +6,6 @@ import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CERTIFICATE
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_REJECTED
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_TLS_HANDSHAKE
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
@@ -90,11 +87,11 @@ class PixivEchLiveTest {
                 client.get("https://$API_HOST/cdn-cgi/trace")
             }
             assertTrue(
-                failure.code in setOf(PIXIV_ECH_TLS_HANDSHAKE, PIXIV_ECH_REJECTED, PIXIV_ECH_CERTIFICATE),
-                "Unexpected transport error code ${failure.code}",
+                failure.error in setOf(PixivEchError.TLS_HANDSHAKE, PixivEchError.REJECTED, PixivEchError.CERTIFICATE),
+                "Unexpected transport error ${failure.error}",
             )
             assertTrue(trace.events.none { it.stage == NetworkDiagnosticStage.HTTP })
-            println("ECH LIVE forged configuration rejected before HTTP (code=${failure.code})")
+            println("ECH LIVE forged configuration rejected before HTTP (error=${failure.error})")
         }
     }
 

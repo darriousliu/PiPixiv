@@ -1,15 +1,8 @@
-@file:OptIn(io.ktor.utils.io.InternalAPI::class, kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(io.ktor.utils.io.InternalAPI::class)
 
 package com.mrl.pixiv.common.network
 
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CERTIFICATE
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CONNECT_TIMEOUT
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_NO_SNI
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_REJECTED
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_REQUIRED
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_SOCKET_TIMEOUT
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_TLS_HANDSHAKE
 import io.ktor.client.engine.HttpClientEngineBase
 import io.ktor.client.engine.HttpClientEngineConfig
 import io.ktor.client.engine.HttpClientEngineFactory
@@ -52,7 +45,7 @@ internal class PixivEchEngineConfig : HttpClientEngineConfig() {
 internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpClientEngineBase("pixiv-ech") {
     private val echSetting = (config.bypassSetting as? BypassSetting.ECH).takeIf { config.usePixivEch }
     private val dns = echSetting?.let { PixivEchDns(it.url) }
-    private val native = echSetting?.let { PixivEchNative() }
+    private val native = echSetting?.let { createPixivEchTransport() }
     private val darwin = Darwin.create {
         configureProxy(config.bypassSetting)
         configureRequest { setAllowsCellularAccess(true) }
@@ -65,8 +58,8 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
         val resolver = dns ?: return darwin.execute(data)
         val host = data.url.host.lowercase().removeSuffix(".")
         val policy = when (host) {
-            in PIXIV_ECH_HOSTS -> PIXIV_ECH_REQUIRED
-            in PIXIV_NO_SNI_HOSTS -> PIXIV_ECH_NO_SNI
+            in PIXIV_ECH_HOSTS -> PixivTlsPolicy.ECH
+            in PIXIV_NO_SNI_HOSTS -> PixivTlsPolicy.NO_SNI
             else -> return darwin.execute(data)
         }
         if (data.url.protocol != URLProtocol.HTTPS) throw IOException("Pixiv TLS routes require HTTPS")
@@ -98,7 +91,7 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
         val transport = checkNotNull(native)
 
         suspend fun send(): HttpResponseData {
-            val ech = if (policy == PIXIV_ECH_REQUIRED) {
+            val ech = if (policy == PixivTlsPolicy.ECH) {
                 configOverride ?: resolver.configCache.get()
             } else {
                 byteArrayOf()
@@ -121,7 +114,7 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
                 recordHead(host, data.url.port, head)
                 return HttpResponseData(HttpStatusCode.fromValue(head.status), start, head.headers, head.version, responseBody, context)
             } catch (failure: PixivEchFailure) {
-                if (failure.code == PIXIV_ECH_REJECTED && configOverride == null) {
+                if (failure.error == PixivEchError.REJECTED && configOverride == null) {
                     resolver.configCache.invalidate(ech)
                 }
                 throw failure
@@ -134,21 +127,21 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
             return try {
                 send()
             } catch (failure: PixivEchFailure) {
-                if (failure.code != PIXIV_ECH_REJECTED || configOverride != null) throw failure
+                if (failure.error != PixivEchError.REJECTED || configOverride != null) throw failure
                 // HTTP 尚未发送，重新查一次 ECH 配置后可安全重试。
                 send()
             }
         } catch (failure: PixivEchFailure) {
-            val stage = when (failure.code) {
-                PIXIV_ECH_REJECTED, PIXIV_ECH_CERTIFICATE, PIXIV_ECH_TLS_HANDSHAKE -> NetworkDiagnosticStage.TLS
-                PIXIV_ECH_CONNECT_TIMEOUT -> NetworkDiagnosticStage.CONNECT
+            val stage = when (failure.error) {
+                PixivEchError.REJECTED, PixivEchError.CERTIFICATE, PixivEchError.TLS_HANDSHAKE -> NetworkDiagnosticStage.TLS
+                PixivEchError.CONNECT_TIMEOUT -> NetworkDiagnosticStage.CONNECT
                 else -> null
             }
             stage?.let {
                 config.trace?.record(
                     NetworkDiagnosticEvent(
                         it, NetworkDiagnosticEventStatus.FAILED, host,
-                        sni = NetworkDiagnosticSni.REJECTED.takeIf { failure.code == PIXIV_ECH_REJECTED },
+                        sni = NetworkDiagnosticSni.REJECTED.takeIf { failure.error == PixivEchError.REJECTED },
                     )
                 )
             }
@@ -158,7 +151,7 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
 
     private fun recordHead(host: String, port: Int, head: NativeHead) {
         val trace = config.trace ?: return
-        val routeMode = if (head.tlsPolicy == PIXIV_ECH_REQUIRED) {
+        val routeMode = if (head.tlsPolicy == PixivTlsPolicy.ECH) {
             NetworkDiagnosticRouteMode.ECH
         } else {
             NetworkDiagnosticRouteMode.DIRECT
@@ -179,9 +172,9 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
                     else -> null
                 },
                 sni = when (head.tlsPolicy) {
-                    PIXIV_ECH_REQUIRED -> NetworkDiagnosticSni.ENCRYPTED
-                    PIXIV_ECH_NO_SNI -> NetworkDiagnosticSni.OMITTED
-                    else -> null
+                    PixivTlsPolicy.ECH -> NetworkDiagnosticSni.ENCRYPTED
+                    PixivTlsPolicy.NO_SNI -> NetworkDiagnosticSni.OMITTED
+                    null -> null
                 },
             )
         )
@@ -230,11 +223,11 @@ private fun NativeCall.asChannel(
     }
 }
 
-private fun PixivEchFailure.asKtorFailure(host: String, timeout: HttpTimeoutConfig?): Throwable = when (code) {
-    PIXIV_ECH_CONNECT_TIMEOUT -> ConnectTimeoutException(
+private fun PixivEchFailure.asKtorFailure(host: String, timeout: HttpTimeoutConfig?): Throwable = when (error) {
+    PixivEchError.CONNECT_TIMEOUT -> ConnectTimeoutException(
         "Connection to $host timed out (connect_timeout=${timeout?.connectTimeoutMillis} ms)", this,
     )
-    PIXIV_ECH_SOCKET_TIMEOUT -> SocketTimeoutException(
+    PixivEchError.SOCKET_TIMEOUT -> SocketTimeoutException(
         "Socket for $host timed out (socket_timeout=${timeout?.socketTimeoutMillis} ms)", this,
     )
     else -> this

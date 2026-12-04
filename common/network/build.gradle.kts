@@ -130,6 +130,10 @@ kotlin {
             implementation(libs.kotlinx.ktor.client.darwin)
         }
 
+        // 绑定代码只进入 iOS 目标编译；iosMain 元数据也会在非 Mac 主机上编译，那里没有 cinterop 声明。
+        iosArm64Main { kotlin.srcDir("src/iosEchNative/kotlin") }
+        iosSimulatorArm64Main { kotlin.srcDir("src/iosEchNative/kotlin") }
+
         iosTest {
             if (liveEch.get() != "1") {
                 kotlin.exclude("**/PixivEchLiveTest.kt")

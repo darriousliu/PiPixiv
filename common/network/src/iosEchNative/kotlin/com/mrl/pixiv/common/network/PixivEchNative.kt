@@ -5,8 +5,14 @@ package com.mrl.pixiv.common.network
 import cnames.structs.PixivEchCall
 import cnames.structs.PixivEchClient
 import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CANCELLED
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CERTIFICATE
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_CONNECT_TIMEOUT
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_NO_SNI
 import com.mrl.pixiv.common.network.ech.PIXIV_ECH_OK
-import com.mrl.pixiv.common.network.ech.PIXIV_ECH_OTHER
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_REJECTED
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_REQUIRED
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_SOCKET_TIMEOUT
+import com.mrl.pixiv.common.network.ech.PIXIV_ECH_TLS_HANDSHAKE
 import com.mrl.pixiv.common.network.ech.PixivEchHead
 import com.mrl.pixiv.common.network.ech.PixivEchRequest
 import com.mrl.pixiv.common.network.ech.pixiv_ech_call_free
@@ -16,7 +22,6 @@ import com.mrl.pixiv.common.network.ech.pixiv_ech_read
 import com.mrl.pixiv.common.network.ech.pixiv_ech_set_route
 import com.mrl.pixiv.common.network.ech.pixiv_ech_start
 import io.ktor.client.request.HttpRequestData
-import io.ktor.http.Headers
 import io.ktor.http.HeadersBuilder
 import io.ktor.http.HttpProtocolVersion
 import kotlinx.cinterop.ByteVar
@@ -39,14 +44,15 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.io.IOException
 import platform.Foundation.NSLock
 
-internal class PixivEchNative {
+internal actual fun createPixivEchTransport(): PixivEchTransport = PixivEchNative()
+
+private class PixivEchNative : PixivEchTransport {
     private val lock = NSLock()
     private var client = pixiv_ech_client_new()
 
-    fun close() {
+    override fun close() {
         lock.lock()
         try {
             client?.let(::pixiv_ech_client_free)
@@ -56,11 +62,11 @@ internal class PixivEchNative {
         }
     }
 
-    fun start(
+    override fun start(
         request: HttpRequestData,
         host: String,
         ips: List<String>,
-        policy: UInt,
+        policy: PixivTlsPolicy,
         ech: ByteArray,
         headers: String,
         body: ByteArray,
@@ -68,12 +74,16 @@ internal class PixivEchNative {
         socketTimeoutMs: ULong,
         continuation: CancellableContinuation<NativeHead>,
     ): NativeCall {
+        val nativePolicy = when (policy) {
+            PixivTlsPolicy.ECH -> PIXIV_ECH_REQUIRED
+            PixivTlsPolicy.NO_SNI -> PIXIV_ECH_NO_SNI
+        }
         lock.lock()
         try {
             val client = client ?: throw CancellationException("ECH engine closed")
             val result = memScoped {
                 ech.withPointer { pointer ->
-                    checkStatus(pixiv_ech_set_route(client, host, ips.joinToString(","), policy, pointer, ech.size.toULong()))
+                    checkStatus(pixiv_ech_set_route(client, host, ips.joinToString(","), nativePolicy, pointer, ech.size.toULong()))
                 }
                 val authority = if (request.url.port == 443) host else "$host:${request.url.port}"
                 val path = request.url.encodedPathAndQuery.let { if (it.startsWith('/')) it else "/$it" }
@@ -91,48 +101,45 @@ internal class PixivEchNative {
                     pixiv_ech_start(client, native.ptr, reference.asCPointer(), staticCFunction(::completeHead))
                         ?: run {
                             reference.dispose()
-                            throw PixivEchFailure(PIXIV_ECH_OTHER)
+                            throw PixivEchFailure(PixivEchError.OTHER)
                         }
                 }
             }
-            return NativeCall(result)
+            return PixivEchNativeCall(result)
         } finally {
             lock.unlock()
         }
     }
 }
 
-internal class NativeCall(private val handle: CPointer<PixivEchCall>) {
-    fun close() = pixiv_ech_call_free(handle)
+private class PixivEchNativeCall(private val handle: CPointer<PixivEchCall>) : NativeCall {
+    override fun close() = pixiv_ech_call_free(handle)
 
-    suspend fun read(): ByteArray = suspendCancellableCoroutine { continuation ->
+    override suspend fun read(): ByteArray = suspendCancellableCoroutine { continuation ->
         val reference = StableRef.create(continuation)
         val status = pixiv_ech_read(handle, reference.asCPointer(), staticCFunction(::completeRead))
         if (status != PIXIV_ECH_OK) {
             reference.dispose()
-            continuation.resumeWith(Result.failure(PixivEchFailure(status)))
+            continuation.resumeWith(Result.failure(PixivEchFailure(status.toEchError())))
         }
     }
 }
-
-internal data class NativeHead(
-    val status: Int,
-    val headers: Headers,
-    val version: HttpProtocolVersion,
-    val peerIp: String?,
-    val tlsVersion: Int,
-    val tlsPolicy: UInt,
-    val reused: Boolean,
-)
-
-internal class PixivEchFailure(val code: Int) : IOException("Pixiv TLS transport failed (code $code)")
 
 private fun checkStatus(code: Int) {
     when (code) {
         PIXIV_ECH_OK -> Unit
         PIXIV_ECH_CANCELLED -> throw CancellationException("Native request cancelled")
-        else -> throw PixivEchFailure(code)
+        else -> throw PixivEchFailure(code.toEchError())
     }
+}
+
+private fun Int.toEchError(): PixivEchError = when (this) {
+    PIXIV_ECH_REJECTED -> PixivEchError.REJECTED
+    PIXIV_ECH_CERTIFICATE -> PixivEchError.CERTIFICATE
+    PIXIV_ECH_CONNECT_TIMEOUT -> PixivEchError.CONNECT_TIMEOUT
+    PIXIV_ECH_SOCKET_TIMEOUT -> PixivEchError.SOCKET_TIMEOUT
+    PIXIV_ECH_TLS_HANDSHAKE -> PixivEchError.TLS_HANDSHAKE
+    else -> PixivEchError.OTHER
 }
 
 private fun completeHead(context: COpaquePointer?, code: Int, response: CPointer<PixivEchHead>?) {
@@ -159,7 +166,11 @@ private fun completeHead(context: COpaquePointer?, code: Int, response: CPointer
             },
             peerIp = native.peer_ip?.toKString(),
             tlsVersion = native.tls_version.toInt(),
-            tlsPolicy = native.tls_policy,
+            tlsPolicy = when (native.tls_policy) {
+                PIXIV_ECH_REQUIRED -> PixivTlsPolicy.ECH
+                PIXIV_ECH_NO_SNI -> PixivTlsPolicy.NO_SNI
+                else -> null
+            },
             reused = native.reused != 0.toUByte(),
         )
     }
