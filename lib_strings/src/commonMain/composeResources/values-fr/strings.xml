@@ -162,6 +162,8 @@
     <string name="legend_user_name">Nom de l'artiste</string>
     <string name="legend_index">Index</string>
     <string name="about">À propos</string>
+    <string name="star_project_title">PiPixiv vous plaît ? Donnez-lui une étoile</string>
+    <string name="star_project_summary">Votre étoile aide davantage de personnes à découvrir ce projet open source et encourage son équipe de développement.</string>
     <string name="check_update">Vérifier les mises à jour</string>
     <string name="already_updated">Déjà la dernière version</string>
     <string name="project_url">URL du projet</string>

@@ -163,6 +163,8 @@
     <string name="legend_user_name">Artist Name</string>
     <string name="legend_index">Index</string>
     <string name="about">About</string>
+    <string name="star_project_title">Enjoying PiPixiv? Give it a star</string>
+    <string name="star_project_summary">Your star helps more people discover this open-source project and means a lot to the developers.</string>
     <string name="check_update">Check Update</string>
     <string name="already_updated">Already the latest version</string>
     <string name="project_url">Project URL</string>

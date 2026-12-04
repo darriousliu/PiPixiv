@@ -162,6 +162,8 @@
     <string name="legend_user_name">Sanatçı Adı</string>
     <string name="legend_index">Dizin</string>
     <string name="about">Hakkında</string>
+    <string name="star_project_title">PiPixiv’i beğendiniz mi? Projeye yıldız verin</string>
+    <string name="star_project_summary">Yıldızınız, daha fazla kişinin bu açık kaynaklı projeyi keşfetmesine yardımcı olur ve geliştiricilere moral verir.</string>
     <string name="check_update">Güncellemeleri kontrol et</string>
     <string name="already_updated">Zaten son sürümdesin</string>
     <string name="project_url">Proje Bağlantısı</string>

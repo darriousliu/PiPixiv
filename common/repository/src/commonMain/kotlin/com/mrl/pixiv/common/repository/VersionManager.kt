@@ -7,10 +7,8 @@ import com.mrl.pixiv.common.network.configureNetworkProxy
 import com.mrl.pixiv.common.network.httpEngineFactory
 import com.mrl.pixiv.common.serialize.JSON
 import com.mrl.pixiv.common.util.AppUtil
-import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
-import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.strings.already_updated
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -97,21 +95,6 @@ object VersionManager {
                 throw cancelled
             } catch (e: Exception) {
                 Logger.e(throwable = e, tag = "VersionManager") { "Failed to check update" }
-            }
-        }
-    }
-
-    fun GitHubRelease.getCurrentFlavorAsset(): GithubAsset? {
-        return when (val platform = platform) {
-            is Platform.Android -> assets.find {
-                it.name.contains(AppUtil.flavor) && it.name.contains(".apk")
-            }
-
-            is Platform.Apple -> assets.find { it.name.contains(".ipa") }
-            is Platform.Desktop -> when (platform) {
-                Platform.Desktop.Windows -> assets.find { it.name.contains(".msi") }
-                Platform.Desktop.MacOS -> assets.find { it.name.contains(".dmg") }
-                Platform.Desktop.Linux -> assets.find { it.name.contains(".tar.gz") }
             }
         }
     }

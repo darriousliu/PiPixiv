@@ -162,6 +162,8 @@
     <string name="legend_user_name">작가명</string>
     <string name="legend_index">페이지 번호</string>
     <string name="about">정보</string>
+    <string name="star_project_title">PiPixiv가 마음에 드시나요? 스타를 눌러 주세요</string>
+    <string name="star_project_summary">여러분의 스타는 더 많은 사람에게 이 오픈 소스 프로젝트를 알리고, 개발자에게 큰 힘이 됩니다.</string>
     <string name="check_update">업데이트 확인</string>
     <string name="already_updated">이미 최신 버전임</string>
     <string name="project_url">프로젝트 URL</string>

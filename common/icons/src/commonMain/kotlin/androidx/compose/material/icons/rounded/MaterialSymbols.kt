@@ -84,6 +84,7 @@ import com.mrl.pixiv.common.icons.rounded.Search
 import com.mrl.pixiv.common.icons.rounded.SelectAll
 import com.mrl.pixiv.common.icons.rounded.Settings
 import com.mrl.pixiv.common.icons.rounded.Share
+import com.mrl.pixiv.common.icons.rounded.Star
 import com.mrl.pixiv.common.icons.rounded.Storage
 import com.mrl.pixiv.common.icons.rounded.Style
 import com.mrl.pixiv.common.icons.rounded.Tag
@@ -346,6 +347,9 @@ val Icons.Rounded.Settings: ImageVector
 
 val Icons.Rounded.Share: ImageVector
     get() = MaterialSymbols.Rounded.Share
+
+val Icons.Rounded.Star: ImageVector
+    get() = MaterialSymbols.Rounded.Star
 
 val Icons.Rounded.Storage: ImageVector
     get() = MaterialSymbols.Rounded.Storage

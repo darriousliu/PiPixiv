@@ -162,6 +162,8 @@
     <string name="legend_user_name">ユーザー名</string>
     <string name="legend_index">ページ番号</string>
     <string name="about">について</string>
+    <string name="star_project_title">PiPixivが気に入ったら、スターを付けてください</string>
+    <string name="star_project_summary">スターを付けると、より多くの人にこのオープンソースプロジェクトを知ってもらえます。開発者にとっても大きな励みになります。</string>
     <string name="check_update">更新を確認</string>
     <string name="already_updated">すでに最新バージョン</string>
     <string name="project_url">プロジェクトURL</string>

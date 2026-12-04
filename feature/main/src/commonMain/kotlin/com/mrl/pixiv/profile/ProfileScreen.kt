@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HowToReg
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
@@ -77,6 +78,7 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.community.NotificationUnreadBadge
+import com.mrl.pixiv.strings.about
 import com.mrl.pixiv.strings.collection
 import com.mrl.pixiv.strings.community_followers
 import com.mrl.pixiv.strings.community_notifications
@@ -132,6 +134,7 @@ fun ProfileScreen(
         onDownloads = navigationManager::navigateToDownloadScreen,
         onNotifications = { navigationManager.navigateToNotifications() },
         onSettings = navigationManager::navigateToSettingScreen,
+        onAbout = navigationManager::navigateToAboutScreen,
         onChangeTheme = viewModel::changeAppTheme,
         notificationBadge = { NotificationUnreadBadge() },
         modifier = modifier,
@@ -152,6 +155,7 @@ internal fun ProfileContent(
     onDownloads: () -> Unit,
     onNotifications: () -> Unit,
     onSettings: () -> Unit,
+    onAbout: () -> Unit,
     onChangeTheme: (SettingTheme) -> Unit,
     modifier: Modifier = Modifier,
     notificationBadge: @Composable () -> Unit = {},
@@ -188,10 +192,11 @@ internal fun ProfileContent(
                                 onNotifications,
                                 trailingContent = notificationBadge,
                             ),
+                            ProfileMenuEntry(RStrings.setting, Icons.Rounded.Settings, onSettings),
                             ProfileMenuEntry(
-                                RStrings.setting,
-                                Icons.Rounded.Settings,
-                                onSettings,
+                                RStrings.about,
+                                Icons.Rounded.Info,
+                                onAbout,
                                 supportingText = if (hasNewVersion) RStrings.new_version_available else null,
                             ),
                         )
