@@ -219,6 +219,7 @@ private fun <T : Any> MangaPagedListContent(
 ) {
     val isRefreshing = items.loadState.refresh is LoadState.Loading
     ContentPullToRefreshBox(
+        scrollableState = listState,
         modifier = modifier.fillMaxSize(),
         isRefreshing = isRefreshing,
         hasContent = items.itemCount > 0,

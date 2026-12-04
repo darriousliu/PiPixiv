@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
@@ -80,7 +81,9 @@ fun CommunityUsersScreen(
         onBack = navigationManager::popBackStack,
         onRefresh = users::refresh,
     ) { padding ->
+        val gridState = rememberLazyGridState()
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             isRefreshing = users.loadState.refresh is LoadState.Loading,
             hasContent = users.itemCount > 0,
             onRefresh = users::refresh,
@@ -90,6 +93,7 @@ fun CommunityUsersScreen(
             val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
             val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(300.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(

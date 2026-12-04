@@ -264,6 +264,7 @@ private fun HomeImageFeedPage(
     val baseline = effectiveBottomBaseline()
     val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
+        scrollableState = lazyStaggeredGridState,
         hasContent = recommendImageList.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = recommendImageList::refresh,
@@ -337,6 +338,7 @@ private fun NovelMode(
     val baseline = effectiveBottomBaseline()
     val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
+        scrollableState = novelGridState,
         hasContent = recommendNovelList.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

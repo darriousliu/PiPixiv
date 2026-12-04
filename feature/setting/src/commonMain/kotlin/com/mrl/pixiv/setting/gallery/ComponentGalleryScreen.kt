@@ -153,7 +153,7 @@ private fun ComponentGalleryContent(onBack: () -> Unit) {
             )
         },
     ) { innerPadding ->
-        SettingPageColumn(innerPadding) {
+        SettingPageColumn(innerPadding, topAppBarScrollBehavior = scrollBehavior) {
             SettingsSamples()
             ChoiceSamples()
             FormSamples()
@@ -473,10 +473,12 @@ private fun ListStateSamples() {
     StateFrame("空列表") { ContentEmptyState(Modifier.fillMaxSize()) }
     StateFrame("首次加载失败", height = 320.dp) { ContentErrorState(onRetry = {}, modifier = Modifier.fillMaxSize()) }
     StateFrame("已有内容时刷新：只显示顶部指示器", height = 280.dp) {
+        val scrollState = rememberScrollState()
         ContentPullToRefreshBox(
+            scrollableState = scrollState,
             isRefreshing = true, hasContent = true, onRefresh = {}, modifier = Modifier.fillMaxSize(),
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState())) { FakeRows(4) }
+            Column(Modifier.verticalScroll(scrollState)) { FakeRows(4) }
         }
     }
     StateFrame("加载更多", height = 280.dp) {

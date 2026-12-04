@@ -121,6 +121,7 @@ internal fun NovelMarkersContent(
     val gridState = rememberLazyGridState()
     val pullToRefreshState = rememberPullToRefreshState()
     ContentPullToRefreshBox(
+        scrollableState = gridState,
         hasContent = markers.itemCount > 0,
         isRefreshing = markers.loadState.refresh is LoadState.Loading,
         onRefresh = markers::refresh,

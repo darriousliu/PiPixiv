@@ -342,6 +342,7 @@ private fun IllustHistoryPage(
 
     val layoutParams = IllustGridDefaults.relatedLayoutParameters()
     ContentPullToRefreshBox(
+        scrollableState = lazyGridState,
         isRefreshing = illusts.loadState.refresh is LoadState.Loading,
         hasContent = illusts.itemCount > 0,
         showRefreshIndicator = source == HistorySource.Cloud,
@@ -414,6 +415,7 @@ private fun NovelHistoryPage(
     }
 
     ContentPullToRefreshBox(
+        scrollableState = lazyGridState,
         isRefreshing = novels.loadState.refresh is LoadState.Loading,
         hasContent = novels.itemCount > 0,
         showRefreshIndicator = source == HistorySource.Cloud,

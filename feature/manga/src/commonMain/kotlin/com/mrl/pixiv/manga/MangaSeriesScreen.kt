@@ -103,6 +103,7 @@ fun MangaSeriesScreen(
         onRefresh = works::refresh,
     ) { contentModifier, bottomContentPadding ->
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             modifier = contentModifier.fillMaxSize(),
             isRefreshing = works.loadState.refresh is LoadState.Loading,
             hasContent = works.itemCount > 0,

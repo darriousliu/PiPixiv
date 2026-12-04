@@ -180,6 +180,7 @@ internal fun SearchPreviewContent(
         contentWindowInsets = pageContentWindowInsets(),
     ) { innerPadding ->
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             hasContent = hasContent,
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,

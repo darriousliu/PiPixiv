@@ -3,6 +3,7 @@ package com.mrl.pixiv.common.compose.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -40,13 +41,15 @@ class ContentLoadingStateTest {
         var refreshes = 0
         setContent {
             MaterialExpressiveTheme {
+                val list = rememberLazyListState()
                 ContentPullToRefreshBox(
                     isRefreshing = true,
                     hasContent = false,
                     onRefresh = { refreshes++ },
                     modifier = Modifier.fillMaxSize(),
+                    scrollableState = list,
                 ) {
-                    LazyColumn(Modifier.fillMaxSize().testTag("loading-list")) {
+                    LazyColumn(Modifier.fillMaxSize().testTag("loading-list"), state = list) {
                         item { ContentLoadingState() }
                     }
                 }
@@ -185,13 +188,15 @@ class ContentLoadingStateTest {
         var requests = 0
         setContent {
             MaterialExpressiveTheme {
+                val list = rememberLazyListState()
                 ContentPullToRefreshBox(
                     isRefreshing = refreshing,
                     hasContent = true,
                     onRefresh = { requests++ },
                     showRefreshIndicator = false,
+                    scrollableState = list,
                 ) {
-                    LazyColumn(Modifier.fillMaxSize().testTag("history")) {
+                    LazyColumn(Modifier.fillMaxSize().testTag("history"), state = list) {
                         item { Text("保留的历史记录") }
                     }
                 }

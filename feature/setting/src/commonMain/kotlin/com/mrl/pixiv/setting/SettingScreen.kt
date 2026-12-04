@@ -50,6 +50,7 @@ import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
+import com.mrl.pixiv.common.compose.ui.desktopTopAppBarScroll
 import com.mrl.pixiv.common.coroutine.CancelException
 import com.mrl.pixiv.common.data.setting.resolve
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
@@ -216,7 +217,8 @@ internal fun SettingContent(
             state = listState,
             modifier = Modifier.pageViewportPadding(innerPadding)
                 .centeredColumnWidth(SingleColumnWidths.Form)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .desktopTopAppBarScroll(scrollBehavior, listState),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,

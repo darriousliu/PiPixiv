@@ -166,6 +166,10 @@ fun SearchResultsScreen(
 
     val squareIllustGridState = rememberLazyGridState()
     val originalAspectRatioIllustGridState = rememberLazyStaggeredGridState()
+    val illustScrollState = when (searchResultIllustLayout) {
+        SearchResultIllustLayout.SQUARE -> squareIllustGridState
+        SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> originalAspectRatioIllustGridState
+    }
     val novelsGridState = rememberLazyGridState()
     val usersListState = rememberLazyListState()
     if (!usePagedSearchResults) {
@@ -324,12 +328,7 @@ fun SearchResultsScreen(
             val scrollState = when (page) {
                 SearchResultsPage.IllustsOrNovel -> {
                     when (searchMode) {
-                        AppViewMode.ILLUST -> when (searchResultIllustLayout) {
-                            SearchResultIllustLayout.SQUARE -> squareIllustGridState
-                            SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO ->
-                                originalAspectRatioIllustGridState
-                        }
-
+                        AppViewMode.ILLUST -> illustScrollState
                         AppViewMode.NOVEL -> novelsGridState
                     }
                 }
@@ -402,6 +401,7 @@ fun SearchResultsScreen(
                             val isRefreshing = manualIllustResults?.isLoading
                                 ?: (searchResults?.loadState?.refresh is LoadState.Loading)
                             ContentPullToRefreshBox(
+                                scrollableState = illustScrollState,
                                 hasContent = (manualIllustResults?.items?.size
                                     ?: searchResults?.itemCount ?: 0) > 0,
                                 isRefreshing = isRefreshing,
@@ -612,6 +612,7 @@ fun SearchResultsScreen(
                             val isNovelRefreshing = manualNovelResults?.isLoading
                                 ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
                             ContentPullToRefreshBox(
+                                scrollableState = novelsGridState,
                                 hasContent = (manualNovelResults?.items?.size
                                     ?: novelSearchResults?.itemCount ?: 0) > 0,
                                 isRefreshing = isNovelRefreshing,
@@ -741,6 +742,7 @@ fun SearchResultsScreen(
                     val isUserRefreshing = manualUserResults?.isLoading
                         ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
                     ContentPullToRefreshBox(
+                        scrollableState = usersListState,
                         hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
                         ?: 0) > 0,
                         isRefreshing = isUserRefreshing,

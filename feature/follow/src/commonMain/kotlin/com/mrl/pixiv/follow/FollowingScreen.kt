@@ -264,17 +264,18 @@ fun FollowingScreenBody(
     showIllusts: Boolean = true,
 ) {
     val pullRefreshState = rememberPullToRefreshState()
-    val paneSizeClass = currentPaneLayoutInfo().sizeClass
+    val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
 
     val isRefreshing = followingUsers.loadState.refresh is LoadState.Loading
     ContentPullToRefreshBox(
+        scrollableState = if (isWidthAtLeastMedium) lazyGridState else lazyListState,
         isRefreshing = isRefreshing,
         hasContent = followingUsers.itemCount > 0,
         onRefresh = { followingUsers.refresh() },
         modifier = modifier.fillMaxSize(),
         state = pullRefreshState,
     ) {
-        if (paneSizeClass.isWidthAtLeastMedium) {
+        if (isWidthAtLeastMedium) {
             val layoutParams = IllustGridDefaults.userFollowingParameters()
             LazyVerticalGrid(
                 columns = layoutParams.gridCells,
