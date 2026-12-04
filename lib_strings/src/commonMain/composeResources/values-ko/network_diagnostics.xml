@@ -22,7 +22,6 @@
     <string name="network_diagnostic_time">%1$s ms</string>
     <string name="network_diagnostic_bytes">%1$s바이트 읽음</string>
     <string name="network_diagnostic_failed_stage">실패 단계: %1$s</string>
-    <string name="network_diagnostic_effective_direct">이 플랫폼에서는 HTTP 요청을 직접 연결로 보냅니다.</string>
     <string name="network_diagnostic_web_http_only">웹 진단에서는 HTTP 엔드포인트만 확인합니다.</string>
     <string name="network_diagnostic_stage_connect">연결</string>
     <string name="network_diagnostic_stage_proxy">프록시</string>

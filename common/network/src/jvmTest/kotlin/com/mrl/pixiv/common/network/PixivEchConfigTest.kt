@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.network
 
-import java.io.IOException
+import kotlinx.coroutines.runBlocking
+import kotlinx.io.IOException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -30,7 +31,7 @@ class PixivEchConfigTest {
     }
 
     @Test
-    fun cacheRefreshesAtTtlOrInvalidationAndDoesNotReuseExpiredConfigOnFailure() {
+    fun cacheRefreshesAtTtlOrInvalidationAndDoesNotReuseExpiredConfigOnFailure() = runBlocking {
         var nowSeconds = 0L
         var lookups = 0
         var lookupFails = false

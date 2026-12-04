@@ -1,11 +1,12 @@
 package com.mrl.pixiv.common.network
 
 import com.mrl.pixiv.common.serialize.JSON
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import java.io.IOException
-import java.util.Base64
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
+import kotlin.io.encoding.Base64
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 internal data class PixivEchConfig(
     val bytes: ByteArray,
@@ -13,9 +14,7 @@ internal data class PixivEchConfig(
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-
-        other as PixivEchConfig
+        if (other !is PixivEchConfig) return false
 
         if (ttlSeconds != other.ttlSeconds) return false
         if (!bytes.contentEquals(other.bytes)) return false
@@ -31,39 +30,57 @@ internal data class PixivEchConfig(
 }
 
 internal class PixivEchConfigCache(
-    private val lookup: () -> PixivEchConfig,
-    private val nanoTime: () -> Long = System::nanoTime,
+    private val lookup: suspend () -> PixivEchConfig,
+    nanoTime: () -> Long = monotonicNanoTime(),
 ) {
-    private var cached: PixivEchConfig? = null
+    private val cache = DnsTtlCache<ByteArray>(nanoTime)
+
+    suspend fun get(): ByteArray = cache.get {
+        val refreshed = lookup()
+        DnsCacheEntry(refreshed.bytes.copyOf(), refreshed.ttlSeconds)
+    }.copyOf()
+
+    suspend fun invalidate(rejected: ByteArray? = null) =
+        cache.invalidate { rejected == null || it.contentEquals(rejected) }
+}
+
+internal data class DnsCacheEntry<T>(val value: T, val ttlSeconds: Long)
+
+internal class DnsTtlCache<T>(private val nanoTime: () -> Long = monotonicNanoTime()) {
+    private val mutex = Mutex()
+    private var cached: DnsCacheEntry<T>? = null
     private var loadedAtNanos = 0L
 
-    @Synchronized
-    fun get(): ByteArray {
+    suspend fun get(lookup: suspend () -> DnsCacheEntry<T>): T = mutex.withLock {
         val current = cached
         if (current != null) {
             val elapsed = nanoTime() - loadedAtNanos
-            if (elapsed >= 0 && elapsed < TimeUnit.SECONDS.toNanos(current.ttlSeconds)) {
-                return current.bytes.copyOf()
+            if (elapsed >= 0 && elapsed < current.ttlSeconds.seconds.inWholeNanoseconds) {
+                return@withLock current.value
             }
         }
 
-        // 过期配置不能在查询失败后继续使用，否则会反复触发 ECH 握手拒绝。
+        // 查询失败时不得复用过期配置。
         cached = null
         val refreshed = lookup()
-        cached = refreshed.copy(bytes = refreshed.bytes.copyOf())
+        cached = refreshed
         loadedAtNanos = nanoTime()
-        return refreshed.bytes.copyOf()
+        refreshed.value
     }
 
-    @Synchronized
-    fun invalidate() {
-        cached = null
+    suspend fun invalidate(predicate: (T) -> Boolean) = mutex.withLock {
+        if (cached?.let { predicate(it.value) } == true) cached = null
     }
+}
+
+private fun monotonicNanoTime(): () -> Long {
+    val start = TimeSource.Monotonic.markNow()
+    return { start.elapsedNow().inWholeNanoseconds }
 }
 
 internal fun decodePixivEchConfig(body: String): PixivEchConfig {
     val response = try {
-        JSON.decodeFromString<EchDnsResponse>(body)
+        JSON.decodeFromString<PixivDnsResponse>(body)
     } catch (exception: IllegalArgumentException) {
         throw IOException("Invalid ECH DNS response", exception)
     }
@@ -76,7 +93,7 @@ internal fun decodePixivEchConfig(body: String): PixivEchConfig {
         val match = ECH_PARAMETER.find(answer.data) ?: continue
         val encoded = match.groups[1]?.value ?: match.groupValues[2]
         val bytes = try {
-            Base64.getDecoder().decode(encoded)
+            Base64.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(encoded)
         } catch (exception: IllegalArgumentException) {
             throw IOException("Invalid ECH config encoding", exception)
         }
@@ -107,19 +124,6 @@ private fun ByteArray.isSupportedEchConfigList(): Boolean {
 
 private fun ByteArray.unsignedShort(offset: Int): Int =
     ((this[offset].toInt() and 0xff) shl 8) or (this[offset + 1].toInt() and 0xff)
-
-@Serializable
-private data class EchDnsResponse(
-    @SerialName("Status") val status: Int = -1,
-    @SerialName("Answer") val answers: List<EchDnsAnswer> = emptyList(),
-)
-
-@Serializable
-private data class EchDnsAnswer(
-    val type: Int,
-    val data: String,
-    @SerialName("TTL") val ttlSeconds: Long = 0,
-)
 
 private const val HTTPS_RECORD_TYPE = 65
 private const val ECH_VERSION = 0xfe0d

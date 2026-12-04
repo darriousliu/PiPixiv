@@ -1,0 +1,4 @@
+headers = pixiv_ech.h
+headerFilter = pixiv_ech.h
+package = com.mrl.pixiv.common.network.ech
+linkerOpts = -framework Security -framework CoreFoundation

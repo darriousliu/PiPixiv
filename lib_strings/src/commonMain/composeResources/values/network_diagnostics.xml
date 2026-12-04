@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s 毫秒</string>
     <string name="network_diagnostic_bytes">已读取 %1$s 字节</string>
     <string name="network_diagnostic_failed_stage">失败阶段：%1$s</string>
-    <string name="network_diagnostic_effective_direct">此平台使用直连发送 HTTP 请求。</string>
     <string name="network_diagnostic_web_http_only">网页检测仅验证 HTTP 端点。</string>
     <string name="network_diagnostic_stage_connect">连接</string>
     <string name="network_diagnostic_stage_proxy">代理</string>

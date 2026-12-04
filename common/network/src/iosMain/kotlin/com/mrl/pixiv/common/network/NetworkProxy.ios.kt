@@ -1,16 +1,11 @@
 package com.mrl.pixiv.common.network
 
-import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import platform.Foundation.NSURLSessionConfiguration
 
-// API、图片与后台下载共用同一配置，避免原生下载会话绕过应用内网络设置。
 fun NSURLSessionConfiguration.configureNetworkProxy(
     setting: BypassSetting = NetworkUtil.bypassSetting,
 ) {
-    if (setting is BypassSetting.ECH) {
-        Logger.w(tag = "HttpClient") { "iOS 不支持 ECH，使用直连" }
-    }
     connectionProxyDictionary = when (setting) {
         BypassSetting.System -> null
         // 空字典表示显式直连；全部 Enable 设为 0 在 iOS 27 上仍会继承系统代理。

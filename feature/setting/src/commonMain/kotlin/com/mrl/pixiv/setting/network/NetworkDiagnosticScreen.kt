@@ -58,6 +58,7 @@ import com.mrl.pixiv.common.network.NetworkDiagnosticResolver
 import com.mrl.pixiv.common.network.NetworkDiagnosticResult
 import com.mrl.pixiv.common.network.NetworkDiagnosticRoute
 import com.mrl.pixiv.common.network.NetworkDiagnosticRouteMode
+import com.mrl.pixiv.common.network.NetworkDiagnosticSni
 import com.mrl.pixiv.common.network.NetworkDiagnosticStage
 import com.mrl.pixiv.common.network.NetworkDiagnosticStatus
 import com.mrl.pixiv.common.network.NetworkDiagnosticTarget
@@ -66,10 +67,8 @@ import com.mrl.pixiv.common.network.networkSettings
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
-import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isIOS
-import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -92,7 +91,6 @@ import com.mrl.pixiv.strings.network_diagnostic_dns_host_unknown
 import com.mrl.pixiv.strings.network_diagnostic_dns_observed
 import com.mrl.pixiv.strings.network_diagnostic_dns_source_unknown
 import com.mrl.pixiv.strings.network_diagnostic_dns_system
-import com.mrl.pixiv.strings.network_diagnostic_effective_direct
 import com.mrl.pixiv.strings.network_diagnostic_failed_stage
 import com.mrl.pixiv.strings.network_diagnostic_failure_http
 import com.mrl.pixiv.strings.network_diagnostic_failure_incomplete
@@ -163,7 +161,6 @@ fun NetworkDiagnosticScreen(
     NetworkDiagnosticContent(
         state = state,
         currentSettings = preference.networkSettings(),
-        currentPlatform = platform,
         expandedSections = expanded,
         onToggleSection = { section ->
             expanded = ArrayList(
@@ -181,7 +178,6 @@ fun NetworkDiagnosticScreen(
 internal fun NetworkDiagnosticContent(
     state: NetworkDiagnosticUiState,
     currentSettings: NetworkSettings,
-    currentPlatform: Platform,
     expandedSections: List<String>,
     onToggleSection: (NetworkDiagnosticSection) -> Unit,
     onStart: () -> Unit,
@@ -216,7 +212,7 @@ internal fun NetworkDiagnosticContent(
         },
     ) { innerPadding ->
         SettingPageColumn(innerPadding) {
-            DiagnosticRunCard(state, settings, currentSettings, currentPlatform, onStart, onCancel)
+            DiagnosticRunCard(state, settings, currentSettings, onStart, onCancel)
             SettingGroup {
                 val dnsSummary = dnsSummary(state)
                 diagnosticSection(
@@ -293,12 +289,10 @@ private fun DiagnosticRunCard(
     state: NetworkDiagnosticUiState,
     settings: NetworkSettings,
     currentSettings: NetworkSettings,
-    currentPlatform: Platform,
     onStart: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val running = state.run == NetworkDiagnosticRun.RUNNING
-    val iosEch = currentPlatform.isIOS() && settings.bypassSetting is BypassSetting.ECH
     SegmentedListItem(
         modifier = Modifier.fillMaxWidth(),
         shapes = ListItemDefaults.segmentedShapes(0, 1),
@@ -319,9 +313,6 @@ private fun DiagnosticRunCard(
                 val apiProxyTitle = stringResource(RStrings.app_api_proxy_title)
                 val apiProxyHost = appApiProxyHostLabel(settings.appApiProxyHost)
                 DiagnosticPlanRow(Icons.Rounded.Cloud, "$apiProxyTitle · $apiProxyHost")
-            }
-            if (iosEch) {
-                Text(stringResource(RStrings.network_diagnostic_effective_direct))
             }
             if (settings != currentSettings) {
                 Text(
@@ -584,6 +575,13 @@ private fun EventDetails(event: NetworkDiagnosticEvent) {
         } else null,
         status,
         event.httpStatus?.let { "HTTP $it" },
+        event.tlsVersion,
+        when (event.sni) {
+            NetworkDiagnosticSni.ENCRYPTED -> "sni=encrypted"
+            NetworkDiagnosticSni.OMITTED -> "sni=none"
+            NetworkDiagnosticSni.REJECTED -> "ech=rejected"
+            null -> null
+        },
         event.elapsedMillis?.let { stringResource(RStrings.network_diagnostic_time, it.toString()) },
         if (event.reusedConnection == true) stringResource(RStrings.network_diagnostic_reused) else null,
     ).joinToString(" · ")
@@ -671,7 +669,10 @@ private fun NetworkDiagnosticResult.actualConnection(): NetworkDiagnosticEvent? 
             it.status == NetworkDiagnosticEventStatus.SUCCEEDED && it.route != null
     }
 
-private fun NetworkDiagnosticRoute.isProxy() = mode != NetworkDiagnosticRouteMode.DIRECT
+private fun NetworkDiagnosticRoute.isProxy() = when (mode) {
+    NetworkDiagnosticRouteMode.DIRECT, NetworkDiagnosticRouteMode.ECH -> false
+    NetworkDiagnosticRouteMode.HTTP, NetworkDiagnosticRouteMode.SOCKS, NetworkDiagnosticRouteMode.PROXY -> true
+}
 
 private fun NetworkDiagnosticResult.ipv6FailedBeforeIpv4(): Boolean {
     val failedIpv6Hosts = mutableSetOf<String>()
@@ -714,6 +715,7 @@ private fun routeLabel(route: NetworkDiagnosticRoute): String {
     val mode = stringResource(
         when (route.mode) {
             NetworkDiagnosticRouteMode.DIRECT -> RStrings.use_none
+            NetworkDiagnosticRouteMode.ECH -> RStrings.use_ech
             NetworkDiagnosticRouteMode.HTTP -> RStrings.protocol_http
             NetworkDiagnosticRouteMode.SOCKS -> RStrings.protocol_socks
             NetworkDiagnosticRouteMode.PROXY -> RStrings.network_diagnostic_stage_proxy

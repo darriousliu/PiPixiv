@@ -71,6 +71,7 @@ fun LoginScreen(
     var failure by rememberSaveable(startUrl) { mutableStateOf<LoginPageFailure?>(null) }
     val networkPreference = remember(startUrl) { requireUserPreferenceValue.networkSettings() }
     val bypassSetting = when (val configured = networkPreference.bypassSetting) {
+        // iOS 的 WKWebView 无法使用应用内的 TLS 栈，登录网页继续直连。
         is BypassSetting.ECH -> BypassSetting.Direct
         else -> configured
     }

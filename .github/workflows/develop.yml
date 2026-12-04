@@ -294,6 +294,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7
 
+      - name: Set up Rust for iOS
+        working-directory: common/network/rust
+        run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustup toolchain install 1.92.0 --profile minimal \
+            --target aarch64-apple-ios --target aarch64-apple-ios-sim
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Show Xcode version
         run: xcodebuild -version
 

@@ -1,16 +1,9 @@
 package com.mrl.pixiv.common.network
 
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.data.Constants.API_HOST
-import com.mrl.pixiv.common.data.Constants.AUTH_HOST
-import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
-import com.mrl.pixiv.common.data.Constants.STATIC_IMAGE_HOST
-import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import com.mrl.pixiv.common.data.Constants.hostMap
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.ECH
-import com.mrl.pixiv.common.serialize.JSON
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import kotlinx.coroutines.runBlocking
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -33,20 +26,6 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
-
-@Serializable
-private data class DnsJsonResponse(
-    @SerialName("Status")
-    val status: Int = -1,
-    @SerialName("Answer")
-    val answers: List<DnsJsonAnswer> = emptyList(),
-)
-
-@Serializable
-private data class DnsJsonAnswer(
-    val data: String,
-    val type: Int,
-)
 
 fun OkHttpClient.Builder.bypassECH(
     queryUrl: String,
@@ -88,7 +67,7 @@ internal fun OkHttpClient.Builder.bypassECH(
         Proxy.NO_PROXY
     ).sslSocketFactory(
         PixivEchSslSocketFactory(PixivEchTls.socketFactory) { socket ->
-            PixivEchTls.configure(socket, echConfig.get())
+            PixivEchTls.configure(socket, runBlocking { echConfig.get() })
         },
         PixivEchTls.trustManager,
     ).addInterceptor { chain ->
@@ -97,7 +76,7 @@ internal fun OkHttpClient.Builder.bypassECH(
         } catch (failure: EchRejectedException) {
             if (chain.call().isCanceled()) throw failure
             // 握手被拒时 HTTP 请求尚未发送；密钥轮换后重新查询一次，禁止明文回退。
-            echConfig.invalidate()
+            runBlocking { echConfig.invalidate() }
             chain.proceed(chain.request())
         }
     }
@@ -276,7 +255,7 @@ internal class DnsJsonResolver(
         decodeDnsJsonAddresses(query(hostname, "A"))
 
     fun lookupEchConfig(): PixivEchConfig =
-        decodePixivEchConfig(query("cloudflare-ech.com", "HTTPS"))
+        decodePixivEchConfig(query(PIXIV_ECH_CONFIG_HOST, "HTTPS"))
 
     private fun query(hostname: String, type: String): String {
         val url = endpoint.newBuilder()
@@ -297,31 +276,14 @@ internal class DnsJsonResolver(
     }
 }
 
-internal fun decodeDnsJsonAddresses(body: String): List<InetAddress> {
-    val response = JSON.decodeFromString<DnsJsonResponse>(body)
-    if (response.status != 0) {
-        throw UnknownHostException("DoH query failed with status ${response.status}")
-    }
-    return response.answers.asSequence()
-        .filter { it.type == DNS_RECORD_TYPE_A }
-        .mapNotNull { parseIpv4Address(it.data) }
-        .distinct()
-        .toList()
+internal fun decodeDnsJsonAddresses(body: String): List<InetAddress> = try {
+    decodePixivDnsAddresses(body).value.mapNotNull(::parseIpv4Address)
+} catch (failure: PixivDnsStatusException) {
+    throw UnknownHostException(failure.message)
 }
 
-internal fun parseIpv4Address(value: String): InetAddress? {
-    val octets = value.split('.')
-    if (octets.size != IPV4_OCTET_COUNT) return null
-
-    val address = ByteArray(IPV4_OCTET_COUNT)
-    octets.forEachIndexed { index, octet ->
-        if (octet.isEmpty() || octet.any { !it.isDigit() }) return null
-        val number = octet.toIntOrNull() ?: return null
-        if (number !in 0..IPV4_MAX_OCTET) return null
-        address[index] = number.toByte()
-    }
-    return InetAddress.getByAddress(address)
-}
+internal fun parseIpv4Address(value: String): InetAddress? =
+    parseIpv4Bytes(value)?.let(InetAddress::getByAddress)
 
 internal fun parseFallbackAddresses(value: String): List<InetAddress> =
     value.split(FALLBACK_ADDRESS_SEPARATOR)
@@ -430,25 +392,5 @@ private object OriginDnsExecutor {
     }
 }
 
-private const val DNS_RECORD_TYPE_A = 1
-private const val IPV4_OCTET_COUNT = 4
-private const val IPV4_MAX_OCTET = 255
 private const val MIN_DOH_TIMEOUT_SECONDS = 1
-private const val DOH_TIMEOUT_SECONDS = 5
 private const val MAX_ORIGIN_DNS_THREADS = 8
-private val FALLBACK_ADDRESS_SEPARATOR = Regex("[,\\s]+")
-internal const val PIXIV_API_DNS_ALIAS = "$API_HOST.cdn.cloudflare.net"
-internal const val PIXIV_AUTH_DNS_ALIAS = "$AUTH_HOST.cdn.cloudflare.net"
-internal const val PIXIV_WEB_DNS_ALIAS = "$WEB_HOST.cdn.cloudflare.net"
-private val PIXIV_ECH_HOSTS = setOf(API_HOST, AUTH_HOST, WEB_HOST)
-private val PIXIV_NO_SNI_HOSTS = setOf(IMAGE_HOST, STATIC_IMAGE_HOST)
-private val PIXIV_BYPASS_HOSTS =
-    PIXIV_ECH_HOSTS + PIXIV_NO_SNI_HOSTS
-private val PIXIV_DNS_ALIASES = mapOf(
-    // API、OAuth 与网站各走自己的 CDN 入口，网站源站会拒绝 API 请求并返回 421/403。
-    API_HOST to PIXIV_API_DNS_ALIAS,
-    AUTH_HOST to PIXIV_AUTH_DNS_ALIAS,
-    WEB_HOST to PIXIV_WEB_DNS_ALIAS,
-    IMAGE_HOST to "$IMAGE_HOST.cdn.cloudflare.net",
-    STATIC_IMAGE_HOST to "$STATIC_IMAGE_HOST.cdn.cloudflare.net",
-)

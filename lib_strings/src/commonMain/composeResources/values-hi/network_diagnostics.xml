@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s मि.से.</string>
     <string name="network_diagnostic_bytes">%1$s बाइट पढ़े गए</string>
     <string name="network_diagnostic_failed_stage">विफलता का चरण: %1$s</string>
-    <string name="network_diagnostic_effective_direct">इस प्लैटफ़ॉर्म पर HTTP अनुरोध सीधे कनेक्शन से भेजे जाते हैं।</string>
     <string name="network_diagnostic_web_http_only">वेब जाँच केवल HTTP एंडपॉइंट की पुष्टि करती है।</string>
     <string name="network_diagnostic_stage_connect">कनेक्शन</string>
     <string name="network_diagnostic_stage_proxy">प्रॉक्सी</string>

@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s ms</string>
     <string name="network_diagnostic_bytes">%1$s octets lus</string>
     <string name="network_diagnostic_failed_stage">Échec à l’étape : %1$s</string>
-    <string name="network_diagnostic_effective_direct">Les requêtes HTTP utilisent une connexion directe sur cette plateforme.</string>
     <string name="network_diagnostic_web_http_only">Les tests web vérifient uniquement les points d’accès HTTP.</string>
     <string name="network_diagnostic_stage_connect">Établissement de la connexion</string>
     <string name="network_diagnostic_stage_proxy">Proxy</string>

@@ -3,7 +3,7 @@ package com.mrl.pixiv.common.network
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.engine.darwin.DarwinClientEngineConfig
 import io.ktor.client.engine.darwin.KtorNSURLSessionDelegate
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
@@ -68,31 +68,38 @@ internal actual fun diagnosticHttpClient(
     image: Boolean,
     trace: NetworkDiagnosticTrace,
 ): HttpClient {
-    val bypassSetting = settings.bypassSetting
-    if (image && bypassSetting is BypassSetting.Proxy && settings.imageHost.isLoopbackImageSource()) {
+    val routeSetting = settings.bypassSetting
+    if (image && routeSetting is BypassSetting.Proxy && settings.imageHost.isLoopbackImageSource()) {
         // URLSession bypasses even a failover-disabled proxy for loopback targets.
         throw DiagnosticProxyTargetUnavailable()
     }
-    return diagnosticHttpClient(Darwin, settings, image) {
-        val configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration().apply {
-            configureNetworkProxy(bypassSetting)
-            setURLCache(null)
-            setRequestCachePolicy(NSURLRequestReloadIgnoringLocalCacheData)
-            setHTTPCookieStorage(null)
-            setURLCredentialStorage(null)
-        }
-        val ktorDelegate = KtorNSURLSessionDelegate()
-        val session = NSURLSession.sessionWithConfiguration(
-            configuration,
-            DarwinDiagnosticDelegate(ktorDelegate, trace),
-            delegateQueue = null,
-        )
-        usePreconfiguredSession(session, ktorDelegate)
-        configureRequest {
-            setAllowsCellularAccess(true)
-            trace.startRequest()
-        }
+    return diagnosticHttpClient(PixivEchEngine, settings, image) {
+        bypassSetting = routeSetting
+        usePixivEch = true
+        this.trace = trace
+        darwinConfig = { configureDiagnosticSession(routeSetting, trace) }
     }
+}
+
+private fun DarwinClientEngineConfig.configureDiagnosticSession(
+    bypassSetting: BypassSetting,
+    trace: NetworkDiagnosticTrace,
+) {
+    val configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration().apply {
+        configureNetworkProxy(bypassSetting)
+        setURLCache(null)
+        setRequestCachePolicy(NSURLRequestReloadIgnoringLocalCacheData)
+        setHTTPCookieStorage(null)
+        setURLCredentialStorage(null)
+    }
+    val ktorDelegate = KtorNSURLSessionDelegate()
+    val session = NSURLSession.sessionWithConfiguration(
+        configuration,
+        DarwinDiagnosticDelegate(ktorDelegate, trace),
+        delegateQueue = null,
+    )
+    usePreconfiguredSession(session, ktorDelegate)
+    configureRequest { trace.startRequest() }
 }
 
 private fun String.isLoopbackImageSource(): Boolean = isLoopbackTarget() ||

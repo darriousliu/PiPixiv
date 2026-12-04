@@ -1,7 +1,13 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
+import java.io.File
+
 plugins {
     id("pixiv.multiplatform")
     alias(libs.plugins.kotlin.serialization)
 }
+
+val liveEch = providers.environmentVariable("PIXIV_ECH_LIVE").orElse("0")
 
 kotlin {
     android {
@@ -9,6 +15,79 @@ kotlin {
     }
 
     applyDefaultHierarchyTemplate()
+
+    if (System.getProperty("os.name").startsWith("Mac")) {
+        val rustTargets = mapOf(
+            "iosArm64" to "aarch64-apple-ios",
+            "iosSimulatorArm64" to "aarch64-apple-ios-sim",
+        )
+        val rustDir = layout.projectDirectory.dir("rust")
+        val cargoHomeBin = File(System.getProperty("user.home"), ".cargo/bin")
+        val cargo = providers.environmentVariable("CARGO").orNull
+            ?: cargoHomeBin.resolve("cargo").takeIf(File::canExecute)?.absolutePath
+            ?: "cargo"
+        val cargoPath = listOf(
+            cargoHomeBin.absolutePath,
+            "/opt/homebrew/bin",
+            "/usr/local/bin",
+            providers.environmentVariable("PATH").orNull.orEmpty(),
+        ).joinToString(File.pathSeparator)
+        val cargoTargetDir = layout.buildDirectory.dir("rust")
+        val taskArguments = gradle.startParameter.taskNames
+        // Gradle 会把 --rerun 和带参数的测试选项一并保留在任务请求中。
+        val requestedTasks = taskArguments.filterIndexed { index, argument ->
+            !argument.startsWith("-") && taskArguments.getOrNull(index - 1) !in setOf("--tests", "--device")
+        }
+        // KSP 会在 JVM 和 Android 构建中读取 Apple 元数据，此时 cinterop 只需生成声明。
+        val metadataOnly = requestedTasks.isNotEmpty() && requestedTasks.all { path ->
+            val task = path.substringAfterLast(':')
+            val module = path.trimStart(':').substringBefore(':')
+            module == "app" || module == "desktopApp" ||
+                task.contains("jvm", ignoreCase = true) || task.contains("android", ignoreCase = true)
+        }
+
+        targets.withType<KotlinNativeTarget>().matching { it.name in rustTargets }.configureEach {
+            val rustTarget = rustTargets.getValue(name)
+            val archiveDir = cargoTargetDir.map { it.dir("$rustTarget/release") }
+            val archive = archiveDir.map { it.file("libpixiv_ech.a") }
+            val buildRust = tasks.register<Exec>("buildRust${name.replaceFirstChar { it.uppercaseChar() }}") {
+                workingDir(rustDir)
+                // AWS-LC 的调试构建体积大且运行慢，两种 Xcode 配置都链接 Release 静态库。
+                commandLine(cargo, "build", "--locked", "--release", "--target", rustTarget)
+                listOf(
+                    "SDKROOT", "SDK_NAME", "SDK_DIR", "PLATFORM_NAME", "EFFECTIVE_PLATFORM_NAME",
+                    "PLATFORM_DIR", "TARGET_DEVICE_PLATFORM_NAME", "SUPPORTED_PLATFORMS",
+                    "ARCHS", "CURRENT_ARCH", "NATIVE_ARCH", "NATIVE_ARCH_ACTUAL",
+                    "MACOSX_DEPLOYMENT_TARGET", "IPHONEOS_DEPLOYMENT_TARGET",
+                    "TVOS_DEPLOYMENT_TARGET", "WATCHOS_DEPLOYMENT_TARGET", "XROS_DEPLOYMENT_TARGET",
+                    "CFLAGS", "CPPFLAGS", "CXXFLAGS", "LDFLAGS",
+                ).forEach { environment.remove(it) }
+                environment("PATH", cargoPath)
+                environment("IPHONEOS_DEPLOYMENT_TARGET", "18.0")
+                environment("CARGO_TARGET_DIR", cargoTargetDir.get().asFile.absolutePath)
+                inputs.dir(rustDir.dir("src")).withPathSensitivity(PathSensitivity.RELATIVE)
+                inputs.files(listOf("Cargo.toml", "Cargo.lock", "rust-toolchain.toml").map(rustDir::file))
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+                inputs.property("rustTarget", rustTarget)
+                outputs.file(archive)
+            }
+
+            val interop = compilations.getByName("main").cinterops.create("pixivEch") {
+                definitionFile.set(layout.projectDirectory.file("src/nativeInterop/cinterop/pixivEch.def"))
+                includeDirs(rustDir.dir("include"))
+                if (!metadataOnly) {
+                    extraOpts("-libraryPath", archiveDir.get().asFile.absolutePath, "-staticLibrary", "libpixiv_ech.a")
+                }
+            }
+            tasks.named(interop.interopProcessingTaskName).configure {
+                if (!metadataOnly) {
+                    dependsOn(buildRust)
+                    inputs.file(archive).withPathSensitivity(PathSensitivity.RELATIVE)
+                }
+                inputs.dir(rustDir.dir("include")).withPathSensitivity(PathSensitivity.RELATIVE)
+            }
+        }
+    }
 
     sourceSets {
         val androidJvmMain = create("androidJvmMain") {
@@ -51,11 +130,27 @@ kotlin {
             implementation(libs.kotlinx.ktor.client.darwin)
         }
 
+        iosTest {
+            if (liveEch.get() != "1") {
+                kotlin.exclude("**/PixivEchLiveTest.kt")
+            }
+            dependencies { implementation(kotlin("test")) }
+        }
+
         jvmTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.okhttp.mockwebserver)
             implementation(libs.okhttp.tls)
             implementation(libs.kotlinx.ktor.client.mock)
         }
+    }
+}
+
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    environment("SIMCTL_CHILD_PIXIV_ECH_LIVE", liveEch.get())
+    if (liveEch.get() == "1") {
+        // 实网验证复用已启动的模拟器，保留其当前状态。
+        standalone.set(false)
+        testLogging.showStandardStreams = true
     }
 }

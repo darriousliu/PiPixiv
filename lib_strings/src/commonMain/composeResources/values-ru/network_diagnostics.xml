@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s мс</string>
     <string name="network_diagnostic_bytes">Прочитано байт: %1$s</string>
     <string name="network_diagnostic_failed_stage">Этап сбоя: %1$s</string>
-    <string name="network_diagnostic_effective_direct">На этой платформе HTTP-запросы отправляются напрямую.</string>
     <string name="network_diagnostic_web_http_only">Проверяется только доступность веб-адресов по HTTP.</string>
     <string name="network_diagnostic_stage_connect">Подключение</string>
     <string name="network_diagnostic_stage_proxy">Прокси</string>
