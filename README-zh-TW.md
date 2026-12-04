@@ -24,6 +24,7 @@
 [![下載次數](https://img.shields.io/github/downloads/darriousliu/PiPixiv/total?style=flat-square&logo=github&logoColor=FFFFFF&label=%E4%B8%8B%E8%BC%89%E6%AC%A1%E6%95%B8&labelColor=24292F&color=3B434E)](https://github.com/darriousliu/PiPixiv/releases)
 [![建置狀態](https://img.shields.io/github/actions/workflow/status/darriousliu/PiPixiv/release.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=%E5%BB%BA%E7%BD%AE&labelColor=24292F)](https://github.com/darriousliu/PiPixiv/actions/workflows/release.yml)
 [![Telegram](https://img.shields.io/badge/Telegram-%40PiPixivChannel-3B434E?style=flat-square&logo=telegram&logoColor=26A5E4&labelColor=24292F)](https://t.me/PiPixivChannel)
+[![LINUX DO](https://img.shields.io/badge/LINUX%20DO-%E7%A4%BE%E7%BE%A4-3B434E?style=flat-square&labelColor=24292F)](https://linux.do)
 
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&style=flat-square&label=Kotlin&logo=kotlin&logoColor=A97BFF&labelColor=24292F&color=3B434E)](https://kotlinlang.org)
 [![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&style=flat-square&label=Compose%20Multiplatform&logo=jetpackcompose&logoColor=4285F4&labelColor=24292F&color=3B434E)](https://www.jetbrains.com/compose-multiplatform/)
@@ -245,6 +246,8 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 ## 參與貢獻
 
 歡迎提出 Issue 或提交 Pull Request。程式碼風格、提交訊息、多語系資源同步和介面驗證等約定，請參閱 [AGENTS.md](./AGENTS.md)；介面設計規範請參閱 [DESIGN.md](./DESIGN.md)。
+
+也歡迎到 [LINUX DO](https://linux.do) 社群交流使用心得、回報問題。
 
 ## GitHub Star 歷程
 
