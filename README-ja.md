@@ -24,6 +24,7 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 [![ダウンロード数](https://img.shields.io/github/downloads/darriousliu/PiPixiv/total?style=flat-square&logo=github&logoColor=FFFFFF&label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&labelColor=24292F&color=3B434E)](https://github.com/darriousliu/PiPixiv/releases)
 [![ビルド状況](https://img.shields.io/github/actions/workflow/status/darriousliu/PiPixiv/release.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=%E3%83%93%E3%83%AB%E3%83%89&labelColor=24292F)](https://github.com/darriousliu/PiPixiv/actions/workflows/release.yml)
 [![Telegram](https://img.shields.io/badge/Telegram-%40PiPixivChannel-3B434E?style=flat-square&logo=telegram&logoColor=26A5E4&labelColor=24292F)](https://t.me/PiPixivChannel)
+[![LINUX DO](https://img.shields.io/badge/LINUX%20DO-%E3%82%B3%E3%83%9F%E3%83%A5%E3%83%8B%E3%83%86%E3%82%A3-3B434E?style=flat-square&labelColor=24292F)](https://linux.do)
 
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&style=flat-square&label=Kotlin&logo=kotlin&logoColor=A97BFF&labelColor=24292F&color=3B434E)](https://kotlinlang.org)
 [![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&style=flat-square&label=Compose%20Multiplatform&logo=jetpackcompose&logoColor=4285F4&labelColor=24292F&color=3B434E)](https://www.jetbrains.com/compose-multiplatform/)
@@ -245,6 +246,8 @@ iOS では Xcode で `iosApp/PiPixiv.xcodeproj` を開いて実行してくだ�
 ## コントリビュート
 
 Issue やプルリクエストを歓迎します。コードスタイル、コミットメッセージ、翻訳の同期、UI の検証については [AGENTS.md](./AGENTS.md)、UI のデザイン規約については [DESIGN.md](./DESIGN.md) をご覧ください。
+
+感想やフィードバックは [LINUX DO](https://linux.do) コミュニティでも歓迎しています。
 
 ## GitHub スター数の推移
 

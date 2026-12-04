@@ -24,6 +24,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 [![Downloads](https://img.shields.io/github/downloads/darriousliu/PiPixiv/total?style=flat-square&logo=github&logoColor=FFFFFF&label=Downloads&labelColor=24292F&color=3B434E)](https://github.com/darriousliu/PiPixiv/releases)
 [![Build status](https://img.shields.io/github/actions/workflow/status/darriousliu/PiPixiv/release.yml?style=flat-square&logo=githubactions&logoColor=58A6FF&label=Build&labelColor=24292F)](https://github.com/darriousliu/PiPixiv/actions/workflows/release.yml)
 [![Telegram](https://img.shields.io/badge/Telegram-%40PiPixivChannel-3B434E?style=flat-square&logo=telegram&logoColor=26A5E4&labelColor=24292F)](https://t.me/PiPixivChannel)
+[![LINUX DO](https://img.shields.io/badge/LINUX%20DO-Community-3B434E?style=flat-square&labelColor=24292F)](https://linux.do)
 
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&style=flat-square&label=Kotlin&logo=kotlin&logoColor=A97BFF&labelColor=24292F&color=3B434E)](https://kotlinlang.org)
 [![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&style=flat-square&label=Compose%20Multiplatform&logo=jetpackcompose&logoColor=4285F4&labelColor=24292F&color=3B434E)](https://www.jetbrains.com/compose-multiplatform/)
@@ -245,6 +246,8 @@ The app version is maintained in [`gradle.properties`](./gradle.properties) and 
 ## Contributing
 
 Issues and pull requests are welcome. Conventions for code style, commit messages, localization, and UI checks are in [AGENTS.md](./AGENTS.md), and the UI design guidelines are in [DESIGN.md](./DESIGN.md).
+
+You're also welcome to share feedback and talk about PiPixiv in the [LINUX DO](https://linux.do) community.
 
 ## Star history
 
