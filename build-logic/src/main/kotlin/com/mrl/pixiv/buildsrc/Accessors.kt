@@ -10,9 +10,6 @@ fun DependencyHandler.implementation(dependencyNotation: Any): Dependency? =
 fun DependencyHandler.ksp(dependencyNotation: Any): Dependency? =
     add("ksp", dependencyNotation)
 
-fun DependencyHandlerScope.kspCommonMainMetadata(dependencyNotation: Any): Dependency? =
-    add("kspCommonMainMetadata", dependencyNotation)
-
 fun DependencyHandlerScope.kspAndroid(dependencyNotation: Any): Dependency? =
     add("kspAndroid", dependencyNotation)
 

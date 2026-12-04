@@ -1,4 +1,3 @@
-import com.mrl.pixiv.buildsrc.configureRemoveKoinMeta
 import io.sentry.kotlin.multiplatform.gradle.AppleDependencyProvider
 import io.sentry.kotlin.multiplatform.gradle.SentryExtension
 
@@ -81,8 +80,6 @@ kotlin {
             }
         }
     }
-
-    configureRemoveKoinMeta()
 }
 
 fun ipaArguments(

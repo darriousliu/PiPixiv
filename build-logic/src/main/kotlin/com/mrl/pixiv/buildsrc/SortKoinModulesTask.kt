@@ -62,15 +62,10 @@ fun Project.configureSortKoinKspGeneration() {
                 if (mainCompilation != null) {
                     val platform = name
                     val cap = platform.uppercaseFirstChar()
-                    // KSP 可能输出到多个目录，如:
                     // build/generated/ksp/{platform}/{platform}Main/kotlin/org/koin/ksp/generated
-                    // build/generated/ksp/{platform}/commonMain/kotlin/org/koin/ksp/generated
                     val kspOutputDirPaths = listOf(
                         layout.buildDirectory.dir(
                             "generated/ksp/$platform/${platform}Main/kotlin/org/koin/ksp/generated"
-                        ),
-                        layout.buildDirectory.dir(
-                            "generated/ksp/metadata/commonMain/kotlin/org/koin/ksp/generated"
                         )
                     )
 

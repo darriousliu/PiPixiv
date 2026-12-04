@@ -56,12 +56,6 @@ internal fun KotlinMultiplatformExtension.commonDependencies() {
         kspAndroid(libs.findLibrary("koin-ksp-compiler").get())
         kspIos(libs.findLibrary("koin-ksp-compiler").get())
         kspJvm(libs.findLibrary("koin-ksp-compiler").get())
-        kspCommonMainMetadata(libs.findLibrary("koin-ksp-compiler").get())
-    }
-    project.tasks.configureEach {
-        if (name.startsWith("ksp") && name != "kspCommonMainKotlinMetadata") {
-            dependsOn("kspCommonMainKotlinMetadata")
-        }
     }
 }
 

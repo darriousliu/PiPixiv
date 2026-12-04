@@ -106,3 +106,8 @@ buildkonfig {
         buildConfigField(FieldSpec.Type.STRING, "sentryDsn", sentryDsn.orEmpty(), const = true)
     }
 }
+
+// BuildKonfig 只给编译任务和 commonMain 元数据 KSP 加了依赖；各平台 KSP 同样会读取它生成的 commonMain 源码。
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+    dependsOn("generateBuildKonfig")
+}
