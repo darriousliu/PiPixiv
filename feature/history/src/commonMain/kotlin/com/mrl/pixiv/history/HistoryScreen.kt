@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -64,6 +67,7 @@ import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -139,8 +143,6 @@ fun HistoryScreen(
     val pagerState = rememberPagerState { sources.size }
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, sources.lastIndex)
     val activeSource = sources.getOrElse(selectedTabIndex) { sources.last() }
-    val bottomBaseline = effectiveBottomBaseline()
-    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 2)
 
     LaunchedEffect(sources.size) {
         if (pagerState.currentPage >= sources.size) {
@@ -153,7 +155,7 @@ fun HistoryScreen(
             .collect { viewModel.dispatch(HistoryAction.UpdateSearch(it)) }
     }
 
-    Scaffold(
+    HistoryLayout(
         modifier = modifier,
         topBar = {
             Column {
@@ -194,7 +196,7 @@ fun HistoryScreen(
                     AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
                 }
             }
-            PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
+            PageFloatingActions {
                 BackToTopButton(
                     visibility = canScrollBackward,
                     onBackToTop = {
@@ -220,11 +222,10 @@ fun HistoryScreen(
                 )
             }
         },
-        contentWindowInsets = pageContentWindowInsets(),
-    ) { paddingValues ->
+    ) { bottomContentPadding ->
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
+            modifier = Modifier.fillMaxSize(),
             beyondViewportPageCount = sources.lastIndex.coerceAtLeast(0),
         ) { page ->
             val isActivePage = page == selectedTabIndex
@@ -316,6 +317,25 @@ fun HistoryScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun HistoryLayout(
+    topBar: @Composable () -> Unit,
+    floatingActionButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (bottomContentPadding: Dp) -> Unit,
+) {
+    Scaffold(
+        modifier = modifier.imePadding(),
+        topBar = topBar,
+        floatingActionButton = floatingActionButton,
+        contentWindowInsets = pageContentWindowInsets().union(WindowInsets(bottom = effectiveBottomBaseline())),
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize().pageViewportPadding(innerPadding)) {
+            content(innerPadding.calculateBottomPadding().fabContentBottomPadding(fabCount = 2))
         }
     }
 }
