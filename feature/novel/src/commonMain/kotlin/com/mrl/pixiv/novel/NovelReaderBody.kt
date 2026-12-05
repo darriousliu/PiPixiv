@@ -4,13 +4,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -27,13 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -43,8 +37,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
-import coil3.request.ImageRequest
+import coil3.compose.AsyncImagePainter
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.ai_translation_in_progress
 import org.jetbrains.compose.resources.stringResource
@@ -57,11 +52,6 @@ internal val novelReaderParagraphHorizontalPadding = 16.dp
 internal fun novelReaderLineHeight(fontSize: Int, lineSpacingSp: Int): TextUnit =
     (fontSize * NOVEL_READER_LINE_HEIGHT_RATIO + lineSpacingSp)
         .coerceAtLeast(fontSize.toFloat()).sp
-
-private data class ParagraphRenderData(
-    val annotatedText: AnnotatedString,
-    val inlineContent: Map<String, InlineTextContent>,
-)
 
 @Composable
 internal fun NovelTranslationLoading(
@@ -102,48 +92,62 @@ internal fun NovelParagraph(
     onUploadedImageClick: (String) -> Unit,
     onLinkClick: (String) -> Unit,
 ) {
+    val paragraphModifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = novelReaderParagraphHorizontalPadding)
+    val onTextLayout = { layoutResult: TextLayoutResult ->
+        onParagraphTextLayout(paragraphIndex, layoutResult)
+    }
+
+    val image = when (span) {
+        is NovelSpanData.PixivImage -> span.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            NovelParagraphImageData(url, span.token) { onPixivImageClick(span.illustId) }
+        }
+
+        is NovelSpanData.UploadedImage ->
+            NovelParagraphImageData(span.url, span.url) { onUploadedImageClick(span.previewUrl) }
+
+        else -> null
+    }
+    if (image != null) {
+        val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+        Box(modifier = paragraphModifier, contentAlignment = Alignment.TopCenter) {
+            // 阅读进度按段落的文字布局定位，图片段落也回报一个不可见字符的布局。
+            HiddenParagraphText(onTextLayout = onTextLayout)
+            NovelParagraphImage(
+                image = image,
+                // 平板与桌面上图片居中，占正文列宽的 75%
+                widthFraction = if (isWidthAtLeastMedium) 0.75f else 1f,
+            )
+        }
+        return
+    }
+
     val linkColor = MaterialTheme.colorScheme.primary
     val textStyle = MaterialTheme.typography.bodyLarge.copy(
         fontSize = fontSize.sp,
         lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp)
     )
-    val renderData = remember(
-        span, linkColor, onLinkClick, onPixivImageClick, onUploadedImageClick, paragraphIndex, textStyle,
-    ) {
-        buildParagraphRenderData(
-            span = span,
-            paragraphIndex = paragraphIndex,
-            linkColor = linkColor,
-            onLinkClick = onLinkClick,
-            onPixivImageClick = onPixivImageClick,
-            onUploadedImageClick = onUploadedImageClick,
-            textStyle = textStyle,
-        )
+    val annotatedText = remember(span, linkColor, onLinkClick) {
+        buildParagraphText(span = span, linkColor = linkColor, onLinkClick = onLinkClick)
     }
-
-    val baseTextModifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = novelReaderParagraphHorizontalPadding)
-        .combinedClickable(
-            interactionSource = null,
-            indication = null,
-            onClick = onContentClick
-        )
-
-    val hasVisibleText =
-        renderData.annotatedText.text.isNotBlank() || renderData.inlineContent.isNotEmpty()
+    val textModifier = paragraphModifier.combinedClickable(
+        interactionSource = null,
+        indication = null,
+        onClick = onContentClick
+    )
 
     val paragraphContent: @Composable () -> Unit = {
-        Text(
-            text = if (hasVisibleText) renderData.annotatedText else AnnotatedString("\u200B"),
-            style = if (hasVisibleText) textStyle else TextStyle(fontSize = 1.sp, lineHeight = 1.sp),
-            color = if (hasVisibleText) Color.Unspecified else Color.Transparent,
-            inlineContent = renderData.inlineContent,
-            onTextLayout = { layoutResult ->
-                onParagraphTextLayout(paragraphIndex, layoutResult)
-            },
-            modifier = baseTextModifier,
-        )
+        if (annotatedText.text.isBlank()) {
+            HiddenParagraphText(onTextLayout = onTextLayout, modifier = textModifier)
+        } else {
+            Text(
+                text = annotatedText,
+                style = textStyle,
+                onTextLayout = onTextLayout,
+                modifier = textModifier,
+            )
+        }
     }
 
     if (span is NovelSpanData.Text || span is NovelSpanData.JumpUri) {
@@ -153,120 +157,96 @@ internal fun NovelParagraph(
     }
 }
 
-private fun buildParagraphRenderData(
-    span: NovelSpanData,
-    paragraphIndex: Int,
-    linkColor: Color,
-    onLinkClick: (String) -> Unit,
-    onPixivImageClick: (Long) -> Unit,
-    onUploadedImageClick: (String) -> Unit,
-    textStyle: TextStyle,
-): ParagraphRenderData {
-    val inlineContentMap = mutableMapOf<String, InlineTextContent>()
-    val annotatedText = buildAnnotatedString {
-        when (span) {
-            is NovelSpanData.Text -> append(span.value)
-            is NovelSpanData.JumpUri -> {
-                val start = length
-                append(span.value)
-                addStyle(
-                    style = SpanStyle(
-                        color = linkColor,
-                        textDecoration = TextDecoration.Underline
-                    ),
-                    start = start,
-                    end = length
-                )
-                addLink(
-                    url = LinkAnnotation.Url(span.url) { onLinkClick(span.url) },
-                    start = start,
-                    end = length
-                )
-            }
+@Composable
+private fun HiddenParagraphText(
+    onTextLayout: (TextLayoutResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = "\u200B",
+        style = TextStyle(fontSize = 1.sp, lineHeight = 1.sp),
+        color = Color.Transparent,
+        onTextLayout = onTextLayout,
+        modifier = modifier,
+    )
+}
 
-            is NovelSpanData.PixivImage -> {
-                val inlineId = "pixiv_image_${paragraphIndex}_${span.illustId}_${span.targetIndex}"
-                appendInlineContent(inlineId, "[pixivimage]")
-                inlineContentMap[inlineId] = InlineTextContent(
-                    placeholder = Placeholder(
-                        width = 220.sp,
-                        height = 180.sp,
-                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                    )
-                ) {
-                    val imageUrl = span.imageUrl
-                    if (imageUrl.isNullOrBlank()) {
-                        Text(text = span.token, style = textStyle)
-                    } else {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalPlatformContext.current)
-                                .data(imageUrl)
-                                .build(),
-                            contentDescription = span.token,
-                            contentScale = ContentScale.FillBounds,
-                            placeholder = rememberVectorPainter(Icons.Rounded.Refresh),
-                            error = rememberVectorPainter(Icons.Rounded.ErrorOutline),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .combinedClickable(
-                                    interactionSource = null,
-                                    indication = null,
-                                    onClick = { onPixivImageClick(span.illustId) }
-                                ),
-                        )
-                    }
-                }
-            }
+private class NovelParagraphImageData(
+    val url: String,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+)
 
-            is NovelSpanData.UploadedImage -> {
-                val inlineId = "uploaded_image_${paragraphIndex}"
-                appendInlineContent(inlineId, "[uploadedimage]")
-                inlineContentMap[inlineId] = InlineTextContent(
-                    placeholder = Placeholder(
-                        width = 220.sp,
-                        height = 180.sp,
-                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                    )
-                ) {
-                    var statusIcon by remember(span.url) {
-                        mutableStateOf<ImageVector?>(Icons.Rounded.Refresh)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .combinedClickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClick = { onUploadedImageClick(span.previewUrl) }
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AsyncImage(
-                            model = span.url,
-                            contentDescription = span.url,
-                            contentScale = ContentScale.Fit,
-                            onLoading = { statusIcon = Icons.Rounded.Refresh },
-                            onSuccess = { statusIcon = null },
-                            onError = { statusIcon = Icons.Rounded.ErrorOutline },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        statusIcon?.let { icon ->
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-
-            NovelSpanData.NewPage -> append("\n")
+@Composable
+private fun NovelParagraphImage(
+    image: NovelParagraphImageData,
+    widthFraction: Float,
+) {
+    var painterState by remember(image.url) {
+        mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty)
+    }
+    val loaded = painterState is AsyncImagePainter.State.Success
+    Box(
+        modifier = Modifier
+            .fillMaxWidth(widthFraction)
+            // 加载完成前不知道图片比例，先占一个 4:3 的位置。
+            .then(if (loaded) Modifier else Modifier.aspectRatio(4f / 3f))
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onClick = image.onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        AsyncImage(
+            model = image.url,
+            contentDescription = image.contentDescription,
+            contentScale = ContentScale.FillWidth,
+            onState = { painterState = it },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (!loaded) {
+            Icon(
+                imageVector = if (painterState is AsyncImagePainter.State.Error) {
+                    Icons.Rounded.ErrorOutline
+                } else {
+                    Icons.Rounded.Refresh
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+}
 
-    return ParagraphRenderData(
-        annotatedText = annotatedText,
-        inlineContent = inlineContentMap,
-    )
+private fun buildParagraphText(
+    span: NovelSpanData,
+    linkColor: Color,
+    onLinkClick: (String) -> Unit,
+): AnnotatedString = buildAnnotatedString {
+    when (span) {
+        is NovelSpanData.Text -> append(span.value)
+        is NovelSpanData.JumpUri -> {
+            val start = length
+            append(span.value)
+            addStyle(
+                style = SpanStyle(
+                    color = linkColor,
+                    textDecoration = TextDecoration.Underline
+                ),
+                start = start,
+                end = length
+            )
+            addLink(
+                url = LinkAnnotation.Url(span.url) { onLinkClick(span.url) },
+                start = start,
+                end = length
+            )
+        }
+
+        // 没有图片地址时显示原始标记
+        is NovelSpanData.PixivImage -> append(span.token)
+        is NovelSpanData.UploadedImage -> append(span.url)
+        NovelSpanData.NewPage -> append("\n")
+    }
 }
