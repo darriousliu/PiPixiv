@@ -41,7 +41,7 @@
 - 📖 **小说阅读**：沉浸式阅读，可调字号与行距，底部工具栏快速翻章，自动保存进度，支持系列目录、Pixiv 书签和 TXT 导出。
 - 🤖 **AI 翻译**：接入 OpenAI、Claude、Gemini 及兼容接口翻译小说，译文流式显示并缓存在本地。
 - 👥 **多账号**：支持 OAuth 和网页 Cookie 登录，账号之间即时切换，浏览历史和阅读进度按账号分开保存。
-- 🌐 **网络设置**：可使用系统代理、直连或 HTTP / SOCKS 代理，Android 和桌面端还支持 ECH，内置网络自检。
+- 🌐 **网络设置**：可使用系统代理、直连或 HTTP / SOCKS 代理，Android、iOS 和桌面端均支持 ECH，内置网络自检。
 - 🖥️ **多端与外观**：手机、平板和桌面使用自适应布局，主题色和深色模式可自定义，界面支持 13 种语言，桌面端支持快捷键。
 
 <details>
@@ -73,7 +73,8 @@
 - 沉浸式阅读：调节字号与行距，拖动滚动条定位，调整排版或分屏宽度时保持阅读位置；宽屏下正文列宽有上限。
 - 阅读页底部的悬浮工具栏提供上一章、回到顶部和下一章，读正文时收成进度胶囊，点按即可展开。
 - 查看完整标题、标签、简介、发布时间和统计数据；阅读时可查看系列信息，并跳转到作者主页或系列目录。
-- 在应用内放大查看正文中的插图。
+- 正文插图按原图比例占满列宽，可在应用内放大查看。
+- 支持 pixiv 小说全部特殊标记：章节标题、跳页、粗体、斜体、傍点、注音和链接。
 - 系列目录提供继续阅读入口，显示上次阅读的章节和进度百分比；阅读时可从底部弹出的章节目录直接切换章节。
 - 自动保存和恢复阅读进度，支持 Pixiv 小说书签和 TXT 导出。
 - 可将小说加入稍后阅读，未配置 AI 翻译时也能使用。
@@ -87,7 +88,8 @@
 
 #### 搜索
 
-- 搜索插画、小说和用户，按人气、最新等方式排序。
+- 在搜索页的筛选行中选择插画、小说或用户，按人气、最新等方式排序。
+- ID 搜索按所选类型精确查找单个作品或用户，不受 R-18 开关限制。
 - 在搜索结果页点按搜索词，可在当前关键词上继续添加标签。
 - 设置默认匹配方式、排序和 AI 内容筛选；插画与小说分别记住上次使用的排序和筛选，重启后仍然保留。
 - 搜索结果可连续滚动或分页显示，分页结果支持前后翻页和跳页。
@@ -104,7 +106,7 @@
 
 #### 网络与隐私
 
-- 默认使用系统代理，可切换为直连或手动 HTTP / SOCKS 代理，保存后新请求立即生效。Android 和桌面端另提供 ECH 模式。网页登录在平台支持时沿用所选连接方式，否则使用系统网络。
+- 默认使用系统代理，可切换为直连或手动 HTTP / SOCKS 代理，保存后新请求立即生效。Android、iOS 和桌面端均提供 ECH 模式。网页登录在平台支持时沿用所选连接方式，否则使用系统网络。
 - 在「网络设置」中自定义 App API 代理域名，并通过「网络自检」检查 DNS、Pixiv API、官网、登录和图片下载。
 - Pixiv 维护或服务器出错时，页面会提示具体原因，不再统一显示为网络错误。
 - 控制 R-18 内容是否显示，以及进入搜索页时是否读取剪贴板。Android Default、iOS 和桌面版可关闭匿名使用统计。
@@ -114,10 +116,10 @@
 
 - 在「设置 → 外观」中选择主题色（Android 12 及以上可从壁纸取色，另有 10 种预设色和自定义颜色）、配色风格和深色模式，深色模式下可使用纯黑背景，修改时可在预览中查看效果。
 - 常规设置：语言、图片来源、网格列数、私密收藏等；底部导航可在悬浮液态玻璃与标准样式之间切换。
-- 支持深度链接。
+- 支持深度链接；简介和小说正文中指向 pixiv 作品、小说和用户的链接直接在应用内打开。
 - 在「应用数据」中清理缓存、导入和导出备份。升级后如有待恢复项，可在「数据恢复」中逐项重试，也可导入和导出旧数据包。
-- 在「设置 → 关于 → 应用日志」中查看本次和上次运行的日志，可按级别筛选、复制或分享。
-- 更新弹窗以 Markdown 展示发布说明；可在「设置 → 关于」中打开 Telegram 更新频道。
+- 在「我的 → 关于 → 应用日志」中查看本次和上次运行的日志，可按级别筛选、复制或分享。
+- 启动时发现新版本会自动弹出更新弹窗，以 Markdown 展示发布说明，点击下载会在浏览器中打开当前平台的安装包；当天关闭后不再弹出，通过 F-Droid、Obtainium 等商店安装时只显示红点提示。可在「我的 → 关于」中打开 Telegram 更新频道。
 
 #### 桌面端
 
@@ -127,7 +129,7 @@
 
 ## 下载
 
-当前源码版本：**2.8.0**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
+当前源码版本：**2.8.1**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
 
 | 平台 | 系统要求 | 安装包 |
 | --- | --- | --- |
@@ -205,8 +207,8 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 | UI | Compose Multiplatform、Material 3 Expressive、自适应布局；MaterialKolor 按种子色生成主题配色 |
 | 导航 | Navigation 3 |
 | 依赖注入 | Koin、Koin Annotations（KSP） |
-| 网络 | Ktor、Ktorfit；Android 和桌面端使用 OkHttp 引擎，iOS 使用 Darwin 引擎 |
-| ECH | 通过 DoH 获取 ECH 配置，基于 Conscrypt 建立连接（Android、桌面端） |
+| 网络 | Ktor、Ktorfit；Android 和桌面端使用 OkHttp 引擎，iOS 使用 Darwin 引擎，ECH 模式下 Pixiv 请求改用自定义引擎 |
+| ECH | 通过 DoH 获取 ECH 配置；Android 和桌面端基于 Conscrypt 建立连接，iOS 通过 cinterop 调用基于 rustls 的 Rust 传输库 |
 | 存储 | Room 3（内置 SQLite）、MMKV（[mmkv-kotlin](https://github.com/darriousliu/mmkv-kotlin)） |
 | 图片 | Coil 3、ZoomImage |
 | 基础库 | Kotlin Coroutines / Flow、kotlinx.serialization、Kermit、FileKit |
@@ -219,7 +221,7 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 - **约定插件**：`build-logic` 中的 `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application` 和 `pixiv.desktop.compose` 统一各模块的构建配置。
 - **依赖管理**：版本集中在 [`gradle/libs.versions.toml`](./gradle/libs.versions.toml)，由 Renovate 自动发起升级。FOSS 构建会检查依赖图，确保不含统计类依赖。
 - **持续集成**：`develop` 分支每次推送都会构建全部平台；推送版本标签后构建 6 个安装包（Android Default / FOSS、iOS、Windows、macOS、Linux）并汇总到 Release。另有多语言一致性检查和 Fastlane 元数据校验。
-- **性能与调试**：Android 使用 Baseline Profile 优化启动；开发时桌面端支持 Compose Hot Reload，Android 支持 HotSwan 热重载。
+- **性能与调试**：Android 使用 Baseline Profile 优化启动；开发时桌面端支持 Compose Hot Reload，Android 和 iOS 模拟器支持 HotSwan 热重载。
 
 ## 本地构建
 
@@ -227,7 +229,7 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 
 - JDK 25（本机没有时，Gradle 会通过 Foojay 自动下载工具链）
 - 支持 Android Gradle Plugin 9.5 的 Android Studio
-- 构建 iOS 需要 macOS 和 Xcode
+- 构建 iOS 需要 macOS、Xcode 和 rustup（`common/network/rust/rust-toolchain.toml` 指定 Rust 稳定通道和 iOS 编译目标）
 
 本地构建建议加上 `-PapplyFirebasePlugins=false`，即构建 FOSS 版本，这样不需要 Firebase 和 Sentry 的配置文件：
 

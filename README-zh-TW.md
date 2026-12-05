@@ -41,7 +41,7 @@
 - 📖 **小說閱讀**　沉浸式閱讀支援調整字級與行距，可從底部工具列快速切換章節，並會自動儲存閱讀進度。可瀏覽系列目錄、使用 Pixiv 書籤，或將小說匯出成 TXT。
 - 🤖 **AI 翻譯**　可透過 OpenAI、Claude、Gemini 及相容的 API 翻譯小說。譯文以串流方式逐步顯示，並快取在裝置上。
 - 👥 **多帳號**　支援 OAuth 和網頁 Cookie 登入，可即時切換帳號。各帳號分別儲存瀏覽紀錄和閱讀進度。
-- 🌐 **網路設定**　可使用系統代理伺服器、直接連線，或指定 HTTP / SOCKS 代理伺服器。內建網路自我檢測，Android 和桌面版另支援 ECH。
+- 🌐 **網路設定**　可使用系統代理伺服器、直接連線，或指定 HTTP / SOCKS 代理伺服器。內建網路自我檢測，Android、iOS 和桌面版皆支援 ECH。
 - 🖥️ **跨裝置與外觀**　版面會依手機、平板和桌面螢幕調整，主題色與深色模式皆可自訂。介面支援 13 種語言，桌面版另提供鍵盤快速鍵。
 
 <details>
@@ -73,7 +73,8 @@
 - 沉浸式閱讀可調整字級和行距，拖曳捲軸即可移至指定位置。變更排版或分割畫面寬度後仍會保留閱讀位置，寬螢幕上的內文欄寬有上限。
 - 閱讀頁底部的懸浮工具列提供上一章、回到頂端和下一章，閱讀內文時會收合成進度膠囊，點一下即可展開。
 - 查看完整標題、標籤、簡介、發表時間和統計資料。閱讀時可查看系列資訊，並前往作者個人頁面或系列目錄。
-- 可在應用程式內放大檢視內文插圖。
+- 內文插圖會依原圖比例填滿欄寬，可在應用程式內放大檢視。
+- 支援 pixiv 小說的全部特殊標記：章節標題、跳頁、粗體、斜體、著重號、讀音標注和連結。
 - 系列目錄會顯示上次閱讀的章節與進度百分比，可直接接續閱讀。閱讀時也可從底部開啟章節目錄，直接切換章節。
 - 自動儲存並還原閱讀進度，支援 Pixiv 小說書籤，也可將小說匯出成 TXT。
 - 可將小說加入「稍後閱讀」，未設定 AI 翻譯時也能使用。
@@ -87,7 +88,8 @@
 
 #### 搜尋
 
-- 搜尋插畫、小說和使用者，可依人氣、發表時間等條件排序。
+- 在搜尋頁的篩選列中選擇插畫、小說或使用者，可依人氣、發表時間等條件排序。
+- ID 搜尋會依所選類型精確查找單一作品或使用者，不受 R-18 開關限制。
 - 在搜尋結果頁點選搜尋字詞，即可在目前的關鍵字上繼續加入標籤。
 - 可設定預設比對方式、排序和 AI 內容篩選條件。插畫與小說會分別記住上次的排序與篩選設定，重新啟動後仍會保留。
 - 搜尋結果可連續捲動或分頁顯示。分頁模式支援前後翻頁及跳至指定頁面。
@@ -104,7 +106,7 @@
 
 #### 網路與隱私
 
-- 預設使用系統代理伺服器，可改為直接連線或手動設定 HTTP / SOCKS 代理伺服器。儲存後，新連線請求會立即套用設定。Android 和桌面版另提供 ECH 模式。網頁登入在平台支援時沿用所選連線方式，否則使用系統網路。
+- 預設使用系統代理伺服器，可改為直接連線或手動設定 HTTP / SOCKS 代理伺服器。儲存後，新連線請求會立即套用設定。Android、iOS 和桌面版皆提供 ECH 模式。網頁登入在平台支援時沿用所選連線方式，否則使用系統網路。
 - 在「網路設定」自訂 App API 的代理網域，並透過「網路自我檢測」檢查 DNS、Pixiv API、官網、登入及圖片下載。
 - Pixiv 維護中或伺服器發生錯誤時，頁面會顯示具體原因，不再一律顯示為網路錯誤。
 - 可選擇是否顯示 R-18 內容，以及進入搜尋頁面時是否讀取剪貼簿。Android Default、iOS 和桌面版皆可關閉匿名使用統計。
@@ -114,10 +116,10 @@
 
 - 在「設定 → 外觀」選擇主題色（Android 12 以上可從桌布取色，另有 10 種預設色及自訂顏色）、配色風格和深色模式。深色模式下可改用純黑背景，變更時可在預覽中查看效果。
 - 一般設定包括語言、圖片來源、格狀版面欄數與不公開收藏等。底部導覽列可切換為懸浮液態玻璃或標準樣式。
-- 支援深層連結。
+- 支援深層連結。簡介和小說內文中指向 pixiv 作品、小說和使用者的連結會直接在應用程式內開啟。
 - 在「應用程式數據」清除快取、匯入或匯出備份。升級後如有待復原項目，可在「資料復原」逐項重試，也可匯入或匯出舊版資料套件。
-- 在「設定 → 關於 → 應用程式記錄」查看本次與上次執行的記錄，可依層級篩選、複製或分享。
-- 更新視窗以 Markdown 顯示版本說明，也可在「設定 → 關於」開啟 Telegram 更新頻道。
+- 在「我的 → 關於 → 應用程式記錄」查看本次與上次執行的記錄，可依層級篩選、複製或分享。
+- 啟動時發現新版本會自動顯示更新視窗，以 Markdown 呈現版本說明，點選下載會在瀏覽器中開啟目前平台的安裝檔。當天關閉後不再顯示；透過 F-Droid、Obtainium 等商店安裝時只顯示紅點提示。也可在「我的 → 關於」開啟 Telegram 更新頻道。
 
 #### 桌面版
 
@@ -127,7 +129,7 @@
 
 ## 下載
 
-目前的原始碼版本為 **2.8.0**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
+目前的原始碼版本為 **2.8.1**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
 
 | 平台 | 系統需求 | 安裝檔 |
 | --- | --- | --- |
@@ -205,8 +207,8 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 | 使用者介面 | Compose Multiplatform、Material 3 Expressive、自適應版面；MaterialKolor 依種子色產生主題配色 |
 | 導覽 | Navigation 3 |
 | 依賴注入 | Koin、Koin Annotations（KSP） |
-| 網路 | Ktor、Ktorfit。Android 和桌面版使用 OkHttp 引擎，iOS 使用 Darwin 引擎 |
-| ECH | 透過 DoH 取得 ECH 設定，使用 Conscrypt 建立連線（Android、桌面版） |
+| 網路 | Ktor、Ktorfit。Android 和桌面版使用 OkHttp 引擎，iOS 使用 Darwin 引擎，ECH 模式下 Pixiv 請求改用自訂引擎 |
+| ECH | 透過 DoH 取得 ECH 設定。Android 和桌面版使用 Conscrypt 建立連線，iOS 透過 cinterop 呼叫以 rustls 實作的 Rust 傳輸程式庫 |
 | 儲存 | Room 3（內建 SQLite）、MMKV（[mmkv-kotlin](https://github.com/darriousliu/mmkv-kotlin)） |
 | 圖片 | Coil 3、ZoomImage |
 | 基礎函式庫 | Kotlin Coroutines / Flow、kotlinx.serialization、Kermit、FileKit |
@@ -219,7 +221,7 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 - **建置慣例外掛程式**　`build-logic` 中的 `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application` 和 `pixiv.desktop.compose` 統一各模組的建置設定。
 - **相依套件管理**　套件版本集中在 [`gradle/libs.versions.toml`](./gradle/libs.versions.toml)，由 Renovate 自動提出更新。建置 FOSS 版本時會檢查相依關係，確認其中沒有統計套件。
 - **持續整合**　每次推送至 `develop` 都會建置所有平台。推送版本標籤後，會建置 Android Default、Android FOSS、iOS、Windows、macOS 和 Linux 共 6 個安裝檔，並附在同一個 Release 中。此外也會檢查多語系資源的一致性與 Fastlane 中繼資料。
-- **效能與除錯**　Android 使用 Baseline Profile 改善啟動速度。開發時，桌面版支援 Compose Hot Reload，Android 則支援 HotSwan 熱重載。
+- **效能與除錯**　Android 使用 Baseline Profile 改善啟動速度。開發時，桌面版支援 Compose Hot Reload，Android 和 iOS 模擬器則支援 HotSwan 熱重載。
 
 ## 在本機建置
 
@@ -227,7 +229,7 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 
 - JDK 25（若本機尚未安裝，Gradle 會透過 Foojay 自動下載工具鏈）
 - 支援 Android Gradle Plugin 9.5 的 Android Studio
-- 建置 iOS 版需要 macOS 和 Xcode
+- 建置 iOS 版需要 macOS、Xcode 和 rustup（`common/network/rust/rust-toolchain.toml` 指定 Rust 穩定通道和 iOS 編譯目標）
 
 在本機建置時，建議加上 `-PapplyFirebasePlugins=false` 來建置 FOSS 版本，便無須準備 Firebase 和 Sentry 的設定檔。
 
