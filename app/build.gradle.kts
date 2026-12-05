@@ -10,9 +10,7 @@ plugins {
     alias(libs.plugins.hotswan.compiler) apply false
 }
 
-// Layoutlib has no running app in which HotSwan can initialize its interpreter.
-// Keep normal debug builds unchanged; use -PcomposePreview=true for offline previews.
-// hotSwanEnabled 为 false 时不应用（见 gradle.properties 中的兼容性说明）。
+// 离线预览使用 -PcomposePreview=true 跳过插桩，Layoutlib 中没有运行的应用来初始化 HotSwan。
 if (providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
     providers.gradleProperty("composePreview").orNull != "true"
 ) {
