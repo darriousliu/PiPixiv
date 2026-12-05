@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,6 +68,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.InfoGroup
+import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.user.UserDetailResp
 import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 import com.mrl.pixiv.common.icons.rounded.OpenInNew
@@ -99,6 +99,7 @@ internal fun ProfileDetailSheet(
     onOpenImage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onOpenLink = rememberPixivLinkHandler(beforeNavigate = onDismissRequest)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -113,6 +114,7 @@ internal fun ProfileDetailSheet(
             isLoading = isLoading,
             onCopy = onCopy,
             onOpenImage = onOpenImage,
+            onOpenLink = onOpenLink,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .navigationBarsPadding(),
@@ -128,11 +130,11 @@ internal fun ProfileDetailSheetContent(
     isLoading: Boolean,
     onCopy: (String) -> Unit,
     onOpenImage: (String) -> Unit,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
-    val onOpenLink: (String) -> Unit = remember(uriHandler) {
-        { url -> resolveProfileLink(url)?.let { runCatching { uriHandler.openUri(it) } } }
+    val onLinkClick: (String) -> Unit = remember(onOpenLink) {
+        { url -> resolveProfileLink(url)?.let(onOpenLink) }
     }
     val colors = MaterialTheme.colorScheme
     val workspaceImage = details.workspaceImage
@@ -149,13 +151,13 @@ internal fun ProfileDetailSheetContent(
     ) {
         ProfileDetailTitle(isLoading = isLoading)
         if (details.comment.isNotBlank()) {
-            val comment = remember(details.comment, colors.primary, onOpenLink) {
+            val comment = remember(details.comment, colors.primary, onLinkClick) {
                 profileCommentText(
                     comment = details.comment,
                     linkStyles = TextLinkStyles(
                         style = SpanStyle(color = colors.primary, textDecoration = TextDecoration.Underline),
                     ),
-                    onLinkClick = onOpenLink,
+                    onLinkClick = onLinkClick,
                 )
             }
             ProfileDetailGroup(title = stringResource(RStrings.profile_introduction)) {
@@ -184,7 +186,7 @@ internal fun ProfileDetailSheetContent(
                     key(field.label, field.rawLabel) {
                         val onClick: (() -> Unit)? = when (field.action) {
                             ProfileFieldAction.COPY -> { { onCopy(field.value) } }
-                            ProfileFieldAction.LINK -> { { onOpenLink(field.value) } }
+                            ProfileFieldAction.LINK -> { { onLinkClick(field.value) } }
                             null -> null
                         }
                         ProfileDetailRow(
@@ -447,10 +449,15 @@ internal fun hasProfileDetails(userInfo: UserDetailResp): Boolean {
 
 private val profileHtmlTag = Regex("""</?[a-z][a-z0-9]*(?:\s+[^<>]*|/?)>""", RegexOption.IGNORE_CASE)
 
+// 空白与 Unicode 分隔符（Zs/Zl/Zp）。不用 \p{Z}：Kotlin/Native 的字符类含 \p{Z} 时排除失效，iOS 上网址会吞掉后续整段文字。
+private const val PROFILE_SPACE_CHARS = "\\s\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000"
+
 private val profileHttpUrl = Regex(
-    """https?://[^\s\p{Z}<>"'“”‘’「」『』（）［］｛｝〈〉《》【】＜＞＂＇，。！？；：、]+""",
+    """https?://[^$PROFILE_SPACE_CHARS<>"'“”‘’「」『』（）［］｛｝〈〉《》【】＜＞＂＇，。！？；：、]+""",
     RegexOption.IGNORE_CASE,
 )
+
+private val profileLineBreak = Regex("""[$PROFILE_SPACE_CHARS]*[\r\n][$PROFILE_SPACE_CHARS]*""")
 
 internal fun profileCommentText(
     comment: String,
@@ -493,5 +500,5 @@ internal fun profileCommentText(
 
 internal fun profileCommentPreview(comment: String): String =
     profileCommentText(comment, linkStyles = null, onLinkClick = null).text
-        .replace(Regex("""[\s\p{Z}]*[\r\n][\s\p{Z}]*"""), " ")
+        .replace(profileLineBreak, " ")
         .trim()

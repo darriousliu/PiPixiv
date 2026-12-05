@@ -91,10 +91,10 @@ import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
-import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
@@ -537,7 +537,7 @@ internal fun PictureScreen(
             illust = illust,
             inset = inset,
             onSearch = { tag ->
-                navToSearchResultScreen(tag.name, false, AppViewMode.ILLUST)
+                navToSearchResultScreen(tag.name, false, SearchType.ILLUST)
                 dispatch(PictureAction.AddSearchHistory(tag.name))
             },
         ) { modifier ->

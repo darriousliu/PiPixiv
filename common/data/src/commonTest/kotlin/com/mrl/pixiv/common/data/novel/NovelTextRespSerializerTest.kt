@@ -76,9 +76,31 @@ class NovelTextRespSerializerTest {
         assertEquals(mapOf("1" to null), response.illusts)
     }
 
+    @Test
+    fun hiddenSeriesNovelWithoutTitleAndCoverIsDecoded() {
+        val response = json.decodeFromString<NovelTextResp>(
+            novelJson(
+                illusts = "[]",
+                images = "[]",
+                seriesNavigation = """
+                    {
+                      "nextNovel": {"id": 8, "viewable": false, "viewableMessage": "hidden", "contentOrder": "8", "title": null, "coverUrl": null},
+                      "prevNovel": {"id": 6, "viewable": true, "contentOrder": "6", "title": "#6", "coverUrl": "cover.jpg", "viewableMessage": null}
+                    }
+                """.trimIndent(),
+            )
+        )
+
+        assertEquals("body", response.text)
+        assertEquals(8L, response.seriesNavigation?.nextNovel?.id)
+        assertNull(response.seriesNavigation?.nextNovel?.title)
+        assertEquals("#6", response.seriesNavigation?.prevNovel?.title)
+    }
+
     private fun novelJson(
         illusts: String,
         images: String,
+        seriesNavigation: String = "null",
     ) = """
         {
           "id": "100",
@@ -92,6 +114,7 @@ class NovelTextRespSerializerTest {
           "text": "body",
           "illusts": $illusts,
           "images": $images,
+          "seriesNavigation": $seriesNavigation,
           "unknown_root_field": true
         }
     """.trimIndent()

@@ -19,7 +19,6 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isIOS
-import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.SettingViewModel
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -49,7 +48,7 @@ fun NetworkSettingScreen(
         onAppApiProxyHostChange = viewModel::saveAppApiProxyHost,
         onOpenDiagnostic = navigationManager::navigateToNetworkDiagnosticScreen,
         onBack = navigationManager::popBackStack,
-        supportsEch = !platform.isIOS(),
+        supportsEch = true,
         modifier = modifier,
     )
 }

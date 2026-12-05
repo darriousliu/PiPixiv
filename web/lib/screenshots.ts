@@ -25,9 +25,33 @@ import enDesktopDetail from "@/assets/screenshots/en/desktop-detail.jpg";
 import enDesktopNovel from "@/assets/screenshots/en/desktop-novel.jpg";
 import enDesktopAi from "@/assets/screenshots/en/desktop-ai.jpg";
 
+import twSearch from "@/assets/screenshots/zh-TW/search.jpg";
+import twDetail from "@/assets/screenshots/zh-TW/detail.jpg";
+import twRanking from "@/assets/screenshots/zh-TW/ranking.jpg";
+import twTags from "@/assets/screenshots/zh-TW/tags.jpg";
+import twSettings from "@/assets/screenshots/zh-TW/settings.jpg";
+import twNetwork from "@/assets/screenshots/zh-TW/network.jpg";
+import twDesktopSearch from "@/assets/screenshots/zh-TW/desktop-search.jpg";
+import twDesktopDetail from "@/assets/screenshots/zh-TW/desktop-detail.jpg";
+import twDesktopNovel from "@/assets/screenshots/zh-TW/desktop-novel.jpg";
+import twDesktopAi from "@/assets/screenshots/zh-TW/desktop-ai.jpg";
+
+import jaSearch from "@/assets/screenshots/ja/search.jpg";
+import jaDetail from "@/assets/screenshots/ja/detail.jpg";
+import jaRanking from "@/assets/screenshots/ja/ranking.jpg";
+import jaTags from "@/assets/screenshots/ja/tags.jpg";
+import jaSettings from "@/assets/screenshots/ja/settings.jpg";
+import jaNetwork from "@/assets/screenshots/ja/network.jpg";
+import jaDesktopSearch from "@/assets/screenshots/ja/desktop-search.jpg";
+import jaDesktopDetail from "@/assets/screenshots/ja/desktop-detail.jpg";
+import jaDesktopNovel from "@/assets/screenshots/ja/desktop-novel.jpg";
+import jaDesktopAi from "@/assets/screenshots/ja/desktop-ai.jpg";
+
 // 分享卡片图，1200×630。
 import zhSocial from "@/assets/og/zh.jpg";
+import twSocial from "@/assets/og/zh-TW.jpg";
 import enSocial from "@/assets/og/en.jpg";
+import jaSocial from "@/assets/og/ja.jpg";
 
 /** 对应文案中 `screens.phones` 的键。 */
 export type PhoneShotId = "search" | "detail" | "ranking" | "tags" | "settings" | "network" | "novel";
@@ -69,13 +93,45 @@ const overrides: Partial<Record<Locale, { phones?: Partial<ScreenshotSet["phones
       tags: enTags,
       settings: enSettings,
       network: enNetwork,
-      // 小说阅读器没有需要翻译的界面文字，因此复用中文截图。
+      // 小说阅读器没有需要翻译的界面文字，因此复用中文截图（其他语言同理）。
     },
     desktop: {
       search: enDesktopSearch,
       detail: enDesktopDetail,
       novel: enDesktopNovel,
       ai: enDesktopAi,
+    },
+  },
+  "zh-TW": {
+    phones: {
+      search: twSearch,
+      detail: twDetail,
+      ranking: twRanking,
+      tags: twTags,
+      settings: twSettings,
+      network: twNetwork,
+    },
+    desktop: {
+      search: twDesktopSearch,
+      detail: twDesktopDetail,
+      novel: twDesktopNovel,
+      ai: twDesktopAi,
+    },
+  },
+  ja: {
+    phones: {
+      search: jaSearch,
+      detail: jaDetail,
+      ranking: jaRanking,
+      tags: jaTags,
+      settings: jaSettings,
+      network: jaNetwork,
+    },
+    desktop: {
+      search: jaDesktopSearch,
+      detail: jaDesktopDetail,
+      novel: jaDesktopNovel,
+      ai: jaDesktopAi,
     },
   },
 };
@@ -88,7 +144,12 @@ export function getScreenshots(locale: Locale): ScreenshotSet {
   };
 }
 
-const socialImages: Record<Locale, StaticImageData> = { zh: zhSocial, en: enSocial };
+const socialImages: Record<Locale, StaticImageData> = {
+  zh: zhSocial,
+  "zh-TW": twSocial,
+  en: enSocial,
+  ja: jaSocial,
+};
 
 /** 用于 Open Graph / Twitter 卡片的图片。 */
 export function getSocialImage(locale: Locale): StaticImageData {

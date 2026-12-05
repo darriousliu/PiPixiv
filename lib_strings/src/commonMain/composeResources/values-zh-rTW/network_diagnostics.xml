@@ -22,7 +22,6 @@
     <string name="network_diagnostic_time">%1$s 毫秒</string>
     <string name="network_diagnostic_bytes">已讀取 %1$s 位元組</string>
     <string name="network_diagnostic_failed_stage">失敗階段：%1$s</string>
-    <string name="network_diagnostic_effective_direct">此平台的 HTTP 請求採用直接連線。</string>
     <string name="network_diagnostic_web_http_only">網頁檢測僅驗證 HTTP 端點。</string>
     <string name="network_diagnostic_stage_connect">連線</string>
     <string name="network_diagnostic_stage_proxy">代理</string>

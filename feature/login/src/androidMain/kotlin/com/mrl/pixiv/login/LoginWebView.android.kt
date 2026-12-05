@@ -1,6 +1,7 @@
 package com.mrl.pixiv.login
 
 import android.webkit.CookieManager
+import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebView
+import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import kotlinx.coroutines.CancellationException
@@ -39,6 +41,10 @@ private val proxyCallbackExecutor = Executor { it.run() }
 internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
     WebLoginAvailability.Available
 
+// An unknown scheme is a link the page cannot open, not a failure to reach the login page.
+internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean =
+    isFromMainFrame && code != WebViewClient.ERROR_UNSUPPORTED_SCHEME
+
 @Composable
 internal actual fun LoginWebView(
     state: WebViewState,
@@ -56,13 +62,19 @@ internal actual fun LoginWebView(
         loginWebViewProxy.withLock {
             var controller: ProxyController? = null
             try {
+                // Without a proxy override the WebView keeps the system network, as before.
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-                    val proxyController = ProxyController.getInstance()
-                    controller = proxyController
-                    withContext(NonCancellable) { proxyController.applyRoute(bypassSetting) }
-                } else if (bypassSetting != BypassSetting.System) {
-                    currentOnError(WebLoginRouteUnavailableException())
-                    return@withLock
+                    try {
+                        val proxyController = ProxyController.getInstance()
+                        controller = proxyController
+                        withContext(NonCancellable) { proxyController.applyRoute(bypassSetting) }
+                    } catch (error: RuntimeException) {
+                        if (error is CancellationException) throw error
+                        Logger.w(error, tag = "LoginWebView") {
+                            "Could not apply the WebView route; using the system network"
+                        }
+                        controller?.let { withContext(NonCancellable) { it.restoreSystemRoute() } }
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 try {
@@ -77,8 +89,8 @@ internal actual fun LoginWebView(
                 awaitCancellation()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: RuntimeException) {
-                currentOnError(WebLoginRouteUnavailableException())
+            } catch (error: RuntimeException) {
+                currentOnError(error)
             } finally {
                 val proxyController = controller
                 withContext(NonCancellable) {

@@ -3,7 +3,6 @@ package com.mrl.pixiv.setting
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -16,7 +15,6 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImportExport
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NetworkWifi
 import androidx.compose.material.icons.rounded.Palette
@@ -52,9 +50,9 @@ import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
+import com.mrl.pixiv.common.compose.ui.desktopTopAppBarScroll
 import com.mrl.pixiv.common.coroutine.CancelException
 import com.mrl.pixiv.common.data.setting.resolve
-import com.mrl.pixiv.common.repository.VersionManager
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -68,7 +66,6 @@ import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
-import com.mrl.pixiv.strings.about
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.allow_open_link
 import com.mrl.pixiv.strings.app_language
@@ -85,7 +82,6 @@ import com.mrl.pixiv.strings.label_default
 import com.mrl.pixiv.strings.liquid_glass_navigation
 import com.mrl.pixiv.strings.liquid_glass_navigation_desc
 import com.mrl.pixiv.strings.network_setting
-import com.mrl.pixiv.strings.new_version_available
 import com.mrl.pixiv.strings.privacy_setting
 import com.mrl.pixiv.strings.recovery_pending_notice
 import com.mrl.pixiv.strings.search_setting
@@ -103,7 +99,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 internal enum class SettingPage {
-    Appearance, Network, Browsing, Search, History, Privacy, Download, AiTranslation, Block, AppData, About,
+    Appearance, Network, Browsing, Search, History, Privacy, Download, AiTranslation, Block, AppData,
     AccountManagement,
 }
 
@@ -115,7 +111,6 @@ fun SettingScreen(
 ) {
     val labelDefault = stringResource(RStrings.label_default)
     val languages = remember(labelDefault) { getLanguages(labelDefault) }
-    val hasNewVersion by VersionManager.hasNewVersion.collectAsStateWithLifecycle()
     val hasPendingRecovery by viewModel.hasPendingRecovery.collectAsStateWithLifecycle()
     val userPreference by requireUserPreferenceFlow.collectAsStateWithLifecycle()
     var currentLanguage by remember(labelDefault) {
@@ -138,7 +133,6 @@ fun SettingScreen(
     SettingContent(
         currentLanguage = currentLanguage,
         languages = languages,
-        hasNewVersion = hasNewVersion,
         hasPendingRecovery = hasPendingRecovery,
         themeColorName = stringResource(themeColor.labelResource),
         onLanguageChange = { currentLanguage = it },
@@ -155,7 +149,6 @@ fun SettingScreen(
                 SettingPage.AiTranslation -> navigationManager.navigateToAiTranslationSettingScreen()
                 SettingPage.Block -> navigationManager.navigateToBlockSettings()
                 SettingPage.AppData -> navigationManager.navigateToAppDataScreen()
-                SettingPage.About -> navigationManager.navigateToAboutScreen()
                 SettingPage.AccountManagement -> navigationManager.navigateToAccountManagementScreen()
             }
         },
@@ -175,7 +168,6 @@ fun SettingScreen(
 internal fun SettingContent(
     currentLanguage: String,
     languages: List<Language>,
-    hasNewVersion: Boolean,
     hasPendingRecovery: Boolean,
     themeColorName: String,
     onLanguageChange: (String) -> Unit,
@@ -225,7 +217,8 @@ internal fun SettingContent(
             state = listState,
             modifier = Modifier.pageViewportPadding(innerPadding)
                 .centeredColumnWidth(SingleColumnWidths.Form)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .desktopTopAppBarScroll(scrollBehavior, listState),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -329,16 +322,6 @@ internal fun SettingContent(
                                     val description = stringResource(RStrings.recovery_pending_notice)
                                     Badge(Modifier.semantics { contentDescription = description })
                                 }
-                            } else null,
-                        )
-                    }
-                    item {
-                        SettingRow(
-                            title = stringResource(RStrings.about),
-                            icon = Icons.Rounded.Info,
-                            onClick = rememberThrottleClick { onNavigate(SettingPage.About) },
-                            supportingContent = if (hasNewVersion) {
-                                { Badge { Text(stringResource(RStrings.new_version_available), Modifier.padding(horizontal = 4.dp)) } }
                             } else null,
                         )
                     }

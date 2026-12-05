@@ -4,9 +4,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Type
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.IllustCacheRepo
 import org.koin.core.annotation.Single
 import kotlin.uuid.Uuid
@@ -211,9 +211,9 @@ class NavigationManager(
     fun navigateToSearchResultScreen(
         searchWord: String,
         isIdSearch: Boolean = false,
-        searchMode: AppViewMode = AppViewMode.ILLUST
+        searchType: SearchType = SearchType.ILLUST,
     ) {
-        navigate(destination = Destination.SearchResults(searchWord, isIdSearch, searchMode))
+        navigate(destination = Destination.SearchResults(searchWord, isIdSearch, searchType))
     }
 
     fun navigateToProfileDetailScreen(userId: Long) {
@@ -238,23 +238,23 @@ class NavigationManager(
 
     fun navigateToSearchScreen(
         initialQuery: String = "",
-        searchMode: AppViewMode? = null,
+        searchType: SearchType? = null,
     ) {
-        val destination = Destination.Search(initialQuery, searchMode)
+        val destination = Destination.Search(initialQuery, searchType)
         if (backStack.lastOrNull()?.destination != destination) {
             navigate(destination)
         }
     }
 
     /** 结果页点搜索词：上一页就是搜索页则返回它，否则打开预填当前搜索词的搜索页。 */
-    fun navigateToSearchFromResults(searchWord: String, searchMode: AppViewMode) {
+    fun navigateToSearchFromResults(searchWord: String, searchType: SearchType) {
         val records = backStack
         val source = activeSource(records) ?: return
         val previous = records.getOrNull(records.indexOf(source) - 1)
         if (previous?.destination is Destination.Search) {
             popBackStack()
         } else {
-            navigateToSearchScreen(searchWord, searchMode)
+            navigateToSearchScreen(searchWord, searchType)
         }
     }
 

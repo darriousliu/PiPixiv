@@ -118,6 +118,7 @@ fun NotificationScreen(
         onRefresh = refresh,
     ) { padding ->
         ContentPullToRefreshBox(
+            scrollableState = listState,
             isRefreshing = notifications.loadState.refresh is LoadState.Loading,
             hasContent = notifications.itemCount > 0,
             onRefresh = refresh,

@@ -10,35 +10,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import be.digitalia.compose.htmlconverter.HtmlStyle
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 
-sealed interface NovelCaptionLinkTarget {
-    data class Illust(val id: Long) : NovelCaptionLinkTarget
-
-    data class Novel(val id: Long) : NovelCaptionLinkTarget
-
-    data class User(val id: Long) : NovelCaptionLinkTarget
-
-    data class External(val url: String) : NovelCaptionLinkTarget
-}
-
-fun resolveNovelCaptionLink(rawUrl: String): NovelCaptionLinkTarget? {
-    if (rawUrl.isEmpty() || rawUrl.any { it.isWhitespace() || it.code < 0x20 }) {
-        return null
-    }
-
-    val schemeSeparatorIndex = rawUrl.indexOf("://")
-    if (schemeSeparatorIndex <= 0) return null
-
-    val scheme = rawUrl.substring(0, schemeSeparatorIndex).lowercase()
-    val remainder = rawUrl.substring(schemeSeparatorIndex + 3)
-    return when (scheme) {
-        "pixiv" -> resolvePixivCaptionLink(remainder)
-        "http", "https" -> rawUrl.takeIf { hasValidNovelHttpAuthority(remainder) }
-            ?.let { NovelCaptionLinkTarget.External(it) }
-
-        else -> null
-    }
-}
-
 fun hasValidNovelHttpAuthority(urlRemainder: String): Boolean {
     val authority = urlRemainder.substringBefore('/')
         .substringBefore('?')
@@ -69,21 +40,6 @@ fun hasValidNovelHttpAuthority(urlRemainder: String): Boolean {
 
     return host.isNotBlank() &&
             host.all { it.isLetterOrDigit() || it == '.' || it == '-' || it == ':' }
-}
-
-private fun resolvePixivCaptionLink(remainder: String): NovelCaptionLinkTarget? {
-    if ('?' in remainder || '#' in remainder) return null
-
-    val segments = remainder.trimEnd('/').split('/')
-    if (segments.size != 2) return null
-
-    val id = segments[1].toLongOrNull()?.takeIf { it > 0L } ?: return null
-    return when (segments[0].lowercase()) {
-        "illusts" -> NovelCaptionLinkTarget.Illust(id)
-        "novels" -> NovelCaptionLinkTarget.Novel(id)
-        "users" -> NovelCaptionLinkTarget.User(id)
-        else -> null
-    }
 }
 
 fun novelCaptionToAnnotatedString(

@@ -371,6 +371,7 @@ private fun IllustMode(
     val baseline = effectiveBottomBaseline()
     val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
+        scrollableState = lazyStaggeredGridState,
         hasContent = rankingList.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -463,6 +464,7 @@ private fun NovelMode(
     val baseline = effectiveBottomBaseline()
     val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
     ContentPullToRefreshBox(
+        scrollableState = novelGridState,
         hasContent = rankingList.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,

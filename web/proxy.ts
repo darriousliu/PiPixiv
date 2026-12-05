@@ -10,6 +10,15 @@ export function proxy(request: NextRequest) {
   const hasLocale = locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
   if (hasLocale) return;
 
+  // 语言段只是大小写不对（如 `/zh-tw`）时，跳到正确的写法。
+  const [, first = "", ...rest] = pathname.split("/");
+  const cased = locales.find((l) => l.toLowerCase() === first.toLowerCase());
+  if (cased) {
+    const url = request.nextUrl.clone();
+    url.pathname = ["", cased, ...rest].join("/");
+    return NextResponse.redirect(url, 308);
+  }
+
   const saved = request.cookies.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(saved) ? saved : matchLocale(request.headers.get("accept-language"));
 

@@ -106,6 +106,7 @@ private fun NovelFeedPage(
     }
 
     ContentPullToRefreshBox(
+        scrollableState = gridState,
         hasContent = pagingItems.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = pagingItems::refresh,
@@ -196,6 +197,7 @@ fun NovelWatchlistPage(
     }
 
     ContentPullToRefreshBox(
+        scrollableState = gridState,
         hasContent = watchlist.itemCount > 0,
         isRefreshing = isRefreshing,
         onRefresh = watchlist::refresh,

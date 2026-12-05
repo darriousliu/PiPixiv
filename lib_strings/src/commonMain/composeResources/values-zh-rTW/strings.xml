@@ -162,6 +162,8 @@
     <string name="legend_user_name">繪師名</string>
     <string name="legend_index">第幾張</string>
     <string name="about">關於</string>
+    <string name="star_project_title">覺得好用？給 PiPixiv 點個 Star</string>
+    <string name="star_project_summary">你的 Star 能讓更多人發現這個開源專案，也是對開發者最大的鼓勵</string>
     <string name="check_update">檢查更新</string>
     <string name="already_updated">已經是最新版本</string>
     <string name="project_url">專案地址</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">只看漫畫</string>
     <string name="search_series_only">只看系列小說</string>
     <string name="search_show_r18">顯示 R-18 內容</string>
+    <string name="search_show_r18_desc">ID 搜尋為精確查找，不受此開關限制</string>
     <string name="search_r18_only">只看 R-18</string>
 </resources>

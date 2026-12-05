@@ -110,6 +110,7 @@ private fun TrendingIllustPage(
             showAll = true,
         )
         ContentPullToRefreshBox(
+            scrollableState = lazyGridState,
             hasContent = illustsFollowing.itemCount > 0,
             isRefreshing = isRefreshing,
             onRefresh = { illustsFollowing.refresh() },
@@ -218,6 +219,7 @@ private fun TrendingNovelPage(
             showAll = true,
         )
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             hasContent = novelsFollowing.itemCount > 0,
             isRefreshing = isRefreshing,
             onRefresh = { novelsFollowing.refresh() },

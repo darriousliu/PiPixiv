@@ -62,6 +62,7 @@ import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
+import com.mrl.pixiv.common.data.search.toSearchType
 import com.mrl.pixiv.common.repository.BookmarkedTagRepository
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
@@ -100,7 +101,7 @@ fun SearchPreviewScreen(
             viewModel.dispatch(SearchPreviewAction.AddSearchHistory(keyword, appViewMode))
             navigationManager.navigateToSearchResultScreen(
                 searchWord = keyword,
-                searchMode = appViewMode,
+                searchType = appViewMode.toSearchType(),
             )
         },
         onRefresh = { viewModel.dispatch(SearchPreviewAction.LoadTrendingTags) },
@@ -180,6 +181,7 @@ internal fun SearchPreviewContent(
         contentWindowInsets = pageContentWindowInsets(),
     ) { innerPadding ->
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             hasContent = hasContent,
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,

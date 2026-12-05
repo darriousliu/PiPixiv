@@ -14,9 +14,11 @@ enum class NetworkDiagnosticStage { DNS, CONNECT, PROXY, TLS, HTTP, BODY }
 
 enum class NetworkDiagnosticEventStatus { STARTED, SUCCEEDED, FAILED }
 
-enum class NetworkDiagnosticRouteMode { DIRECT, HTTP, SOCKS, PROXY }
+enum class NetworkDiagnosticRouteMode { DIRECT, HTTP, SOCKS, PROXY, ECH }
 
 enum class NetworkDiagnosticResolver { SYSTEM, DOH, FALLBACK }
+
+enum class NetworkDiagnosticSni { ENCRYPTED, OMITTED, REJECTED }
 
 data class NetworkDiagnosticRoute(
     val mode: NetworkDiagnosticRouteMode,
@@ -35,6 +37,8 @@ data class NetworkDiagnosticEvent(
     val reusedConnection: Boolean? = null,
     val httpStatus: Int? = null,
     val proxyAuthenticationRequired: Boolean = false,
+    val tlsVersion: String? = null,
+    val sni: NetworkDiagnosticSni? = null,
 )
 
 internal class NetworkDiagnosticTrace {

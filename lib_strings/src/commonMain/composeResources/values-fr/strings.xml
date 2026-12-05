@@ -74,7 +74,7 @@
     <string name="network_setting">Paramètres réseau</string>
     <string name="network_plan">Plan réseau</string>
     <string name="use_system_proxy">Proxy système</string>
-    <string name="use_system_proxy_desc">Utiliser les paramètres proxy du système et, si aucun proxy n\'est configuré, se connecter directement</string>
+    <string name="use_system_proxy_desc">Utiliser les paramètres proxy du système et, si aucun proxy n’est configuré, se connecter directement</string>
     <string name="use_none">Connexion directe</string>
     <string name="use_proxy">Proxy manuel</string>
     <string name="use_ech">Utiliser ECH</string>
@@ -162,6 +162,8 @@
     <string name="legend_user_name">Nom de l'artiste</string>
     <string name="legend_index">Index</string>
     <string name="about">À propos</string>
+    <string name="star_project_title">PiPixiv vous plaît ? Donnez-lui une étoile</string>
+    <string name="star_project_summary">Votre étoile aide davantage de personnes à découvrir ce projet open source et encourage son équipe de développement.</string>
     <string name="check_update">Vérifier les mises à jour</string>
     <string name="already_updated">Déjà la dernière version</string>
     <string name="project_url">URL du projet</string>
@@ -431,7 +433,7 @@
     <string name="novel_series_continue_reading">Reprendre la lecture</string>
     <string name="novel_series_last_read">Dernier chapitre lu</string>
     <string name="novel_series_current_chapter">Chapitre actuel</string>
-    <string name="novel_series_chapters_hidden">Les chapitres sont masqués par les règles de blocage ou l\'option R-18</string>
+    <string name="novel_series_chapters_hidden">Les chapitres sont masqués par les règles de blocage ou l’option R-18</string>
     <string name="search_content_type">Type d'image</string>
     <string name="search_type_all">Tous les types</string>
     <string name="search_gif_only">GIF uniquement</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">Mangas uniquement</string>
     <string name="search_series_only">Séries de romans uniquement</string>
     <string name="search_show_r18">Afficher le contenu R-18</string>
+    <string name="search_show_r18_desc">La recherche par ID trouve l'ID exact et n'est pas affectée par ce réglage</string>
     <string name="search_r18_only">R-18 uniquement</string>
 </resources>

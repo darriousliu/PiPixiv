@@ -162,6 +162,8 @@
     <string name="legend_user_name">Имя автора</string>
     <string name="legend_index">Индекс страницы</string>
     <string name="about">О программе</string>
+    <string name="star_project_title">Нравится PiPixiv? Поставьте проекту звезду</string>
+    <string name="star_project_summary">Ваша звезда поможет другим узнать об этом проекте с открытым исходным кодом и поддержит его разработчиков.</string>
     <string name="check_update">Проверить обновление</string>
     <string name="already_updated">Уже появилась последняя версия</string>
     <string name="project_url">URL проекта</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">Только манга</string>
     <string name="search_series_only">Только серии романов</string>
     <string name="search_show_r18">Показывать контент R-18</string>
+    <string name="search_show_r18_desc">Поиск по ID находит точное совпадение и не зависит от этого параметра</string>
     <string name="search_r18_only">Только R-18</string>
 </resources>

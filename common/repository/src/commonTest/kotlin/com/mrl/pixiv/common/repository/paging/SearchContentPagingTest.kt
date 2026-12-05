@@ -36,7 +36,7 @@ class SearchContentPagingTest {
                 return FeedPage(if (offset == 30) listOf(illust()) else emptyList(), FeedKey.Offset(offset + 30))
             }
         }
-        val paging = SearchIllustPagingSource(query, true, false, source)
+        val paging = SearchIllustPagingSource(query, true, source)
         val page = assertIs<PagingSource.LoadResult.Page<SearchIllustQuery, Illust>>(
             paging.load(PagingSource.LoadParams.Refresh(null, 20, false)),
         )
@@ -55,7 +55,7 @@ class SearchContentPagingTest {
                 return FeedPage(emptyList())
             }
         }
-        val paging = SearchIllustPagingSource(SearchIllustQuery(word = "cat"), false, false, source)
+        val paging = SearchIllustPagingSource(SearchIllustQuery(word = "cat"), false, source)
         val page = assertIs<PagingSource.LoadResult.Page<SearchIllustQuery, Illust>>(
             paging.load(PagingSource.LoadParams.Refresh(null, 20, false)),
         )

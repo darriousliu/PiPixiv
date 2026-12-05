@@ -134,7 +134,6 @@ class SignOutConfirmationTest {
             SettingContent(
                 currentLanguage = "简体中文",
                 languages = emptyList(),
-                hasNewVersion = false,
                 hasPendingRecovery = false,
                 themeColorName = "默认",
                 onLanguageChange = {},

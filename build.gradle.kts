@@ -1,7 +1,24 @@
 buildscript {
+    // apply false 仍会解析插件。发布流水线传入 -Pdebug=false，离线预览也无需加载 HotSwan。
+    if (providers.gradleProperty("debug").orNull == "true" &&
+        providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
+        providers.gradleProperty("composePreview").orNull != "true"
+    ) {
+        dependencies {
+            classpath(libs.hotswan.gradlePlugin)
+        }
 
-}// Top-level build file where you can add configuration options common to all sub-projects/modules.
+        // 在各模块应用 Compose 时启用插桩，避免并行配置时由 app 补装插件错过 AGP 的变体回调。
+        subprojects {
+            plugins.withId("org.jetbrains.kotlin.plugin.compose") {
+                pluginManager.apply("com.github.skydoves.compose.hotswan.compiler")
+            }
+        }
+    }
+}
+
 plugins {
+    id("pixiv.koin-release-sorting")
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.android.test) apply false
@@ -20,20 +37,4 @@ plugins {
     alias(libs.plugins.nucleus) apply false
     alias(libs.plugins.sentry.android) apply false
     alias(libs.plugins.sentry.kmp) apply false
-    alias(libs.plugins.hotswan.compiler) apply false
-}
-
-// HotSwan 需在各 Compose 模块自身配置时应用。开启按需配置或并行同步后，模块可能先于 app 完成配置，
-// app 再向其传播插件会晚于 AGP 的变体回调而导致构建失败。预览构建与 app 模块保持一致，不应用插件。
-// 桌面端 JVM 编译不插桩（见 gradle.properties 的 hotswan.desktopEnabled），Nucleus 启动时不会初始化 HotSwan 运行时。
-// hotSwanEnabled 为 false 时整体不应用（见 gradle.properties 中的兼容性说明）。
-if (providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
-    providers.gradleProperty("composePreview").orNull != "true"
-) {
-    val hotswanPluginId = libs.plugins.hotswan.compiler.get().pluginId
-    subprojects {
-        plugins.withId("org.jetbrains.kotlin.plugin.compose") {
-            pluginManager.apply(hotswanPluginId)
-        }
-    }
 }

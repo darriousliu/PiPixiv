@@ -218,6 +218,7 @@ private fun UserIllustPage(
     val isRefreshing = illusts.loadState.refresh is LoadState.Loading
 
     ContentPullToRefreshBox(
+        scrollableState = gridState,
         isRefreshing = isRefreshing,
         hasContent = illusts.itemCount > 0,
         onRefresh = illusts::refresh,
@@ -280,6 +281,7 @@ private fun UserNovelPage(
     val isRefreshing = novels.loadState.refresh is LoadState.Loading
 
     ContentPullToRefreshBox(
+        scrollableState = gridState,
         isRefreshing = isRefreshing,
         hasContent = novels.itemCount > 0,
         onRefresh = novels::refresh,

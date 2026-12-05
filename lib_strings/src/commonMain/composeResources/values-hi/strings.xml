@@ -162,6 +162,8 @@
     <string name="legend_user_name">कलाकार का नाम</string>
     <string name="legend_index">पेज नंबर</string>
     <string name="about">परिचय</string>
+    <string name="star_project_title">PiPixiv पसंद आया? प्रोजेक्ट को स्टार दें</string>
+    <string name="star_project_summary">आपके स्टार से ज़्यादा लोग इस ओपन सोर्स प्रोजेक्ट के बारे में जान पाते हैं और डेवलपर्स का हौसला बढ़ता है।</string>
     <string name="check_update">अपडेट जांचें</string>
     <string name="already_updated">पहले से ही नवीनतम संस्करण</string>
     <string name="project_url">प्रोजेक्ट URL</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">केवल मंगा</string>
     <string name="search_series_only">केवल उपन्यास शृंखलाएँ</string>
     <string name="search_show_r18">R-18 सामग्री दिखाएँ</string>
+    <string name="search_show_r18_desc">ID खोज सटीक ID ढूँढती है और इस सेटिंग से प्रभावित नहीं होती</string>
     <string name="search_r18_only">केवल R-18</string>
 </resources>

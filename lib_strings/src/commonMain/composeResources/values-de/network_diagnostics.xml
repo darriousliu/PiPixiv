@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s ms</string>
     <string name="network_diagnostic_bytes">%1$s Byte gelesen</string>
     <string name="network_diagnostic_failed_stage">Fehler bei: %1$s</string>
-    <string name="network_diagnostic_effective_direct">HTTP-Anfragen werden auf dieser Plattform direkt gesendet.</string>
     <string name="network_diagnostic_web_http_only">Die Webprüfung prüft nur die HTTP-Endpunkte.</string>
     <string name="network_diagnostic_stage_connect">Verbindungsaufbau</string>
     <string name="network_diagnostic_stage_proxy">Proxy</string>

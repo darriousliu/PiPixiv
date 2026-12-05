@@ -30,8 +30,8 @@ class SearchIllustFeedSource(
             val illusts = if (illustId == null) {
                 emptyList()
             } else {
+                // 按 ID 精确查找，不套用搜索的 R-18 等内容筛选。
                 listOf(PixivRepository.getIllustDetail(illustId, Filter.ANDROID.value).illust)
-                    .filter { query.contentFilter.matches(it, requireUserPreferenceValue.isR18Enabled) }
                     .filterBlockedTags()
             }
             return FeedPage(
@@ -80,7 +80,6 @@ class SearchNovelFeedSource(
                 emptyList()
             } else {
                 listOf(PixivRepository.getNovelDetail(novelId).novel)
-                    .filter { query.contentFilter.matches(it, requireUserPreferenceValue.isR18Enabled) }
                     .filterBlockedTags()
             }
             return FeedPage(

@@ -224,14 +224,14 @@ fun Navigation3MainGraph(
 
         // 搜索页
         entry<Destination.Search> {
-            SearchScreen(initialQuery = it.initialQuery, searchMode = it.searchMode)
+            SearchScreen(initialQuery = it.initialQuery, searchType = it.searchType)
         }
 
         // 搜索结果页
         entry<Destination.SearchResults> {
             SearchResultsScreen(
                 searchWords = it.searchWords,
-                searchMode = it.searchMode,
+                searchType = it.searchType,
                 isIdSearch = it.isIdSearch,
             )
         }

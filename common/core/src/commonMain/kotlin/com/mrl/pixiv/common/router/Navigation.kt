@@ -9,9 +9,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
-import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.discovery.CommunityUsersKind
+import com.mrl.pixiv.common.data.search.SearchType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -67,14 +67,14 @@ sealed class Destination : NavKey {
     @Serializable
     data class Search(
         val initialQuery: String = "",
-        val searchMode: AppViewMode? = null,
+        val searchType: SearchType? = null,
     ) : Destination()
 
     @Serializable
     data class SearchResults(
         val searchWords: String,
         val isIdSearch: Boolean = false,
-        val searchMode: AppViewMode = AppViewMode.ILLUST,
+        val searchType: SearchType = SearchType.ILLUST,
     ) : Destination()
 
     @Serializable

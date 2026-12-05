@@ -3,6 +3,7 @@ import java.util.Properties
 
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.build.konfig)
@@ -38,6 +39,7 @@ kotlin {
             implementation(libs.compose.jetbrains.compose.resources)
             implementation(libs.androidx.annotation)
             implementation(libs.bundles.compose.navigation3)
+            implementation(libs.koin.compose)
             // Ktor
             implementation(libs.bundles.kotlinx.ktor)
             // Serialization
@@ -59,6 +61,7 @@ kotlin {
             implementation(libs.material)
             implementation(libs.androidx.lifecycle.process)
             implementation(libs.bundles.compose.navigation3.android)
+            api(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.ktor.client.okhttp)
             implementation(libs.coil3.gif)
             implementation(libs.mmkv)
@@ -105,4 +108,9 @@ buildkonfig {
         )
         buildConfigField(FieldSpec.Type.STRING, "sentryDsn", sentryDsn.orEmpty(), const = true)
     }
+}
+
+// BuildKonfig 只给编译任务和 commonMain 元数据 KSP 加了依赖；各平台 KSP 同样会读取它生成的 commonMain 源码。
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+    dependsOn("generateBuildKonfig")
 }

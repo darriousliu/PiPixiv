@@ -183,6 +183,7 @@ fun CollectionScreen(
                     val pullRefreshState = rememberPullToRefreshState()
                     val isRefreshing = userBookmarksIllusts.loadState.refresh is LoadState.Loading
                     ContentPullToRefreshBox(
+                        scrollableState = illustGridState,
                         hasContent = userBookmarksIllusts.itemCount > 0,
                         isRefreshing = isRefreshing,
                         onRefresh = { userBookmarksIllusts.refresh() },
@@ -241,6 +242,7 @@ fun CollectionScreen(
                     val isNovelRefreshing =
                         userBookmarksNovels.loadState.refresh is LoadState.Loading
                     ContentPullToRefreshBox(
+                        scrollableState = novelGridState,
                         hasContent = userBookmarksNovels.itemCount > 0,
                         isRefreshing = isNovelRefreshing,
                         onRefresh = { userBookmarksNovels.refresh() },

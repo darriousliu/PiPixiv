@@ -1,5 +1,7 @@
 package com.mrl.pixiv.common.router
 
+import io.ktor.http.Url
+
 sealed interface PixivLinkTarget {
     val id: Long
     val url: String
@@ -39,6 +41,44 @@ object DestinationsDeepLink {
         pattern = "$PIXIV_HOST$OPTIONAL_PATH_PREFIX/novel/show\\.php\\?(?:[^\\s#&]+&)*id=([1-9]\\d*)",
         option = RegexOption.IGNORE_CASE,
     )
+
+    private val languagePrefix = Regex("[a-z]{2}(?:-[a-z]{2})?")
+
+    /** 解析一个完整链接：`pixiv://` 应用链接，或 pixiv.net 上的作品、小说、用户页面。 */
+    fun resolve(rawUrl: String): PixivLinkTarget? {
+        val url = runCatching { Url(rawUrl.trim()) }.getOrNull() ?: return null
+        if (!url.user.isNullOrEmpty() || !url.password.isNullOrEmpty()) return null
+        val segments = url.encodedPath.split('/').filter { it.isNotEmpty() }
+        fun id(value: String?) = value?.toLongOrNull()?.takeIf { it > 0 }
+        return when (url.protocol.name) {
+            "pixiv" -> {
+                val id = id(segments.singleOrNull()) ?: return null
+                when (url.host.lowercase()) {
+                    "illusts", "illust" -> PixivLinkTarget.Illust(id)
+                    "novels", "novel" -> PixivLinkTarget.Novel(id)
+                    "users", "user" -> PixivLinkTarget.User(id)
+                    else -> null
+                }
+            }
+
+            "http", "https" -> {
+                val host = url.host.lowercase()
+                if (host != "pixiv.net" && host != "www.pixiv.net") return null
+                // 去掉 /en/ 这类语言前缀。
+                val path = if (segments.firstOrNull()?.matches(languagePrefix) == true) segments.drop(1) else segments
+                when {
+                    path.size == 2 && path[0] == "artworks" -> id(path[1])?.let(PixivLinkTarget::Illust)
+                    path.size == 2 && path[0] == "users" -> id(path[1])?.let(PixivLinkTarget::User)
+                    path == listOf("novel", "show.php") -> id(url.parameters["id"])?.let(PixivLinkTarget::Novel)
+                    path == listOf("member_illust.php") -> id(url.parameters["illust_id"])?.let(PixivLinkTarget::Illust)
+                    path == listOf("member.php") -> id(url.parameters["id"])?.let(PixivLinkTarget::User)
+                    else -> null
+                }
+            }
+
+            else -> null
+        }
+    }
 
     fun findLinks(text: String): List<PixivLinkTarget> {
         if (text.isBlank()) return emptyList()

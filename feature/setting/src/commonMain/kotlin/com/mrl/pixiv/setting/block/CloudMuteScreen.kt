@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
@@ -241,8 +242,10 @@ private fun CloudMuteContent(
         return
     }
 
+    val listState = rememberLazyListState()
     val canAdd = !state.busy && data.mutedCount < data.muteLimitCount
     ContentPullToRefreshBox(
+        scrollableState = listState,
         isRefreshing = state.refreshing,
         hasContent = true,
         onRefresh = onRefresh,
@@ -250,6 +253,7 @@ private fun CloudMuteContent(
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,

@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s ms</string>
     <string name="network_diagnostic_bytes">%1$s bytes read</string>
     <string name="network_diagnostic_failed_stage">Failed at: %1$s</string>
-    <string name="network_diagnostic_effective_direct">HTTP requests use a direct connection on this platform.</string>
     <string name="network_diagnostic_web_http_only">Web checks verify HTTP endpoints only.</string>
     <string name="network_diagnostic_stage_connect">Connection</string>
     <string name="network_diagnostic_stage_proxy">Proxy</string>

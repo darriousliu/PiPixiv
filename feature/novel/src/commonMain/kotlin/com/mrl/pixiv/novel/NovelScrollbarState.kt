@@ -93,7 +93,7 @@ internal fun novelScrollContent(
     spans.forEach { span ->
         add(when (span) {
             is NovelSpanData.Text -> span.value.length.coerceAtLeast(1)
-            is NovelSpanData.JumpUri -> span.value.length.coerceAtLeast(1)
+            is NovelSpanData.Chapter -> span.value.length.coerceAtLeast(1)
             is NovelSpanData.PixivImage, is NovelSpanData.UploadedImage -> METADATA_WEIGHT
             NovelSpanData.NewPage -> 1
         })

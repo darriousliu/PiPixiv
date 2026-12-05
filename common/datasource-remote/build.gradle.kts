@@ -1,6 +1,7 @@
 plugins {
     id("pixiv.multiplatform.compose")
     alias(libs.plugins.kotlin.serialization)
+    id("com.google.devtools.ksp")
     alias(libs.plugins.ktorfit)
 }
 

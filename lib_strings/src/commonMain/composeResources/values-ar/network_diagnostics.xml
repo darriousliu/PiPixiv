@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s مللي ثانية</string>
     <string name="network_diagnostic_bytes">تمت قراءة %1$s بايت</string>
     <string name="network_diagnostic_failed_stage">مرحلة الفشل: %1$s</string>
-    <string name="network_diagnostic_effective_direct">تستخدم طلبات HTTP اتصالًا مباشرًا على هذه المنصة.</string>
     <string name="network_diagnostic_web_http_only">يتحقق فحص الويب من نقاط اتصال HTTP فقط.</string>
     <string name="network_diagnostic_stage_connect">الاتصال</string>
     <string name="network_diagnostic_stage_proxy">الخادم الوكيل</string>

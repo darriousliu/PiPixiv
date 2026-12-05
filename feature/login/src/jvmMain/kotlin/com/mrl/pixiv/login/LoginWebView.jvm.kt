@@ -13,6 +13,7 @@ import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import dev.nucleusframework.webview.web.ActualWebView
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebView
+import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
@@ -44,6 +45,9 @@ internal fun createLoginNativeWebView(
     }
 }
 
+// Desktop WebViews report no load errors, so this only follows the frame flag.
+internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean = isFromMainFrame
+
 private inline fun recoverLoginWebViewFailure(onError: (Throwable) -> Unit, operation: () -> Unit) {
     try {
         operation()
@@ -66,13 +70,8 @@ internal actual fun LoginWebView(
     onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
 ) {
+    // Desktop WebViews have no per-view proxy, so web sign-in always uses the system network.
     val currentOnError by rememberUpdatedState(onError)
-    if (bypassSetting != BypassSetting.System) {
-        LaunchedEffect(state, bypassSetting) {
-            currentOnError(WebLoginRouteUnavailableException())
-        }
-        return
-    }
     // The native factory reads this before it creates the desktop WebView.
     state.webSettings.desktopWebSettings.incognito = true
     if (!System.getProperty("os.name").startsWith("Windows")) {

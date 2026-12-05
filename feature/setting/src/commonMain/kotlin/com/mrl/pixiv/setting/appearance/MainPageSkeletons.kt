@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HowToReg
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.People
@@ -368,7 +369,7 @@ internal fun ProfileSkeleton(navigationInset: Dp) {
                 Icons.Rounded.History,
                 Icons.Rounded.Download,
             )
-            ProfileMenu(Icons.Rounded.Notifications, Icons.Rounded.Settings)
+            ProfileMenu(Icons.Rounded.Notifications, Icons.Rounded.Settings, Icons.Rounded.Info)
         }
     }
 }

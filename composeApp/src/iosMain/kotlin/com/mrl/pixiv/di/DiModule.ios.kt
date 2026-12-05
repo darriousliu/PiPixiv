@@ -12,6 +12,7 @@ fun KoinApplication.initIOSKoin(
     di: List<Any>,
 ) {
     AppUtil.init(PlatformContext.INSTANCE, FLAVOR)
+    // 这两个实现由 Swift 宿主创建，在启动时按 Kotlin 接口注册。
     val zipUtil = di.find { it is ZipUtil } as? ZipUtil
     val photoUtil = di.find { it is PhotoUtil } as? PhotoUtil
     modules(

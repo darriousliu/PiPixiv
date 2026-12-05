@@ -142,6 +142,11 @@
 :global(html[lang="en"]) .title {
   font-size: clamp(42px, 6vw, 76px);
 }
+/* 日语第二行约 6.9em，双栏时左栏只有约 6.4em，需要小一号；万一仍折行，也按词组断开。 */
+:global(html[lang="ja"]) .title {
+  font-size: clamp(42px, 5.8vw, 74px);
+  word-break: auto-phrase;
+}
 .titleLine {
   display: block;
 }

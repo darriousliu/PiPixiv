@@ -72,6 +72,7 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.FollowButton
+import com.mrl.pixiv.common.compose.ui.desktopTopAppBarScroll
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
@@ -291,7 +292,8 @@ internal fun ProfileDetailContent(
             LazyColumn(
                 modifier = Modifier
                     .pageViewportPadding(innerPadding)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .desktopTopAppBarScroll(scrollBehavior, lazyListState),
                 state = lazyListState,
                 contentPadding = PaddingValues(
                     start = edgePadding,

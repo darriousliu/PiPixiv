@@ -162,6 +162,8 @@
     <string name="legend_user_name">Nombre del artista</string>
     <string name="legend_index">Índice</string>
     <string name="about">Acerca de</string>
+    <string name="star_project_title">¿Te gusta PiPixiv? Dale una estrella</string>
+    <string name="star_project_summary">Tu estrella ayuda a que más personas descubran este proyecto de código abierto y anima a quienes lo desarrollan.</string>
     <string name="check_update">Verificar actualización</string>
     <string name="already_updated">Ya la ultima version</string>
     <string name="project_url">URL del proyecto</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">Solo manga</string>
     <string name="search_series_only">Solo series de novelas</string>
     <string name="search_show_r18">Mostrar contenido R-18</string>
+    <string name="search_show_r18_desc">La búsqueda por ID encuentra el ID exacto y no se ve afectada por este ajuste</string>
     <string name="search_r18_only">Solo R-18</string>
 </resources>

@@ -8,7 +8,9 @@ export type Dictionary = typeof zh;
 
 const loaders: Record<Locale, () => Promise<Dictionary>> = {
   zh: () => import("./dictionaries/zh.json").then((m) => m.default),
+  "zh-TW": () => import("./dictionaries/zh-TW.json").then((m) => m.default),
   en: () => import("./dictionaries/en.json").then((m) => m.default),
+  ja: () => import("./dictionaries/ja.json").then((m) => m.default),
 };
 
 /** 当前路由的语言，从 `[locale]` 根路由段读取。 */

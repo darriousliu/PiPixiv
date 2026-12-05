@@ -16,6 +16,7 @@ kotlin {
             implementation(project(":common:icons"))
             implementation(libs.html.converter)
             implementation(libs.materialkolor)
+            implementation(libs.koin.compose)
 
             // Paging
             implementation(libs.bundles.androidx.paging)

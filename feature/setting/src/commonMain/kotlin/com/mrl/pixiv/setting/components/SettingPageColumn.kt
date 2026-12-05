@@ -17,17 +17,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.ui.desktopTopAppBarScroll
 
 @Composable
 internal fun SettingPageColumn(
     innerPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    topAppBarScrollBehavior: TopAppBarScrollBehavior? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
@@ -35,11 +38,16 @@ internal fun SettingPageColumn(
         modifier = modifier.fillMaxSize().pageViewportPadding(innerPadding),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val scrollState = rememberScrollState()
+        val topAppBarModifier = topAppBarScrollBehavior?.let {
+            Modifier.desktopTopAppBarScroll(it, scrollState)
+        } ?: Modifier
         Column(
             modifier = Modifier
                 .widthIn(max = SingleColumnWidths.Form)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .then(topAppBarModifier)
+                .verticalScroll(scrollState)
                 .windowInsetsPadding(bottomInsets)
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -335,8 +335,9 @@ data class SeriesNovel(
     val id: Long,
     val viewable: Boolean,
     val contentOrder: String,
-    val title: String,
-    val coverUrl: String,
+    // 不可见的章节（如好P友限定）返回 null
+    val title: String? = null,
+    val coverUrl: String? = null,
     val viewableMessage: String? = null
 )
 

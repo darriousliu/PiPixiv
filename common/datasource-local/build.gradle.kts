@@ -1,5 +1,6 @@
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -14,8 +15,6 @@ kotlin {
             // Room
             api(libs.androidx.room3.runtime)
             implementation(libs.androidx.sqlite.bundled)
-            // Koin
-            implementation(libs.bundles.koin)
             // FileKit
             implementation(libs.filekit.core)
         }

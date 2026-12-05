@@ -87,6 +87,24 @@ class PixivEchDnsTest {
     }
 
     @Test
+    fun webUsesItsOwnCdnDohAliasAndFallback() {
+        var dohHostname: String? = null
+        val dohAddress = ipv4("104.18.42.239")
+        val fallbackAddress = ipv4("172.64.145.17")
+        val dns = PixivEchDns(
+            fallback = mapOf(WEB_HOST to "172.64.145.17"),
+            originLookup = {
+                dohHostname = it
+                DnsLookupResult("DoH($it)", listOf(dohAddress))
+            },
+            systemDns = Dns { error("System DNS must not be used") },
+        )
+
+        assertEquals(listOf(dohAddress, fallbackAddress), dns.lookup(WEB_HOST))
+        assertEquals("www.pixiv.net.cdn.cloudflare.net", dohHostname)
+    }
+
+    @Test
     fun builtInApiPoolUsesCdnAddressesWhenDnsFails() {
         val dns = PixivEchDns(
             originLookup = { null },
@@ -96,6 +114,7 @@ class PixivEchDnsTest {
 
         assertEquals(expected, dns.lookup(API_HOST))
         assertEquals(expected, dns.lookup(AUTH_HOST))
+        assertEquals(expected, dns.lookup(WEB_HOST))
     }
 
     @Test
@@ -402,6 +421,7 @@ class PixivEchDnsTest {
     private companion object {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
+        const val WEB_HOST = "www.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
     }

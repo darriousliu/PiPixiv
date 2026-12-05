@@ -26,6 +26,7 @@ import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.navigation.Navigation3MainGraph
+import com.mrl.pixiv.setting.about.UpdatePromptHost
 import com.mrl.pixiv.setting.network.AiLocalNetworkPermissionEffect
 import com.mrl.pixiv.setting.network.LocalNetworkPermissionEffect
 import com.mrl.pixiv.splash.MigrationSplash
@@ -91,6 +92,7 @@ fun App(
                         startDestination = destination,
                         modifier = modifier,
                     )
+                    UpdatePromptHost()
                 }
             }
         }

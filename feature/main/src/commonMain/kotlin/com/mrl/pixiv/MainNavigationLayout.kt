@@ -92,7 +92,7 @@ internal fun MainNavigationLayout(
         modifier = modifier,
         layoutType = scaffoldType,
         navigationSuiteItems = {
-            mainNavigationItems.forEach { (page, title) ->
+            mainNavigationItems.forEach { [page, title] ->
                 item(
                     selected = selectedPage == page,
                     onClick = { onSelectPage(page) },
@@ -147,7 +147,7 @@ internal fun MainNavigationLayout(
             CompositionLocalProvider(LocalMainNavigationBottomInset provides baseline) {
                 Box(
                     Modifier.fillMaxSize().then(
-                        if (backdrop != null && contentLayer != null) {
+                        if (backdrop != null) {
                             val recordingBackground = MaterialTheme.colorScheme.background.copy(alpha = 1f)
                             Modifier.layerBackdrop(backdrop)
                                 .drawWithContent {

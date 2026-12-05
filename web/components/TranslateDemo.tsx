@@ -12,9 +12,12 @@ interface Sample {
 /** 像流式响应一样逐字打出译文，仅在可见时运行。 */
 export function TranslateDemo({
   samples,
+  sourceLang,
   labels,
 }: {
   samples: Sample[];
+  /** 原文的语言（BCP 47），日语页面用英文原文演示。 */
+  sourceLang: string;
   labels: { translated: string; original: string; badge: string };
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -86,7 +89,7 @@ export function TranslateDemo({
           {labels.badge}
         </span>
       </div>
-      <p className={styles.tdSource} lang="ja">
+      <p className={styles.tdSource} lang={sourceLang}>
         {sample.source}
       </p>
       <p className={styles.tdOutput}>

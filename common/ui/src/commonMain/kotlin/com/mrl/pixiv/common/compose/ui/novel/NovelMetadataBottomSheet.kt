@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,8 +35,9 @@ import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
-import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.Novel
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.router.CommentType
 import com.mrl.pixiv.common.router.NavigationManager
@@ -72,7 +72,7 @@ fun NovelMetadataBottomSheet(
     navigationManager: NavigationManager = currentNavigationManager(),
     onBeforeCommentClick: () -> Unit = {},
 ) {
-    val uriHandler = LocalUriHandler.current
+    val onLinkClick = rememberPixivLinkHandler(navigationManager, beforeNavigate = onDismissRequest)
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -96,28 +96,10 @@ fun NovelMetadataBottomSheet(
                 onDismissRequest()
                 navigationManager.navigateToSearchResultScreen(
                     searchWord = tag,
-                    isIdSearch = false,
-                    searchMode = AppViewMode.NOVEL,
+                    searchType = SearchType.NOVEL,
                 )
             },
-            onCaptionLinkClick = { url ->
-                onDismissRequest()
-                when (val target = resolveNovelCaptionLink(url)) {
-                    is NovelCaptionLinkTarget.Illust ->
-                        navigationManager.navigateToSinglePictureScreen(target.id)
-
-                    is NovelCaptionLinkTarget.Novel ->
-                        navigationManager.navigateToNovelDetailScreen(target.id)
-
-                    is NovelCaptionLinkTarget.User ->
-                        navigationManager.navigateToProfileDetailScreen(target.id)
-
-                    is NovelCaptionLinkTarget.External ->
-                        runCatching { uriHandler.openUri(target.url) }
-
-                    null -> Unit
-                }
-            },
+            onCaptionLinkClick = onLinkClick,
             onCommentClick = {
                 onBeforeCommentClick()
                 onDismissRequest()

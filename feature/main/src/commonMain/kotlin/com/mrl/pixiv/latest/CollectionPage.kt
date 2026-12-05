@@ -130,6 +130,7 @@ private fun CollectionIllustPage(
             onOpenFilters = { showFilterDialog = true },
         )
         ContentPullToRefreshBox(
+            scrollableState = lazyGridState,
             hasContent = userBookmarksIllusts.itemCount > 0,
             isRefreshing = isRefreshing,
             onRefresh = { userBookmarksIllusts.refresh() },
@@ -256,6 +257,7 @@ private fun CollectionNovelPage(
             onOpenFilters = { showFilterDialog = true },
         )
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             hasContent = userBookmarksNovels.itemCount > 0,
             isRefreshing = isRefreshing,
             onRefresh = { userBookmarksNovels.refresh() },

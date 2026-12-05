@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -75,8 +77,12 @@ import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.Illust
+import com.mrl.pixiv.common.data.Novel
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.setting.SearchResultDisplayMode
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
+import com.mrl.pixiv.common.data.user.UserPreview
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.paged.PageControls
 import com.mrl.pixiv.common.paged.PagedIllustGrid
@@ -128,21 +134,26 @@ internal fun resolveSearchResultContentLayout(
         AppViewMode.NOVEL -> SearchResultContentLayout.NOVEL_GRID
     }
 
+/** 用户搜索没有作品 Tab，用户卡片按插画模式展示作品预览。 */
+internal val SearchType.contentMode: AppViewMode
+    get() = viewMode ?: AppViewMode.ILLUST
+
 @Composable
 fun SearchResultsScreen(
     searchWords: String,
-    searchMode: AppViewMode,
+    searchType: SearchType,
     modifier: Modifier = Modifier,
     isIdSearch: Boolean = false,
     viewModel: SearchResultViewModel = koinViewModel {
         parametersOf(
             searchWords,
-            searchMode,
+            searchType,
             isIdSearch
         )
     },
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
+    val searchMode = searchType.contentMode
     val state = viewModel.asState()
     val searchResultDisplayMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
         searchSettings.searchResultDisplayMode
@@ -152,6 +163,8 @@ fun SearchResultsScreen(
     }
     val isPremium by viewModel.isPremium.collectAsStateWithLifecycle()
     val usePagedSearchResults = searchResultDisplayMode == SearchResultDisplayMode.PAGED
+    // ID 搜索只有一项结果，固定用手动加载，复用它的加载、空、错误状态。
+    val useManualResults = usePagedSearchResults || isIdSearch
     var showBottomSheet by rememberSaveable { mutableStateOf(false) }
     val bottomSheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -166,8 +179,13 @@ fun SearchResultsScreen(
 
     val squareIllustGridState = rememberLazyGridState()
     val originalAspectRatioIllustGridState = rememberLazyStaggeredGridState()
+    val illustScrollState = when (searchResultIllustLayout) {
+        SearchResultIllustLayout.SQUARE -> squareIllustGridState
+        SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> originalAspectRatioIllustGridState
+    }
     val novelsGridState = rememberLazyGridState()
     val usersListState = rememberLazyListState()
+    val idResultListState = rememberLazyListState()
     if (!usePagedSearchResults) {
         LaunchedEffect(viewModel) {
             // 跳过当前搜索条件，保留从详情返回时恢复的滚动位置。
@@ -185,12 +203,23 @@ fun SearchResultsScreen(
     var lastConsumedNovelScrollEventId by rememberSaveable { mutableStateOf<Long?>(null) }
     var lastConsumedUserScrollEventId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    val pages = remember { SearchResultsPage.entries }
-    val pagerState = rememberPagerState { SearchResultsPage.entries.size }
+    // 用户搜索只有用户结果；ID 搜索只有所选类型的一项结果。
+    val pages = remember(searchType, isIdSearch) {
+        when {
+            searchType == SearchType.USER -> listOf(SearchResultsPage.Users)
+            isIdSearch -> listOf(SearchResultsPage.IllustsOrNovel)
+            else -> SearchResultsPage.entries
+        }
+    }
+    val pagerState = rememberPagerState { pages.size }
     val page = pages[pagerState.currentPage]
     val scope = rememberCoroutineScope()
-    val controller = remember(page, searchMode, searchResultIllustLayout) {
-        when (page) {
+    val controller = remember(page, searchMode, searchResultIllustLayout, isIdSearch) {
+        if (isIdSearch) {
+            keyboardScrollerController(idResultListState) {
+                idResultListState.layoutInfo.viewportSize.height.toFloat()
+            }
+        } else when (page) {
             SearchResultsPage.IllustsOrNovel -> {
                 when (searchMode) {
                     AppViewMode.ILLUST -> when (searchResultIllustLayout) {
@@ -218,13 +247,13 @@ fun SearchResultsScreen(
         }
     }
 
-    val manualIllustResults = if (usePagedSearchResults && searchMode == AppViewMode.ILLUST) {
+    val manualIllustResults = if (useManualResults && searchMode == AppViewMode.ILLUST) {
         viewModel.manualIllustResults.collectAsStateWithLifecycle().value
     } else null
-    val manualNovelResults = if (usePagedSearchResults && searchMode == AppViewMode.NOVEL) {
+    val manualNovelResults = if (useManualResults && searchMode == AppViewMode.NOVEL) {
         viewModel.manualNovelResults.collectAsStateWithLifecycle().value
     } else null
-    val manualUserResults = if (usePagedSearchResults) {
+    val manualUserResults = if (useManualResults) {
         viewModel.manualUserResults.collectAsStateWithLifecycle().value
     } else null
     val activeManualResults = when (page) {
@@ -236,8 +265,7 @@ fun SearchResultsScreen(
 
     KeyEventListener(controller)
 
-    LaunchedEffect(pagerState.currentPage) {
-        val page = SearchResultsPage.entries[pagerState.currentPage]
+    LaunchedEffect(page) {
         trackTab("SearchResults", page)
     }
 
@@ -261,31 +289,33 @@ fun SearchResultsScreen(
                     },
                     popBack = navigationManager::popBackStack,
                     onSearchClick = {
-                        navigationManager.navigateToSearchFromResults(state.searchWords, searchMode)
+                        navigationManager.navigateToSearchFromResults(state.searchWords, searchType)
                     },
                     showBottomSheet = {
                         showBottomSheet = true
                     },
-                    showFilterAction = pagerState.currentPage == 0
+                    showFilterAction = !isIdSearch && page == SearchResultsPage.IllustsOrNovel
                 )
-                PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                    Tab(
-                        selected = pagerState.currentPage == 0,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                        text = {
-                            Text(
-                                text = when (searchMode) {
-                                    AppViewMode.ILLUST -> stringResource(RStrings.illusts)
-                                    AppViewMode.NOVEL -> stringResource(RStrings.novels)
-                                }
-                            )
-                        }
-                    )
-                    Tab(
-                        selected = pagerState.currentPage == 1,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                        text = { Text(text = stringResource(RStrings.users)) }
-                    )
+                if (pages.size > 1) {
+                    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                        Tab(
+                            selected = pagerState.currentPage == 0,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
+                            text = {
+                                Text(
+                                    text = when (searchMode) {
+                                        AppViewMode.ILLUST -> stringResource(RStrings.illusts)
+                                        AppViewMode.NOVEL -> stringResource(RStrings.novels)
+                                    }
+                                )
+                            }
+                        )
+                        Tab(
+                            selected = pagerState.currentPage == 1,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
+                            text = { Text(text = stringResource(RStrings.users)) }
+                        )
+                    }
                 }
             }
         },
@@ -307,7 +337,7 @@ fun SearchResultsScreen(
             }
         },
         floatingActionButton = {
-            val onRefresh: () -> Unit = if (usePagedSearchResults) {
+            val onRefresh: () -> Unit = if (useManualResults) {
                 { viewModel.refreshManualPage(page) }
             } else {
                 when (page) {
@@ -321,15 +351,10 @@ fun SearchResultsScreen(
                     SearchResultsPage.Users -> refreshUserResults ?: {}
                 }
             }
-            val scrollState = when (page) {
+            val scrollState = if (isIdSearch) idResultListState else when (page) {
                 SearchResultsPage.IllustsOrNovel -> {
                     when (searchMode) {
-                        AppViewMode.ILLUST -> when (searchResultIllustLayout) {
-                            SearchResultIllustLayout.SQUARE -> squareIllustGridState
-                            SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO ->
-                                originalAspectRatioIllustGridState
-                        }
-
+                        AppViewMode.ILLUST -> illustScrollState
                         AppViewMode.NOVEL -> novelsGridState
                     }
                 }
@@ -350,7 +375,90 @@ fun SearchResultsScreen(
             )
         },
     ) { bottomContentPadding ->
-        HorizontalPager(
+        if (isIdSearch && activeManualResults != null) {
+            // ID 唯一对应一个作品或用户，不分 Tab、不用网格，直接展示这一项。
+            LaunchedEffect(isPremium) {
+                viewModel.ensureManualPage(page = page, isPremium = isPremium)
+            }
+            ContentPullToRefreshBox(
+                scrollableState = idResultListState,
+                hasContent = activeManualResults.items.isNotEmpty(),
+                isRefreshing = activeManualResults.isLoading,
+                onRefresh = { viewModel.refreshManualPage(page) },
+                state = pullRefreshState,
+            ) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = idResultListState,
+                    contentPadding = PaddingValues(
+                        start = CardListSpacing.edgePadding(),
+                        top = 10.dp,
+                        end = CardListSpacing.edgePadding(),
+                        bottom = bottomContentPadding,
+                    ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    items(activeManualResults.items) { item ->
+                        // 与小说卡片的最大宽度一致。
+                        val itemModifier = Modifier.widthIn(max = 440.dp)
+                        when (item) {
+                            is Illust -> {
+                                val isBookmarked = item.isBookmark
+                                RectangleIllustItem(
+                                    illust = item,
+                                    isBookmarked = isBookmarked,
+                                    onBookmarkClick = { restrict, tags, isEdit ->
+                                        if (isEdit || !isBookmarked) {
+                                            BookmarkState.bookmarkIllust(item.id, restrict, tags)
+                                        } else {
+                                            BookmarkState.deleteBookmarkIllust(item.id)
+                                        }
+                                    },
+                                    navToPictureScreen = { cover ->
+                                        navigationManager.navigateToPictureScreen(listOf(item), 0, cover)
+                                    },
+                                    sharedElementSlot = "search-id:${item.id}",
+                                    modifier = itemModifier,
+                                )
+                            }
+
+                            is Novel -> NovelItem(
+                                novel = item,
+                                onNovelClick = navigationManager::navigateToNovelDetailScreen,
+                                onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                                onBookmarkClick = { isBookmarked, restrict, tags ->
+                                    if (isBookmarked) {
+                                        BookmarkState.deleteBookmarkNovel(item.id)
+                                    } else {
+                                        BookmarkState.bookmarkNovel(item.id, restrict, tags)
+                                    }
+                                },
+                                modifier = itemModifier,
+                            )
+
+                            is UserPreview -> FollowingUserCard(
+                                illusts = item.illusts.toImmutableList(),
+                                userName = item.user.name,
+                                userId = item.user.id,
+                                userAvatar = item.user.profileImageUrls.medium,
+                                isFollowed = item.user.isFollowing,
+                                navToPictureScreen = navigationManager::navigateToPictureScreen,
+                                navToUserProfile = {
+                                    navigationManager.navigateToProfileDetailScreen(item.user.id)
+                                },
+                                sharedElementGroup = "search-id-user:${item.user.id}",
+                                modifier = itemModifier,
+                            )
+                        }
+                    }
+                }
+                ManualSearchResultsStatus(
+                    state = activeManualResults,
+                    onRetry = { viewModel.refreshManualPage(page) },
+                    modifier = Modifier.padding(bottom = bottomContentPadding),
+                )
+            }
+        } else HorizontalPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
         ) { index ->
@@ -402,6 +510,7 @@ fun SearchResultsScreen(
                             val isRefreshing = manualIllustResults?.isLoading
                                 ?: (searchResults?.loadState?.refresh is LoadState.Loading)
                             ContentPullToRefreshBox(
+                                scrollableState = illustScrollState,
                                 hasContent = (manualIllustResults?.items?.size
                                     ?: searchResults?.itemCount ?: 0) > 0,
                                 isRefreshing = isRefreshing,
@@ -612,6 +721,7 @@ fun SearchResultsScreen(
                             val isNovelRefreshing = manualNovelResults?.isLoading
                                 ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
                             ContentPullToRefreshBox(
+                                scrollableState = novelsGridState,
                                 hasContent = (manualNovelResults?.items?.size
                                     ?: novelSearchResults?.itemCount ?: 0) > 0,
                                 isRefreshing = isNovelRefreshing,
@@ -741,6 +851,7 @@ fun SearchResultsScreen(
                     val isUserRefreshing = manualUserResults?.isLoading
                         ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
                     ContentPullToRefreshBox(
+                        scrollableState = usersListState,
                         hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
                         ?: 0) > 0,
                         isRefreshing = isUserRefreshing,

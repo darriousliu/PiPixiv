@@ -169,6 +169,8 @@
     <string name="legend_user_name">画师名</string>
     <string name="legend_index">第几张</string>
     <string name="about">关于</string>
+    <string name="star_project_title">觉得好用？给 PiPixiv 点个 Star</string>
+    <string name="star_project_summary">你的 Star 能让更多人发现这个开源项目，也是对开发者最大的鼓励</string>
     <string name="check_update">检查更新</string>
     <string name="already_updated">已经是最新版本</string>
     <string name="project_url">项目地址</string>
@@ -450,5 +452,6 @@
     <string name="search_manga_only">只看漫画</string>
     <string name="search_series_only">只看系列小说</string>
     <string name="search_show_r18">显示 R-18 内容</string>
+    <string name="search_show_r18_desc">ID 搜索为精确查找，不受此开关限制</string>
     <string name="search_r18_only">只看 R-18</string>
 </resources>

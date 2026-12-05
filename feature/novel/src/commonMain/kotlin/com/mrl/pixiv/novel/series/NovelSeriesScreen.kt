@@ -149,6 +149,7 @@ fun NovelSeriesScreen(
         },
     ) { paddingValues ->
         ContentPullToRefreshBox(
+            scrollableState = gridState,
             isRefreshing = isRefreshing,
             hasContent = novels.itemCount > 0,
             onRefresh = novels::refresh,

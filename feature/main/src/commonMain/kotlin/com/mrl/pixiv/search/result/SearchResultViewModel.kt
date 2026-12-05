@@ -12,6 +12,7 @@ import com.mrl.pixiv.common.data.search.SearchNovelQuery
 import com.mrl.pixiv.common.data.search.SearchOptionsResponse
 import com.mrl.pixiv.common.data.search.SearchSort
 import com.mrl.pixiv.common.data.search.SearchTarget
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.search.validatedBy
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -73,16 +74,17 @@ sealed class SearchResultAction : ViewIntent {
 @KoinViewModel
 class SearchResultViewModel(
     searchWords: String,
-    private val searchMode: AppViewMode,
+    searchType: SearchType,
     private val isIdSearch: Boolean,
 ) : BaseMviViewModel<SearchResultState, SearchResultAction>(
     initialState = resolveInitialSearchState(
         searchWords = searchWords,
         searchSettings = SettingRepository.userPreferenceFlow.value.searchSettings,
-        searchMode = searchMode,
+        searchMode = searchType.contentMode,
         isIdSearch = isIdSearch,
     ),
 ), KoinComponent {
+    private val searchMode = searchType.contentMode
     private val _searchOptions = MutableStateFlow(SearchOptionsState())
     val searchOptions = _searchOptions.asStateFlow()
     private var optionsJob: Job? = null
@@ -199,7 +201,6 @@ class SearchResultViewModel(
                         advanced = filter.illustAdvanced,
                     ),
                     isPremium = isPremium,
-                    isIdSearch = isIdSearch
                 )
             }.flow
         }.cachedIn(viewModelScope)
@@ -235,7 +236,6 @@ class SearchResultViewModel(
                         advanced = filter.novelAdvanced,
                     ),
                     isPremium = isPremium,
-                    isIdSearch = isIdSearch
                 )
             }
         }.cachedIn(viewModelScope)
@@ -246,7 +246,7 @@ class SearchResultViewModel(
             .distinctUntilChanged()
             .flatMapLatest { words ->
                 Pager(config = PagingConfig(pageSize = 20)) {
-                    SearchUserPagingSource(word = words, isIdSearch = isIdSearch)
+                    SearchUserPagingSource(word = words)
                 }.flow
             }.cachedIn(viewModelScope)
     }

@@ -7,16 +7,6 @@ import org.gradle.internal.extensions.stdlib.capitalized
 plugins {
     id("pixiv.android.application")
 //    alias(libs.plugins.baselineprofile)
-    alias(libs.plugins.hotswan.compiler) apply false
-}
-
-// Layoutlib has no running app in which HotSwan can initialize its interpreter.
-// Keep normal debug builds unchanged; use -PcomposePreview=true for offline previews.
-// hotSwanEnabled 为 false 时不应用（见 gradle.properties 中的兼容性说明）。
-if (providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
-    providers.gradleProperty("composePreview").orNull != "true"
-) {
-    pluginManager.apply(libs.plugins.hotswan.compiler.get().pluginId)
 }
 
 if (project.findProperty("applyFirebasePlugins") == "true") {
@@ -141,6 +131,7 @@ dependencies {
     implementation(project(":common:ui"))
     implementation(project(":common:core"))
     implementation(project(":composeApp"))
+    implementation(libs.koin.android)
 
     // splash screen
     implementation(libs.androidx.splashscreen)

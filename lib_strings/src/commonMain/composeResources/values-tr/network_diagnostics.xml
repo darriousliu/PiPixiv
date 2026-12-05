@@ -23,7 +23,6 @@
     <string name="network_diagnostic_time">%1$s ms</string>
     <string name="network_diagnostic_bytes">%1$s bayt okundu</string>
     <string name="network_diagnostic_failed_stage">Hata aşaması: %1$s</string>
-    <string name="network_diagnostic_effective_direct">Bu platformda HTTP istekleri doğrudan bağlantı kullanır.</string>
     <string name="network_diagnostic_web_http_only">Web denetimleri yalnızca HTTP uç noktalarını doğrular.</string>
     <string name="network_diagnostic_stage_connect">Bağlantı</string>
     <string name="network_diagnostic_stage_proxy">Proxy</string>

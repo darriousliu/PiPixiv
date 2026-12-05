@@ -191,6 +191,7 @@ fun CommentScreen(
         }
     ) { innerPadding ->
         ContentPullToRefreshBox(
+            scrollableState = listState,
             isRefreshing = comments.loadState.refresh is LoadState.Loading,
             hasContent = comments.itemCount > 0,
             onRefresh = { comments.refresh() },

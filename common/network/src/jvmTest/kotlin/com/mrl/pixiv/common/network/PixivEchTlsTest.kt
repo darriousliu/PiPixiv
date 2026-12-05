@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.network
 
 import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
+import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Dns
@@ -31,8 +32,8 @@ import kotlin.test.assertTrue
 
 class PixivEchTlsTest {
     @Test
-    fun apiAndOauthClientHelloEncryptOriginalHostname() {
-        for (host in listOf(API_HOST, AUTH_HOST)) {
+    fun apiOauthAndWebClientHelloEncryptOriginalHostname() {
+        for (host in listOf(API_HOST, AUTH_HOST, WEB_HOST)) {
             val hello = captureClientHello(host)
             val extensions = DataInputStream(ByteArrayInputStream(hello)).run {
                 skipBytes(4 + 2 + 32)

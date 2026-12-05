@@ -162,6 +162,8 @@
     <string name="legend_user_name">اسم الفنان</string>
     <string name="legend_index">رقم الصفحة</string>
     <string name="about">حول</string>
+    <string name="star_project_title">هل أعجبك PiPixiv؟ امنح المشروع نجمة</string>
+    <string name="star_project_summary">تساعد نجمتك مزيدًا من الناس على اكتشاف هذا المشروع مفتوح المصدر، وتشجّع مطوّريه على مواصلة العمل.</string>
     <string name="check_update">التحقق من التحديثات</string>
     <string name="already_updated">بالفعل أحدث إصدار</string>
     <string name="project_url">عنوان المشروع</string>
@@ -439,5 +441,6 @@
     <string name="search_manga_only">المانغا فقط</string>
     <string name="search_series_only">سلاسل الروايات فقط</string>
     <string name="search_show_r18">عرض محتوى R-18</string>
+    <string name="search_show_r18_desc">البحث بالمعرف (ID) يجد المعرف المطابق تمامًا ولا يتأثر بهذا الإعداد</string>
     <string name="search_r18_only">R-18 فقط</string>
 </resources>

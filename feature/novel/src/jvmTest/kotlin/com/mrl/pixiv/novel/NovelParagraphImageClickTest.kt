@@ -65,6 +65,8 @@ class NovelParagraphImageClickTest {
                                 onContentClick = { error("Image click reached the paragraph") },
                                 onPixivImageClick = { illustIds += it },
                                 onUploadedImageClick = { previewUrls += it },
+                                onLinkClick = {},
+                                onPageJump = {},
                             )
                         }
                     }

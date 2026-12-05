@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +44,7 @@ import com.mrl.pixiv.common.compose.ui.FollowButton
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
+import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.data.User
@@ -118,7 +121,16 @@ private fun ArtworkStat(icon: ImageVector, value: String, label: String?) {
 
 @Composable
 private fun ArtworkCaption(caption: String) {
-    val text = remember(caption) { htmlToAnnotatedString(html = caption, compactMode = true) }
+    val onLinkClick = rememberPixivLinkHandler()
+    val text = remember(caption, onLinkClick) {
+        htmlToAnnotatedString(
+            html = caption,
+            compactMode = true,
+            linkInteractionListener = LinkInteractionListener { link ->
+                (link as? LinkAnnotation.Url)?.url?.let(onLinkClick)
+            },
+        )
+    }
     SelectionContainer {
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import logo from "@/public/logo.svg";
@@ -53,6 +53,41 @@ function setTheme(theme: Theme) {
 /** 访客再次打开 `/` 时，proxy.ts 会按这里记住的语言跳转。 */
 function rememberLocale(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
+/* ---------- 切换语言时保持阅读位置 ---------- */
+/** 视口顶部所在的区块，以及已滚过该区块高度的比例。 */
+interface ScrollAnchor {
+  id: string;
+  progress: number;
+}
+let pendingAnchor: ScrollAnchor | null = null;
+
+/** 上一种语言的页面会被隐藏保留，同一个 id 可能出现两次，只取可见的那个。 */
+function visibleSections() {
+  return Array.from(document.querySelectorAll<HTMLElement>("main section[id]")).filter(
+    (el) => el.getClientRects().length > 0,
+  );
+}
+
+/** 切换语言前记下当前阅读位置。 */
+function captureAnchor() {
+  pendingAnchor = null;
+  for (const el of visibleSections()) {
+    const { top, height } = el.getBoundingClientRect();
+    if (top > 0) break;
+    pendingAnchor = { id: el.id, progress: height > 0 ? Math.min(-top / height, 1) : 0 };
+  }
+}
+
+/** 新语言的页面渲染后，滚回记下的位置。 */
+function restoreAnchor() {
+  const anchor = pendingAnchor;
+  pendingAnchor = null;
+  const el = anchor && visibleSections().find((s) => s.id === anchor.id);
+  if (!anchor || !el) return;
+  const { top, height } = el.getBoundingClientRect();
+  window.scrollTo({ top: window.scrollY + top + anchor.progress * height, behavior: "instant" });
 }
 
 /* ---------- 当前区块 ---------- */
@@ -126,10 +161,28 @@ export function Nav({
     };
   }, []);
 
+  useLayoutEffect(() => restoreAnchor(), [locale]);
+
+  // 页内锚点（#faq 等）产生的历史记录不受 Next.js 管理，前进或后退到这些记录时它不会重新渲染。
+  // 如果因此回到了另一种语言的地址，就整页重新加载。
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      if (e.state === null && window.location.pathname.split("/")[1] !== locale) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [locale]);
+
   const switchLocale = (target: Locale) => {
+    setLangOpen(false);
+    if (target === locale) return;
     rememberLocale(target);
-    // 不同语言使用不同的根布局，因此这里会整页加载。
-    router.push(`/${target}${window.location.hash}`);
+    captureAnchor();
+    // 切换语言是客户端导航。关闭 Next.js 的自动滚动：它会对页面的每个顶层节点
+    // 调用 scrollIntoView，叠加 `scroll-behavior: smooth` 后会滑到页面底部。
+    router.push(`/${target}${window.location.hash}`, { scroll: false });
   };
 
   const current = localeOptions.find((o) => o.locale === locale);

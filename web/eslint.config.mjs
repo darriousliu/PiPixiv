@@ -1,18 +1,2 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
-
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // 覆盖 eslint-config-next 的默认忽略规则。
-  globalIgnores([
-    // eslint-config-next 的默认忽略项：
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-]);
-
-export default eslintConfig;
+// ESLint 插件依赖 TypeScript 6 的编译器 API，独立工作区让网站构建继续使用 TypeScript 7。
+export { default } from "@pipixiv/eslint-config";
