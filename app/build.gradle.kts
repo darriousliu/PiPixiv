@@ -141,6 +141,7 @@ dependencies {
     implementation(project(":common:ui"))
     implementation(project(":common:core"))
     implementation(project(":composeApp"))
+    implementation(libs.koin.android)
 
     // splash screen
     implementation(libs.androidx.splashscreen)

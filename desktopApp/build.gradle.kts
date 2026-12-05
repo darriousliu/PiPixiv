@@ -77,7 +77,7 @@ dependencies {
     implementation(libs.compose.jetbrains.compose.resources)
     implementation(libs.nucleus.application)
     implementation(libs.nucleus.window.runtime)
-    implementation(libs.bundles.koin)
+    implementation(libs.koin.compose)
     implementation(platform(libs.kotlinx.coroutines.bom))
     implementation(libs.kotlinx.coroutines.core)
     implementation(platform(libs.coil3.bom))

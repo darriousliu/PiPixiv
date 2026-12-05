@@ -33,8 +33,6 @@ internal fun KotlinMultiplatformExtension.commonDependencies() {
                 )
             )
             implementation(libs.findLibrary("kotlinx-coroutines-core").get())
-            // Koin
-            implementation(libs.findBundle("koin").get())
 
             // Logger
             implementation(libs.findLibrary("kermit").get())
@@ -51,11 +49,6 @@ internal fun KotlinMultiplatformExtension.commonDependencies() {
             // Coroutines
             implementation(libs.findLibrary("kotlinx-coroutines-swing").get())
         }
-    }
-    project.dependencies {
-        kspAndroid(libs.findLibrary("koin-ksp-compiler").get())
-        kspIos(libs.findLibrary("koin-ksp-compiler").get())
-        kspJvm(libs.findLibrary("koin-ksp-compiler").get())
     }
 }
 

@@ -3,6 +3,7 @@ import io.sentry.kotlin.multiplatform.gradle.SentryExtension
 
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -28,6 +29,7 @@ kotlin {
         commonMain {
             dependencies {
                 implementation(project(":lib_strings"))
+                implementation(libs.koin.compose.viewmodel)
                 implementation(project(":common:ai"))
                 implementation(project(":common:data"))
                 implementation(project(":common:datasource-local"))

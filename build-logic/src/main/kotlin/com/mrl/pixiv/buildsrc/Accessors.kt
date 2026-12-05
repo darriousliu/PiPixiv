@@ -7,9 +7,6 @@ import org.gradle.kotlin.dsl.DependencyHandlerScope
 fun DependencyHandler.implementation(dependencyNotation: Any): Dependency? =
     add("implementation", dependencyNotation)
 
-fun DependencyHandler.ksp(dependencyNotation: Any): Dependency? =
-    add("ksp", dependencyNotation)
-
 fun DependencyHandlerScope.kspAndroid(dependencyNotation: Any): Dependency? =
     add("kspAndroid", dependencyNotation)
 

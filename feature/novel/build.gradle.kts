@@ -1,5 +1,6 @@
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
 }
 
 kotlin {
@@ -9,6 +10,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.koin.compose.viewmodel)
             implementation(project(":lib_strings"))
             implementation(project(":common:ai"))
             implementation(project(":common:data"))

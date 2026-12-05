@@ -4,7 +4,6 @@ import com.mrl.pixiv.buildsrc.configureKotlinAndroid
 plugins {
     id("com.android.application")
     kotlin("plugin.compose")
-    id("com.google.devtools.ksp")
 }
 
 android {

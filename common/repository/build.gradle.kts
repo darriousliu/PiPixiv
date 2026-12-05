@@ -1,5 +1,6 @@
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
 }
 

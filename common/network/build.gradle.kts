@@ -4,6 +4,7 @@ import java.io.File
 
 plugins {
     id("pixiv.multiplatform")
+    id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -98,6 +99,7 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":common:data"))
             implementation(project(":common:core"))
+            implementation(libs.compose.jetbrains.ui.text)
 
             // Serialization
             implementation(libs.bundles.kotlinx.serialization)

@@ -1,11 +1,13 @@
 plugins {
     id("pixiv.multiplatform.compose")
+    id("pixiv.koin-annotations")
 }
 
 kotlin {
     android { namespace = "com.mrl.pixiv.manga" }
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.koin.compose.viewmodel)
             implementation(project(":lib_strings"))
             implementation(project(":common:data"))
             implementation(project(":common:repository"))
