@@ -38,3 +38,22 @@ kotlin {
         }
     }
 }
+
+// Android Studio 注入的 Build Analyzer 会在任务图就绪时读取所有任务的输出，而 KGP 2.5.0 的
+// copy*SPMIntermediates 计算输出时要先读 SwiftExport/<target>/modules.json。clean 之后这个文件
+// 还没生成，Studio 里的 iOS 构建会直接失败。这里让“只拷贝本模块接口”的过滤等 modules.json
+// 生成后再生效：任务执行时它总是已经存在，拷贝结果不变。
+// 这些任务在本脚本的 afterEvaluate 之后才注册，所以放在 projectsEvaluated（仍早于任务图就绪）。
+val exportTasks = tasks
+gradle.projectsEvaluated {
+    exportTasks.names.filter { it.startsWith("copy") && it.endsWith("SPMIntermediates") }.forEach { taskName ->
+        exportTasks.named(taskName).configure {
+            @Suppress("UNCHECKED_CAST")
+            val filterToOwnModules = property("filterInterfacesToOwnModules") as Property<Boolean>
+            val swiftModulesFile = property("swiftModulesFile") as RegularFileProperty
+            if (filterToOwnModules.getOrElse(false)) {
+                filterToOwnModules.set(swiftModulesFile.locationOnly.map { it.asFile.exists() })
+            }
+        }
+    }
+}
