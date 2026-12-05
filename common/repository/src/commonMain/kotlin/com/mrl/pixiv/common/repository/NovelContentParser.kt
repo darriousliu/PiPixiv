@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.repository
 
+import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.novel.NovelTextResp
 import kotlinx.serialization.json.Json
 
@@ -18,6 +19,8 @@ object NovelContentParser {
             ?: return null
         return runCatching {
             json.decodeFromString<NovelTextResp>(novelJson)
+        }.onFailure {
+            Logger.e(throwable = it, tag = "NovelContentParser") { "Failed to decode novel payload" }
         }.getOrNull()
     }
 }
