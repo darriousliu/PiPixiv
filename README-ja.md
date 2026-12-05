@@ -127,7 +127,7 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 
 ## ダウンロード
 
-現在のソースコードのバージョンは **2.8.0** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
+現在のソースコードのバージョンは **2.8.1** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
 
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |
