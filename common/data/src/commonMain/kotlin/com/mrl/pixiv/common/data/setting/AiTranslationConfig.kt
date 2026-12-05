@@ -10,7 +10,7 @@ enum class AiProvider {
 }
 
 /**
- * Built-in text models, verified against the provider catalogs on 2026-09-24.
+ * Built-in text models, verified against the provider catalogs on 2026-12-05.
  *
  * https://developers.openai.com/api/docs/models
  * https://platform.claude.com/docs/en/models/overview
@@ -20,21 +20,23 @@ sealed interface Model {
     val modelId: String
 
     enum class OpenAI(override val modelId: String) : Model {
-        GPT_6_ASTRA("gpt-6-astra"),
-        GPT_6_SOL("gpt-6-sol"),
+        GPT_6_2_ASTRA("gpt-6.2-astra"),
+        GPT_6_2_SOL("gpt-6.2-sol"),
+        GPT_6_1_TERRA("gpt-6.1-terra"),
         GPT_6_LUNA("gpt-6-luna"),
     }
 
     enum class Claude(override val modelId: String) : Model {
-        CLAUDE_FABLE_5_1("claude-fable-5-1"),
+        CLAUDE_FABLE_5_2("claude-fable-5-2"),
         CLAUDE_OPUS_5_5("claude-opus-5-5"),
-        CLAUDE_SONNET_5("claude-sonnet-5"),
-        CLAUDE_4_5_HAIKU("claude-haiku-4-5"),
+        CLAUDE_SONNET_5_5("claude-sonnet-5-5"),
+        CLAUDE_HAIKU_5_5("claude-haiku-5-5"),
     }
 
     enum class Gemini(override val modelId: String) : Model {
-        GEMINI_3_8_FLASH("gemini-3.8-flash"),
-        GEMINI_3_1_PRO_PREVIEW("gemini-3.1-pro-preview"),
+        GEMINI_4_CARBON("gemini-4-carbon"),
+        GEMINI_4_NEON("gemini-4-neon"),
+        GEMINI_4_HYDROGEN("gemini-4-hydrogen"),
         GEMINI_3_5_FLASH_LITE("gemini-3.5-flash-lite"),
     }
 }
@@ -65,27 +67,28 @@ data class AiTranslationConfig(
 
         fun defaultModel(provider: AiProvider): Model = when (provider) {
             AiProvider.OPENAI -> Model.OpenAI.GPT_6_LUNA
-            AiProvider.CLAUDE -> Model.Claude.CLAUDE_4_5_HAIKU
-            AiProvider.GEMINI -> Model.Gemini.GEMINI_3_8_FLASH
+            AiProvider.CLAUDE -> Model.Claude.CLAUDE_HAIKU_5_5
+            AiProvider.GEMINI -> Model.Gemini.GEMINI_4_HYDROGEN
         }
 
         fun suggestedModels(provider: AiProvider): List<Model> = when (provider) {
             AiProvider.OPENAI -> listOf(
-                Model.OpenAI.GPT_6_ASTRA,
-                Model.OpenAI.GPT_6_SOL,
+                Model.OpenAI.GPT_6_2_ASTRA,
+                Model.OpenAI.GPT_6_2_SOL,
+                Model.OpenAI.GPT_6_1_TERRA,
                 Model.OpenAI.GPT_6_LUNA,
             )
             AiProvider.CLAUDE -> listOf(
-                Model.Claude.CLAUDE_FABLE_5_1,
+                Model.Claude.CLAUDE_FABLE_5_2,
                 Model.Claude.CLAUDE_OPUS_5_5,
-                Model.Claude.CLAUDE_SONNET_5,
-                Model.Claude.CLAUDE_4_5_HAIKU,
+                Model.Claude.CLAUDE_SONNET_5_5,
+                Model.Claude.CLAUDE_HAIKU_5_5,
             )
 
             AiProvider.GEMINI -> listOf(
-                Model.Gemini.GEMINI_3_8_FLASH,
-                Model.Gemini.GEMINI_3_1_PRO_PREVIEW,
-                Model.Gemini.GEMINI_3_5_FLASH_LITE,
+                Model.Gemini.GEMINI_4_CARBON,
+                Model.Gemini.GEMINI_4_NEON,
+                Model.Gemini.GEMINI_4_HYDROGEN,
             )
         }
     }
