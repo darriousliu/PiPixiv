@@ -32,8 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -67,6 +70,7 @@ import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.cover
 import com.mrl.pixiv.strings.word_count
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private const val KEY_COVER = "cover"
@@ -135,6 +139,23 @@ internal fun NovelReaderContent(
             listState,
             novelScrollContent(state.paragraphSpans, novel.series.title != null, displayedCaption),
         )
+    }
+    // [jump:页码] 跳到对应分页的第一段，翻译过程中按正在显示的段落计算。
+    val scope = rememberCoroutineScope()
+    val displayedSpans by rememberUpdatedState(
+        (state.translationPresentation as? NovelTranslationPresentation.Streaming)?.spans
+            ?: state.paragraphSpans
+    )
+    val paragraphStartIndex =
+        paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
+    val onPageJump: (Int) -> Unit = remember(scope, listState, paragraphStartIndex) {
+        { page ->
+            scope.launch {
+                listState.scrollToItem(
+                    paragraphStartIndex + paragraphIndexForMarkerPage(displayedSpans, page)
+                )
+            }
+        }
     }
     val isBookmarked = novel.isBookmark
     val totalBookmarks = (novel.totalBookmarks + when {
@@ -401,6 +422,7 @@ internal fun NovelReaderContent(
                                 onPixivImageClick = onPixivImageClick,
                                 onUploadedImageClick = onUploadedImageClick,
                                 onLinkClick = onLinkClick,
+                                onPageJump = onPageJump,
                             )
                         }
                     }
@@ -434,6 +456,7 @@ internal fun NovelReaderContent(
                             onPixivImageClick = onPixivImageClick,
                             onUploadedImageClick = onUploadedImageClick,
                             onLinkClick = onLinkClick,
+                            onPageJump = onPageJump,
                         )
                     }
 

@@ -66,6 +66,7 @@ class NovelParagraphImageClickTest {
                                 onPixivImageClick = { illustIds += it },
                                 onUploadedImageClick = { previewUrls += it },
                                 onLinkClick = {},
+                                onPageJump = {},
                             )
                         }
                     }

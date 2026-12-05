@@ -166,9 +166,15 @@ class NovelTranslationRenderTest {
                     token = "[pixivimage:123]",
                     imageUrl = null,
                 ),
-                NovelSpanData.JumpUri(
+                NovelSpanData.Text(
                     value = "https://www.pixiv.net/novel/show.php?id=1",
-                    url = "https://www.pixiv.net/novel/show.php?id=1",
+                    marks = listOf(
+                        NovelTextMark.Link(
+                            start = 0,
+                            end = 41,
+                            url = "https://www.pixiv.net/novel/show.php?id=1",
+                        ),
+                    ),
                 ),
                 NovelSpanData.NewPage,
                 NovelSpanData.Text("B"),

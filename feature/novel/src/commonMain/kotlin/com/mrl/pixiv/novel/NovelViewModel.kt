@@ -1069,7 +1069,7 @@ private fun List<NovelSpanData>.toProgressParagraphs(): ImmutableList<String> {
     return map { span ->
         when (span) {
             is NovelSpanData.Text -> span.value
-            is NovelSpanData.JumpUri -> span.value
+            is NovelSpanData.Chapter -> span.value
             is NovelSpanData.PixivImage -> " "
             is NovelSpanData.UploadedImage -> " "
             NovelSpanData.NewPage -> "\n"
