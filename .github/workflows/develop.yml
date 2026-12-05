@@ -290,6 +290,8 @@ jobs:
   ios:
     if: ${{ inputs.windowsArtifactRunId == '' }}
     runs-on: xcode-27
+    env:
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -298,7 +300,7 @@ jobs:
         working-directory: common/network/rust
         run: |
           export PATH="$HOME/.cargo/bin:$PATH"
-          rustup toolchain install 1.92.0 --profile minimal \
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal \
             --target aarch64-apple-ios --target aarch64-apple-ios-sim
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
