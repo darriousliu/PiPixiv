@@ -190,7 +190,8 @@ fun SearchResultsScreen(
     var lastConsumedUserScrollEventId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val pages = remember { SearchResultsPage.entries }
-    val pagerState = rememberPagerState { SearchResultsPage.entries.size }
+    val initialPage = if (isIdSearch) SearchResultsPage.Users else SearchResultsPage.IllustsOrNovel
+    val pagerState = rememberPagerState(initialPage = initialPage.ordinal) { pages.size }
     val page = pages[pagerState.currentPage]
     val scope = rememberCoroutineScope()
     val controller = remember(page, searchMode, searchResultIllustLayout) {
