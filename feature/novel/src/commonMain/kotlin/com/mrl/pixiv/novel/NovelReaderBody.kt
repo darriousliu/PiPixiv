@@ -30,8 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
@@ -102,21 +100,21 @@ internal fun NovelParagraph(
     onContentClick: () -> Unit,
     onPixivImageClick: (Long) -> Unit,
     onUploadedImageClick: (String) -> Unit,
+    onLinkClick: (String) -> Unit,
 ) {
-    val uriHandler = LocalUriHandler.current
     val linkColor = MaterialTheme.colorScheme.primary
     val textStyle = MaterialTheme.typography.bodyLarge.copy(
         fontSize = fontSize.sp,
         lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp)
     )
     val renderData = remember(
-        span, linkColor, uriHandler, onPixivImageClick, onUploadedImageClick, paragraphIndex, textStyle,
+        span, linkColor, onLinkClick, onPixivImageClick, onUploadedImageClick, paragraphIndex, textStyle,
     ) {
         buildParagraphRenderData(
             span = span,
             paragraphIndex = paragraphIndex,
             linkColor = linkColor,
-            uriHandler = uriHandler,
+            onLinkClick = onLinkClick,
             onPixivImageClick = onPixivImageClick,
             onUploadedImageClick = onUploadedImageClick,
             textStyle = textStyle,
@@ -159,7 +157,7 @@ private fun buildParagraphRenderData(
     span: NovelSpanData,
     paragraphIndex: Int,
     linkColor: Color,
-    uriHandler: UriHandler,
+    onLinkClick: (String) -> Unit,
     onPixivImageClick: (Long) -> Unit,
     onUploadedImageClick: (String) -> Unit,
     textStyle: TextStyle,
@@ -180,9 +178,7 @@ private fun buildParagraphRenderData(
                     end = length
                 )
                 addLink(
-                    url = LinkAnnotation.Url(span.url) {
-                        uriHandler.openUri(span.url)
-                    },
+                    url = LinkAnnotation.Url(span.url) { onLinkClick(span.url) },
                     start = start,
                     end = length
                 )

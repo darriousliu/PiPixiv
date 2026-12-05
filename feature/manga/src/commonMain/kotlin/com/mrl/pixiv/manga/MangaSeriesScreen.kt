@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +46,7 @@ import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.SeriesWatchButton
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
+import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -222,10 +225,14 @@ internal fun MangaSeriesHeader(
             }
         }
         if (series.caption.isNotBlank()) {
-            val caption = remember(series.caption) {
+            val onLinkClick = rememberPixivLinkHandler()
+            val caption = remember(series.caption, onLinkClick) {
                 htmlToAnnotatedString(
                     series.caption,
-                    compactMode = true
+                    compactMode = true,
+                    linkInteractionListener = LinkInteractionListener { link ->
+                        (link as? LinkAnnotation.Url)?.url?.let(onLinkClick)
+                    },
                 )
             }
             Text(

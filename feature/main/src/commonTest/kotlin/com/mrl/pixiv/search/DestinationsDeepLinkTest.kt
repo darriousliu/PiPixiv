@@ -4,6 +4,7 @@ import com.mrl.pixiv.common.router.DestinationsDeepLink
 import com.mrl.pixiv.common.router.PixivLinkTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class DestinationsDeepLinkTest {
     @Test
@@ -46,5 +47,22 @@ class DestinationsDeepLinkTest {
             listOf(PixivLinkTarget.Illust(123)),
             DestinationsDeepLink.findLinks(text),
         )
+    }
+
+    @Test
+    fun resolvesSingleAppAndWebLinks() {
+        assertEquals(PixivLinkTarget.Illust(123), DestinationsDeepLink.resolve("pixiv://illusts/123"))
+        assertEquals(PixivLinkTarget.Novel(456), DestinationsDeepLink.resolve("PIXIV://NOVELS/456/"))
+        assertEquals(PixivLinkTarget.User(789), DestinationsDeepLink.resolve("pixiv://users/789"))
+        assertEquals(PixivLinkTarget.Illust(7), DestinationsDeepLink.resolve("https://www.pixiv.net/en/artworks/7"))
+        assertEquals(
+            PixivLinkTarget.Illust(7),
+            DestinationsDeepLink.resolve("http://www.pixiv.net/member_illust.php?mode=medium&illust_id=7"),
+        )
+        assertEquals(PixivLinkTarget.Novel(9), DestinationsDeepLink.resolve("https://pixiv.net/novel/show.php?id=9"))
+
+        assertNull(DestinationsDeepLink.resolve("https://www.pixiv.net/info.php?id=100"))
+        assertNull(DestinationsDeepLink.resolve("https://example.com/artworks/7"))
+        assertNull(DestinationsDeepLink.resolve("pixiv://novels/1/extra"))
     }
 }

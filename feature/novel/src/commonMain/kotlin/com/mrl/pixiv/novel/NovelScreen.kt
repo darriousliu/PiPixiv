@@ -79,7 +79,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -92,10 +91,9 @@ import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
-import com.mrl.pixiv.common.compose.ui.novel.NovelCaptionLinkTarget
 import com.mrl.pixiv.common.compose.ui.novel.NovelMetadataBottomSheet
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
-import com.mrl.pixiv.common.compose.ui.novel.resolveNovelCaptionLink
+import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
@@ -176,7 +174,6 @@ fun NovelScreen(
     },
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
-    val uriHandler = LocalUriHandler.current
     val paneInfo = currentPaneLayoutInfo()
     val density = LocalDensity.current
     val state = viewModel.asState()
@@ -349,6 +346,8 @@ fun NovelScreen(
                 }
             }
     }
+
+    val onLinkClick = rememberPixivLinkHandler(navigationManager, beforeNavigate = saveReadingProgress)
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { saveReadingProgress() }
     DisposableEffect(saveReadingProgress) {
@@ -634,23 +633,7 @@ fun NovelScreen(
                                 saveReadingProgress()
                                 seriesSheetId = seriesId
                             },
-                            onCaptionLinkClick = { url ->
-                                when (val target = resolveNovelCaptionLink(url)) {
-                                    is NovelCaptionLinkTarget.Illust ->
-                                        navigationManager.navigateToSinglePictureScreen(target.id)
-
-                                    is NovelCaptionLinkTarget.Novel ->
-                                        navigationManager.navigateToNovelDetailScreen(target.id)
-
-                                    is NovelCaptionLinkTarget.User ->
-                                        navigationManager.navigateToProfileDetailScreen(target.id)
-
-                                    is NovelCaptionLinkTarget.External ->
-                                        runCatching { uriHandler.openUri(target.url) }
-
-                                    null -> Unit
-                                }
-                            },
+                            onLinkClick = onLinkClick,
                             onCommentClick = {
                                 saveReadingProgress()
                                 navigationManager.navigateToCommentScreen(

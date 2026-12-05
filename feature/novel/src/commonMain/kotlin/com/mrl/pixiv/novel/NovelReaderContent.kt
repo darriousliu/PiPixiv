@@ -106,7 +106,7 @@ internal fun NovelReaderContent(
     onUploadedImageClick: (String) -> Unit,
     onAuthorClick: (Long) -> Unit,
     onSeriesClick: (Long) -> Unit,
-    onCaptionLinkClick: (String) -> Unit,
+    onLinkClick: (String) -> Unit,
     onCommentClick: () -> Unit,
     modifier: Modifier = Modifier,
     onContentClick: () -> Unit = {},
@@ -336,11 +336,11 @@ internal fun NovelReaderContent(
             if (displayedCaption.isNotEmpty()) {
                 item(key = KEY_CAPTION) {
                     val linkColor = MaterialTheme.colorScheme.primary
-                    val caption = remember(displayedCaption, linkColor, onCaptionLinkClick) {
+                    val caption = remember(displayedCaption, linkColor, onLinkClick) {
                         novelCaptionToAnnotatedString(
                             html = displayedCaption,
                             linkColor = linkColor,
-                            onLinkClick = onCaptionLinkClick,
+                            onLinkClick = onLinkClick,
                         )
                     }
                     Card(
@@ -400,6 +400,7 @@ internal fun NovelReaderContent(
                                 onContentClick = onContentClick,
                                 onPixivImageClick = onPixivImageClick,
                                 onUploadedImageClick = onUploadedImageClick,
+                                onLinkClick = onLinkClick,
                             )
                         }
                     }
@@ -432,6 +433,7 @@ internal fun NovelReaderContent(
                             onContentClick = onContentClick,
                             onPixivImageClick = onPixivImageClick,
                             onUploadedImageClick = onUploadedImageClick,
+                            onLinkClick = onLinkClick,
                         )
                     }
 

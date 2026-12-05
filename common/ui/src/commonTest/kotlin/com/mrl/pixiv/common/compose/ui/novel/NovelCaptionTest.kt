@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.FontWeight
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NovelCaptionTest {
@@ -40,48 +39,5 @@ class NovelCaptionTest {
         )
 
         assertEquals("未闭合链接", caption.text)
-    }
-
-    @Test
-    fun resolvesSupportedPixivLinks() {
-        assertEquals(
-            NovelCaptionLinkTarget.Illust(123),
-            resolveNovelCaptionLink("pixiv://illusts/123"),
-        )
-        assertEquals(
-            NovelCaptionLinkTarget.Novel(456),
-            resolveNovelCaptionLink("PIXIV://NOVELS/456/"),
-        )
-        assertEquals(
-            NovelCaptionLinkTarget.User(789),
-            resolveNovelCaptionLink("pixiv://users/789"),
-        )
-    }
-
-    @Test
-    fun resolvesHttpLinksForExternalHandling() {
-        val http = assertIs<NovelCaptionLinkTarget.External>(
-            resolveNovelCaptionLink("http://example.com/path?q=1"),
-        )
-        val https = assertIs<NovelCaptionLinkTarget.External>(
-            resolveNovelCaptionLink("https://example.com"),
-        )
-
-        assertEquals("http://example.com/path?q=1", http.url)
-        assertEquals("https://example.com", https.url)
-    }
-
-    @Test
-    fun rejectsUnknownOrMalformedLinks() {
-        assertNull(resolveNovelCaptionLink("javascript://alert/1"))
-        assertNull(resolveNovelCaptionLink("pixiv://artworks/1"))
-        assertNull(resolveNovelCaptionLink("pixiv://novels/not-a-number"))
-        assertNull(resolveNovelCaptionLink("pixiv://novels/0"))
-        assertNull(resolveNovelCaptionLink("pixiv://novels/1/extra"))
-        assertNull(resolveNovelCaptionLink("pixiv://novels/1?mode=unsafe"))
-        assertNull(resolveNovelCaptionLink("https:///missing-host"))
-        assertNull(resolveNovelCaptionLink("https://:443/missing-host"))
-        assertNull(resolveNovelCaptionLink("https://example.com:70000"))
-        assertNull(resolveNovelCaptionLink("https://example.com/\nunsafe"))
     }
 }
