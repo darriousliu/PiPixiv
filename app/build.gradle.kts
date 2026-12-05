@@ -7,14 +7,6 @@ import org.gradle.internal.extensions.stdlib.capitalized
 plugins {
     id("pixiv.android.application")
 //    alias(libs.plugins.baselineprofile)
-    alias(libs.plugins.hotswan.compiler) apply false
-}
-
-// 离线预览使用 -PcomposePreview=true 跳过插桩，Layoutlib 中没有运行的应用来初始化 HotSwan。
-if (providers.gradleProperty("hotSwanEnabled").orNull == "true" &&
-    providers.gradleProperty("composePreview").orNull != "true"
-) {
-    pluginManager.apply(libs.plugins.hotswan.compiler.get().pluginId)
 }
 
 if (project.findProperty("applyFirebasePlugins") == "true") {
