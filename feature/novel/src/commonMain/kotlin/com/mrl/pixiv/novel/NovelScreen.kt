@@ -96,7 +96,7 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelCaptionLinkTarget
 import com.mrl.pixiv.common.compose.ui.novel.NovelMetadataBottomSheet
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
 import com.mrl.pixiv.common.compose.ui.novel.resolveNovelCaptionLink
-import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -615,8 +615,7 @@ fun NovelScreen(
                             onTagClick = { tag ->
                                 navigationManager.navigateToSearchResultScreen(
                                     searchWord = tag,
-                                    isIdSearch = false,
-                                    searchMode = AppViewMode.NOVEL
+                                    searchType = SearchType.NOVEL
                                 )
                             },
                             onPixivImageClick = { illustId ->

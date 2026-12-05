@@ -1,7 +1,7 @@
 package com.mrl.pixiv.common.router
 
 import androidx.compose.ui.unit.dp
-import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.ImageUrls
 import com.mrl.pixiv.common.data.MetaSinglePage
@@ -204,11 +204,11 @@ class NavigationManagerTest {
         val originalSearch = searchNavigation.backStack.last()
         val originalStack = searchNavigation.backStack
         searchNavigation.forEntry(originalSearch.entryId)
-            .navigateToSearchResultScreen("cat", searchMode = AppViewMode.ILLUST)
+            .navigateToSearchResultScreen("cat", searchType = SearchType.ILLUST)
         val catResults = searchNavigation.backStack.last()
 
         searchNavigation.forEntry(catResults.entryId)
-            .navigateToSearchFromResults("cat", AppViewMode.ILLUST)
+            .navigateToSearchFromResults("cat", SearchType.ILLUST)
 
         assertEquals(originalSearch.entryId, searchNavigation.backStack.last().entryId)
         assertEquals(originalStack, searchNavigation.backStack)
@@ -217,19 +217,19 @@ class NavigationManagerTest {
         novelNavigation.navigateToNovelDetailScreen(2)
         val novel = novelNavigation.backStack.last()
         novelNavigation.forEntry(novel.entryId)
-            .navigateToSearchResultScreen("landscape", searchMode = AppViewMode.NOVEL)
+            .navigateToSearchResultScreen("landscape", searchType = SearchType.NOVEL)
         val landscapeResults = novelNavigation.backStack.last()
 
         novelNavigation.forEntry(landscapeResults.entryId)
-            .navigateToSearchFromResults("landscape", AppViewMode.NOVEL)
+            .navigateToSearchFromResults("landscape", SearchType.NOVEL)
 
         val prefilledSearch = novelNavigation.backStack.last()
-        assertEquals(Destination.Search("landscape", AppViewMode.NOVEL), prefilledSearch.destination)
+        assertEquals(Destination.Search("landscape", SearchType.NOVEL), prefilledSearch.destination)
 
         novelNavigation.forEntry(prefilledSearch.entryId)
-            .navigateToSearchResultScreen("landscape forest", searchMode = AppViewMode.NOVEL)
+            .navigateToSearchResultScreen("landscape forest", searchType = SearchType.NOVEL)
         assertEquals(
-            Destination.SearchResults("landscape forest", searchMode = AppViewMode.NOVEL),
+            Destination.SearchResults("landscape forest", searchType = SearchType.NOVEL),
             novelNavigation.currentDestination,
         )
         novelNavigation.popBackStack()

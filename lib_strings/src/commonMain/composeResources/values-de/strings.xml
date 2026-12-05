@@ -441,5 +441,6 @@
     <string name="search_manga_only">Nur Manga</string>
     <string name="search_series_only">Nur Romanserien</string>
     <string name="search_show_r18">R-18-Inhalte anzeigen</string>
+    <string name="search_show_r18_desc">Die ID-Suche findet genau die angegebene ID und ist von dieser Einstellung nicht betroffen</string>
     <string name="search_r18_only">Nur R-18</string>
 </resources>

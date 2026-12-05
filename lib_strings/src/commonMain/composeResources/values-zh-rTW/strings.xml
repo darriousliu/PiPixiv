@@ -441,5 +441,6 @@
     <string name="search_manga_only">只看漫畫</string>
     <string name="search_series_only">只看系列小說</string>
     <string name="search_show_r18">顯示 R-18 內容</string>
+    <string name="search_show_r18_desc">ID 搜尋為精確查找，不受此開關限制</string>
     <string name="search_r18_only">只看 R-18</string>
 </resources>

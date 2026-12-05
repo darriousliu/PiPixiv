@@ -36,8 +36,8 @@ import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.TagItem
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
-import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Novel
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.router.CommentType
 import com.mrl.pixiv.common.router.NavigationManager
@@ -96,8 +96,7 @@ fun NovelMetadataBottomSheet(
                 onDismissRequest()
                 navigationManager.navigateToSearchResultScreen(
                     searchWord = tag,
-                    isIdSearch = false,
-                    searchMode = AppViewMode.NOVEL,
+                    searchType = SearchType.NOVEL,
                 )
             },
             onCaptionLinkClick = { url ->

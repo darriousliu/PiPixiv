@@ -441,5 +441,6 @@
     <string name="search_manga_only">केवल मंगा</string>
     <string name="search_series_only">केवल उपन्यास शृंखलाएँ</string>
     <string name="search_show_r18">R-18 सामग्री दिखाएँ</string>
+    <string name="search_show_r18_desc">ID खोज सटीक ID ढूँढती है और इस सेटिंग से प्रभावित नहीं होती</string>
     <string name="search_r18_only">केवल R-18</string>
 </resources>

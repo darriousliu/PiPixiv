@@ -441,5 +441,6 @@
     <string name="search_manga_only">漫画のみ</string>
     <string name="search_series_only">シリーズ小説のみ</string>
     <string name="search_show_r18">R-18 作品を表示</string>
+    <string name="search_show_r18_desc">ID検索は完全一致で探すため、この設定の影響を受けません</string>
     <string name="search_r18_only">R-18 のみ</string>
 </resources>

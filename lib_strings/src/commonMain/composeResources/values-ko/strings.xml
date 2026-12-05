@@ -441,5 +441,6 @@
     <string name="search_manga_only">만화만 보기</string>
     <string name="search_series_only">시리즈 소설만 보기</string>
     <string name="search_show_r18">R-18 콘텐츠 표시</string>
+    <string name="search_show_r18_desc">ID 검색은 정확한 ID로 찾으므로 이 설정의 영향을 받지 않습니다</string>
     <string name="search_r18_only">R-18만 보기</string>
 </resources>

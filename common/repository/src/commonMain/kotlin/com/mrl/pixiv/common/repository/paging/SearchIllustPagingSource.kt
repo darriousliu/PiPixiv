@@ -13,9 +13,8 @@ import kotlinx.coroutines.CancellationException
 class SearchIllustPagingSource(
     private val query: SearchIllustQuery,
     isPremium: Boolean,
-    isIdSearch: Boolean,
     // 手动翻页和无限滚动共用筛选逻辑，翻页时保留当前搜索的全部条件。
-    private val source: FeedSource<Illust> = SearchIllustFeedSource(query, isPremium, isIdSearch),
+    private val source: FeedSource<Illust> = SearchIllustFeedSource(query, isPremium, isIdSearch = false),
 ) : PagingSource<SearchIllustQuery, Illust>() {
     override fun getRefreshKey(state: PagingState<SearchIllustQuery, Illust>): SearchIllustQuery? = null
 

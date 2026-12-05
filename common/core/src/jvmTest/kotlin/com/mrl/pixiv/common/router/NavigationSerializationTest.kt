@@ -1,7 +1,7 @@
 package com.mrl.pixiv.common.router
 
 import androidx.compose.runtime.saveable.SaverScope
-import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.discovery.CommunityUsersKind
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -90,8 +90,8 @@ class NavigationSerializationTest {
                 0,
                 sharedImage = PictureImageKey("pictures", "detail:2", 42, page = 1),
             ),
-            Destination.Search("風景", AppViewMode.NOVEL),
-            Destination.SearchResults("query", true, AppViewMode.NOVEL),
+            Destination.Search("風景", SearchType.NOVEL),
+            Destination.SearchResults("query", true, SearchType.NOVEL),
             Destination.Setting,
             Destination.NetworkSetting,
             Destination.NetworkDiagnostic,

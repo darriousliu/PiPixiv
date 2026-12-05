@@ -59,6 +59,7 @@ import com.mrl.pixiv.strings.search_result_display_mode_paged
 import com.mrl.pixiv.strings.search_series_only
 import com.mrl.pixiv.strings.search_setting
 import com.mrl.pixiv.strings.search_show_r18
+import com.mrl.pixiv.strings.search_show_r18_desc
 import com.mrl.pixiv.strings.search_type_all
 import com.mrl.pixiv.strings.settings_section_content_filters
 import com.mrl.pixiv.strings.settings_section_result_display
@@ -201,6 +202,7 @@ internal fun SearchSettingContent(
                     SettingSwitchRow(
                         title = stringResource(RStrings.search_show_r18),
                         icon = Icons.Rounded.Visibility,
+                        supportingText = stringResource(RStrings.search_show_r18_desc),
                         checked = showR18,
                         onCheckedChange = { enabled ->
                             onFilterDefaultsChange { copy(contentFilter = filter.withR18Enabled(enabled)) }

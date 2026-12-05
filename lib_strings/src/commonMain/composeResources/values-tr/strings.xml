@@ -441,5 +441,6 @@
     <string name="search_manga_only">Yalnızca manga</string>
     <string name="search_series_only">Yalnızca roman serileri</string>
     <string name="search_show_r18">R-18 içeriğini göster</string>
+    <string name="search_show_r18_desc">ID Arama tam olarak girilen ID'yi bulur ve bu ayardan etkilenmez</string>
     <string name="search_r18_only">Yalnızca R-18</string>
 </resources>

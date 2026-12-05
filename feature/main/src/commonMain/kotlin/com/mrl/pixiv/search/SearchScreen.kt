@@ -1,6 +1,7 @@
 package com.mrl.pixiv.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,9 +79,10 @@ import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.compose.ui.SectionHeader
-import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
+import com.mrl.pixiv.common.data.search.SearchType
+import com.mrl.pixiv.common.data.search.toSearchType
 import com.mrl.pixiv.common.repository.SearchRepository
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
@@ -101,11 +103,14 @@ import com.mrl.pixiv.strings.enter_keywords
 import com.mrl.pixiv.strings.find_for
 import com.mrl.pixiv.strings.id_search
 import com.mrl.pixiv.strings.illust
+import com.mrl.pixiv.strings.illusts
 import com.mrl.pixiv.strings.novel
+import com.mrl.pixiv.strings.novels
 import com.mrl.pixiv.strings.search_history
 import com.mrl.pixiv.strings.select_pixiv_link
 import com.mrl.pixiv.strings.users
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -115,15 +120,16 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SearchScreen(
     modifier: Modifier = Modifier,
     initialQuery: String = "",
-    searchMode: AppViewMode? = null,
+    searchType: SearchType? = null,
     viewModel: SearchViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
     val dispatch = viewModel::dispatch
     val state = viewModel.asState()
     val preferredMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
-    var entrySearchMode by rememberSaveable { mutableStateOf(searchMode) }
-    val appViewMode = entrySearchMode ?: preferredMode
+    var entrySearchType by rememberSaveable { mutableStateOf(searchType) }
+    val currentSearchType = entrySearchType ?: preferredMode.toSearchType()
+    val appViewMode = currentSearchType.viewMode
     val readClipboardOnSearch by SettingRepository.userPreferenceFlow
         .collectAsStateWithLifecycle { readClipboardOnSearch }
     val searchHistory by remember(appViewMode) {
@@ -135,6 +141,9 @@ fun SearchScreen(
             AppViewMode.NOVEL -> SearchRepository.novelSearchHistoryFlow.map { history ->
                 history.novelSearchHistory.map { it.keyword }
             }
+
+            // 用户搜索不记录历史。
+            null -> flowOf(emptyList())
         }
     }.collectAsStateWithLifecycle(emptyList())
     val searchIdHistory by remember(appViewMode) {
@@ -146,6 +155,8 @@ fun SearchScreen(
             AppViewMode.NOVEL -> SearchRepository.novelSearchIdHistoryFlow.map {
                 it?.toList().orEmpty()
             }
+
+            null -> flowOf(emptyList())
         }
     }.collectAsStateWithLifecycle(emptyList())
     val searchTextState = rememberTextFieldState(
@@ -229,22 +240,23 @@ fun SearchScreen(
         navigationManager.navigateToSearchResultScreen(
             searchWord = query,
             isIdSearch = state.isIdSearch,
-            searchMode = appViewMode,
+            searchType = currentSearchType,
         )
     }
 
     fun addSearchHistory(query: String) {
+        val mode = appViewMode ?: return
         if (state.isIdSearch) {
-            viewModel.addSearchIdHistory(query, appViewMode)
+            viewModel.addSearchIdHistory(query, mode)
         } else {
-            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
+            dispatch(SearchAction.AddSearchHistory(query, mode))
         }
     }
 
     SearchScreenContent(
         searchTextState = searchTextState,
         focusRequester = focusRequester,
-        appViewMode = appViewMode,
+        searchType = currentSearchType,
         isIdSearch = state.isIdSearch,
         history = if (state.isIdSearch) searchIdHistory else searchHistory,
         suggestions = state.autoCompleteSearchWords,
@@ -259,10 +271,13 @@ fun SearchScreen(
             }
         },
         onToggleIdSearch = { dispatch(SearchAction.UpdateIsIdSearch(!state.isIdSearch)) },
-        onModeChange = { mode ->
-            if (entrySearchMode != null) {
-                entrySearchMode = mode
+        onSearchTypeChange = { type ->
+            val mode = type.viewMode
+            // 结果页带入的类型只在本页切换；否则插画/小说和原来的切换按钮一样同步全局视图模式。
+            if (searchType != null || mode == null) {
+                entrySearchType = type
             } else {
+                entrySearchType = null
                 viewModel.switchViewMode(mode)
             }
         },
@@ -271,10 +286,12 @@ fun SearchScreen(
             openSearchResults(query)
         },
         onDeleteHistory = { query ->
-            if (state.isIdSearch) {
-                viewModel.deleteSearchIdHistory(query, appViewMode)
-            } else {
-                dispatch(SearchAction.DeleteSearchHistory(query, appViewMode))
+            appViewMode?.let { mode ->
+                if (state.isIdSearch) {
+                    viewModel.deleteSearchIdHistory(query, mode)
+                } else {
+                    dispatch(SearchAction.DeleteSearchHistory(query, mode))
+                }
             }
         },
         onSuggestionClick = { word ->
@@ -282,7 +299,7 @@ fun SearchScreen(
                 .replaceIn(searchTextState.text.toString(), word)
                 .trimEnd()
             searchTextState.setTextAndPlaceCursorAtEnd(query)
-            dispatch(SearchAction.AddSearchHistory(query, appViewMode))
+            appViewMode?.let { dispatch(SearchAction.AddSearchHistory(query, it)) }
             openSearchResults(query)
         },
         onSuggestionLongClick = { word ->
@@ -296,14 +313,14 @@ fun SearchScreen(
 internal fun SearchScreenContent(
     searchTextState: TextFieldState,
     focusRequester: FocusRequester,
-    appViewMode: AppViewMode,
+    searchType: SearchType,
     isIdSearch: Boolean,
     history: List<String>,
     suggestions: List<Tag>,
     onBack: () -> Unit,
     onSearch: () -> Unit,
     onToggleIdSearch: () -> Unit,
-    onModeChange: (AppViewMode) -> Unit,
+    onSearchTypeChange: (SearchType) -> Unit,
     onHistoryClick: (String) -> Unit,
     onDeleteHistory: (String) -> Unit,
     onSuggestionClick: (String) -> Unit,
@@ -318,8 +335,27 @@ internal fun SearchScreenContent(
     val bottomInsets = navigationBars.union(ime).only(WindowInsetsSides.Bottom)
     val density = LocalDensity.current
     val filterScrolls = ime.getBottom(density) > navigationBars.getBottom(density)
-    val idFilter: @Composable () -> Unit = {
-        Box(Modifier.padding(vertical = 8.dp)) {
+    // 第一排选择搜索对象，第二排是 ID 搜索。
+    val filters: @Composable () -> Unit = {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                SearchType.entries.forEach { type ->
+                    PillFilterChip(
+                        selected = searchType == type,
+                        onClick = { onSearchTypeChange(type) },
+                        label = stringResource(
+                            when (type) {
+                                SearchType.ILLUST -> RStrings.illusts
+                                SearchType.NOVEL -> RStrings.novels
+                                SearchType.USER -> RStrings.users
+                            }
+                        ),
+                    )
+                }
+            }
             PillFilterChip(
                 selected = isIdSearch,
                 onClick = onToggleIdSearch,
@@ -345,12 +381,6 @@ internal fun SearchScreenContent(
                 onSearch = onSearch,
             )
         },
-        floatingActionButton = {
-            ViewModeToggleButton(
-                currentMode = appViewMode,
-                onModeChange = onModeChange,
-            )
-        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -359,15 +389,15 @@ internal fun SearchScreenContent(
         ) {
             // 键盘展开时，筛选开关随列表滚动，给建议和历史记录保留可用高度。
             if (!filterScrolls) {
-                Box(Modifier.padding(horizontal = edgePadding)) { idFilter() }
+                Box(Modifier.padding(horizontal = edgePadding)) { filters() }
             }
             SearchInputList(
-                scrollableFilter = if (filterScrolls) idFilter else null,
+                scrollableFilter = if (filterScrolls) filters else null,
                 showHistory = searchTextState.text.isEmpty(),
                 history = history,
                 suggestions = suggestions,
                 edgePadding = edgePadding,
-                bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(fabCount = 1),
+                bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(),
                 onHistoryClick = onHistoryClick,
                 onDeleteHistory = onDeleteHistory,
                 onSuggestionClick = onSuggestionClick,

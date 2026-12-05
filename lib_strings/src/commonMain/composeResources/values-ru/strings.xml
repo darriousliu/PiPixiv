@@ -441,5 +441,6 @@
     <string name="search_manga_only">Только манга</string>
     <string name="search_series_only">Только серии романов</string>
     <string name="search_show_r18">Показывать контент R-18</string>
+    <string name="search_show_r18_desc">Поиск по ID находит точное совпадение и не зависит от этого параметра</string>
     <string name="search_r18_only">Только R-18</string>
 </resources>

@@ -38,6 +38,7 @@ import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
+import com.mrl.pixiv.common.data.search.toSearchType
 import com.mrl.pixiv.common.repository.BookmarkedTagRepository
 import com.mrl.pixiv.common.repository.SearchRepository
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -67,7 +68,7 @@ fun BookmarkedTagsScreen(
             }
             navigationManager.navigateToSearchResultScreen(
                 searchWord = tag.name,
-                searchMode = appViewMode,
+                searchType = appViewMode.toSearchType(),
             )
         },
         onRemoveTag = BookmarkedTagRepository::removeTag,
