@@ -41,7 +41,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 - 📖 **Novel reader**: Read in an immersive view with adjustable font size and line spacing, and switch chapters from a bottom toolbar. Reading progress is saved automatically, with series contents, Pixiv reading markers, and TXT export.
 - 🤖 **AI translation**: Translate novels with OpenAI, Claude, Gemini, or compatible endpoints. Translations stream in and are cached locally.
 - 👥 **Multiple accounts**: Sign in with OAuth or a web cookie and switch accounts instantly. Browsing history and reading progress are kept separately for each account.
-- 🌐 **Network options**: Use the system proxy, a direct connection, or an HTTP / SOCKS proxy. Android and desktop also support ECH, and a built-in network check helps diagnose problems.
+- 🌐 **Network options**: Use the system proxy, a direct connection, or an HTTP / SOCKS proxy. ECH is supported on Android, iOS, and desktop, and a built-in network check helps diagnose problems.
 - 🖥️ **Screens and appearance**: Adaptive layouts for phones, tablets, and desktops, a customizable theme color and dark mode, 13 interface languages, and keyboard shortcuts on desktop.
 
 <details>
@@ -73,7 +73,8 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 - Immersive reading with adjustable font size and line spacing and a draggable scrollbar. Your position is kept when you change the layout or resize a split pane, and the text column has a maximum width on wide screens.
 - A floating toolbar at the bottom of the reader offers previous chapter, back to top, and next chapter. While you read, it shrinks to a progress pill that expands when tapped.
 - See the full title, tags, synopsis, publication date, and statistics. While reading, view series information and jump to the author's profile or the series contents.
-- Open and zoom in on images embedded in a novel.
+- Images embedded in a novel fill the text column at their original aspect ratio, and you can open and zoom in on them.
+- Supports all pixiv novel markup: chapter titles, page jumps, bold, italics, emphasis dots, ruby, and links.
 - Continue a series from its contents page, which shows the last-read chapter and progress percentage. While reading, open the chapter list in a bottom sheet to jump to another chapter.
 - Reading progress is saved and restored automatically. Supports Pixiv novel reading markers and TXT export.
 - Add novels to Read Later, even without AI translation set up.
@@ -87,7 +88,8 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Search
 
-- Search illustrations, novels, and users, sorted by popularity, date, and more.
+- Pick illustrations, novels, or users from the filter row on the search page, and sort results by popularity, date, and more.
+- ID Search looks up a single artwork, novel, or user of the selected type by its exact ID, regardless of the R-18 setting.
 - Tap the search term on a results page to add more tags to the current search.
 - Set the default matching mode, sorting, and AI content filter. Illustration and novel searches each remember their last sorting and filters across restarts.
 - Show results as a continuous scroll or in pages, with previous / next and jump-to-page controls where supported.
@@ -104,7 +106,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Network and privacy
 
-- Use the system proxy by default, or switch to a direct connection or a manual HTTP / SOCKS proxy. New requests use the saved setting immediately. Android and desktop also offer an ECH mode. Web sign-in uses the selected connection mode where the platform supports it and the system network otherwise.
+- Use the system proxy by default, or switch to a direct connection or a manual HTTP / SOCKS proxy. New requests use the saved setting immediately. Android, iOS, and desktop also offer an ECH mode. Web sign-in uses the selected connection mode where the platform supports it and the system network otherwise.
 - Set a custom App API proxy domain in **Network settings**, and run a **Network check** for DNS, the Pixiv API, the Pixiv website, sign-in, and image downloads.
 - When Pixiv is under maintenance or its servers return an error, pages say so instead of showing a generic network error.
 - Choose whether R-18 content is shown and whether the clipboard is read when you open Search. Android Default, iOS, and desktop users can turn off anonymous usage statistics.
@@ -114,10 +116,10 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 - Choose a theme color in **Settings → Appearance**: use your wallpaper colors on Android 12 and later, pick one of 10 presets, or set a custom color. You can also set the palette style and dark mode, use a pure black background in dark mode, and check changes in a live preview.
 - General settings: language, image source, grid columns, private bookmarks, and more. The bottom navigation can be a floating liquid-glass bar or a standard bar.
-- Deep link support.
+- Deep link support. Links to pixiv artworks, novels, and users in descriptions and novel text open in the app.
 - Clear the cache and import or export backups in **App data**. If any items are pending after an upgrade, retry them one by one in **Data recovery**, or import and export legacy data packages.
-- View logs from the current and previous runs in **Settings → About → App logs**, filter them by level, and copy or share them.
-- Update dialogs show release notes as Markdown. Open the Telegram updates channel from **Settings → About**.
+- View logs from the current and previous runs in **My → About → App logs**, filter them by level, and copy or share them.
+- When a new version is available, an update dialog opens at launch with the release notes in Markdown, and Download opens the installer for your platform in the browser. Once closed, it stays hidden for the rest of the day. Installs from stores such as F-Droid or Obtainium show only a badge. Open the Telegram updates channel from **My → About**.
 
 #### Desktop
 
@@ -205,8 +207,8 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 | UI | Compose Multiplatform, Material 3 Expressive, adaptive layouts; MaterialKolor generates theme colors from a seed color |
 | Navigation | Navigation 3 |
 | Dependency injection | Koin, Koin Annotations (KSP) |
-| Networking | Ktor and Ktorfit; OkHttp engine on Android and desktop, Darwin engine on iOS |
-| ECH | ECH configs fetched over DoH, connections made with Conscrypt (Android and desktop) |
+| Networking | Ktor and Ktorfit; OkHttp engine on Android and desktop, Darwin engine on iOS, with a custom engine for Pixiv requests in ECH mode |
+| ECH | ECH configs fetched over DoH; Conscrypt connections on Android and desktop, and a rustls-based Rust transport called through cinterop on iOS |
 | Storage | Room 3 (bundled SQLite), MMKV ([mmkv-kotlin](https://github.com/darriousliu/mmkv-kotlin)) |
 | Images | Coil 3, ZoomImage |
 | Foundations | Kotlin Coroutines / Flow, kotlinx.serialization, Kermit, FileKit |
@@ -219,7 +221,7 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 - **Convention plugins**: `pixiv.multiplatform`, `pixiv.multiplatform.compose`, `pixiv.android.application`, and `pixiv.desktop.compose` in `build-logic` keep module build configuration consistent.
 - **Dependencies**: Versions live in [`gradle/libs.versions.toml`](./gradle/libs.versions.toml), and Renovate opens upgrade PRs automatically. FOSS builds check the dependency graph to make sure no analytics dependencies slip in.
 - **CI**: Every push to `develop` builds all platforms. Pushing a version tag builds six packages (Android Default / FOSS, iOS, Windows, macOS, Linux) and collects them in a release. Localization consistency and Fastlane metadata are checked as well.
-- **Performance and tooling**: A Baseline Profile speeds up Android startup. During development, desktop supports Compose Hot Reload and Android supports HotSwan hot reload.
+- **Performance and tooling**: A Baseline Profile speeds up Android startup. During development, desktop supports Compose Hot Reload and Android and the iOS Simulator support HotSwan hot reload.
 
 ## Building locally
 
@@ -227,7 +229,7 @@ Requirements:
 
 - JDK 25 (Gradle downloads the toolchain through Foojay if it is missing)
 - An Android Studio release that supports Android Gradle Plugin 9.5
-- macOS and Xcode to build for iOS
+- macOS, Xcode, and rustup to build for iOS (`common/network/rust/rust-toolchain.toml` selects the stable Rust channel and the iOS targets)
 
 For local builds, pass `-PapplyFirebasePlugins=false` to build the FOSS variant, so you don't need the Firebase and Sentry configuration files:
 
