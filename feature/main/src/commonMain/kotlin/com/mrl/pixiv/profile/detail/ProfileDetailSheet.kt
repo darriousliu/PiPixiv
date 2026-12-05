@@ -449,10 +449,15 @@ internal fun hasProfileDetails(userInfo: UserDetailResp): Boolean {
 
 private val profileHtmlTag = Regex("""</?[a-z][a-z0-9]*(?:\s+[^<>]*|/?)>""", RegexOption.IGNORE_CASE)
 
+// 空白与 Unicode 分隔符（Zs/Zl/Zp）。不用 \p{Z}：Kotlin/Native 的字符类含 \p{Z} 时排除失效，iOS 上网址会吞掉后续整段文字。
+private const val PROFILE_SPACE_CHARS = "\\s\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000"
+
 private val profileHttpUrl = Regex(
-    """https?://[^\s\p{Z}<>"'“”‘’「」『』（）［］｛｝〈〉《》【】＜＞＂＇，。！？；：、]+""",
+    """https?://[^$PROFILE_SPACE_CHARS<>"'“”‘’「」『』（）［］｛｝〈〉《》【】＜＞＂＇，。！？；：、]+""",
     RegexOption.IGNORE_CASE,
 )
+
+private val profileLineBreak = Regex("""[$PROFILE_SPACE_CHARS]*[\r\n][$PROFILE_SPACE_CHARS]*""")
 
 internal fun profileCommentText(
     comment: String,
@@ -495,5 +500,5 @@ internal fun profileCommentText(
 
 internal fun profileCommentPreview(comment: String): String =
     profileCommentText(comment, linkStyles = null, onLinkClick = null).text
-        .replace(Regex("""[\s\p{Z}]*[\r\n][\s\p{Z}]*"""), " ")
+        .replace(profileLineBreak, " ")
         .trim()
