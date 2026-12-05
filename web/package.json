@@ -2,6 +2,9 @@
   "name": "pipixiv-web",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "tools/eslint-config"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -21,8 +24,12 @@
     "@types/react-dom": "^19",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10",
-    "eslint-config-next": "16.5.0",
     "typescript": "^7"
+  },
+  "overrides": {
+    "ts-api-utils": {
+      "typescript": "~6.0.3"
+    }
   },
   "engines": {
     "node": ">=20.9.0"
