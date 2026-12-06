@@ -10,13 +10,18 @@ import com.mrl.pixiv.common.ai.provider.GeminiTextClient
 import com.mrl.pixiv.common.ai.provider.OpenAiTextClient
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -107,14 +112,15 @@ class NovelAiTranslationService(
                     maxParagraphCount = chunkPlan.maxParagraphCount,
                 )
             }
-            val remainingTranslations = requests.drop(1).map { request ->
-                async(start = CoroutineStart.LAZY) {
-                    generateCompleteText(
+            val remainingStreams = requests.drop(1).map { request ->
+                launchBufferedChunkStream(
+                    generateTextStream(
                         client = client,
                         request = request,
                         maxConcurrentRequests = config.maxConcurrentRequests,
+                        onPermitAcquired = {},
                     )
-                }
+                )
             }
             combineTranslatedChunks(
                 firstChunk = generateTextStream(
@@ -122,10 +128,10 @@ class NovelAiTranslationService(
                     request = requests.first(),
                     maxConcurrentRequests = config.maxConcurrentRequests,
                     onPermitAcquired = {
-                        remainingTranslations.forEach { it.start() }
+                        remainingStreams.forEach { it.start() }
                     },
                 ),
-                remainingChunks = remainingTranslations,
+                remainingChunks = remainingStreams,
                 totalChunks = chunks.size,
             ).collect { emit(it) }
         }
@@ -197,22 +203,6 @@ class NovelAiTranslationService(
             extraBody = config.extraBody,
             generationTimeoutMillis = config.generationTimeoutSeconds.toLong() * MILLIS_PER_SECOND,
         )
-    }
-
-    private suspend fun generateCompleteText(
-        client: AiTextProviderClient,
-        request: AiTextRequest,
-        maxConcurrentRequests: Int,
-    ): String {
-        return translationLimiter.withPermit(maxConcurrentRequests) {
-            val translated = client.generateText(request).text
-
-            require(translated.isNotBlank()) {
-                "AI returned empty translation."
-            }
-
-            translated
-        }
     }
 
     private fun generateTextStream(
@@ -404,24 +394,126 @@ private data class ChunkPlan(
     val maxParagraphCount: Int,
 )
 
+/**
+ * 封装单个后续分片的后台流式任务与无界增量缓冲区。
+ *
+ * - 并发 = 1 时按队列顺序获取许可并实时流式吐出，不再出现第 1 片后干转 loading；
+ * - 并发 > 1 时可提前并发预跑并缓冲增量，轮到该片展示时合并吐出已有缓冲并无缝续接实时流。
+ */
+internal class StreamingChunkHandle(
+    private val events: ReceiveChannel<AiTextStreamEvent>,
+    private val job: Job,
+) {
+    val isCancelled: Boolean
+        get() = job.isCancelled
+
+    fun start() {
+        job.start()
+    }
+
+    fun cancel() {
+        if (!job.isCompleted) job.cancel()
+        events.cancel()
+    }
+
+    fun asFlow(): Flow<AiTextStreamEvent> = flow {
+        val pendingDelta = StringBuilder()
+        while (true) {
+            val first = events.receiveCatching()
+            if (first.isClosed) {
+                first.exceptionOrNull()?.let { throw it }
+                break
+            }
+            var completedEvent: AiTextStreamEvent.Completed? = null
+
+            fun accept(event: AiTextStreamEvent) {
+                when (event) {
+                    is AiTextStreamEvent.Delta -> pendingDelta.append(event.text)
+                    is AiTextStreamEvent.Completed -> completedEvent = event
+                }
+            }
+
+            accept(first.getOrThrow())
+            // 合并缓冲区里已经到达的连续增量，避免后台预跑分片切换时逐 token 重复拼接整篇文本。
+            while (completedEvent == null) {
+                val next = events.tryReceive()
+                if (next.isSuccess) {
+                    accept(next.getOrThrow())
+                } else {
+                    if (next.isClosed) {
+                        next.exceptionOrNull()?.let { throw it }
+                    }
+                    break
+                }
+            }
+
+            val completed = completedEvent
+            if (completed != null) {
+                pendingDelta.clear()
+                emit(completed)
+            } else if (pendingDelta.isNotEmpty()) {
+                emit(AiTextStreamEvent.Delta(pendingDelta.toString()))
+                pendingDelta.clear()
+            }
+        }
+        job.join()
+    }
+}
+
+internal fun CoroutineScope.launchBufferedChunkStream(
+    stream: Flow<AiTextStreamEvent>,
+    start: CoroutineStart = CoroutineStart.LAZY,
+): StreamingChunkHandle {
+    val channel = Channel<AiTextStreamEvent>(Channel.UNLIMITED)
+    val job = launch(start = start) {
+        try {
+            stream.collect { event ->
+                channel.send(event)
+            }
+            channel.close()
+        } catch (cancelled: CancellationException) {
+            channel.close(cancelled)
+            throw cancelled
+        } catch (throwable: Throwable) {
+            channel.close(throwable)
+        }
+    }
+    return StreamingChunkHandle(channel, job)
+}
+
 internal fun combineTranslatedChunks(
     firstChunk: Flow<AiTextStreamEvent>,
-    remainingChunks: List<Deferred<String>>,
+    remainingChunks: List<StreamingChunkHandle>,
     totalChunks: Int,
 ): Flow<NovelTranslationStreamProgress> = flow {
-    val translated = StringBuilder()
-    var firstCompleted = false
+    val committedPrefix = StringBuilder()
     var completedChunks = 0
 
-    try {
-        firstChunk.collect { event ->
+    suspend fun FlowCollector<NovelTranslationStreamProgress>.collectChunk(
+        chunkEvents: Flow<AiTextStreamEvent>,
+        chunkIndex: Int,
+    ) {
+        val chunkBuffer = StringBuilder()
+        var chunkCompleted = false
+        val needsSeparator = committedPrefix.isNotEmpty()
+
+        chunkEvents.collect { event ->
             when (event) {
                 is AiTextStreamEvent.Delta -> {
-                    if (!firstCompleted && event.text.isNotEmpty()) {
-                        translated.append(event.text)
+                    if (!chunkCompleted && event.text.isNotEmpty()) {
+                        chunkBuffer.append(event.text)
+                        val combined = if (needsSeparator) {
+                            buildString(committedPrefix.length + 1 + chunkBuffer.length) {
+                                append(committedPrefix)
+                                append('\n')
+                                append(chunkBuffer)
+                            }
+                        } else {
+                            chunkBuffer.toString()
+                        }
                         emit(
                             NovelTranslationStreamProgress(
-                                text = translated.toString(),
+                                text = combined,
                                 completedChunks = completedChunks,
                                 totalChunks = totalChunks,
                                 isComplete = false,
@@ -431,52 +523,41 @@ internal fun combineTranslatedChunks(
                 }
 
                 is AiTextStreamEvent.Completed -> {
-                    check(!firstCompleted) {
+                    check(!chunkCompleted) {
                         "AI emitted more than one completion event."
                     }
                     require(event.text.isNotBlank()) {
                         "AI returned empty translation."
                     }
-                    translated.clear()
-                    translated.append(event.text)
-                    firstCompleted = true
-                    completedChunks = 1
+                    if (needsSeparator) committedPrefix.append('\n')
+                    committedPrefix.append(event.text)
+                    chunkCompleted = true
+                    completedChunks = chunkIndex + 1
                     emit(
                         NovelTranslationStreamProgress(
-                            text = translated.toString(),
+                            text = committedPrefix.toString(),
                             completedChunks = completedChunks,
                             totalChunks = totalChunks,
-                            isComplete = totalChunks == 1,
+                            isComplete = completedChunks == totalChunks,
                         )
                     )
                 }
             }
         }
 
-        check(firstCompleted) {
+        check(chunkCompleted) {
             "AI stream ended before a completion event."
         }
+    }
 
-        remainingChunks.forEach { deferred ->
-            val next = deferred.await()
-            require(next.isNotBlank()) {
-                "AI returned empty translation."
-            }
-            if (translated.isNotEmpty()) translated.append('\n')
-            translated.append(next)
-            completedChunks += 1
-            emit(
-                NovelTranslationStreamProgress(
-                    text = translated.toString(),
-                    completedChunks = completedChunks,
-                    totalChunks = totalChunks,
-                    isComplete = completedChunks == totalChunks,
-                )
-            )
+    try {
+        collectChunk(firstChunk, chunkIndex = 0)
+        remainingChunks.forEachIndexed { offset, handle ->
+            collectChunk(handle.asFlow(), chunkIndex = offset + 1)
         }
     } finally {
-        remainingChunks.forEach { deferred ->
-            if (!deferred.isCompleted) deferred.cancel()
+        remainingChunks.forEach { handle ->
+            handle.cancel()
         }
     }
 }

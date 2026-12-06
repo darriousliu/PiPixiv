@@ -26,15 +26,25 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class NovelTranslationStreamingTest {
     @Test
-    fun appendsConcurrentChunksOnlyInSourceOrder() = runTest {
-        val second = async {
-            delay(50.milliseconds)
-            "B"
-        }
-        val third = async {
-            delay(1.milliseconds)
-            "C"
-        }
+    fun appendsConcurrentChunksOnlyInSourceOrderAndStreamsSubsequentDeltas() = runTest {
+        val second = launchBufferedChunkStream(
+            stream = flow {
+                delay(20.milliseconds)
+                emit(AiTextStreamEvent.Delta("B1"))
+                delay(30.milliseconds)
+                emit(AiTextStreamEvent.Delta("B2"))
+                emit(AiTextStreamEvent.Completed("B1B2"))
+            },
+            start = CoroutineStart.DEFAULT,
+        )
+        val third = launchBufferedChunkStream(
+            stream = flow {
+                delay(1.milliseconds)
+                emit(AiTextStreamEvent.Delta("C"))
+                emit(AiTextStreamEvent.Completed("C"))
+            },
+            start = CoroutineStart.DEFAULT,
+        )
 
         val progress = combineTranslatedChunks(
             firstChunk = flowOf(
@@ -45,23 +55,60 @@ class NovelTranslationStreamingTest {
             totalChunks = 3,
         ).toList()
 
-        assertEquals("A\nB\nC", progress.last().text)
+        assertEquals("A\nB1B2\nC", progress.last().text)
         assertTrue(progress.last().isComplete)
+        // 第 2 片在轮到自己时仍在生成，必须实时吐出增量 B1 再吐出 B1B2；第 3 片已完成则按序追加。
         assertEquals(
-            listOf("A", "A\nB", "A\nB\nC"),
+            listOf("A", "A\nB1", "A\nB1B2", "A\nB1B2\nC"),
             progress.map { it.text }.distinct(),
         )
     }
 
     @Test
+    fun singleConcurrencyStreamsEveryChunkSequentiallyWithoutBlocking() = runTest {
+        val limiter = NovelTranslationLimiter()
+        val second = launchBufferedChunkStream(
+            stream = flow {
+                limiter.withPermit(1) {
+                    emit(AiTextStreamEvent.Delta("二前半"))
+                    delay(10.milliseconds)
+                    emit(AiTextStreamEvent.Delta("二后半"))
+                    emit(AiTextStreamEvent.Completed("二前半二后半"))
+                }
+            },
+            start = CoroutineStart.LAZY,
+        )
+
+        val progress = combineTranslatedChunks(
+            firstChunk = flow {
+                limiter.withPermit(1) {
+                    second.start()
+                    emit(AiTextStreamEvent.Delta("一"))
+                    emit(AiTextStreamEvent.Completed("一"))
+                }
+            },
+            remainingChunks = listOf(second),
+            totalChunks = 2,
+        ).toList()
+
+        assertEquals(
+            listOf("一", "一\n二前半", "一\n二前半二后半"),
+            progress.map { it.text }.distinct(),
+        )
+        assertTrue(progress.last().isComplete)
+    }
+
+    @Test
     fun cancellationCancelsPendingChunkRequests() = runTest {
         var firstStreamCancelled = false
-        val second = backgroundScope.async<String> {
-            awaitCancellation()
-        }
-        val third = backgroundScope.async<String> {
-            awaitCancellation()
-        }
+        val second = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.DEFAULT,
+        )
+        val third = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.DEFAULT,
+        )
 
         combineTranslatedChunks(
             firstChunk = flow {
@@ -83,9 +130,10 @@ class NovelTranslationStreamingTest {
 
     @Test
     fun incompleteFirstStreamFailsAndCancelsPendingChunks() = runTest {
-        val pending = backgroundScope.async<String>(start = CoroutineStart.LAZY) {
-            awaitCancellation()
-        }
+        val pending = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.LAZY,
+        )
 
         assertFailsWith<IllegalStateException> {
             combineTranslatedChunks(
