@@ -340,7 +340,8 @@
       "iosHelp": "如何安装 IPA？",
       "windows": "下载 MSI",
       "macos": "下载 DMG",
-      "linux": "下载 tar.gz"
+      "linux": "下载 AppImage",
+      "linuxDeb": "下载 deb"
     }
   },
   "opensource": {

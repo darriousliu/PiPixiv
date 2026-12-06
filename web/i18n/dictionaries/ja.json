@@ -340,7 +340,8 @@
       "iosHelp": "IPAのインストール方法",
       "windows": "MSIをダウンロード",
       "macos": "DMGをダウンロード",
-      "linux": "tar.gzをダウンロード"
+      "linux": "AppImageをダウンロード",
+      "linuxDeb": "debをダウンロード"
     }
   },
   "opensource": {

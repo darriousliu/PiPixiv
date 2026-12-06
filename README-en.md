@@ -137,7 +137,7 @@ Current source version: **2.8.1**. Installers for every platform are on [GitHub 
 | iOS | iOS 18 or later | Unsigned IPA; sign it yourself before installing |
 | Windows | x86_64 | MSI |
 | macOS | Apple Silicon (arm64) | DMG |
-| Linux | x86_64 | tar.gz |
+| Linux | x86_64 | AppImage / deb |
 
 Android comes in two variants:
 
@@ -183,7 +183,7 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 | Module | Responsibility |
 | --- | --- |
 | `app` | Android entry point: Default / FOSS builds, signing, and the Baseline Profile |
-| `desktopApp` | Desktop entry point, packaged as MSI, DMG, and tar.gz with Nucleus |
+| `desktopApp` | Desktop entry point, packaged as MSI, DMG, AppImage, and deb with Nucleus |
 | `iosApp`, `iosExport` | Xcode project; `iosExport` uses Swift Export to expose shared code to Swift as `PiPixivKit` |
 | `composeApp` | Shared app shell that assembles the feature modules, navigation, and dependency injection |
 | `feature/*` | Screens split by feature, such as `picture`, `novel`, `manga`, `collection`, and `setting` |

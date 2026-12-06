@@ -99,9 +99,11 @@ nucleus {
             includeAllModules = true
             cleanupNativeLibs = true
             enableAotCache = desktopAotEnabled
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.RawAppImage)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.AppImage, TargetFormat.Deb)
             packageName = rootProject.name
             packageVersion = findProperty("versionName")?.toString()
+            description = "An open-source third-party Pixiv client built with Compose Multiplatform"
+            homepage = "https://github.com/darriousliu/PiPixiv"
             windows {
                 iconFile.set(file("icons/pipixiv.ico"))
                 shortcut = true
@@ -116,6 +118,12 @@ nucleus {
             linux {
                 iconFile.set(file("icons/pipixiv.png"))
                 shortcut = true
+                appCategory = "Graphics"
+                // electron-builder 打 deb 时必须有维护者，否则直接失败。
+                debMaintainer = "Darrious Liu <60057825+master-lzh@users.noreply.github.com>"
+                // 覆盖 electron-builder 为 Electron 预设的依赖：Tao 窗口需要 GTK3，
+                // 登录页 WebView 需要 WebKitGTK 4.1，AWT 需要 libXtst。
+                debDepends = listOf("libgtk-3-0", "libwebkit2gtk-4.1-0", "libxtst6")
             }
             macOS {
                 iconFile.set(file("icons/pipixiv.icns"))
@@ -167,7 +175,13 @@ if (desktopAotEnabled && findProperty("debug") != "true") {
             commandLine(launcher.absolutePath)
         }
     }
-    tasks.matching { it.name in setOf("packageReleaseDmg", "packageReleaseMsi") }.configureEach {
+    val aotPackageTasks = setOf(
+        "packageReleaseDmg",
+        "packageReleaseMsi",
+        "packageReleaseAppImage",
+        "packageReleaseDeb",
+    )
+    tasks.matching { it.name in aotPackageTasks }.configureEach {
         dependsOn(verifyReleaseAotCache)
     }
 }

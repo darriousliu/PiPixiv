@@ -137,7 +137,7 @@
 | iOS | iOS 18 以上 | 未簽署的 IPA，需自行簽署後安裝 |
 | Windows | x86_64 | MSI |
 | macOS | Apple Silicon（arm64） | DMG |
-| Linux | x86_64 | tar.gz |
+| Linux | x86_64 | AppImage / deb |
 
 Android 提供兩種版本。
 
@@ -183,7 +183,7 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 | 模組 | 用途 |
 | --- | --- |
 | `app` | Android 進入點，負責 Default / FOSS 兩種版本的建置、簽署和 Baseline Profile |
-| `desktopApp` | 桌面版進入點，使用 Nucleus 封裝 MSI、DMG 和 tar.gz |
+| `desktopApp` | 桌面版進入點，使用 Nucleus 封裝 MSI、DMG、AppImage 和 deb |
 | `iosApp`、`iosExport` | Xcode 專案與匯出模組。`iosExport` 透過 Swift Export 將共用程式碼匯出為 `PiPixivKit`，供 Swift 呼叫 |
 | `composeApp` | 共用的應用程式框架，整合所有功能模組，組合導覽和依賴注入設定 |
 | `feature/*` | 依功能劃分的頁面，包括 `picture`、`novel`、`manga`、`collection`、`setting` 等 |

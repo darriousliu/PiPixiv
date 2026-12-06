@@ -341,7 +341,8 @@
       "iosHelp": "How to install the IPA?",
       "windows": "Download MSI",
       "macos": "Download DMG",
-      "linux": "Download tar.gz"
+      "linux": "Download AppImage",
+      "linuxDeb": "Download deb"
     }
   },
   "opensource": {

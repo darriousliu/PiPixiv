@@ -24,6 +24,7 @@ import com.mrl.pixiv.common.repository.GithubAsset
 import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.linuxPackageFormat
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.download
@@ -91,7 +92,9 @@ private fun GitHubRelease.getCurrentFlavorAsset(): GithubAsset? {
         is Platform.Desktop -> when (platform) {
             Platform.Desktop.Windows -> assets.find { it.name.contains(".msi") }
             Platform.Desktop.MacOS -> assets.find { it.name.contains(".dmg") }
-            Platform.Desktop.Linux -> assets.find { it.name.contains(".tar.gz") }
+            Platform.Desktop.Linux -> linuxPackageFormat?.let { format ->
+                assets.find { it.name.endsWith(format.extension) }
+            }
         }
     }
 }

@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import { siteConfig } from "./site";
 
-export type AssetKey = "android-default" | "ios" | "windows" | "macos" | "linux";
+export type AssetKey = "android-default" | "ios" | "windows" | "macos" | "linux" | "linux-deb";
 
 export interface ReleaseAsset {
   url: string;
@@ -28,7 +28,8 @@ const ASSET_RULES: [AssetKey, RegExp][] = [
   ["ios", /\.ipa$/i],
   ["windows", /windows.*\.msi$/i],
   ["macos", /macos.*\.dmg$/i],
-  ["linux", /linux.*\.tar\.gz$/i],
+  ["linux", /linux.*\.AppImage$/i],
+  ["linux-deb", /linux.*\.deb$/i],
 ];
 
 interface GitHubAsset {
