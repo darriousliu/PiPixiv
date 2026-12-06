@@ -78,6 +78,7 @@ import com.mrl.pixiv.strings.word_count
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -95,7 +96,7 @@ private const val KEY_CAPTION = "caption"
 private const val KEY_VIEW_COMMENTS = "view_comments"
 private const val KEY_DIVIDER = "divider"
 private const val KEY_TRANSLATION_WAITING = "translation_waiting"
-private const val KEY_TRANSLATION_STREAMING_LOADING = "translation_streaming_loading"
+private const val KEY_TRANSLATION_STREAMING_STATUS = "translation_streaming_status"
 private const val KEY_SPACER_END = "spacer_end"
 
 private const val CONTENT_TYPE_TEXT = 1
@@ -147,6 +148,7 @@ internal fun NovelReaderContent(
     onSeriesClick: (Long) -> Unit,
     onLinkClick: (String) -> Unit,
     onCommentClick: () -> Unit,
+    onResumeTranslation: () -> Unit,
     modifier: Modifier = Modifier,
     streamingSlicesFlow: StateFlow<List<NovelStreamingSlice>> = EmptyStreamingSlicesFlow,
     onStreamingCompletedAnchor: (NovelStreamingCompletionAnchor) -> Unit = {},
@@ -188,7 +190,7 @@ internal fun NovelReaderContent(
         paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
     val revealController = remember(novel.id) { NovelTranslationRevealController() }
     val latestCommittedSlices = remember(novel.id) { StreamingSlicesRef() }
-    // 仅在 LazyColumn 的 Streaming 分支内读取，确保每 50ms 切片更新不会重组外层阅读器与元数据项。
+    // 仅在 LazyColumn 的切片分支内读取，避免每 50ms 重组外层阅读器与元数据项。
     var displayedStreamingSlices by remember(novel.id) {
         mutableStateOf<List<NovelStreamingSlice>>(emptyList())
     }
@@ -201,19 +203,20 @@ internal fun NovelReaderContent(
     }
     LaunchedEffect(
         novel.id,
-        state.translationPresentation,
+        state.showsTranslationSlices,
+        state.isTranslationRequestRunning,
         state.isTranslated,
         state.isShowingOriginalText,
         streamingSlicesFlow,
     ) {
-        when (val presentation = state.translationPresentation) {
-            NovelTranslationPresentation.Waiting -> {
+        when {
+            state.isTranslationRequestRunning && !state.showsTranslationSlices -> {
                 revealController.reset()
                 latestCommittedSlices.value = emptyList()
                 displayedStreamingSlices = emptyList()
             }
 
-            is NovelTranslationPresentation.Streaming -> {
+            state.showsTranslationSlices && state.isTranslationRequestRunning -> {
                 var pendingSlices: List<NovelStreamingSlice>? = null
                 var lastCommitMark = TimeSource.Monotonic.markNow()
 
@@ -226,24 +229,27 @@ internal fun NovelReaderContent(
                 }
 
                 // 兼容预览/测试直接通过 presentation.spans 传入流式数据的路径。
+                val presentation = state.translationPresentation as NovelTranslationPresentation.Streaming
                 if (streamingSlicesFlow.value.isEmpty() && presentation.spans.isNotEmpty()) {
                     commit(splitNovelSpansForStreaming(presentation.spans))
                 }
 
                 launch {
-                    streamingSlicesFlow.collect { slices ->
-                        if (slices.isEmpty()) return@collect
-                        val isFirst = latestCommittedSlices.value.isEmpty()
-                        val scrolling = listState.isScrollInProgress
-                        if (isFirst ||
-                            !scrolling ||
-                            lastCommitMark.elapsedNow() >= SCROLLING_STREAM_COMMIT_INTERVAL
-                        ) {
-                            commit(slices)
-                        } else {
-                            pendingSlices = slices
+                    streamingSlicesFlow
+                        .dropWhile { it.isEmpty() && presentation.spans.isNotEmpty() }
+                        .collect { slices ->
+                            val isFirst = latestCommittedSlices.value.isEmpty()
+                            val scrolling = listState.isScrollInProgress
+                            if (isFirst ||
+                                slices.isEmpty() ||
+                                !scrolling ||
+                                lastCommitMark.elapsedNow() >= SCROLLING_STREAM_COMMIT_INTERVAL
+                            ) {
+                                commit(slices)
+                            } else {
+                                pendingSlices = slices
+                            }
                         }
-                    }
                 }
                 launch {
                     // 滚动停止后立即提交暂存的最新流式切片，保证内容完整不延迟。
@@ -256,7 +262,14 @@ internal fun NovelReaderContent(
                 }
             }
 
-            NovelTranslationPresentation.Idle -> {
+            state.showsTranslationSlices -> {
+                val slices = streamingSlicesFlow.value
+                revealController.syncStreamingSlices(slices)
+                latestCommittedSlices.value = slices
+                displayedStreamingSlices = slices
+            }
+
+            else -> {
                 if (state.isTranslated && !state.isShowingOriginalText) {
                     val previousSlices = latestCommittedSlices.value
                     if (previousSlices.isNotEmpty()) {
@@ -527,7 +540,8 @@ internal fun NovelReaderContent(
                 )
             }
 
-            // 正文分隔线
+            val interrupted = state.translationPresentation as? NovelTranslationPresentation.Interrupted
+            // 正文分隔线和无连续前缀的提示共用一项，保留正文段落的列表索引。
             item(key = KEY_DIVIDER, contentType = KEY_DIVIDER) {
                 HorizontalDivider(
                     modifier = columnModifier.padding(
@@ -536,10 +550,18 @@ internal fun NovelReaderContent(
                         bottom = 16.dp
                     )
                 )
+                if (interrupted != null && !state.showsTranslationSlices) {
+                    NovelTranslationStatus(
+                        centered = false,
+                        modifier = columnModifier,
+                        interrupted = interrupted,
+                        onResume = onResumeTranslation,
+                    )
+                }
             }
 
-            when (state.translationPresentation) {
-                NovelTranslationPresentation.Idle -> {
+            when {
+                shouldTrackNovelReadingProgress(state) -> {
                     items(
                         count = state.paragraphSpans.size,
                         // 两个段落内容相同，hashcode也一样，这样就会导致列表状态异常，所以这里直接用index作为key
@@ -571,16 +593,16 @@ internal fun NovelReaderContent(
                     }
                 }
 
-                NovelTranslationPresentation.Waiting -> {
+                !state.showsTranslationSlices -> {
                     item(key = KEY_TRANSLATION_WAITING, contentType = KEY_TRANSLATION_WAITING) {
-                        NovelTranslationLoading(
+                        NovelTranslationStatus(
                             centered = true,
                             modifier = columnModifier.fillParentMaxHeight(),
                         )
                     }
                 }
 
-                is NovelTranslationPresentation.Streaming -> {
+                else -> {
                     val slices = displayedStreamingSlices
                     items(
                         count = slices.size,
@@ -607,19 +629,21 @@ internal fun NovelReaderContent(
                     }
 
                     item(
-                        key = KEY_TRANSLATION_STREAMING_LOADING,
-                        contentType = KEY_TRANSLATION_STREAMING_LOADING,
+                        key = KEY_TRANSLATION_STREAMING_STATUS,
+                        contentType = KEY_TRANSLATION_STREAMING_STATUS,
                     ) {
-                        NovelTranslationLoading(
+                        NovelTranslationStatus(
                             centered = false,
                             modifier = columnModifier,
+                            interrupted = interrupted,
+                            onResume = onResumeTranslation,
                         )
                     }
                 }
             }
         }
 
-        if (!state.isTranslating) {
+        if (shouldTrackNovelReadingProgress(state)) {
             VerticalScrollbar(
                 state = scrollbarState,
                 modifier = Modifier.align(Alignment.CenterEnd)

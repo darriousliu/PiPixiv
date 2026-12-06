@@ -33,6 +33,7 @@ kotlin {
             implementation(libs.gifkt)
             implementation(libs.filekit.core)
             implementation(libs.okio)
+            implementation(libs.kotlinx.atomicfu)
         }
 
         commonTest.dependencies {

@@ -24,9 +24,11 @@ import com.mrl.pixiv.common.repository.NetworkFeatureImpl
 import com.mrl.pixiv.common.repository.NovelAiTranslationService
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelSeriesProgressRepository
+import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
 import com.mrl.pixiv.common.repository.PixivNovelReadLaterSource
 import com.mrl.pixiv.common.repository.SearchRepository
+import com.mrl.pixiv.common.repository.provideBackgroundTaskHost
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.router.Destination
@@ -195,10 +197,13 @@ class AccountSessionManagerTest {
         val navigation = NavigationManager(Destination.LoginOption)
         startKoin { modules(module { single { NovelSeriesProgressRepository() } }) }
         val holder = AiHttpClientHolder(NetworkFeatureImpl())
+        val translations = NovelTranslationRepository(global.open().novelTranslationDao())
+        val service = NovelAiTranslationService(OpenAiTextClient(holder), ClaudeTextClient(holder), GeminiTextClient(holder))
         val readLater = NovelReadLaterRepository(
             databases,
-            NovelTranslationRepository(global.open().novelTranslationDao()),
-            NovelAiTranslationService(OpenAiTextClient(holder), ClaudeTextClient(holder), GeminiTextClient(holder)),
+            translations,
+            NovelTranslationCoordinator(service, translations),
+            provideBackgroundTaskHost(),
             PixivNovelReadLaterSource(),
         )
         val sessions = AccountSessionManager(databases, navigation, readLater)

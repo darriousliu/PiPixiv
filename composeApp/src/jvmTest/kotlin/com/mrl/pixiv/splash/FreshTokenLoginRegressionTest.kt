@@ -14,9 +14,11 @@ import com.mrl.pixiv.common.repository.NetworkFeatureImpl
 import com.mrl.pixiv.common.repository.NovelAiTranslationService
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelSeriesProgressRepository
+import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
 import com.mrl.pixiv.common.repository.PixivNovelReadLaterSource
 import com.mrl.pixiv.common.repository.UserManager
+import com.mrl.pixiv.common.repository.provideBackgroundTaskHost
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.serialize.JSON
@@ -106,10 +108,17 @@ class FreshTokenLoginRegressionTest {
                     navigation.navigate(Destination.OAuthLogin)
                     val loginEntry = navigation.forEntry(checkNotNull(navigation.topEntryId))
                     val holder = AiHttpClientHolder(NetworkFeatureImpl())
+                    val translations = NovelTranslationRepository(run.database.open().novelTranslationDao())
+                    val service = NovelAiTranslationService(
+                        OpenAiTextClient(holder),
+                        ClaudeTextClient(holder),
+                        GeminiTextClient(holder),
+                    )
                     val readLater = NovelReadLaterRepository(
                         run.accounts,
-                        NovelTranslationRepository(run.database.open().novelTranslationDao()),
-                        NovelAiTranslationService(OpenAiTextClient(holder), ClaudeTextClient(holder), GeminiTextClient(holder)),
+                        translations,
+                        NovelTranslationCoordinator(service, translations),
+                        provideBackgroundTaskHost(),
                         PixivNovelReadLaterSource(),
                     )
                     val sessions = AccountSessionManager(run.accounts, navigation, readLater)

@@ -415,7 +415,7 @@ fun Navigation3MainGraph(
             NovelScreen(
                 novelId = it.novelId,
                 markerPage = it.markerPage,
-                readLaterTargetLanguage = it.readLaterTargetLanguage,
+                translationTargetLanguage = it.translationTargetLanguage,
             )
         }
         entry<Destination.NovelSeries> {

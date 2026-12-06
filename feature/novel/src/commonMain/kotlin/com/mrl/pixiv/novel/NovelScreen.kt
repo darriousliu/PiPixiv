@@ -62,6 +62,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import co.touchlab.kermit.Logger
@@ -149,10 +151,9 @@ internal data class NovelTranslationListAnchor(
 )
 
 internal fun shouldRestoreNovelTranslationListAnchor(
-    wasTranslating: Boolean,
-    isTranslating: Boolean,
-    isTranslated: Boolean,
-): Boolean = wasTranslating && !isTranslating && !isTranslated
+    hasTranslationAnchor: Boolean,
+    state: NovelState,
+): Boolean = hasTranslationAnchor && shouldTrackNovelReadingProgress(state) && !state.isTranslated
 
 internal fun resolveNovelTranslationListAnchorItemIndex(
     requestedItemIndex: Int,
@@ -168,7 +169,7 @@ fun NovelScreen(
     novelId: Long,
     modifier: Modifier = Modifier,
     markerPage: Int? = null,
-    readLaterTargetLanguage: String? = null,
+    translationTargetLanguage: String? = null,
     viewModel: NovelViewModel = koinViewModel {
         parametersOf(novelId, markerPage ?: 0)
     },
@@ -177,6 +178,13 @@ fun NovelScreen(
     val paneInfo = currentPaneLayoutInfo()
     val density = LocalDensity.current
     val state = viewModel.asState()
+    val subscribedTranslationKey by viewModel.subscribedTranslationKey.collectAsState()
+    subscribedTranslationKey?.let { translationKey ->
+        LifecycleStartEffect(viewModel, translationKey) {
+            val viewing = viewModel.viewingTranslation(translationKey)
+            onStopOrDispose { viewing.close() }
+        }
+    }
     val chapterStateKey = novelChapterStateKey(
         entryNovelId = novelId,
         loadedNovelId = state.novel?.id,
@@ -227,13 +235,13 @@ fun NovelScreen(
     var showMetadataBottomSheet by remember(state.novel?.id) { mutableStateOf(false) }
     // 章节目录弹层对应的系列；为空时不显示。
     var seriesSheetId by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(state.loading, state.novel?.id, readLaterTargetLanguage) {
+    LaunchedEffect(state.loading, state.novel?.id, translationTargetLanguage) {
         if (!state.loading &&
             state.novel?.id == novelId &&
-            !readLaterTargetLanguage.isNullOrBlank()
+            !translationTargetLanguage.isNullOrBlank()
         ) {
             viewModel.dispatch(
-                NovelIntent.ApplyReadLaterTranslation(readLaterTargetLanguage)
+                NovelIntent.ApplyTranslation(translationTargetLanguage)
             )
         }
     }
@@ -258,15 +266,16 @@ fun NovelScreen(
         chromeController.setPaused(chromePaused)
     }
     val showBar = chromeController.mode == NovelReaderChromeMode.Toolbar
+    val tracksParagraphProgress = shouldTrackNovelReadingProgress(state)
     val readingProgressFraction = remember(
         state.novel?.id,
         state.paragraphs,
-        state.isTranslating,
+        tracksParagraphProgress,
         listState,
         paragraphLayoutCacheKey,
     ) {
         derivedStateOf {
-            if (state.isTranslating) return@derivedStateOf 0f
+            if (!tracksParagraphProgress) return@derivedStateOf 0f
             val novel = state.novel ?: return@derivedStateOf 0f
             val paragraphStartIndex =
                 paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
@@ -310,7 +319,7 @@ fun NovelScreen(
         {
             val currentState = latestState.value
             val novel = currentState.novel ?: return@remember
-            if (novel.id != chapterId || currentState.isTranslating ||
+            if (novel.id != chapterId || !shouldTrackNovelReadingProgress(currentState) ||
                 currentState.paragraphs.isEmpty() || resizeReadingAnchor != null ||
                 streamingCompletionAnchor != null ||
                 (currentState.restoreProgress != null &&
@@ -358,9 +367,9 @@ fun NovelScreen(
         onDispose { saveReadingProgress() }
     }
 
-    LaunchedEffect(state.restoreVersion, state.novel?.id, state.isTranslating, state.paragraphs) {
+    LaunchedEffect(state.restoreVersion, state.novel?.id, tracksParagraphProgress, state.paragraphs) {
         if (viewModel.handledRestoreVersion == state.restoreVersion) return@LaunchedEffect
-        if (state.isTranslating) return@LaunchedEffect
+        if (!tracksParagraphProgress) return@LaunchedEffect
         val novel = state.novel ?: return@LaunchedEffect
         val resolvedProgress = state.restoreProgress ?: run {
             // 这一版没有可恢复的进度，也算处理完。否则第一次保存写入 restoreProgress 后，
@@ -428,7 +437,7 @@ fun NovelScreen(
         val anchor = resizeReadingAnchor ?: return@LaunchedEffect
         val novel = state.novel ?: return@LaunchedEffect
         delay(80.milliseconds)
-        if (listState.isScrollInProgress || latestState.value.isTranslating) {
+        if (listState.isScrollInProgress || !shouldTrackNovelReadingProgress(latestState.value)) {
             resizeReadingAnchor = null
             return@LaunchedEffect
         }
@@ -468,7 +477,7 @@ fun NovelScreen(
     LaunchedEffect(streamingCompletionAnchor, paragraphLayoutCacheKey) {
         val anchor = streamingCompletionAnchor ?: return@LaunchedEffect
         val novel = state.novel ?: return@LaunchedEffect
-        if (state.isTranslating || !state.isTranslated || state.paragraphs.isEmpty()) {
+        if (!tracksParagraphProgress || !state.isTranslated || state.paragraphs.isEmpty()) {
             streamingCompletionAnchor = null
             return@LaunchedEffect
         }
@@ -499,48 +508,34 @@ fun NovelScreen(
         streamingCompletionAnchor = null
     }
 
-    LaunchedEffect(state.novel?.id, state.isTranslating) {
+    LaunchedEffect(state.novel?.id, state.showsTranslationSlices, tracksParagraphProgress) {
         val novel = state.novel ?: return@LaunchedEffect
-        val previouslyTranslating = viewModel.streamingTranslationNovelId == novel.id
-        viewModel.streamingTranslationNovelId = novel.id.takeIf { state.isTranslating }
-        if (!previouslyTranslating && state.isTranslating) {
+        val previouslyShowedSlices = viewModel.streamingTranslationNovelId == novel.id
+        val anchorToRestore = viewModel.translationListAnchor?.takeIf { it.novelId == novel.id }
+        viewModel.streamingTranslationNovelId = novel.id.takeIf { state.showsTranslationSlices }
+        if (!previouslyShowedSlices && !tracksParagraphProgress) {
             val paragraphStartIndex =
                 paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
             paragraphLayouts.clear()
             listState.scrollToItem(paragraphStartIndex, 0)
-        } else if (
-            shouldRestoreNovelTranslationListAnchor(
-                wasTranslating = previouslyTranslating,
-                isTranslating = state.isTranslating,
-                isTranslated = state.isTranslated,
+        } else if (shouldRestoreNovelTranslationListAnchor(anchorToRestore != null, state)) {
+            val anchor = checkNotNull(anchorToRestore)
+            val paragraphStartIndex = paragraphStartItemIndex(
+                novel.series.title != null,
+                novel.caption.isNotEmpty(),
             )
-        ) {
-            val anchorToRestore = viewModel.translationListAnchor
-            anchorToRestore
-                ?.takeIf { it.novelId == novel.id }
-                ?.let { anchor ->
-                    val paragraphStartIndex =
-                        paragraphStartItemIndex(
-                            novel.series.title != null,
-                            novel.caption.isNotEmpty(),
-                        )
-                    val resolvedItemIndex = resolveNovelTranslationListAnchorItemIndex(
-                        requestedItemIndex = anchor.itemIndex,
-                        paragraphStartItemIndex = paragraphStartIndex,
-                        paragraphCount = state.paragraphSpans.size,
-                    )
-                    listState.scrollToItem(
-                        index = resolvedItemIndex,
-                        scrollOffset = if (resolvedItemIndex == anchor.itemIndex) {
-                            anchor.scrollOffset
-                        } else {
-                            0
-                        },
-                    )
-                }
+            val resolvedItemIndex = resolveNovelTranslationListAnchorItemIndex(
+                requestedItemIndex = anchor.itemIndex,
+                paragraphStartItemIndex = paragraphStartIndex,
+                paragraphCount = state.paragraphSpans.size,
+            )
+            listState.scrollToItem(
+                index = resolvedItemIndex,
+                scrollOffset = if (resolvedItemIndex == anchor.itemIndex) anchor.scrollOffset else 0,
+            )
         }
 
-        if (previouslyTranslating && !state.isTranslating) {
+        if (tracksParagraphProgress) {
             viewModel.translationListAnchor = null
         }
     }
@@ -554,12 +549,14 @@ fun NovelScreen(
     val fallbackLanguageTag = LocalLocale.current.toLanguageTag()
     val requestTranslation: () -> Unit = request@{
         val novel = state.novel ?: return@request
-        viewModel.translationListAnchor = NovelTranslationListAnchor(
-            novelId = novel.id,
-            itemIndex = listState.firstVisibleItemIndex,
-            scrollOffset = listState.firstVisibleItemScrollOffset,
-        )
-        saveReadingProgress()
+        if (tracksParagraphProgress) {
+            viewModel.translationListAnchor = NovelTranslationListAnchor(
+                novelId = novel.id,
+                itemIndex = listState.firstVisibleItemIndex,
+                scrollOffset = listState.firstVisibleItemScrollOffset,
+            )
+            saveReadingProgress()
+        }
         viewModel.dispatch(
             NovelIntent.TranslateNovel(
                 fallbackLanguageTag = fallbackLanguageTag,
@@ -634,7 +631,7 @@ fun NovelScreen(
                             paragraphLayoutCacheKey = paragraphLayoutCacheKey,
                             onContentWidthChanged = { width ->
                                 if (width != readerContentWidthPx) {
-                                    if (resizeReadingAnchor == null && !state.isTranslating) {
+                                    if (resizeReadingAnchor == null && tracksParagraphProgress) {
                                         resizeReadingAnchor = buildVisibleReadingProgress(
                                             listState = listState,
                                             paragraphStartIndex = paragraphStartItemIndex(
@@ -650,6 +647,7 @@ fun NovelScreen(
                                 }
                             },
                             onContentClick = chromeController::onToggleRequest,
+                            onResumeTranslation = requestTranslation,
                             streamingSlicesFlow = viewModel.streamingSlices,
                             onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
                             onTagClick = { tag ->
@@ -687,13 +685,13 @@ fun NovelScreen(
                             prevNovelId = state.prevNovelId,
                             nextNovelId = state.nextNovelId,
                             canScrollBack = canScrollBack,
-                            isTranslating = state.isTranslating,
+                            isTranslationRequestRunning = state.isTranslationRequestRunning,
                         )
                         NovelReaderBottomBar(
                             chrome = resolveNovelReaderBottomChrome(
                                 mode = chromeController.mode,
                                 actions = actions,
-                                isTranslating = state.isTranslating,
+                                tracksParagraphProgress = tracksParagraphProgress,
                             ),
                             actions = actions,
                             progressPercent = readingProgressPercent,
@@ -759,7 +757,7 @@ fun NovelScreen(
                             },
                             actions = {
                                 if (!isNovelBlocked) {
-                                    if (state.isTranslating) {
+                                    if (state.isTranslationRequestRunning) {
                                         IconButton(
                                             onClick = {
                                                 chromeController.onInteraction()
@@ -1049,7 +1047,7 @@ private fun NovelBottomSheetContent(
 
             SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = onToggleMarker),
-                enabled = !state.markerUpdating && !state.isTranslating,
+                enabled = !state.markerUpdating && shouldTrackNovelReadingProgress(state),
                 shapes = ListItemDefaults.segmentedShapes(0, articleCount),
                 content = {
                     Column {
@@ -1125,8 +1123,14 @@ private fun NovelBottomSheetContent(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            val showTranslationActions = state.isTranslated && !state.isTranslating
-            val translationCount = if (showTranslationActions) 4 else 1
+            val showTranslationActions = state.isTranslated && !state.isTranslationRequestRunning
+            val showDeleteTranslation =
+                showTranslationActions || state.translationPresentation is NovelTranslationPresentation.Interrupted
+            val translationCount = when {
+                showTranslationActions -> 4
+                showDeleteTranslation -> 2
+                else -> 1
+            }
 
             if (showTranslationActions) {
                 SegmentedListItem(
@@ -1180,10 +1184,11 @@ private fun NovelBottomSheetContent(
                     },
                     colors = colors,
                 )
-
+            }
+            if (showDeleteTranslation) {
                 SegmentedListItem(
                     onClick = rememberThrottleClick(onClick = onDeleteTranslation),
-                    shapes = ListItemDefaults.segmentedShapes(2, translationCount),
+                    shapes = ListItemDefaults.segmentedShapes(translationCount - 2, translationCount),
                     content = {
                         Text(text = stringResource(RStrings.delete_translation))
                     },

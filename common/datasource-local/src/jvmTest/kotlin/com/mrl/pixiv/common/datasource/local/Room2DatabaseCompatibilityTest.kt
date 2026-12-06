@@ -10,6 +10,7 @@ import androidx.sqlite.execSQL
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelReadingProgressEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import java.io.File
 import java.nio.file.Files
@@ -70,6 +71,7 @@ class Room2DatabaseCompatibilityTest {
                 assertEquals("1", database.tableValue("SELECT COUNT(*) FROM browsing_history_novel"))
 
                 database.novelTranslationDao().upsert(legacyTranslation)
+                database.novelTranslationDao().upsertChunk(translationChunk)
                 database.downloadDao().updateProgress(20L, 0, 0.75f)
             }
             withRoomDatabase(file) { database ->
@@ -77,12 +79,13 @@ class Room2DatabaseCompatibilityTest {
                     legacyTranslation,
                     database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"),
                 )
+                assertEquals(listOf(translationChunk), database.novelTranslationDao().getChunks(10L, "en"))
                 assertEquals(
                     legacyDownload.copy(progress = 0.75f),
                     database.downloadDao().getDownload(20L, 0),
                 )
             }
-            assertDatabaseVersion(file, 10L)
+            assertDatabaseVersion(file, 11L)
         }
     }
 
@@ -128,7 +131,27 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 10L)
+            assertDatabaseVersion(file, 11L)
+        }
+    }
+
+    @Test
+    fun `chunk cleanup removes expired drafts and clears remaining drafts when saving the translation`() = runTest {
+        withLegacyDatabase(version = 9) { file ->
+            withRoomDatabase(file) { database ->
+                val dao = database.novelTranslationDao()
+                val currentChunk = translationChunk.copy(chunkIndex = 1, updatedAtMillis = 200L)
+                dao.upsertChunk(translationChunk)
+                dao.upsertChunk(currentChunk)
+
+                dao.deleteChunksUpdatedBefore(cutoffMillis = 200L)
+                assertEquals(listOf(currentChunk), dao.getChunks(10L, "en"))
+
+                val completed = legacyTranslation.copy(translatedText = "Completed translation")
+                dao.upsertAndDeleteChunks(completed)
+                assertEquals(completed, dao.getByNovelIdAndLanguage(10L, "en"))
+                assertTrue(dao.getChunks(10L, "en").isEmpty())
+            }
         }
     }
 
@@ -448,6 +471,20 @@ class Room2DatabaseCompatibilityTest {
         translatedTitle = "Saved title",
         translatedCaption = "Saved caption",
         metadataSourceMd5 = "metadata-md5",
+    )
+
+    private val translationChunk = NovelTranslationChunkEntity(
+        novelId = 10L,
+        targetLanguage = "en",
+        chunkIndex = 0,
+        chunkCount = 2,
+        provider = "OPENAI",
+        model = "legacy-model",
+        configFingerprint = "legacy-config",
+        sourceMd5 = "body-md5",
+        chunkPlanVersion = 1,
+        translatedText = "Saved chunk",
+        updatedAtMillis = 100L,
     )
 
     private val legacyTablesCount = """

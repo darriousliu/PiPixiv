@@ -2,11 +2,15 @@ package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
+import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import com.mrl.pixiv.common.util.currentTimeMillis
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.days
+
+private const val CHUNK_DRAFT_RETENTION_DAYS = 30
 
 data class NovelTranslationCache(
     val targetLanguage: String,
@@ -18,6 +22,17 @@ data class NovelTranslationCache(
     val translatedTitle: String = "",
     val translatedCaption: String = "",
     val metadataSourceMd5: String = "",
+)
+
+data class NovelTranslationChunkDraft(
+    val chunkIndex: Int,
+    val chunkCount: Int,
+    val provider: AiProvider,
+    val model: String,
+    val configFingerprint: String,
+    val sourceMd5: String,
+    val chunkPlanVersion: Int,
+    val translatedText: String,
 )
 
 @Single
@@ -34,6 +49,41 @@ class NovelTranslationRepository(
             novelId = novelId,
             targetLanguage = targetLanguage,
         )?.toDomain()
+    }
+
+    suspend fun getChunkDrafts(novelId: Long, targetLanguage: String): List<NovelTranslationChunkDraft> {
+        return dao.getChunks(novelId, targetLanguage).map { it.toDomain() }
+    }
+
+    suspend fun saveChunkDraft(
+        novelId: Long,
+        targetLanguage: String,
+        draft: NovelTranslationChunkDraft,
+    ) {
+        dao.upsertChunk(
+            NovelTranslationChunkEntity(
+                novelId = novelId,
+                targetLanguage = targetLanguage,
+                chunkIndex = draft.chunkIndex,
+                chunkCount = draft.chunkCount,
+                provider = draft.provider.name,
+                model = draft.model,
+                configFingerprint = draft.configFingerprint,
+                sourceMd5 = draft.sourceMd5,
+                chunkPlanVersion = draft.chunkPlanVersion,
+                translatedText = draft.translatedText,
+                updatedAtMillis = currentTimeMillis(),
+            )
+        )
+    }
+
+    suspend fun deleteChunkDrafts(novelId: Long, targetLanguage: String) {
+        dao.deleteChunks(novelId, targetLanguage)
+    }
+
+    suspend fun deleteStaleChunkDrafts() {
+        val cutoffMillis = currentTimeMillis() - CHUNK_DRAFT_RETENTION_DAYS.days.inWholeMilliseconds
+        dao.deleteChunksUpdatedBefore(cutoffMillis)
     }
 
     suspend fun saveTranslation(
@@ -55,7 +105,7 @@ class NovelTranslationRepository(
                 model = model,
                 configFingerprint = configFingerprint,
             )
-            dao.upsert(
+            dao.upsertAndDeleteChunks(
                 NovelTranslationEntity(
                     novelId = novelId,
                     targetLanguage = targetLanguage,
@@ -125,11 +175,25 @@ class NovelTranslationRepository(
         novelId: Long,
         targetLanguage: String,
     ) {
-        dao.deleteByNovelIdAndLanguage(
+        dao.deleteWithChunks(
             novelId = novelId,
             targetLanguage = targetLanguage,
         )
     }
+}
+
+private fun NovelTranslationChunkEntity.toDomain(): NovelTranslationChunkDraft {
+    return NovelTranslationChunkDraft(
+        chunkIndex = chunkIndex,
+        chunkCount = chunkCount,
+        provider = runCatching { enumValueOf<AiProvider>(provider) }
+            .getOrDefault(AiProvider.OPENAI),
+        model = model,
+        configFingerprint = configFingerprint,
+        sourceMd5 = sourceMd5,
+        chunkPlanVersion = chunkPlanVersion,
+        translatedText = translatedText,
+    )
 }
 
 private fun NovelTranslationEntity.toDomain(): NovelTranslationCache {

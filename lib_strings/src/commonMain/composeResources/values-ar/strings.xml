@@ -324,6 +324,9 @@
     <string name="ai_translation_failed">فشلت الترجمة: %1$s</string>
     <string name="ai_translation_success">اكتملت الترجمة</string>
     <string name="ai_translation_in_progress">جارٍ الترجمة بالذكاء الاصطناعي…</string>
+    <string name="ai_translation_interrupted_translated">تمت الترجمة: %1$d/%2$d</string>
+    <string name="ai_translation_interrupted_cached">محفوظ في ذاكرة التخزين المؤقت: %1$d/%2$d</string>
+    <string name="ai_translation_resume">متابعة</string>
     <string name="ai_translation_cache_hit">تم تحميل الترجمة من ذاكرة التخزين المؤقت</string>
     <string name="ai_translation_deleted">تم حذف الترجمة واستعادة النص الأصلي</string>
     <string name="block_illust">حظر الرسوم التوضيحية</string>

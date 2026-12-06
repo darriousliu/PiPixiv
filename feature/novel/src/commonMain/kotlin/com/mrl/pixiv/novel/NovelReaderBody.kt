@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +55,9 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.ai_translation_in_progress
+import com.mrl.pixiv.strings.ai_translation_interrupted_cached
+import com.mrl.pixiv.strings.ai_translation_interrupted_translated
+import com.mrl.pixiv.strings.ai_translation_resume
 import com.mrl.pixiv.strings.page_index
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -67,9 +72,11 @@ internal fun novelReaderLineHeight(fontSize: Int, lineSpacingSp: Int): TextUnit 
         .coerceAtLeast(fontSize.toFloat()).sp
 
 @Composable
-internal fun NovelTranslationLoading(
+internal fun NovelTranslationStatus(
     centered: Boolean,
     modifier: Modifier = Modifier,
+    interrupted: NovelTranslationPresentation.Interrupted? = null,
+    onResume: () -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -84,12 +91,42 @@ internal fun NovelTranslationLoading(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
-        Text(
-            text = stringResource(RStrings.ai_translation_in_progress),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (interrupted == null) {
+            CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
+            Text(
+                text = stringResource(RStrings.ai_translation_in_progress),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            val progress = if (interrupted.prefixChunks > 0) {
+                stringResource(
+                    RStrings.ai_translation_interrupted_translated,
+                    interrupted.prefixChunks,
+                    interrupted.totalChunks,
+                )
+            } else {
+                stringResource(
+                    RStrings.ai_translation_interrupted_cached,
+                    interrupted.draftChunks,
+                    interrupted.totalChunks,
+                )
+            }
+            FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = progress,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onResume) {
+                    Text(text = stringResource(RStrings.ai_translation_resume))
+                }
+            }
+        }
     }
 }
 

@@ -162,6 +162,7 @@ internal data class ClaudeStreamFrame(
     val delta: String = "",
     val completed: Boolean = false,
     val error: String? = null,
+    val reasoning: Boolean = false,
 )
 
 internal fun claudeStreamEvents(
@@ -175,6 +176,9 @@ internal fun claudeStreamEvents(
         val frame = parseClaudeStreamFrame(data)
         frame.error?.let { error ->
             throw IllegalStateException(error)
+        }
+        if (frame.reasoning) {
+            emit(AiTextStreamEvent.Reasoning)
         }
         if (frame.delta.isNotEmpty()) {
             accumulated.append(frame.delta)
@@ -220,13 +224,11 @@ internal fun parseClaudeStreamFrame(data: String): ClaudeStreamFrame {
 
         "content_block_delta" -> {
             val deltaObj = payload["delta"]?.jsonObjectOrNull()
-            // 仅采集正文文本增量，忽略思考过程（thinking_delta）等非正文块。
-            val text = if (deltaObj?.get("type").stringOrNull() == "text_delta") {
-                deltaObj?.get("text").stringOrNull().orEmpty()
-            } else {
-                ""
+            when (deltaObj?.get("type").stringOrNull()) {
+                "thinking_delta" -> ClaudeStreamFrame(reasoning = true)
+                "text_delta" -> ClaudeStreamFrame(delta = deltaObj?.get("text").stringOrNull().orEmpty())
+                else -> ClaudeStreamFrame()
             }
-            ClaudeStreamFrame(delta = text)
         }
 
         "message_stop" -> ClaudeStreamFrame(completed = true)

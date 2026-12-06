@@ -9,6 +9,7 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -58,6 +59,23 @@ internal class StartupNovelTranslationDao(private val provider: GlobalDatabasePr
 
     override suspend fun deleteByNovelIdAndLanguage(novelId: Long, targetLanguage: String) =
         dao().deleteByNovelIdAndLanguage(novelId, targetLanguage)
+
+    override suspend fun getChunks(novelId: Long, targetLanguage: String) =
+        dao().getChunks(novelId, targetLanguage)
+
+    override suspend fun upsertChunk(entity: NovelTranslationChunkEntity) = dao().upsertChunk(entity)
+
+    override suspend fun deleteChunks(novelId: Long, targetLanguage: String) =
+        dao().deleteChunks(novelId, targetLanguage)
+
+    override suspend fun deleteChunksUpdatedBefore(cutoffMillis: Long) =
+        dao().deleteChunksUpdatedBefore(cutoffMillis)
+
+    override suspend fun upsertAndDeleteChunks(entity: NovelTranslationEntity) =
+        dao().upsertAndDeleteChunks(entity)
+
+    override suspend fun deleteWithChunks(novelId: Long, targetLanguage: String) =
+        dao().deleteWithChunks(novelId, targetLanguage)
 }
 
 internal class StartupBlockContentDao(private val provider: GlobalDatabaseProvider) : BlockContentDao {

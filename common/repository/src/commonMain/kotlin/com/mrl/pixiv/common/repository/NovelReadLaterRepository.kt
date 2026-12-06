@@ -5,6 +5,7 @@ import com.mrl.pixiv.common.ai.AiLocalNetworkAccessGate
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessState
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
 import com.mrl.pixiv.common.ai.validateAiEndpoint
+import com.mrl.pixiv.common.coroutine.AppForegroundState
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
@@ -20,6 +21,7 @@ import io.ktor.client.plugins.sse.SSEClientException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -181,7 +184,8 @@ object NovelReadLaterQueuePolicy {
 class NovelReadLaterRepository(
     private val databases: AccountDatabaseProvider,
     private val translationRepository: NovelTranslationRepository,
-    private val translationService: NovelAiTranslationService,
+    private val coordinator: NovelTranslationCoordinator,
+    private val backgroundTaskHost: BackgroundTaskHost,
     private val source: NovelReadLaterSource,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -217,9 +221,14 @@ class NovelReadLaterRepository(
                     combine(
                         dao.observePendingCount(account.userId),
                         AiLocalNetworkAccessGate.state,
-                    ) { pendingCount, _ -> pendingCount }
-                        .collect { pendingCount ->
-                            if (pendingCount > 0) drainQueue(account)
+                        AppForegroundState.isForeground,
+                        backgroundTaskHost.keepAliveActive,
+                        coordinator.queuePaused,
+                    ) { pendingCount, _, isForeground, keepAliveActive, queuePaused ->
+                        pendingCount > 0 && (isForeground || keepAliveActive) && !queuePaused
+                    }
+                        .collect { canDrain ->
+                            if (canDrain) drainQueue(account)
                         }
                 } finally {
                     withContext(NonCancellable) {
@@ -296,6 +305,7 @@ class NovelReadLaterRepository(
         )
         taskOwnershipMutex.withLock {
             account.db.novelReadLaterDao().insert(entity)
+            coordinator.resumeQueue()
         }
     }
 
@@ -335,7 +345,7 @@ class NovelReadLaterRepository(
         }
         val account = databases.requireCurrent()
         taskOwnershipMutex.withLock {
-            account.db.novelReadLaterDao().retry(
+            val updated = account.db.novelReadLaterDao().retry(
                 userId = account.userId,
                 novelId = novelId,
                 targetLanguage = targetLanguage,
@@ -347,6 +357,7 @@ class NovelReadLaterRepository(
                 configFingerprint = buildNovelAiConfigFingerprint(normalizedConfig),
                 updatedAtMillis = currentTimeMillis(),
             )
+            if (updated != 0) coordinator.resumeQueue()
         }
     }
 
@@ -387,9 +398,7 @@ class NovelReadLaterRepository(
                     currentSourceMd5 = sourceMd5,
                     cacheSourceMd5 = cached.sourceMd5,
                 ) &&
-                cached.provider == normalizedConfig.provider &&
-                cached.model == normalizedConfig.model &&
-                cached.translatedText.isNotBlank()
+                cached.hasReadyBody(normalizedConfig)
         if (!isExact) {
             dao.invalidateReady(
                 userId = userId,
@@ -403,214 +412,209 @@ class NovelReadLaterRepository(
         return cached
     }
 
+    private fun canClaimNextItem(): Boolean =
+        (AppForegroundState.isForeground.value || backgroundTaskHost.keepAliveActive.value) &&
+                !coordinator.queuePaused.value
+
     private suspend fun drainQueue(account: AccountHandle) {
         val dao = account.db.novelReadLaterDao()
-        while (databases.current.value === account) {
-            val pending = dao.getPending(account.userId)
-            if (pending.isEmpty()) return
-            val accessState = AiLocalNetworkAccessGate.state.value
-            val endpoints = pending.map { it.endpoint }
-            val claimableIndex = NovelReadLaterQueuePolicy.firstClaimableEndpointIndex(
-                endpoints = endpoints,
-                localNetworkAccessState = accessState,
-            )
-            if (NovelReadLaterQueuePolicy.needsLocalNetworkAccess(
+        var queueActive = false
+        try {
+            while (databases.current.value === account && canClaimNextItem()) {
+                val pending = dao.getPending(account.userId)
+                if (pending.isEmpty()) return
+                val accessState = AiLocalNetworkAccessGate.state.value
+                val endpoints = pending.map { it.endpoint }
+                val claimableIndex = NovelReadLaterQueuePolicy.firstClaimableEndpointIndex(
                     endpoints = endpoints,
                     localNetworkAccessState = accessState,
                 )
-            ) {
-                AiLocalNetworkAccessGate.requestAccess()
-            }
-            val item = claimableIndex?.let(pending::get) ?: return
-            val key = item.key()
-            val attemptToken = Uuid.random().toHexString()
-            coroutineScope {
-                var ownedJob: Job? = null
-                taskOwnershipMutex.withLock {
-                    val claimedAt = currentTimeMillis()
-                    if (dao.claimPending(
-                            userId = item.userId,
-                            novelId = item.novelId,
-                            targetLanguage = item.targetLanguage,
-                            attemptToken = attemptToken,
-                            updatedAtMillis = claimedAt,
-                        ) != 0
-                    ) {
-                        val claimedItem = item.copy(
-                            state = NovelReadLaterState.RUNNING.name,
-                            attemptToken = attemptToken,
-                            updatedAtMillis = claimedAt,
-                        )
-                        ownedJob = launch(start = CoroutineStart.LAZY) {
-                            if (claimedItem.retryCount > 0) {
-                                delay(
-                                    NovelReadLaterQueuePolicy.retryDelayMillis(claimedItem.retryCount).milliseconds,
-                                )
-                            }
-                            if (databases.current.value !== account) {
-                                throw CancellationException("The queue account is no longer active.")
-                            }
-                            processItem(dao, claimedItem)
-                        }
-                        activeTask = ActiveTask(
-                            key = key,
-                            attemptToken = attemptToken,
-                            job = ownedJob,
-                        )
-                    }
+                if (NovelReadLaterQueuePolicy.needsLocalNetworkAccess(
+                        endpoints = endpoints,
+                        localNetworkAccessState = accessState,
+                    )
+                ) {
+                    AiLocalNetworkAccessGate.requestAccess()
                 }
-                val job = ownedJob ?: return@coroutineScope
-                job.start()
-                try {
-                    job.join()
-                } finally {
-                    withContext(NonCancellable) {
-                        taskOwnershipMutex.withLock {
-                            if (job.isCancelled) {
-                                dao.restoreRunningAttempt(
-                                    userId = key.userId,
-                                    novelId = key.novelId,
-                                    targetLanguage = key.targetLanguage,
-                                    attemptToken = attemptToken,
-                                    updatedAtMillis = currentTimeMillis(),
-                                )
+                val item = claimableIndex?.let(pending::get) ?: return
+                val key = item.key()
+                val attemptToken = Uuid.random().toHexString()
+                coroutineScope {
+                    var ownedAttempt: Deferred<Unit>? = null
+                    taskOwnershipMutex.withLock {
+                        if (databases.current.value !== account || !canClaimNextItem()) return@withLock
+                        val claimedAt = currentTimeMillis()
+                        if (dao.claimPending(
+                                userId = item.userId,
+                                novelId = item.novelId,
+                                targetLanguage = item.targetLanguage,
+                                attemptToken = attemptToken,
+                                updatedAtMillis = claimedAt,
+                            ) != 0
+                        ) {
+                            val claimedItem = item.copy(
+                                state = NovelReadLaterState.RUNNING.name,
+                                attemptToken = attemptToken,
+                                updatedAtMillis = claimedAt,
+                            )
+                            val attempt = async(start = CoroutineStart.LAZY) {
+                                if (claimedItem.retryCount > 0) {
+                                    delay(
+                                        NovelReadLaterQueuePolicy.retryDelayMillis(claimedItem.retryCount).milliseconds,
+                                    )
+                                }
+                                if (databases.current.value !== account) {
+                                    throw CancellationException("The queue account is no longer active.")
+                                }
+                                processItem(dao, claimedItem)
                             }
-                            if (activeTask?.attemptToken == attemptToken) {
-                                activeTask = null
+                            ownedAttempt = attempt
+                            activeTask = ActiveTask(key, attemptToken, attempt)
+                            if (!queueActive) {
+                                coordinator.setReadLaterQueueActive(true)
+                                queueActive = true
                             }
                         }
                     }
+                    val attempt = ownedAttempt ?: return@coroutineScope
+                    try {
+                        attempt.await()
+                    } catch (cancelled: CancellationException) {
+                        currentCoroutineContext().ensureActive()
+                        if (cancelled is BackgroundLimitCancellation) throw cancelled
+                    } finally {
+                        withContext(NonCancellable) {
+                            taskOwnershipMutex.withLock {
+                                if (attempt.isCancelled) {
+                                    dao.restoreRunningAttempt(
+                                        userId = key.userId,
+                                        novelId = key.novelId,
+                                        targetLanguage = key.targetLanguage,
+                                        attemptToken = attemptToken,
+                                        updatedAtMillis = currentTimeMillis(),
+                                    )
+                                }
+                                if (activeTask?.attemptToken == attemptToken) {
+                                    activeTask = null
+                                }
+                            }
+                        }
+                    }
                 }
             }
+        } catch (_: BackgroundLimitCancellation) {
+            return
+        } finally {
+            if (queueActive) coordinator.setReadLaterQueueActive(false)
         }
     }
 
     private suspend fun processItem(dao: NovelReadLaterDao, item: NovelReadLaterEntity) {
+        val config: AiTranslationConfig
+        val sourceContent: NovelReadLaterSourceContent
         try {
-            val currentConfig = requireUserPreferenceValue.aiTranslationConfig
-            val config = item.toExecutionConfig(currentConfig)
+            config = item.toExecutionConfig(requireUserPreferenceValue.aiTranslationConfig)
             require(item.configFingerprint == buildNovelAiConfigFingerprint(config)) {
                 "AI translation configuration changed. Retry the task to use the new configuration."
             }
-
-            val sourceContent = withContext(RequestAccount(item.userId)) { source.load(item.novelId) }
-            val sourceText = sourceContent.text.trim()
-            val sourceMd5 = buildNovelTranslationSourceHash(
-                sourceText = sourceText,
-                extraBody = config.extraBody,
-            )
-            val metadataSourceMd5 = buildNovelTranslationMetadataSourceHash(
-                title = sourceContent.novel.title,
-                caption = sourceContent.novel.caption,
-                extraBody = config.extraBody,
-            )
-            val cached = translationRepository.getTranslation(
-                novelId = item.novelId,
-                targetLanguage = item.targetLanguage,
-            )
-            val matchingConfiguration = cached != null &&
-                    cached.provider == config.provider &&
-                    cached.model == config.model &&
-                    cached.configFingerprint == item.configFingerprint
-            val bodyCacheHit = cached != null &&
-                    matchingConfiguration &&
-                    cached.sourceMd5 == sourceMd5 &&
-                    cached.translatedText.isNotBlank()
-            val metadataCacheHit = cached != null &&
-                    matchingConfiguration &&
-                    cached.metadataSourceMd5 == metadataSourceMd5 &&
-                    cached.translatedTitle.isNotBlank()
-
-            coroutineScope {
-                val body = async {
-                    if (bodyCacheHit) {
-                        cached.translatedText
-                    } else {
-                        translationService.translate(
-                            text = sourceText,
-                            targetLanguageTag = item.targetLanguage,
-                            config = config,
-                        ).also { translatedText ->
-                            translationRepository.saveTranslation(
-                                novelId = item.novelId,
-                                targetLanguage = item.targetLanguage,
-                                provider = config.provider,
-                                model = config.model,
-                                configFingerprint = item.configFingerprint,
-                                sourceMd5 = sourceMd5,
-                                translatedText = translatedText,
-                            )
-                        }
-                    }
-                }
-                val metadata = async {
-                    if (metadataCacheHit) {
-                        NovelMetadataTranslation(
-                            title = cached.translatedTitle,
-                            caption = cached.translatedCaption,
-                        )
-                    } else {
-                        translationService.translateMetadata(
-                            title = sourceContent.novel.title,
-                            caption = sourceContent.novel.caption,
-                            targetLanguageTag = item.targetLanguage,
-                            config = config,
-                        ).also { translatedMetadata ->
-                            translationRepository.saveMetadataTranslation(
-                                novelId = item.novelId,
-                                targetLanguage = item.targetLanguage,
-                                provider = config.provider,
-                                model = config.model,
-                                configFingerprint = item.configFingerprint,
-                                metadataSourceMd5 = metadataSourceMd5,
-                                translatedTitle = translatedMetadata.title,
-                                translatedCaption = translatedMetadata.caption,
-                            )
-                        }
-                    }
-                }
-                body.await()
-                metadata.await()
-            }
-            currentCoroutineContext().ensureActive()
-            dao.updateResult(
-                userId = item.userId,
-                novelId = item.novelId,
-                targetLanguage = item.targetLanguage,
-                attemptToken = item.attemptToken,
-                state = NovelReadLaterState.READY.name,
-                retryCount = item.retryCount,
-                lastError = null,
-                sourceMd5 = sourceMd5,
-                updatedAtMillis = currentTimeMillis(),
-            )
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Throwable) {
+            sourceContent = withContext(RequestAccount(item.userId)) { source.load(item.novelId) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
             val transition = NovelReadLaterQueuePolicy.failureTransition(
                 retryCount = item.retryCount,
-                isTransient = throwable.isTransientQueueFailure(),
+                isTransient = error.isTransientQueueFailure(),
             )
-            dao.updateResult(
-                userId = item.userId,
-                novelId = item.novelId,
-                targetLanguage = item.targetLanguage,
-                attemptToken = item.attemptToken,
-                state = transition.state.name,
-                retryCount = transition.retryCount,
-                lastError = throwable.message?.take(MAX_ERROR_LENGTH)
-                    ?: throwable::class.simpleName
-                    ?: "Unknown error",
-                sourceMd5 = item.sourceMd5,
-                updatedAtMillis = currentTimeMillis(),
+            dao.finishAttempt(item, transition.state, error.queueErrorMessage(), retryCount = transition.retryCount)
+            return
+        }
+
+        val key = NovelTranslationTaskKey(item.novelId, item.targetLanguage)
+        val sourceText = sourceContent.text.trim()
+        val sourceMd5 = buildNovelTranslationSourceHash(sourceText, config.extraBody)
+        var attached = false
+        try {
+            val task = coordinator.start(
+                NovelTranslationRequest(
+                    key = key,
+                    sourceText = sourceText,
+                    title = sourceContent.novel.title,
+                    caption = sourceContent.novel.caption,
+                    config = config,
+                    configFingerprint = item.configFingerprint,
+                    origin = NovelTranslationOrigin.READ_LATER,
+                ),
             )
+            attached = true
+            when (val result = task.first { it !is NovelTranslationTaskState.Running }) {
+                is NovelTranslationTaskState.Completed -> {
+                    val cached = translationRepository.getTranslation(key.novelId, key.targetLanguage)
+                    val isExact = cached != null &&
+                            cached.configFingerprint == item.configFingerprint &&
+                            cached.sourceMd5 == sourceMd5 &&
+                            cached.hasReadyBody(config)
+                    currentCoroutineContext().ensureActive()
+                    if (isExact) {
+                        dao.finishAttempt(item, NovelReadLaterState.READY, lastError = null, sourceMd5 = sourceMd5)
+                    } else {
+                        dao.finishAttempt(item, NovelReadLaterState.FAILED, READY_CACHE_INVALID_ERROR)
+                    }
+                }
+
+                is NovelTranslationTaskState.Interrupted -> {
+                    val lastError = when (result.reason) {
+                        NovelTranslationInterruptReason.FAILED -> result.errorMessage?.take(MAX_ERROR_LENGTH)
+                        NovelTranslationInterruptReason.STOPPED -> TRANSLATION_STOPPED_ERROR
+                        NovelTranslationInterruptReason.BACKGROUND_LIMIT -> throw BackgroundLimitCancellation()
+                    }
+                    dao.finishAttempt(item, NovelReadLaterState.FAILED, lastError)
+                }
+
+                is NovelTranslationTaskState.Running -> error("Expected a terminal translation state.")
+            }
+        } catch (cancelled: CancellationException) {
+            if (attached) {
+                withContext(NonCancellable) { coordinator.release(key, NovelTranslationOrigin.READ_LATER) }
+            }
+            throw cancelled
+        } catch (error: Throwable) {
+            dao.finishAttempt(item, NovelReadLaterState.FAILED, error.queueErrorMessage())
         }
     }
+
+    private suspend fun NovelReadLaterDao.finishAttempt(
+        item: NovelReadLaterEntity,
+        state: NovelReadLaterState,
+        lastError: String?,
+        retryCount: Int = item.retryCount,
+        sourceMd5: String = item.sourceMd5,
+    ) {
+        updateResult(
+            userId = item.userId,
+            novelId = item.novelId,
+            targetLanguage = item.targetLanguage,
+            attemptToken = item.attemptToken,
+            state = state.name,
+            retryCount = retryCount,
+            lastError = lastError,
+            sourceMd5 = sourceMd5,
+            updatedAtMillis = currentTimeMillis(),
+        )
+    }
+
+    private fun NovelTranslationCache.hasReadyBody(config: AiTranslationConfig): Boolean =
+        provider == config.provider && model == config.model && translatedText.isNotBlank()
+
+    private fun Throwable.queueErrorMessage(): String =
+        message?.take(MAX_ERROR_LENGTH) ?: this::class.simpleName ?: "Unknown error"
+
+    private class BackgroundLimitCancellation : CancellationException("Translation background time limit reached.")
 
     private companion object {
         const val MAX_ERROR_LENGTH = 500
         const val READY_CACHE_INVALID_ERROR =
             "Cached translation no longer matches the current configuration or source."
+        const val TRANSLATION_STOPPED_ERROR = "Translation stopped."
     }
 }
 

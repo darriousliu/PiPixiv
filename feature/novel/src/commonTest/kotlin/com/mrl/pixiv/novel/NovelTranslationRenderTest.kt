@@ -1,46 +1,15 @@
 package com.mrl.pixiv.novel
 
-import com.mrl.pixiv.common.repository.NovelTranslationStreamProgress
+import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class NovelTranslationRenderTest {
-    @Test
-    fun cacheCommitRunsOnlyForCompletedCurrentTranslation() = runTest {
-        val saved = mutableListOf<String>()
-
-        val completed = commitCompletedNovelTranslation(
-            completedText = "translated",
-            isCurrent = true,
-            saveTranslation = saved::add,
-        )
-
-        assertEquals("translated", completed)
-        assertEquals(listOf("translated"), saved)
-
-        assertFailsWith<IllegalArgumentException> {
-            commitCompletedNovelTranslation(
-                completedText = null,
-                isCurrent = true,
-                saveTranslation = saved::add,
-            )
-        }
-        assertFailsWith<IllegalStateException> {
-            commitCompletedNovelTranslation(
-                completedText = "obsolete",
-                isCurrent = false,
-                saveTranslation = saved::add,
-            )
-        }
-        assertEquals(listOf("translated"), saved)
-    }
-
     @Test
     fun translationPresentationMovesFromWaitingToStreamingToCompletedBody() {
         val originalSpans = persistentListOf<NovelSpanData>(
@@ -60,7 +29,7 @@ class NovelTranslationRenderTest {
         val waiting = original.withTranslationWaiting()
 
         assertTrue(waiting.translationPresentation is NovelTranslationPresentation.Waiting)
-        assertTrue(waiting.isTranslating)
+        assertTrue(waiting.isTranslationRequestRunning)
         assertSame(originalParagraphs, waiting.paragraphs)
         assertSame(originalSpans, waiting.paragraphSpans)
 
@@ -78,7 +47,7 @@ class NovelTranslationRenderTest {
         assertSame(previewSpans, presentation.spans)
         assertEquals(1, presentation.completedChunks)
         assertEquals(3, presentation.totalChunks)
-        assertTrue(streaming.isTranslating)
+        assertTrue(streaming.isTranslationRequestRunning)
 
         val completed = streaming.withCompletedTranslation(
             translatedText = "translated body",
@@ -92,7 +61,7 @@ class NovelTranslationRenderTest {
         assertSame(previewParagraphs, completed.paragraphs)
         assertSame(previewSpans, completed.paragraphSpans)
         assertTrue(completed.translationPresentation is NovelTranslationPresentation.Idle)
-        assertFalse(completed.isTranslating)
+        assertFalse(completed.isTranslationRequestRunning)
         assertTrue(completed.isTranslated)
         assertEquals("translated title", completed.translatedTitle)
         assertEquals("translated caption", completed.translatedCaption)
@@ -194,33 +163,44 @@ class NovelTranslationRenderTest {
     }
 
     @Test
-    fun listAnchorRestoresOnlyWhenAnActiveTranslationEndsWithoutSuccess() {
-        assertTrue(
+    fun interruptionDistinguishesTranslatedPrefixCachedChunksAndNoDraft() {
+        val prefix = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(2, 3, 5, NovelTranslationInterruptReason.STOPPED)
+        )
+        assertEquals(NovelTranslationInterruptReason.STOPPED, prefix.reason)
+        assertEquals(2, prefix.prefixChunks)
+        val showingPrefix = NovelState(translationPresentation = prefix)
+        assertTrue(showingPrefix.showsTranslationSlices)
+        assertFalse(showingPrefix.isTranslationRequestRunning)
+
+        val cached = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(0, 1, 5, reason = null)
+        )
+        assertEquals(1, cached.draftChunks)
+        assertFalse(NovelState(translationPresentation = cached).showsTranslationSlices)
+        assertEquals(
+            NovelTranslationPresentation.Idle,
+            interruptedNovelTranslationPresentation(2, 0, 2, NovelTranslationInterruptReason.FAILED),
+        )
+    }
+
+    @Test
+    fun listAnchorRestoresOnlyWhenTheOriginalParagraphsAreVisibleAgain() {
+        val original = NovelState()
+        assertTrue(shouldRestoreNovelTranslationListAnchor(hasTranslationAnchor = true, state = original))
+        assertFalse(shouldRestoreNovelTranslationListAnchor(hasTranslationAnchor = false, state = original))
+        assertFalse(
             shouldRestoreNovelTranslationListAnchor(
-                wasTranslating = true,
-                isTranslating = false,
-                isTranslated = false,
+                hasTranslationAnchor = true,
+                state = original.copy(isTranslated = true),
             )
         )
         assertFalse(
             shouldRestoreNovelTranslationListAnchor(
-                wasTranslating = true,
-                isTranslating = false,
-                isTranslated = true,
-            )
-        )
-        assertFalse(
-            shouldRestoreNovelTranslationListAnchor(
-                wasTranslating = false,
-                isTranslating = false,
-                isTranslated = false,
-            )
-        )
-        assertFalse(
-            shouldRestoreNovelTranslationListAnchor(
-                wasTranslating = true,
-                isTranslating = true,
-                isTranslated = false,
+                hasTranslationAnchor = true,
+                state = original.copy(
+                    translationPresentation = NovelTranslationPresentation.Interrupted(1, 1, 2, reason = null),
+                ),
             )
         )
     }
@@ -276,22 +256,30 @@ class NovelTranslationRenderTest {
     }
 
     @Test
-    fun firstDeltaAndChunkCompletionBypassThrottle() {
-        val delta = progress(completedChunks = 0)
-        val firstChunkCompleted = progress(completedChunks = 1)
-
+    fun firstDeltaChunkCompletionAndRollbackBypassThrottle() {
         assertTrue(
             shouldRenderNovelTranslation(
-                progress = delta,
-                renderedFirstDelta = false,
+                text = "translated",
+                lastRenderedText = "",
+                completedChunks = 0,
                 lastRenderedCompletedChunks = 0,
                 renderIntervalElapsed = false,
             )
         )
         assertTrue(
             shouldRenderNovelTranslation(
-                progress = firstChunkCompleted,
-                renderedFirstDelta = true,
+                text = "translated prefix",
+                lastRenderedText = "translated",
+                completedChunks = 1,
+                lastRenderedCompletedChunks = 0,
+                renderIntervalElapsed = false,
+            )
+        )
+        assertTrue(
+            shouldRenderNovelTranslation(
+                text = "",
+                lastRenderedText = "translated",
+                completedChunks = 0,
                 lastRenderedCompletedChunks = 0,
                 renderIntervalElapsed = false,
             )
@@ -300,20 +288,20 @@ class NovelTranslationRenderTest {
 
     @Test
     fun intermediateDeltaWaitsForThrottleInterval() {
-        val delta = progress(completedChunks = 0)
-
         assertFalse(
             shouldRenderNovelTranslation(
-                progress = delta,
-                renderedFirstDelta = true,
+                text = "translated prefix",
+                lastRenderedText = "translated",
+                completedChunks = 0,
                 lastRenderedCompletedChunks = 0,
                 renderIntervalElapsed = false,
             )
         )
         assertTrue(
             shouldRenderNovelTranslation(
-                progress = delta,
-                renderedFirstDelta = true,
+                text = "translated prefix",
+                lastRenderedText = "translated",
+                completedChunks = 0,
                 lastRenderedCompletedChunks = 0,
                 renderIntervalElapsed = true,
             )
@@ -500,11 +488,4 @@ class NovelTranslationRenderTest {
         assertFalse(controller.hasPendingAnimation())
         assertFalse(controller.isActive)
     }
-
-    private fun progress(completedChunks: Int) = NovelTranslationStreamProgress(
-        text = "translated",
-        completedChunks = completedChunks,
-        totalChunks = 2,
-        isComplete = false,
-    )
 }

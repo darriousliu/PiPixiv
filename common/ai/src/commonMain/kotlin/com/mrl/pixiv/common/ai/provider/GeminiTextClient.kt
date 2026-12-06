@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -54,7 +55,7 @@ class GeminiTextClient(
             }
 
             val payload = response.toJsonObject(providerName = provider.name)
-            val text = extractGeminiCandidateText(payload).trim()
+            val text = extractGeminiCandidateText(firstGeminiCandidate(payload).parts()).trim()
 
             require(text.isNotBlank()) {
                 "AI returned empty text response."
@@ -163,6 +164,7 @@ internal data class GeminiStreamFrame(
     val delta: String = "",
     val completed: Boolean = false,
     val error: String? = null,
+    val reasoning: Boolean = false,
 )
 
 internal fun geminiStreamEvents(
@@ -176,6 +178,9 @@ internal fun geminiStreamEvents(
         val frame = parseGeminiStreamFrame(data)
         frame.error?.let { error ->
             throw IllegalStateException(error)
+        }
+        if (frame.reasoning) {
+            emit(AiTextStreamEvent.Reasoning)
         }
         if (frame.delta.isNotEmpty()) {
             accumulated.append(frame.delta)
@@ -214,29 +219,33 @@ internal fun parseGeminiStreamFrame(data: String): GeminiStreamFrame {
         )
     }
 
-    val candidate = payload["candidates"]?.jsonArrayOrNull()
-        ?.firstOrNull()?.jsonObjectOrNull()
-        ?: return GeminiStreamFrame()
-
-    val delta = extractGeminiCandidateText(payload)
+    val candidate = firstGeminiCandidate(payload) ?: return GeminiStreamFrame()
+    val parts = candidate.parts()
     val finishReason = candidate["finishReason"]
-    val completed = finishReason != null && finishReason !is JsonNull
-    return GeminiStreamFrame(delta = delta, completed = completed)
+    return GeminiStreamFrame(
+        delta = extractGeminiCandidateText(parts),
+        completed = finishReason != null && finishReason !is JsonNull,
+        reasoning = parts?.any { part ->
+            val obj = part.jsonObjectOrNull()
+            obj?.isThought() == true && !obj["text"].stringOrNull().isNullOrEmpty()
+        } == true,
+    )
 }
 
-private fun extractGeminiCandidateText(payload: JsonObject): String =
-    payload["candidates"]?.jsonArrayOrNull()
-        ?.firstOrNull()?.jsonObjectOrNull()?.get("content")
-        ?.jsonObjectOrNull()?.get("parts")
-        ?.jsonArrayOrNull()?.mapNotNull { part ->
-            val obj = part.jsonObjectOrNull() ?: return@mapNotNull null
-            // 过滤思考模型的内部推理片段，避免思考文本混入译文。
-            val isThought = (obj["thought"] as? JsonPrimitive)?.booleanOrNull == true
-            if (isThought) return@mapNotNull null
-            obj["text"].stringOrNull()
-        }
-        ?.joinToString(separator = "")
-        .orEmpty()
+private fun firstGeminiCandidate(payload: JsonObject): JsonObject? =
+    payload["candidates"]?.jsonArrayOrNull()?.firstOrNull()?.jsonObjectOrNull()
+
+private fun JsonObject?.parts(): JsonArray? =
+    this?.get("content")?.jsonObjectOrNull()?.get("parts")?.jsonArrayOrNull()
+
+private fun JsonObject.isThought(): Boolean =
+    (this["thought"] as? JsonPrimitive)?.booleanOrNull == true
+
+private fun extractGeminiCandidateText(parts: JsonArray?): String =
+    parts?.joinToString(separator = "") { part ->
+        val obj = part.jsonObjectOrNull() ?: return@joinToString ""
+        if (obj.isThought()) "" else obj["text"].stringOrNull().orEmpty()
+    }.orEmpty()
 
 private fun AiMessageRole.toGeminiRole(): String = when (this) {
     AiMessageRole.SYSTEM -> "user"

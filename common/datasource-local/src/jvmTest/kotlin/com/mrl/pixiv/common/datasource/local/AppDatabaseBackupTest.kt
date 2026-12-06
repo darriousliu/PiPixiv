@@ -1,10 +1,11 @@
 package com.mrl.pixiv.common.datasource.local
 
 import androidx.room3.executeSQL
-import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import java.nio.file.Files
 import kotlinx.coroutines.flow.produceIn
@@ -48,6 +49,21 @@ class AppDatabaseBackupTest {
             for (novelId in 20L..85L) {
                 sourceGlobal.novelTranslationDao().upsert(translation.copy(novelId = novelId))
             }
+            sourceGlobal.novelTranslationDao().upsertChunk(
+                NovelTranslationChunkEntity(
+                    novelId = 20,
+                    targetLanguage = "en",
+                    chunkIndex = 0,
+                    chunkCount = 2,
+                    provider = "OPENAI",
+                    model = "test",
+                    configFingerprint = "config",
+                    sourceMd5 = "source",
+                    chunkPlanVersion = 1,
+                    translatedText = "draft",
+                    updatedAtMillis = 100,
+                )
+            )
             val newerTranslation = translation.copy(translatedText = "new", updatedAtMillis = 200)
             targetGlobal.novelTranslationDao().upsert(newerTranslation)
             targetGlobal.useWriterConnection {
@@ -65,16 +81,15 @@ class AppDatabaseBackupTest {
             val globalBackup = dir.resolve("pixiv_db").absolutePath
             val accountBackup = dir.resolve("account.db").absolutePath
             AppDatabaseBackup.export(sourceGlobal, AccountHandle(1, sourceAccount), globalBackup, accountBackup)
-            val backupGlobal = buildGlobalDatabase(Path(globalBackup))
-            try {
-                backupGlobal.useReaderConnection { connection ->
-                    val hasLegacyTable = connection.usePrepared(
-                        "SELECT 1 FROM sqlite_master WHERE name = 'browsing_history_novel'",
-                    ) { it.step() }
-                    assertFalse(hasLegacyTable)
+            BundledSQLiteDriver().open(globalBackup).use { snapshot ->
+                snapshot.prepare(
+                    """
+                    SELECT 1 FROM sqlite_master
+                    WHERE type = 'table' AND name IN ('browsing_history_novel', 'novel_translation_chunk')
+                    """.trimIndent()
+                ).use { statement ->
+                    assertFalse(statement.step())
                 }
-            } finally {
-                backupGlobal.close()
             }
 
             val observedHistory = targetAccount.browsingHistoryDao().observeNovelCount(3).produceIn(backgroundScope)

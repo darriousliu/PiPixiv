@@ -89,12 +89,12 @@ internal fun novelReaderToolbarActions(
     prevNovelId: Long?,
     nextNovelId: Long?,
     canScrollBack: Boolean,
-    isTranslating: Boolean,
+    isTranslationRequestRunning: Boolean,
 ): NovelReaderToolbarActions = NovelReaderToolbarActions(
     showChapterButtons = prevNovelId != null || nextNovelId != null,
     canGoPrevious = prevNovelId != null,
     canGoNext = nextNovelId != null,
-    canScrollToTop = canScrollBack && !isTranslating,
+    canScrollToTop = canScrollBack && !isTranslationRequestRunning,
 )
 
 internal enum class NovelReaderBottomChrome { Hidden, Toolbar, Capsule }
@@ -102,7 +102,7 @@ internal enum class NovelReaderBottomChrome { Hidden, Toolbar, Capsule }
 internal fun resolveNovelReaderBottomChrome(
     mode: NovelReaderChromeMode,
     actions: NovelReaderToolbarActions,
-    isTranslating: Boolean,
+    tracksParagraphProgress: Boolean,
 ): NovelReaderBottomChrome = when (mode) {
     NovelReaderChromeMode.Toolbar -> if (actions.showChapterButtons || actions.canScrollToTop) {
         NovelReaderBottomChrome.Toolbar
@@ -110,10 +110,10 @@ internal fun resolveNovelReaderBottomChrome(
         NovelReaderBottomChrome.Hidden
     }
 
-    NovelReaderChromeMode.Capsule -> if (isTranslating) {
-        NovelReaderBottomChrome.Hidden
-    } else {
+    NovelReaderChromeMode.Capsule -> if (tracksParagraphProgress) {
         NovelReaderBottomChrome.Capsule
+    } else {
+        NovelReaderBottomChrome.Hidden
     }
 }
 

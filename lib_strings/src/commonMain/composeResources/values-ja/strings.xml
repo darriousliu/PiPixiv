@@ -324,6 +324,9 @@
     <string name="ai_translation_failed">翻訳失敗: %1$s</string>
     <string name="ai_translation_success">翻訳完了</string>
     <string name="ai_translation_in_progress">AI翻訳中…</string>
+    <string name="ai_translation_interrupted_translated">翻訳済み%1$d/%2$d</string>
+    <string name="ai_translation_interrupted_cached">キャッシュ済み%1$d/%2$d</string>
+    <string name="ai_translation_resume">続ける</string>
     <string name="ai_translation_cache_hit">キャッシュから翻訳を読み込みました</string>
     <string name="ai_translation_deleted">翻訳を削除し原文を復元しました</string>
     <string name="block_illust">イラストをブロック</string>

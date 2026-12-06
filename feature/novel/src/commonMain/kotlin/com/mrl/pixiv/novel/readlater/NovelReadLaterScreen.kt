@@ -107,7 +107,7 @@ fun NovelReadLaterPage(
         onOpen = { item ->
             navigationManager.navigateToNovelDetailScreen(
                 novelId = item.novelId,
-                readLaterTargetLanguage = item.targetLanguage,
+                translationTargetLanguage = item.targetLanguage,
             )
         },
         onRetry = { item ->

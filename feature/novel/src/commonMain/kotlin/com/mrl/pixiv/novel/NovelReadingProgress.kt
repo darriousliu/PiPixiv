@@ -8,6 +8,9 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import kotlin.math.roundToInt
 
+internal fun shouldTrackNovelReadingProgress(state: NovelState): Boolean =
+    !state.isTranslationRequestRunning && !state.showsTranslationSlices
+
 // 更新下次恢复的位置，不触发当前阅读页面跳转。
 internal fun NovelState.withLatestReadingProgress(
     novelId: Long,

@@ -17,10 +17,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -28,6 +30,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.seconds
+
+/** 分块规则或每块的提示词变化时加 1，使旧草稿失效。 */
+internal const val CHUNK_PLAN_VERSION = 1
+
+private const val MAX_CHUNK_RETRIES = 3
 
 data class NovelMetadataTranslation(
     val title: String,
@@ -41,23 +49,25 @@ data class NovelTranslationStreamProgress(
     val isComplete: Boolean,
 )
 
-class NovelAiTranslationService(
-    private val openAiTextClient: OpenAiTextClient,
-    private val claudeTextClient: ClaudeTextClient,
-    private val geminiTextClient: GeminiTextClient,
-    private val translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
+class NovelAiTranslationService internal constructor(
+    private val clientFor: (AiProvider) -> AiTextProviderClient,
+    private val translationLimiter: NovelTranslationLimiter,
 ) {
-    suspend fun translate(
-        text: String,
-        targetLanguageTag: String,
-        config: AiTranslationConfig,
-    ): String {
-        return translateStreaming(
-            text = text,
-            targetLanguageTag = targetLanguageTag,
-            config = config,
-        ).last().text
-    }
+    constructor(
+        openAiTextClient: OpenAiTextClient,
+        claudeTextClient: ClaudeTextClient,
+        geminiTextClient: GeminiTextClient,
+        translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
+    ) : this(
+        clientFor = { provider ->
+            when (provider) {
+                AiProvider.OPENAI -> openAiTextClient
+                AiProvider.CLAUDE -> claudeTextClient
+                AiProvider.GEMINI -> geminiTextClient
+            }
+        },
+        translationLimiter = translationLimiter,
+    )
 
     suspend fun translateMetadata(
         title: String,
@@ -71,22 +81,31 @@ class NovelAiTranslationService(
             targetLanguageTag = targetLanguageTag,
             config = config,
         )
-        val translated = translationLimiter.withPermit(config.maxConcurrentRequests) {
-            clientFor(config.provider).generateText(request).text
-        }
+        val translated = flow {
+            val text = translationLimiter.withPermit(config.maxConcurrentRequests) {
+                clientFor(config.provider).generateText(request).text
+            }
+            emit(text)
+        }.retryWhen { error, attempt -> retryTranslation(error, attempt) }.single()
         return parseNovelMetadataTranslation(translated)
     }
+
+    internal fun planChunks(text: String): List<String> = splitChunks(text.trim()).chunks
 
     fun translateStreaming(
         text: String,
         targetLanguageTag: String,
         config: AiTranslationConfig,
+        draftChunks: Map<Int, String> = emptyMap(),
+        onChunkCompleted: suspend (chunkIndex: Int, text: String) -> Unit = { _, _ -> },
+        progress: NovelTranslationProgressTracker? = null,
     ): Flow<NovelTranslationStreamProgress> = flow {
-        val sourceText = text.trim()
-        if (sourceText.isEmpty()) {
+        val chunkPlan = splitChunks(text.trim())
+        val chunks = chunkPlan.chunks
+        if (chunks.isEmpty()) {
             emit(
                 NovelTranslationStreamProgress(
-                    text = sourceText,
+                    text = "",
                     completedChunks = 0,
                     totalChunks = 0,
                     isComplete = true,
@@ -96,51 +115,44 @@ class NovelAiTranslationService(
         }
 
         val modelName = config.model.trim()
-        val chunkPlan = splitChunks(sourceText)
-        val chunks = chunkPlan.chunks
         val client = clientFor(config.provider)
 
         coroutineScope {
-            val requests = chunks.mapIndexed { index, chunk ->
-                buildRequest(
+            fun chunkStream(index: Int, onPermitAcquired: () -> Unit = {}): Flow<ChunkStreamEvent> {
+                val draft = draftChunks[index]
+                if (draft != null) return flow {
+                    progress?.onDraftHit(index)
+                    emit(ChunkStreamEvent.Completed(draft))
+                }
+                val request = buildRequest(
                     config = config,
                     model = modelName,
                     targetLanguageTag = targetLanguageTag,
-                    chunk = chunk,
+                    chunk = chunks[index],
                     chunkIndex = index + 1,
                     totalChunks = chunks.size,
                     maxParagraphCount = chunkPlan.maxParagraphCount,
                 )
-            }
-            val remainingStreams = requests.drop(1).map { request ->
-                launchBufferedChunkStream(
-                    generateTextStream(
-                        client = client,
-                        request = request,
-                        maxConcurrentRequests = config.maxConcurrentRequests,
-                        onPermitAcquired = {},
-                    )
+                return generateTextStream(
+                    client = client,
+                    request = request,
+                    maxConcurrentRequests = config.maxConcurrentRequests,
+                    index = index,
+                    onPermitAcquired = onPermitAcquired,
+                    onChunkCompleted = onChunkCompleted,
+                    progress = progress,
                 )
             }
+            val remainingStreams = (1 until chunks.size).map { index ->
+                launchBufferedChunkStream(chunkStream(index))
+            }
+            if (0 in draftChunks) remainingStreams.forEach { it.start() }
             combineTranslatedChunks(
-                firstChunk = generateTextStream(
-                    client = client,
-                    request = requests.first(),
-                    maxConcurrentRequests = config.maxConcurrentRequests,
-                    onPermitAcquired = {
-                        remainingStreams.forEach { it.start() }
-                    },
-                ),
+                firstChunk = chunkStream(0) { remainingStreams.forEach { it.start() } },
                 remainingChunks = remainingStreams,
                 totalChunks = chunks.size,
             ).collect { emit(it) }
         }
-    }
-
-    private fun clientFor(provider: AiProvider): AiTextProviderClient = when (provider) {
-        AiProvider.OPENAI -> openAiTextClient
-        AiProvider.CLAUDE -> claudeTextClient
-        AiProvider.GEMINI -> geminiTextClient
     }
 
     private fun buildMetadataRequest(
@@ -209,13 +221,43 @@ class NovelAiTranslationService(
         client: AiTextProviderClient,
         request: AiTextRequest,
         maxConcurrentRequests: Int,
+        index: Int,
         onPermitAcquired: () -> Unit,
-    ): Flow<AiTextStreamEvent> = flow {
-        translationLimiter.withPermit(maxConcurrentRequests) {
-            onPermitAcquired()
-            client.generateTextStream(request).collect { event ->
-                emit(event)
+        onChunkCompleted: suspend (Int, String) -> Unit,
+        progress: NovelTranslationProgressTracker?,
+    ): Flow<ChunkStreamEvent> = flow {
+        var completed = false
+        flow {
+            translationLimiter.withPermit(maxConcurrentRequests) {
+                onPermitAcquired()
+                client.generateTextStream(request).collect { event ->
+                    when (event) {
+                        is AiTextStreamEvent.Delta -> {
+                            progress?.onDelta(index, event.text.length)
+                            emit(ChunkStreamEvent.Delta(event.text))
+                        }
+                        AiTextStreamEvent.Reasoning -> progress?.onReasoning(index)
+                        is AiTextStreamEvent.Completed -> {
+                            check(!completed) { "AI emitted more than one completion event." }
+                            require(event.text.isNotBlank()) { "AI returned empty translation." }
+                            completed = true
+                            emit(ChunkStreamEvent.Completed(event.text))
+                        }
+                    }
+                }
+                check(completed) { "AI stream ended before a completion event." }
             }
+        }.retryWhen { error, attempt ->
+            !completed && retryTranslation(error, attempt) {
+                progress?.onReset(index)
+                emit(ChunkStreamEvent.Reset)
+            }
+        }.collect { event ->
+            if (event is ChunkStreamEvent.Completed) {
+                onChunkCompleted(index, event.text)
+                progress?.onCompleted(index)
+            }
+            emit(event)
         }
     }
 
@@ -244,6 +286,7 @@ class NovelAiTranslationService(
     }
 
     private fun splitChunks(text: String): ChunkPlan {
+        if (text.isEmpty()) return ChunkPlan(emptyList(), maxParagraphCount = 1)
         val paragraphs = text.split("\n")
         if (text.length <= MAX_CHARS_PER_CHUNK) {
             return ChunkPlan(
@@ -322,6 +365,19 @@ class NovelAiTranslationService(
     }
 }
 
+private suspend fun retryTranslation(
+    error: Throwable,
+    attempt: Long,
+    onRetry: suspend () -> Unit = {},
+): Boolean {
+    if (error is CancellationException || attempt >= MAX_CHUNK_RETRIES || !error.isTransientQueueFailure()) {
+        return false
+    }
+    onRetry()
+    delay((1 shl attempt.toInt()).seconds)
+    return true
+}
+
 @Single
 fun provideNovelAiTranslationService(
     openAiTextClient: OpenAiTextClient,
@@ -394,6 +450,12 @@ private data class ChunkPlan(
     val maxParagraphCount: Int,
 )
 
+internal sealed interface ChunkStreamEvent {
+    data class Delta(val text: String) : ChunkStreamEvent
+    data class Completed(val text: String) : ChunkStreamEvent
+    data object Reset : ChunkStreamEvent
+}
+
 /**
  * 封装单个后续分片的后台流式任务与无界增量缓冲区。
  *
@@ -401,7 +463,7 @@ private data class ChunkPlan(
  * - 并发 > 1 时可提前并发预跑并缓冲增量，轮到该片展示时合并吐出已有缓冲并无缝续接实时流。
  */
 internal class StreamingChunkHandle(
-    private val events: ReceiveChannel<AiTextStreamEvent>,
+    private val events: ReceiveChannel<ChunkStreamEvent>,
     private val job: Job,
 ) {
     val isCancelled: Boolean
@@ -416,7 +478,7 @@ internal class StreamingChunkHandle(
         events.cancel()
     }
 
-    fun asFlow(): Flow<AiTextStreamEvent> = flow {
+    fun asFlow(): Flow<ChunkStreamEvent> = flow {
         val pendingDelta = StringBuilder()
         while (true) {
             val first = events.receiveCatching()
@@ -424,18 +486,18 @@ internal class StreamingChunkHandle(
                 first.exceptionOrNull()?.let { throw it }
                 break
             }
-            var completedEvent: AiTextStreamEvent.Completed? = null
+            var boundary: ChunkStreamEvent? = null
 
-            fun accept(event: AiTextStreamEvent) {
+            fun accept(event: ChunkStreamEvent) {
                 when (event) {
-                    is AiTextStreamEvent.Delta -> pendingDelta.append(event.text)
-                    is AiTextStreamEvent.Completed -> completedEvent = event
+                    is ChunkStreamEvent.Delta -> pendingDelta.append(event.text)
+                    is ChunkStreamEvent.Completed, ChunkStreamEvent.Reset -> boundary = event
                 }
             }
 
             accept(first.getOrThrow())
             // 合并缓冲区里已经到达的连续增量，避免后台预跑分片切换时逐 token 重复拼接整篇文本。
-            while (completedEvent == null) {
+            while (boundary == null) {
                 val next = events.tryReceive()
                 if (next.isSuccess) {
                     accept(next.getOrThrow())
@@ -447,12 +509,12 @@ internal class StreamingChunkHandle(
                 }
             }
 
-            val completed = completedEvent
-            if (completed != null) {
+            val event = boundary
+            if (event != null) {
                 pendingDelta.clear()
-                emit(completed)
+                emit(event)
             } else if (pendingDelta.isNotEmpty()) {
-                emit(AiTextStreamEvent.Delta(pendingDelta.toString()))
+                emit(ChunkStreamEvent.Delta(pendingDelta.toString()))
                 pendingDelta.clear()
             }
         }
@@ -461,28 +523,26 @@ internal class StreamingChunkHandle(
 }
 
 internal fun CoroutineScope.launchBufferedChunkStream(
-    stream: Flow<AiTextStreamEvent>,
+    stream: Flow<ChunkStreamEvent>,
     start: CoroutineStart = CoroutineStart.LAZY,
 ): StreamingChunkHandle {
-    val channel = Channel<AiTextStreamEvent>(Channel.UNLIMITED)
+    val channel = Channel<ChunkStreamEvent>(Channel.UNLIMITED)
     val job = launch(start = start) {
         try {
             stream.collect { event ->
                 channel.send(event)
             }
             channel.close()
-        } catch (cancelled: CancellationException) {
-            channel.close(cancelled)
-            throw cancelled
         } catch (throwable: Throwable) {
             channel.close(throwable)
+            throw throwable
         }
     }
     return StreamingChunkHandle(channel, job)
 }
 
 internal fun combineTranslatedChunks(
-    firstChunk: Flow<AiTextStreamEvent>,
+    firstChunk: Flow<ChunkStreamEvent>,
     remainingChunks: List<StreamingChunkHandle>,
     totalChunks: Int,
 ): Flow<NovelTranslationStreamProgress> = flow {
@@ -490,7 +550,7 @@ internal fun combineTranslatedChunks(
     var completedChunks = 0
 
     suspend fun FlowCollector<NovelTranslationStreamProgress>.collectChunk(
-        chunkEvents: Flow<AiTextStreamEvent>,
+        chunkEvents: Flow<ChunkStreamEvent>,
         chunkIndex: Int,
     ) {
         val chunkBuffer = StringBuilder()
@@ -499,7 +559,7 @@ internal fun combineTranslatedChunks(
 
         chunkEvents.collect { event ->
             when (event) {
-                is AiTextStreamEvent.Delta -> {
+                is ChunkStreamEvent.Delta -> {
                     if (!chunkCompleted && event.text.isNotEmpty()) {
                         chunkBuffer.append(event.text)
                         val combined = if (needsSeparator) {
@@ -522,7 +582,19 @@ internal fun combineTranslatedChunks(
                     }
                 }
 
-                is AiTextStreamEvent.Completed -> {
+                ChunkStreamEvent.Reset -> {
+                    chunkBuffer.clear()
+                    emit(
+                        NovelTranslationStreamProgress(
+                            text = committedPrefix.toString(),
+                            completedChunks = completedChunks,
+                            totalChunks = totalChunks,
+                            isComplete = false,
+                        )
+                    )
+                }
+
+                is ChunkStreamEvent.Completed -> {
                     check(!chunkCompleted) {
                         "AI emitted more than one completion event."
                     }

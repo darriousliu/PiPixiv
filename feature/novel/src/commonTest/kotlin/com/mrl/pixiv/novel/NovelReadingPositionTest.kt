@@ -9,9 +9,21 @@ import com.mrl.pixiv.common.data.XRestrict
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 class NovelReadingPositionTest {
+    @Test
+    fun readingProgressSkipsWaitingAndSlicesButTracksOriginalParagraphsWithCachedChunks() {
+        val state = NovelState()
+        val interrupted = NovelTranslationPresentation.Interrupted(1, 2, 4, reason = null)
+        assertFalse(shouldTrackNovelReadingProgress(state.withTranslationWaiting()))
+        assertFalse(shouldTrackNovelReadingProgress(state.withStreamingTranslation(state.paragraphSpans, 1, 4)))
+        assertFalse(shouldTrackNovelReadingProgress(state.copy(translationPresentation = interrupted)))
+        assertTrue(shouldTrackNovelReadingProgress(state.copy(translationPresentation = interrupted.copy(prefixChunks = 0))))
+    }
+
     @Test
     fun returningFromCommentsRestoresTheLatestPositionWithoutRequestingAnotherJump() {
         val old = NovelReadingProgress(5, 10, 123)

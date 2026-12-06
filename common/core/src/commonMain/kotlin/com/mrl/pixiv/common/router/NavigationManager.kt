@@ -393,13 +393,13 @@ class NavigationManager(
     fun navigateToNovelDetailScreen(
         novelId: Long,
         markerPage: Int? = null,
-        readLaterTargetLanguage: String? = null,
+        translationTargetLanguage: String? = null,
     ) {
         navigate(
             destination = Destination.NovelDetail(
                 novelId = novelId,
                 markerPage = markerPage,
-                readLaterTargetLanguage = readLaterTargetLanguage,
+                translationTargetLanguage = translationTargetLanguage,
             )
         )
     }

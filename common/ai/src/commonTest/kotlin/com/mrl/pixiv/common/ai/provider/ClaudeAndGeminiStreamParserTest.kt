@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 class ClaudeAndGeminiStreamParserTest {
     @Test
-    fun claudeStreamParsesTextDeltasIgnoresThinkingAndStopsOnMessageStop() = runTest {
+    fun claudeStreamEmitsReasoningAndTextDeltasAndStopsOnMessageStop() = runTest {
         val events = claudeStreamEvents(
             dataFrames = flow {
                 emit("""{"type":"message_start","message":{"id":"msg_1"}}""")
@@ -34,6 +34,7 @@ class ClaudeAndGeminiStreamParserTest {
 
         assertEquals(
             listOf(
+                AiTextStreamEvent.Reasoning,
                 AiTextStreamEvent.Delta("你好"),
                 AiTextStreamEvent.Delta("世界"),
                 AiTextStreamEvent.Completed("你好世界"),
@@ -71,7 +72,7 @@ class ClaudeAndGeminiStreamParserTest {
     }
 
     @Test
-    fun geminiStreamParsesTextDeltasSkipsThoughtsAndStopsOnFinishReason() = runTest {
+    fun geminiStreamEmitsReasoningAndTextDeltasAndStopsOnFinishReason() = runTest {
         val events = geminiStreamEvents(
             dataFrames = flow {
                 emit("""{"candidates":[{"content":{"parts":[{"text":"思考过程","thought":true},{"text":"第一句"}]}}]}""")
@@ -82,6 +83,7 @@ class ClaudeAndGeminiStreamParserTest {
 
         assertEquals(
             listOf(
+                AiTextStreamEvent.Reasoning,
                 AiTextStreamEvent.Delta("第一句"),
                 AiTextStreamEvent.Delta("第二句"),
                 AiTextStreamEvent.Completed("第一句第二句"),

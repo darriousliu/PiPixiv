@@ -324,6 +324,9 @@
     <string name="ai_translation_failed">Falha na tradução: %1$s</string>
     <string name="ai_translation_success">Tradução concluída</string>
     <string name="ai_translation_in_progress">Tradução por IA em andamento…</string>
+    <string name="ai_translation_interrupted_translated">Traduzido: %1$d/%2$d</string>
+    <string name="ai_translation_interrupted_cached">Em cache: %1$d/%2$d</string>
+    <string name="ai_translation_resume">Continuar</string>
     <string name="ai_translation_cache_hit">Tradução em cache carregada</string>
     <string name="ai_translation_deleted">Tradução excluída e texto original restaurado</string>
     <string name="block_illust">Bloquear ilustrações</string>
