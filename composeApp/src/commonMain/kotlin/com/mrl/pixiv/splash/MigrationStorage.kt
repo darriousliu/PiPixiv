@@ -111,7 +111,7 @@ internal fun sanitizedMigrationError(error: Throwable, databaseDirectory: String
     var message = generateSequence(error) { it.cause }.take(3).joinToString(" | ") {
         "${it::class.simpleName}: ${it.message.orEmpty().lineSequence().firstOrNull().orEmpty()}"
     }
-    for ((path, placeholder) in paths) {
+    for ([path, placeholder] in paths) {
         if (path.isNotEmpty()) message = message.replace(path, placeholder)
     }
     return message

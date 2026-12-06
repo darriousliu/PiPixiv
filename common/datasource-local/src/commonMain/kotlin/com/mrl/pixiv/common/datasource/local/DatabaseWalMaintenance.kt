@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlin.time.Duration.Companion.milliseconds
 
 internal const val databaseWalSizeLimitBytes = 4L * 1024L * 1024L
 
@@ -17,7 +18,7 @@ suspend fun RoomDatabase.checkpointOversizedWal(path: Path): Boolean {
     if (!wal.exceedsWalSizeLimit()) return true
 
     // Bound the wait for Room's writer. SQLite does the checkpoint on this background connection.
-    val completed = withTimeoutOrNull(250L) {
+    val completed = withTimeoutOrNull(250L.milliseconds) {
         useWriterConnection { connection ->
             val busyTimeout = connection.usePrepared("PRAGMA busy_timeout") { statement ->
                 check(statement.step())

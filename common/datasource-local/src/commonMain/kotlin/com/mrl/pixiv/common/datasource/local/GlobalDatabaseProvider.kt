@@ -76,7 +76,7 @@ internal fun preserveDatabaseFiles(source: Path, destination: Path) {
         check(!SystemFileSystem.exists(to)) { "Database preservation target already exists" }
         from to to
     }
-    moves.forEach { (from, to) -> SystemFileSystem.atomicMove(from, to) }
+    moves.forEach { [from, to] -> SystemFileSystem.atomicMove(from, to) }
 }
 
 internal fun corruptionArchivePath(path: Path): Path = generateSequence(Clock.System.now().toEpochMilliseconds()) { it + 1 }
@@ -94,7 +94,7 @@ internal fun resumeCorruptionArchive(path: Path) {
         .mapNotNull { candidate ->
             if (!candidate.name.startsWith(prefix)) return@mapNotNull null
             candidate.name.removePrefix(prefix).toLongOrNull()?.let { timestamp -> candidate to timestamp }
-        }.maxByOrNull { (_, timestamp) -> timestamp }?.first
+        }.maxByOrNull { [_, timestamp] -> timestamp }?.first
     if (archive != null) preserveDatabaseFiles(path, archive)
 }
 

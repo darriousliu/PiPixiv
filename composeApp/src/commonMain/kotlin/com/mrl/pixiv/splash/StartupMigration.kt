@@ -14,8 +14,8 @@ import com.mrl.pixiv.common.datasource.local.globalDatabasePath
 import com.mrl.pixiv.common.datasource.local.legacyGlobalDatabasePath
 import com.mrl.pixiv.common.datasource.local.migration.DatabaseStartupGate
 import com.mrl.pixiv.common.mmkv.AccountStore
-import com.mrl.pixiv.common.mmkv.closeAccountMMKV
 import com.mrl.pixiv.common.mmkv.MMKVStorageException
+import com.mrl.pixiv.common.mmkv.closeAccountMMKV
 import com.mrl.pixiv.common.mmkv.mmkvOwner
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.LegacyAccountPreferencesMigration
@@ -49,6 +49,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import org.koin.core.annotation.Single
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
 sealed interface MigrationState {
@@ -126,7 +127,7 @@ class StartupMigration(
     internal suspend fun maintainAfterHome(
         storage: MigrationStorage,
         prefetchPreferences: () -> Unit = {},
-        waitForWalRetry: suspend (Long) -> Unit = { delay(it) },
+        waitForWalRetry: suspend (Long) -> Unit = { delay(it.milliseconds) },
     ): Long? {
         val cleanupMs = lock.withLock {
             if (enteredHome) return null
@@ -138,7 +139,7 @@ class StartupMigration(
         var globalComplete = false
         var accountComplete = false
         var lastCheckpointAccount: AccountHandle? = null
-        for ((attempt, waitMs) in walCheckpointWaitsMs.withIndex()) {
+        for ([attempt, waitMs] in walCheckpointWaitsMs.withIndex()) {
             // Recovery and account changes can proceed between checkpoint attempts.
             if (waitMs > 0) waitForWalRetry(waitMs)
             val finalAttempt = attempt == walCheckpointWaitsMs.lastIndex
@@ -230,7 +231,7 @@ class StartupMigration(
     }
 
     internal suspend fun abandonAll(storage: MigrationStorage) = lock.withLock {
-        storeItems(storage, items.value.mapValues { (_, status) ->
+        storeItems(storage, items.value.mapValues { [_, status] ->
             if (status.isResolved) status else ItemStatus.Abandoned
         })
         storage.preferences.sessions.setRecoverAfterLogin(false)
@@ -260,7 +261,7 @@ class StartupMigration(
         val outcome = try {
             coroutineScope {
                 val slow = launch {
-                    delay(500)
+                    delay(500.milliseconds)
                     mutableState.compareAndSet(MigrationState.Running, MigrationState.Slow)
                 }
                 try {

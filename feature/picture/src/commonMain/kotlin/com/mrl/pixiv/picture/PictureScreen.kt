@@ -439,7 +439,7 @@ internal fun PictureScreen(
         )
     }
     fun saveAsImage(url: String) {
-        val (fileName, extension) = extractFileNameAndExtension(url)
+        val [fileName, extension] = extractFileNameAndExtension(url)
         if (mobileSaveAsLauncher != null) {
             pendingMobileSaveAsUrl = url
             mobileSaveAsLauncher.launch(suggestedName = fileName, defaultExtension = extension)

@@ -102,7 +102,6 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelCard
 import com.mrl.pixiv.common.compose.ui.novel.NovelPreviewGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterButtonContent
 import com.mrl.pixiv.common.data.Tag
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 import com.mrl.pixiv.common.icons.rounded.Collections
 import com.mrl.pixiv.common.icons.rounded.History
 import com.mrl.pixiv.common.icons.rounded.Info
@@ -129,6 +128,7 @@ import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.maskSecret
 import com.mrl.pixiv.setting.components.menuCheckMark
 import kotlinx.coroutines.launch
+import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 
 @Composable
 fun ComponentGalleryScreen(navigationManager: NavigationManager = currentNavigationManager()) {
@@ -761,7 +761,7 @@ private fun PopupSamples() {
             )
             DropdownMenuPopup(expanded = showGroupedMenu, onDismissRequest = { showGroupedMenu = false }) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
-                    actions.forEachIndexed { index, (label, icon) ->
+                    actions.forEachIndexed { index, [label, icon] ->
                         DropdownMenuItem(
                             onClick = { showGroupedMenu = false },
                             text = { Text(label) },
@@ -864,7 +864,7 @@ private fun ChoiceSheetSample(selected: Int, onSelect: (Int) -> Unit, onDismiss:
         SheetContent(
             title = "收藏方式",
             rows = {
-                options.forEachIndexed { index, (label, icon) ->
+                options.forEachIndexed { index, [label, icon] ->
                     SegmentedListItem(
                         selected = selected == index,
                         onClick = {

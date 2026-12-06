@@ -129,15 +129,15 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 
 ## ダウンロード
 
-現在のソースコードのバージョンは **2.8.1** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
+現在のソースコードのバージョンは **2.8.2** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
 
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |
 | Android | Android 8.0 以降 | APK（Default / FOSS）。[F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) からもインストールできます |
 | iOS | iOS 18 以降 | 未署名の IPA。インストール前に各自で署名が必要です |
-| Windows | x86_64 | MSI |
-| macOS | Apple Silicon（arm64） | DMG |
-| Linux | x86_64 | tar.gz |
+| Windows | Windows 10 以降、x86_64 | MSI |
+| macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
+| Linux | Ubuntu 24.04 / Debian 13 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
 
 Android 版は 2 種類あります。
 
@@ -183,7 +183,7 @@ PiPixiv は Kotlin Multiplatform で構築しています。UI、ビジネスロ
 | モジュール | 役割 |
 | --- | --- |
 | `app` | Android アプリのエントリーポイント。Default / FOSS のビルド、署名、Baseline Profile を管理 |
-| `desktopApp` | デスクトップアプリのエントリーポイント。Nucleus を使って MSI、DMG、tar.gz を作成 |
+| `desktopApp` | デスクトップアプリのエントリーポイント。Nucleus を使って MSI、DMG、AppImage、deb を作成 |
 | `iosApp`、`iosExport` | iOS の Xcode プロジェクトと Swift 連携。`iosExport` は Swift Export を使い、共有コードを Swift から呼び出せる `PiPixivKit` として公開 |
 | `composeApp` | 機能モジュールをまとめ、ナビゲーションと依存性注入を構成する共有アプリケーション層 |
 | `feature/*` | `picture`、`novel`、`manga`、`collection`、`setting` など、機能別の画面 |

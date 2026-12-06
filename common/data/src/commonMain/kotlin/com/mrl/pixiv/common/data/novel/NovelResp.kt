@@ -218,7 +218,7 @@ private class IllustsSerializer : KSerializer<Map<String, NovelIllusts?>?> {
             // null → 返回 null
             is JsonNull -> null
             // 正常 Map → 解析
-            is JsonObject -> element.mapValues { (_, v) ->
+            is JsonObject -> element.mapValues { [_, v] ->
                 if (v is JsonNull || v is JsonObject && v["illust"] is JsonNull) {
                     null
                 } else {
@@ -235,7 +235,7 @@ private class IllustsSerializer : KSerializer<Map<String, NovelIllusts?>?> {
             encoder.encodeNull()
         } else {
             val jsonEncoder = encoder as? JsonEncoder ?: error("Only JSON supported")
-            val obj = JsonObject(value.mapValues { (_, v) ->
+            val obj = JsonObject(value.mapValues { [_, v] ->
                 if (v == null) JsonNull
                 else Json.encodeToJsonElement(NovelIllusts.serializer(), v)
             })
@@ -252,7 +252,7 @@ private class ImagesSerializer : KSerializer<Map<String, NovelImage>?> {
         return when (val element = jsonDecoder.decodeJsonElement()) {
             is JsonArray -> null
             is JsonNull -> null
-            is JsonObject -> element.mapValues { (_, v) ->
+            is JsonObject -> element.mapValues { [_, v] ->
                 jsonDecoder.json.decodeFromJsonElement(NovelImage.serializer(), v)
             }
             else -> null
@@ -264,7 +264,7 @@ private class ImagesSerializer : KSerializer<Map<String, NovelImage>?> {
             encoder.encodeNull()
         } else {
             val jsonEncoder = encoder as? JsonEncoder ?: error("Only JSON supported")
-            val obj = JsonObject(value.mapValues { (_, v) ->
+            val obj = JsonObject(value.mapValues { [_, v] ->
                 Json.encodeToJsonElement(NovelImage.serializer(), v)
             })
             jsonEncoder.encodeJsonElement(obj)

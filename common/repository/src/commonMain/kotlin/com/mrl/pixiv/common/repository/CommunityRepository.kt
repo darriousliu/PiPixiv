@@ -115,5 +115,5 @@ internal fun communityCursorQuery(nextUrl: String, expectedPath: String): Map<St
         url.port == 443 && url.user.isNullOrEmpty() && url.password.isNullOrEmpty() &&
         url.encodedPath.trim('/') == expectedPath.trim('/')
     ) { "Unexpected pagination URL" }
-    return url.parameters.entries().associate { (key, values) -> key to values.first() }
+    return url.parameters.entries().associate { [key, values] -> key to values.first() }
 }

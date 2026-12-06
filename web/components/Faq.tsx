@@ -2,6 +2,23 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { richText } from "@/lib/format";
 import styles from "./Faq.module.css";
 
+/** 答案按空行分段；每行都以 `1. ` 这样的序号开头的段落渲染为有序列表。 */
+function Answer({ text }: { text: string }) {
+  return text.split(/\n{2,}/).map((block, i) => {
+    const lines = block.split("\n");
+    if (lines.every((line) => /^\d+\.\s/.test(line))) {
+      return (
+        <ol key={i}>
+          {lines.map((line, j) => (
+            <li key={j}>{richText(line.replace(/^\d+\.\s+/, ""))}</li>
+          ))}
+        </ol>
+      );
+    }
+    return <p key={i}>{richText(block)}</p>;
+  });
+}
+
 export function Faq({ dict }: { dict: Dictionary["faq"] }) {
   return (
     <section className="section" id="faq">
@@ -18,7 +35,7 @@ export function Faq({ dict }: { dict: Dictionary["faq"] }) {
                 <span className={styles.toggle} aria-hidden="true" />
               </summary>
               <div className={styles.body}>
-                <p>{richText(item.a)}</p>
+                <Answer text={item.a} />
               </div>
             </details>
           ))}

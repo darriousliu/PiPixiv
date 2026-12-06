@@ -33,7 +33,7 @@ class LegacyAccountDataSplitter(
             val start = TimeSource.Monotonic.markNow()
             var rows = 0L
             try {
-                val (columns, ranges) = readLegacyDatabase(sourcePath) {
+                val [columns, ranges] = readLegacyDatabase(sourcePath) {
                     val columns = columns(table) ?: return@readLegacyDatabase null
                     table.selectColumns(columns, remapUser = targetUserId != null) to rowRanges(table, sourceUserId)
                 } ?: continue
@@ -88,7 +88,7 @@ class LegacyAccountDataSplitter(
             var firstRowId = range.firstRowId
             while (true) {
                 currentCoroutineContext().ensureActive()
-                val (rows, lastRowId) = connection.usePrepared(nextBatchSql) { statement ->
+                val [rows, lastRowId] = connection.usePrepared(nextBatchSql) { statement ->
                     statement.bindLong(1, firstRowId)
                     statement.bindLong(2, range.lastRowId)
                     statement.bindLong(3, range.userId)

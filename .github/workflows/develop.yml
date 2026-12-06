@@ -141,7 +141,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:createReleaseDistributable :desktopApp:uploadDesktopSentryMapping -Pdebug=false
+        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -153,16 +153,14 @@ jobs:
             desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
             desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
 
-      - name: Package Linux Distribution
-        run: |
-          cd desktopApp/build/compose/binaries/main-release
-          tar -czf PiPixiv-linux-x86_64.tar.gz -C app .
-
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: linux-artifacts
-          path: desktopApp/build/compose/binaries/main-release/PiPixiv-linux-x86_64.tar.gz
+          if-no-files-found: error
+          path: |
+            desktopApp/build/compose/binaries/main-release/AppImage/*.AppImage
+            desktopApp/build/compose/binaries/main-release/deb/*.deb
 
   desktop-windows:
     runs-on: windows-latest
@@ -369,7 +367,8 @@ jobs:
         run: |
           mv artifacts/android-foss-apk/*.apk artifacts/android-foss-apk/PiPixiv-${VERSION_TAG}-android-foss.apk
           mv artifacts/android-default-apk/*.apk artifacts/android-default-apk/PiPixiv-${VERSION_TAG}-android-default.apk
-          mv artifacts/linux-artifacts/PiPixiv-linux-x86_64.tar.gz artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.tar.gz
+          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.AppImage
+          mv artifacts/linux-artifacts/deb/*.deb artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.deb
           mv artifacts/windows-artifacts/*.msi artifacts/windows-artifacts/PiPixiv-${VERSION_TAG}-windows-x86_64.msi
           mv artifacts/macos-artifacts/*.dmg artifacts/macos-artifacts/PiPixiv-${VERSION_TAG}-macos-arm64.dmg
           mv artifacts/ios-artifacts/*.ipa artifacts/ios-artifacts/PiPixiv-${VERSION_TAG}-ios.ipa
@@ -389,7 +388,8 @@ jobs:
           files: |
             artifacts/android-foss-apk/**/*.apk
             artifacts/android-default-apk/**/*.apk
-            artifacts/linux-artifacts/**/*.tar.gz
+            artifacts/linux-artifacts/*.AppImage
+            artifacts/linux-artifacts/*.deb
             artifacts/windows-artifacts/**/*.msi
             artifacts/macos-artifacts/**/*.dmg
             artifacts/ios-artifacts/*.ipa

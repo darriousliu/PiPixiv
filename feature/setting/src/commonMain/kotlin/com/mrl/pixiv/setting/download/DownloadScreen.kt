@@ -140,7 +140,7 @@ internal fun DownloadContent(
             selectedTabIndex = selectedIndex,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            tabs.forEachIndexed { index, (status, titleRes) ->
+            tabs.forEachIndexed { index, [status, titleRes] ->
                 Tab(
                     selected = selectedIndex == index,
                     onClick = { onFilterChange(status) },
@@ -284,7 +284,7 @@ private fun DownloadItemStatus(item: DownloadEntity) {
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
-        val (icon, label, tint) = when (item.status) {
+        val [icon, label, tint] = when (item.status) {
             DownloadStatus.SUCCESS.value ->
                 Triple(Icons.Rounded.CheckCircle, RStrings.status_completed, MaterialTheme.colorScheme.primary)
             DownloadStatus.FAILED.value ->

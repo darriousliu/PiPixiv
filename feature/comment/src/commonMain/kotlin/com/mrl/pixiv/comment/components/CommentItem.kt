@@ -231,7 +231,7 @@ internal fun CommentItemContent(
                     parseComment(comment.comment, emojiMap)
                 }
                 val inlineContent = remember(emojiMap) {
-                    emojiMap.mapValues { (_, emoji) ->
+                    emojiMap.mapValues { [_, emoji] ->
                         InlineTextContent(
                             Placeholder(
                                 width = 1.em,
@@ -313,7 +313,7 @@ private fun parseComment(comment: String, emojiMap: Map<String, Emoji>): Annotat
         var lastIndex = 0
         val regex = "\\(([^)]+)\\)".toRegex()
         regex.findAll(comment).forEach { matchResult ->
-            val (slug) = matchResult.destructured
+            val [slug] = matchResult.destructured
             if (emojiMap.containsKey(slug)) {
                 append(comment.substring(lastIndex, matchResult.range.first))
                 appendInlineContent(slug, "($slug)")

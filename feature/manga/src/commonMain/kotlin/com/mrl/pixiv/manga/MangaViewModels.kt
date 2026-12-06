@@ -42,7 +42,7 @@ class MangaSeriesViewModel(val seriesId: Long) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            ReadingRepository.watchlistChanges.collect { (id, added) ->
+            ReadingRepository.watchlistChanges.collect { [id, added] ->
                 if (id == seriesId) {
                     watchlistVersion++
                     lastWatchlistChange = added
@@ -101,7 +101,7 @@ class MangaContextViewModel(val illustId: Long) : ViewModel() {
     init {
         load()
         viewModelScope.launch {
-            ReadingRepository.watchlistChanges.collect { (id, added) ->
+            ReadingRepository.watchlistChanges.collect { [id, added] ->
                 _state.update { current ->
                     val response = current.response
                     val detail = response?.detail

@@ -18,6 +18,7 @@ import com.mrl.pixiv.strings.migration_manually_delete
 import com.mrl.pixiv.strings.migration_success
 import java.io.File
 import kotlin.io.copyTo
+import kotlin.io.walk
 import kotlin.use
 
 private val regex = Regex("""^(\d+)_(\d+)(\..+)?$""")
@@ -106,7 +107,7 @@ actual fun androidMigrateData(
         var destName = file.name
         val match = regex.find(destName)
         if (match != null) {
-            val (id, idx, ext) = match.destructured
+            val [id, idx, ext] = match.destructured
             destName = "${id}_p${idx}${ext}"
         }
         val destFile = File(newDir, destName)
@@ -164,7 +165,7 @@ actual fun androidMigrateData(
         var destName = file.name
         val match = regex.find(destName)
         if (match != null) {
-            val (id, idx, ext) = match.destructured
+            val [id, idx, ext] = match.destructured
             destName = "${id}_p${idx}${ext}"
         }
         val destFile = File(file.parentFile, destName)

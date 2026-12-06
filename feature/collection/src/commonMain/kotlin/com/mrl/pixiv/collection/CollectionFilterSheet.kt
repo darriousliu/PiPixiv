@@ -259,7 +259,7 @@ internal fun CollectionFilterSheetContent(
                             containerColor = MaterialTheme.colorScheme.sheetMenu,
                             scrollState = scrollState,
                         ) {
-                            options.forEachIndexed { index, (period, label) ->
+                            options.forEachIndexed { index, [period, label] ->
                                 val isSelected = period == draft.period
                                 SelectableDropdownMenuItem(
                                     selected = isSelected,

@@ -40,9 +40,9 @@ internal fun ManualSearchResultsStatus(
         targetState = overlay to state.error,
         modifier = modifier.fillMaxSize(),
         transitionSpec = { (fadeIn(effects) togetherWith fadeOut(effects)).using(null) },
-        contentKey = { (target, _) -> target },
+        contentKey = { [target, _] -> target },
         label = "ManualSearchResultsStatus",
-    ) { (target, targetError) ->
+    ) { [target, targetError] ->
         if (target == ManualResultsOverlay.None) return@AnimatedContent
         Box(
             modifier = Modifier.fillMaxSize(),

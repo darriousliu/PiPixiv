@@ -64,7 +64,7 @@ class DownloadManager(
                     val fileInfo =
                         downloadStrategy.getExistingFileInfo(illustId, index, fileName, type, subFolder)
                     if (fileInfo != null) {
-                        val (fileUri, filePath) = fileInfo
+                        val [fileUri, filePath] = fileInfo
                         val updated = if (existing.filePath.isEmpty() || existing.fileUri.isEmpty()) {
                             existing.copy(filePath = filePath, fileUri = fileUri)
                         } else {

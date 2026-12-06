@@ -143,7 +143,7 @@ class DownloadWorker(
             val gifPair = saveToAlbum(gifFile, fileName, PictureType.GIF.mimeType, subFolder)
 
             if (gifPair != null) {
-                val (fileUri, filePath) = gifPair
+                val [fileUri, filePath] = gifPair
                 val successEntity = entity.copy(
                     status = DownloadStatus.SUCCESS.value,
                     progress = 1f,
@@ -181,7 +181,7 @@ class DownloadWorker(
                 generateFileName(illustId, entity.title, entity.userId, entity.userName, entity.index)
             val imagePair = saveToAlbum(imageFile, fileName, mimeType, subFolder)
             if (imagePair != null) {
-                val (fileUri, filePath) = imagePair
+                val [fileUri, filePath] = imagePair
                 val successEntity = entity.copy(
                     status = DownloadStatus.SUCCESS.value,
                     progress = 1f,

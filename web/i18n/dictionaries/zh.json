@@ -178,7 +178,7 @@
     },
     "network": {
       "title": "网络自检",
-      "body": "系统代理、直连、手动 HTTP / SOCKS 代理，Android 与桌面端还支持 ECH。一键检查网络连通情况，快速定位问题。",
+      "body": "系统代理、直连、手动 HTTP / SOCKS 代理，Android、iOS 与桌面端均支持 ECH。一键检查网络连通情况，快速定位问题。",
       "checks": [
         "DNS 解析",
         "Pixiv API",
@@ -340,7 +340,8 @@
       "iosHelp": "如何安装 IPA？",
       "windows": "下载 MSI",
       "macos": "下载 DMG",
-      "linux": "下载 tar.gz"
+      "linux": "下载 AppImage",
+      "linuxDeb": "下载 deb"
     }
   },
   "opensource": {
@@ -377,7 +378,7 @@
       {
         "id": "login",
         "q": "支持哪些登录方式？",
-        "a": "支持使用 Pixiv 账号登录（OAuth 认证），也可以通过网页端 Cookie（PHPSESSID）登录，无需手动填写 Token。多个账号可以在「设置 → 切换账户」中添加和切换。"
+        "a": "支持以下三种登录方式：\n\n1. 网页登录：在内置网页中登录 Pixiv 账号（OAuth 认证）。\n2. Token 登录：粘贴 Refresh Token，PiPixiv 或其他第三方 Pixiv 客户端导出的 Token 都可以使用。\n3. Cookie 登录：导入浏览器中网页端的 Cookie（PHPSESSID）。\n\n多个账号可以在「设置 → 切换账户」中添加和切换。"
       },
       {
         "id": "ios",
@@ -387,7 +388,7 @@
       {
         "id": "network",
         "q": "连不上 Pixiv 怎么办？",
-        "a": "在「设置 → 网络设置」中可以切换系统代理、直连或手动 HTTP / SOCKS 代理，Android 和桌面端还可以使用 ECH，也可以配置自定义的 App API 代理域名。「网络自检」会逐项检查 DNS、Pixiv API、官网、登录和图片下载，帮你定位问题。"
+        "a": "在「设置 → 网络设置」中可以切换系统代理、直连或手动 HTTP / SOCKS 代理，也可以配置自定义的 App API 代理域名。\n\n2.8.1 起 Android、iOS 和桌面端均支持 ECH。以下场景暂不经过 ECH，会自动改为直连：各平台的网页登录页面，以及 iOS 上的作品下载（由系统后台下载服务执行）。网页登录打不开时，可以改用 Token 或 Cookie 登录。\n\n「网络自检」会逐项检查 DNS、Pixiv API、官网、登录和图片下载，帮你定位问题。"
       },
       {
         "id": "feedback",

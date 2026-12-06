@@ -235,7 +235,7 @@ internal fun ReportContent(
                         inputTransformation = InputTransformation.maxLengthReject(MAX_REPORT_CONTENT_LENGTH),
                     )
                 },
-            ) { (heading, editor), constraints ->
+            ) { [heading, editor], constraints ->
                 val header = heading.measure(constraints.copy(minHeight = 0))
                 // 滚动视口的最小高度是按钮上方的可用高度，编辑区至少保留 120 dp。
                 val editorHeight = (constraints.minHeight - header.height).coerceAtLeast(120.dp.roundToPx())

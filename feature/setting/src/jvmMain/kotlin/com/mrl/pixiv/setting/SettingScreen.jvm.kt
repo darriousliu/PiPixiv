@@ -16,7 +16,7 @@ actual fun triggerLocaleChange(
     if (currentLanguage == labelDefault) {
         finalLang = null
     }
-    val (lang, region) = finalLang?.split("-")?.let { it[0] to it.getOrNull(1).orEmpty() }
+    val [lang, region] = finalLang?.split("-")?.let { it[0] to it.getOrNull(1).orEmpty() }
         ?: ("" to "")
     Locale.setDefault(finalLang?.let { Locale.of(lang, region) } ?: Locale.getDefault())
     SettingRepository.updateSettings {

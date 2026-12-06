@@ -26,7 +26,6 @@ import com.mrl.pixiv.common.mmkv.mmkvSerializable
 import com.mrl.pixiv.common.mmkv.mmkvStringSet
 import com.mrl.pixiv.common.mmkv.withAccountStorageLock
 import kotlinx.serialization.Serializable
-import kotlin.text.CharacterCodingException
 
 enum class LegacyPreferenceOutcome { Done, Skipped, NeedsUser, Corrupted }
 
@@ -156,7 +155,7 @@ class LegacyAccountPreferencesMigration(
         val fields = LegacyFields(app)
         val byAccount = fields.seriesProgress().groupSeriesProgress()
         val discarded = sessions.discardedLocalUserIds
-        val rows = byAccount.filterKeys { it !in discarded }.entries.sumOf { (userId, progress) ->
+        val rows = byAccount.filterKeys { it !in discarded }.entries.sumOf { [userId, progress] ->
             mergeSeriesProgress(account(userId), progress)
         }
         fields.result(
@@ -343,7 +342,7 @@ private class LegacyFields(private val owner: MMKVOwner) {
 private fun Map<String, NovelSeriesReadingProgress>.groupSeriesProgress():
     Map<Long, Map<Long, NovelSeriesReadingProgress>> {
     val byAccount = mutableMapOf<Long, MutableMap<Long, NovelSeriesReadingProgress>>()
-    for ((key, progress) in this) {
+    for ([key, progress] in this) {
         val userId = key.substringBefore(':').toLongOrNull()?.takeIf { it > 0 } ?: continue
         val seriesId = key.substringAfter(':', "").toLongOrNull()?.takeIf { it > 0 } ?: continue
         byAccount.getOrPut(userId) { mutableMapOf() }[seriesId] = progress

@@ -284,7 +284,7 @@ private fun PremiumBookmarkRangeSelector(
         )
 
         DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-            ranges.forEachIndexed { index, (label, range) ->
+            ranges.forEachIndexed { index, [label, range] ->
                 val isSelected = range == bookmarkNumRange
                 SelectableDropdownMenuItem(
                     selected = isSelected,
@@ -327,7 +327,7 @@ private fun NonPremiumBookmarkRangeSelector(
         )
 
         DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-            ranges.forEachIndexed { index, (label, range) ->
+            ranges.forEachIndexed { index, [label, range] ->
                 val isSelected = range == selectedRange
                 SelectableDropdownMenuItem(
                     selected = isSelected,

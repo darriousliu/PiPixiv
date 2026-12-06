@@ -18,7 +18,7 @@ MMKV 原生库生成到 `build/generated/desktopResources`，再复制进安装�
 ./gradlew :desktopApp:test -Pdebug=false
 ./gradlew :desktopApp:packageReleaseDmg :desktopApp:uploadDesktopSentryMapping -Pdebug=false
 ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-./gradlew :desktopApp:createReleaseDistributable :desktopApp:uploadDesktopSentryMapping -Pdebug=false
+./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping -Pdebug=false
 ```
 
 安装包与 mapping 输出根目录为 `desktopApp/build/compose/binaries/main-release`。
@@ -32,8 +32,7 @@ AOT 保留原来的应用 JAR 和 bundled JVM，额外生成 `app.aot`，主要�
 ```sh
 ./gradlew :desktopApp:packageReleaseDmg :desktopApp:uploadDesktopSentryMapping -Pdebug=false -PdesktopAot=true
 ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping -Pdebug=false -PdesktopAot=true
-# Linux：验证完成后再归档镜像
-./gradlew :desktopApp:verifyReleaseAotCache :desktopApp:uploadDesktopSentryMapping -Pdebug=false -PdesktopAot=true
+./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping -Pdebug=false -PdesktopAot=true
 ```
 
 无 `DISPLAY` 的 Linux 环境需要安装 Xvfb；Nucleus 的训练任务会启动虚拟显示服务。
@@ -43,7 +42,7 @@ AOT 保留原来的应用 JAR 和 bundled JVM，额外生成 `app.aot`，主要�
 这是有限的类加载训练；没有完整 UI 启动基准时，不能承诺具体启动加速幅度。
 
 训练前删除本镜像的旧缓存，避免旧文件掩盖训练失败。`verifyReleaseAotCache` 使用镜像自身的 launcher，
-以 `-XX:AOTMode=on` 强制验证新缓存。开启 AOT 的 DMG/MSI 打包依赖该检查。
+以 `-XX:AOTMode=on` 强制验证新缓存。开启 AOT 的 DMG/MSI/AppImage/deb 打包都依赖该检查。
 不要以 `run -Paot=train` 替代上述流程，它没有自动设置应用的隔离训练模式。
 
 缓存必须匹配最终 JAR、JDK build、系统和 CPU 架构；依赖、混淆输出、metadata 或 JRE 变更后需要重新训练。

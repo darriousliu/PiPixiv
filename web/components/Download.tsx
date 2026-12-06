@@ -57,7 +57,10 @@ export function Download({
       platform: "linux",
       title: platforms.linux,
       requirement: dict.requirements.linux,
-      actions: [{ variant: "primary", label: dict.actions.linux, ...asset("linux") }],
+      actions: [
+        { variant: "primary", label: dict.actions.linux, ...asset("linux") },
+        { variant: "soft", label: dict.actions.linuxDeb, ...asset("linux-deb") },
+      ],
     },
   ];
 

@@ -98,7 +98,7 @@ class JvmDownloadStrategy(
     }
 
     private suspend fun handleImage(entity: DownloadEntity, url: String, subFolder: String?) {
-        val (bytes, mimeType) = downloadBytes(url, entity)
+        val [bytes, mimeType] = downloadBytes(url, entity)
 
         val type = PictureType.fromMimeType(mimeType) ?: PictureType.JPG
         val fileName = generateFileName(
@@ -126,7 +126,7 @@ class JvmDownloadStrategy(
         illustId: Long,
         subFolder: String?
     ) = withIOContext {
-        val (zipBytes, _) = downloadBytes(url, entity)
+        val [zipBytes, _] = downloadBytes(url, entity)
 
         val tempZip = File.createTempFile("ugoira_$illustId", ".zip")
         tempZip.writeBytes(zipBytes)

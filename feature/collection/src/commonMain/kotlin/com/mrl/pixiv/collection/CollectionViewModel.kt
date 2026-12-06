@@ -9,19 +9,13 @@ import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.collection.CollectionSearchQuery
 import com.mrl.pixiv.common.data.collection.CollectionWorkType
-import com.mrl.pixiv.common.repository.SettingRepository
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import com.mrl.pixiv.common.repository.util.queryParams
-import kotlinx.coroutines.CancellationException
-import com.mrl.pixiv.common.repository.isSelf
 import com.mrl.pixiv.common.repository.PixivRepository
+import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.common.repository.isSelf
 import com.mrl.pixiv.common.repository.paging.CollectionIllustPagingSource
 import com.mrl.pixiv.common.repository.paging.CollectionNovelPagingSource
 import com.mrl.pixiv.common.repository.paging.novelFilterPagingFlow
+import com.mrl.pixiv.common.repository.util.queryParams
 import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
@@ -33,6 +27,12 @@ import com.mrl.pixiv.strings.uncategorized
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import org.koin.android.annotation.KoinViewModel
 
 @Stable
@@ -94,7 +94,7 @@ class CollectionViewModel(
     val userBookmarksNovels = combine(
         uiState.map { it.novelQuery }.distinctUntilChanged(),
         SettingRepository.userPreferenceFlow.map { it.browsingSettings to it.isR18Enabled }.distinctUntilChanged(),
-    ) { query, settings -> query to settings }.flatMapLatest { (query, _) ->
+    ) { query, settings -> query to settings }.flatMapLatest { [query, _] ->
         if (uid.isSelf && query.requiresBookmarkSearch) {
             Pager(PagingConfig(pageSize = 30)) { CollectionSearchNovelPagingSource(query) }.flow
         } else {

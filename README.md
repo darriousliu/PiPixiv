@@ -129,15 +129,15 @@
 
 ## 下载
 
-当前源码版本：**2.8.1**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
+当前源码版本：**2.8.2**。各平台安装包见 [GitHub Release](https://github.com/darriousliu/PiPixiv/releases/latest)。
 
 | 平台 | 系统要求 | 安装包 |
 | --- | --- | --- |
 | Android | Android 8.0 及以上 | APK（Default / FOSS），也可从 [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) 安装 |
 | iOS | iOS 18 及以上 | 未签名 IPA，需自行签名后安装 |
-| Windows | x86_64 | MSI |
-| macOS | Apple Silicon（arm64） | DMG |
-| Linux | x86_64 | tar.gz |
+| Windows | Windows 10 及以上，x86_64 | MSI |
+| macOS | macOS 12 及以上，Apple Silicon（arm64） | DMG |
+| Linux | Ubuntu 24.04 / Debian 13 及以上或同期发行版，x86_64 | AppImage / deb |
 
 Android 提供两个版本：
 
@@ -183,7 +183,7 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 | 模块 | 职责 |
 | --- | --- |
 | `app` | Android 应用入口，负责 Default / FOSS 两种构建、签名和 Baseline Profile |
-| `desktopApp` | 桌面应用入口，基于 Nucleus 打包 MSI、DMG 和 tar.gz |
+| `desktopApp` | 桌面应用入口，基于 Nucleus 打包 MSI、DMG、AppImage 和 deb |
 | `iosApp`、`iosExport` | Xcode 工程；`iosExport` 通过 Swift Export 把共享代码导出为 `PiPixivKit` 供 Swift 调用 |
 | `composeApp` | 共享应用壳，汇总所有功能模块，组装导航和依赖注入 |
 | `feature/*` | 按功能拆分的页面，如 `picture`、`novel`、`manga`、`collection`、`setting` 等 |

@@ -110,7 +110,7 @@ class CollectionSearchViewModel(private val uid: Long) : ViewModel() {
             _state.update { it.copy(optionsLoading = true, optionsFailed = false) }
             if (debounce) delay(300.milliseconds)
             try {
-                val (bookmarkResult, workResult, periodResult) = coroutineScope {
+                val [bookmarkResult, workResult, periodResult] = coroutineScope {
                     val bookmarks = async { CollectionSearchRepository.tags(query, true) }
                     val works = async { CollectionSearchRepository.tags(query, false) }
                     val periods = async { CollectionSearchRepository.periods(query) }

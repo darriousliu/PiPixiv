@@ -88,19 +88,19 @@ internal fun decodePixivEchConfig(body: String): PixivEchConfig {
         throw IOException("ECH DNS query failed with status ${response.status}")
     }
 
-    for (answer in response.answers) {
-        if (answer.type != HTTPS_RECORD_TYPE) continue
-        val match = ECH_PARAMETER.find(answer.data) ?: continue
+    for ((data, type, ttlSeconds) in response.answers) {
+        if (type != HTTPS_RECORD_TYPE) continue
+        val match = ECH_PARAMETER.find(data) ?: continue
         val encoded = match.groups[1]?.value ?: match.groupValues[2]
         val bytes = try {
             Base64.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(encoded)
         } catch (exception: IllegalArgumentException) {
             throw IOException("Invalid ECH config encoding", exception)
         }
-        if (!bytes.isSupportedEchConfigList() || answer.ttlSeconds < 0) {
+        if (!bytes.isSupportedEchConfigList() || ttlSeconds < 0) {
             throw IOException("Invalid or unsupported ECH config list")
         }
-        return PixivEchConfig(bytes, answer.ttlSeconds)
+        return PixivEchConfig(bytes, ttlSeconds)
     }
 
     throw IOException("ECH DNS response contains no HTTPS ECH config")

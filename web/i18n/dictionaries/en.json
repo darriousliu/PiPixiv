@@ -179,7 +179,7 @@
     },
     "network": {
       "title": "Network check",
-      "body": "System proxy, direct connection or manual HTTP / SOCKS proxy, plus ECH on Android and desktop. A built-in check pinpoints what is blocking your connection.",
+      "body": "System proxy, direct connection or manual HTTP / SOCKS proxy, plus ECH on Android, iOS and desktop. A built-in check pinpoints what is blocking your connection.",
       "checks": [
         "DNS",
         "Pixiv API",
@@ -341,7 +341,8 @@
       "iosHelp": "How to install the IPA?",
       "windows": "Download MSI",
       "macos": "Download DMG",
-      "linux": "Download tar.gz"
+      "linux": "Download AppImage",
+      "linuxDeb": "Download deb"
     }
   },
   "opensource": {
@@ -378,7 +379,7 @@
       {
         "id": "login",
         "q": "How do I sign in?",
-        "a": "Sign in with your Pixiv account (OAuth), or with your web session cookie (PHPSESSID) without copying tokens by hand. Add and switch between accounts under Settings → Switch account."
+        "a": "There are three ways to sign in:\n\n1. Web sign-in: sign in to your Pixiv account on the built-in web page (OAuth).\n2. Token: paste a refresh token, including one exported from PiPixiv or another third-party Pixiv client.\n3. Cookie: import your browser's web session cookie (PHPSESSID).\n\nAdd and switch between accounts under Settings → Switch account."
       },
       {
         "id": "ios",
@@ -388,7 +389,7 @@
       {
         "id": "network",
         "q": "I can't connect to Pixiv. What can I do?",
-        "a": "Under Settings → Network you can switch between system proxy, direct connection and a manual HTTP / SOCKS proxy, use ECH on Android and desktop, or set a custom App API proxy domain. The network check tests DNS, the Pixiv API, the website, login and image downloads one by one to find the problem."
+        "a": "Under Settings → Network you can switch between system proxy, direct connection and a manual HTTP / SOCKS proxy, or set a custom App API proxy domain.\n\nSince 2.8.1, ECH works on Android, iOS and desktop. Two things skip ECH and fall back to a direct connection: the web sign-in page on every platform, and artwork downloads on iOS, which run in the system's background download service. If the web sign-in page won't load, sign in with a token or cookie instead.\n\nThe network check tests DNS, the Pixiv API, the website, login and image downloads one by one to find the problem."
       },
       {
         "id": "feedback",

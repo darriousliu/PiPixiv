@@ -76,7 +76,7 @@ internal fun visibleNovelTagIndices(
     fun fit(reserveOverflow: Boolean): List<Int> = buildList {
         var line = 1
         var used = 0
-        for ((index, width) in widths.withIndex()) {
+        for ([index, width] in widths.withIndex()) {
             if (width > availableWidth) continue
             val nextWidth = if (used == 0) width else used + spacing + width
             val wraps = nextWidth > availableWidth

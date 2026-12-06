@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Dp
@@ -214,7 +212,7 @@ fun SearchScreen(
         // 文本或光标变化时，按光标所在关键词刷新补全。
         snapshotFlow { searchTextState.text.toString() to searchTextState.selection }
             .drop(1)
-            .collect { (text, selection) ->
+            .collect { [text, selection] ->
                 val token = completionToken(text, selection)
                 if (token.text.isNotBlank()) {
                     dispatch(SearchAction.SearchAutoComplete(token.text))
@@ -330,11 +328,7 @@ internal fun SearchScreenContent(
     val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
-    val navigationBars = WindowInsets.navigationBars
-    val ime = WindowInsets.ime
-    val bottomInsets = navigationBars.union(ime).only(WindowInsetsSides.Bottom)
-    val density = LocalDensity.current
-    val filterScrolls = ime.getBottom(density) > navigationBars.getBottom(density)
+    val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     // 第一排选择搜索对象，第二排是 ID 搜索。
     val filters: @Composable () -> Unit = {
         Column(Modifier.padding(vertical = 8.dp)) {
@@ -382,34 +376,26 @@ internal fun SearchScreenContent(
             )
         },
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .pageViewportPadding(innerPadding),
-        ) {
-            // 键盘展开时，筛选开关随列表滚动，给建议和历史记录保留可用高度。
-            if (!filterScrolls) {
-                Box(Modifier.padding(horizontal = edgePadding)) { filters() }
-            }
-            SearchInputList(
-                scrollableFilter = if (filterScrolls) filters else null,
-                showHistory = searchTextState.text.isEmpty(),
-                history = history,
-                suggestions = suggestions,
-                edgePadding = edgePadding,
-                bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(),
-                onHistoryClick = onHistoryClick,
-                onDeleteHistory = onDeleteHistory,
-                onSuggestionClick = onSuggestionClick,
-                onSuggestionLongClick = onSuggestionLongClick,
-            )
-        }
+        // 筛选区固定作为列表首项随列表滚动：键盘弹出/收起只改变底部留白，不改变列表位置。
+        SearchInputList(
+            filters = filters,
+            showHistory = searchTextState.text.isEmpty(),
+            history = history,
+            suggestions = suggestions,
+            edgePadding = edgePadding,
+            bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(),
+            onHistoryClick = onHistoryClick,
+            onDeleteHistory = onDeleteHistory,
+            onSuggestionClick = onSuggestionClick,
+            onSuggestionLongClick = onSuggestionLongClick,
+            modifier = Modifier.pageViewportPadding(innerPadding),
+        )
     }
 }
 
 @Composable
 private fun SearchInputList(
-    scrollableFilter: (@Composable () -> Unit)?,
+    filters: @Composable () -> Unit,
     showHistory: Boolean,
     history: List<String>,
     suggestions: List<Tag>,
@@ -419,16 +405,17 @@ private fun SearchInputList(
     onDeleteHistory: (String) -> Unit,
     onSuggestionClick: (String) -> Unit,
     onSuggestionLongClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val containerColor = MaterialTheme.colorScheme.groupContainer
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         item(key = "section_header", contentType = "section_header") {
             Column {
-                scrollableFilter?.invoke()
+                filters()
                 SectionHeader(
                     text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
                 )

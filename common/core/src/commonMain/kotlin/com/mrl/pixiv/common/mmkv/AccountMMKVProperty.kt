@@ -85,7 +85,7 @@ class AccountMMKVProperty<V>(
     }
 
     fun prefetch(userId: Long) {
-        val (binding, owner) = withAccountStorageLock {
+        val [binding, owner] = withAccountStorageLock {
             val current = state.value
             if (current !is Unloaded || current.userId != userId) return@withAccountStorageLock null
             current to accountMMKVOwner(userId)

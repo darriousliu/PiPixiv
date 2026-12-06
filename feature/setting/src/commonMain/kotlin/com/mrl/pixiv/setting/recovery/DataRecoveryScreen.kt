@@ -224,7 +224,7 @@ internal fun DataRecoveryContent(
                     ContentEmptyState()
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                    orderedItems.forEachIndexed { index, (item, status) ->
+                    orderedItems.forEachIndexed { index, [item, status] ->
                         SegmentedListItem(
                             shapes = ListItemDefaults.segmentedShapes(index, orderedItems.size),
                             colors = settingSegmentColors(),

@@ -317,7 +317,7 @@ private fun <T> SearchOptionMenu(
                         shapes = MenuDefaults.groupShape(0, 1),
                         containerColor = MaterialTheme.colorScheme.sheetMenu,
                     ) {
-                        options.forEachIndexed { optionIndex, (value, text) ->
+                        options.forEachIndexed { optionIndex, [value, text] ->
                             val isSelected = value == selected
                             SelectableDropdownMenuItem(
                                 selected = isSelected,

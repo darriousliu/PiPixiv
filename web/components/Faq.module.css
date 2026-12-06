@@ -82,6 +82,35 @@
   font-size: 15.5px;
   line-height: 1.8;
 }
+.body > * + * {
+  margin-top: 10px;
+}
+.body ol {
+  display: grid;
+  gap: 6px;
+  counter-reset: step;
+}
+.body li {
+  position: relative;
+  padding-left: 30px;
+  counter-increment: step;
+}
+.body li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: calc((1.8em - 20px) / 2);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
 .body a {
   color: var(--brand-ink);
   font-weight: 600;

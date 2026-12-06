@@ -94,9 +94,9 @@ import com.mrl.pixiv.strings.comment_emoji
 import com.mrl.pixiv.strings.comment_stamp
 import com.mrl.pixiv.strings.reply
 import com.mrl.pixiv.strings.send
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 private val EMOJI_REGEX = Regex("\\([a-zA-Z0-9_]+\\)")
 private const val REPLACEMENT_STRING = "\u3000"
@@ -232,7 +232,7 @@ private fun CommentInputContent(
             }
 
             for (i in matches.indices.reversed()) {
-                val (start, end) = matches[i]
+                val [start, end] = matches[i]
                 replace(start, end, "\u200B$REPLACEMENT_STRING")
             }
         }

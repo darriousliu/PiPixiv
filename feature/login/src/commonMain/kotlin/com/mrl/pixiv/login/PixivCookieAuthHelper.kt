@@ -96,11 +96,11 @@ class PixivCookieAuthHelper(
      */
     suspend fun login(cookies: List<Cookie>): AuthTokenResp {
         // 1. 生成 PKCE 参数
-        val (verifier, codeChallenge) = generatePkce()
+        val (verifier, challenge) = generatePkce()
 
         // 2. 构造带 PKCE 参数的登录入口 URL
         val redirectUrl = URLBuilder(REDIRECT_LOGIN_URL).apply {
-            parameters.append("code_challenge", codeChallenge)
+            parameters.append("code_challenge", challenge)
             parameters.append("code_challenge_method", "S256")
             parameters.append("client", "pixiv-android")
             parameters.append("via", "login")
@@ -163,7 +163,7 @@ class PixivCookieAuthHelper(
         val realLoginPage = client.get(loginSelectAccountUrl) {
             header(HttpHeaders.Referrer, LOGIN_URL)
         }
-        val (continueUrl, tt) = parseHtmlAccount(realLoginPage.bodyAsText())
+        val [continueUrl, tt] = parseHtmlAccount(realLoginPage.bodyAsText())
         // Step 4: POST account-selected，提交账号确认 + CSRF token
         val accountSelected: HttpResponse = client.submitForm(
             url = POST_SELECTED_URL,
