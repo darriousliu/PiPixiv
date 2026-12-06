@@ -178,7 +178,7 @@
     },
     "network": {
       "title": "網路自我檢測",
-      "body": "可使用系統代理、直接連線或手動設定 HTTP / SOCKS 代理，Android 與桌面版也支援 ECH。一鍵檢查連線，快速找出問題。",
+      "body": "可使用系統代理、直接連線或手動設定 HTTP / SOCKS 代理，Android、iOS 與桌面版皆支援 ECH。一鍵檢查連線，快速找出問題。",
       "checks": [
         "DNS 解析",
         "Pixiv API",
@@ -377,7 +377,7 @@
       {
         "id": "login",
         "q": "支援哪些登入方式？",
-        "a": "可以用 Pixiv 帳號登入（OAuth 驗證），也可以使用網頁版的 Cookie（PHPSESSID）登入，無須手動輸入 Token。可在「設定 → 切換帳戶」新增或切換帳號。"
+        "a": "支援以下三種登入方式：\n\n1. 網頁登入：在內建網頁中登入 Pixiv 帳號（OAuth 驗證）。\n2. Token 登入：貼上 Refresh Token，PiPixiv 或其他第三方 Pixiv 用戶端匯出的 Token 都能使用。\n3. Cookie 登入：匯入瀏覽器中網頁版的 Cookie（PHPSESSID）。\n\n可在「設定 → 切換帳戶」新增或切換帳號。"
       },
       {
         "id": "ios",
@@ -387,7 +387,7 @@
       {
         "id": "network",
         "q": "無法連上 Pixiv 怎麼辦？",
-        "a": "可在「設定 → 網路設定」切換為系統代理、直接連線或手動設定 HTTP / SOCKS 代理。Android 和桌面版還可使用 ECH，也能自訂 App API 代理網域。「網路自我檢測」會逐項檢查 DNS、Pixiv API、官方網站、登入與圖片下載，協助找出問題。"
+        "a": "可在「設定 → 網路設定」切換為系統代理、直接連線或手動設定 HTTP / SOCKS 代理，也能自訂 App API 代理網域。\n\n2.8.1 起 Android、iOS 和桌面版皆支援 ECH。以下情況暫不經過 ECH，會自動改為直接連線：各平台的網頁登入頁面，以及 iOS 上的作品下載（由系統背景下載服務執行）。網頁登入無法開啟時，可改用 Token 或 Cookie 登入。\n\n「網路自我檢測」會逐項檢查 DNS、Pixiv API、官方網站、登入與圖片下載，協助找出問題。"
       },
       {
         "id": "feedback",

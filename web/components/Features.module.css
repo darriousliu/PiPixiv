@@ -427,7 +427,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.pills span {
+.pills > span {
   display: inline-flex;
   align-items: center;
   gap: 8px;
