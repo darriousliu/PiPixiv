@@ -135,9 +135,9 @@
 | --- | --- | --- |
 | Android | Android 8.0 及以上 | APK（Default / FOSS），也可从 [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) 安装 |
 | iOS | iOS 18 及以上 | 未签名 IPA，需自行签名后安装 |
-| Windows | x86_64 | MSI |
-| macOS | Apple Silicon（arm64） | DMG |
-| Linux | x86_64 | AppImage / deb |
+| Windows | Windows 10 及以上，x86_64 | MSI |
+| macOS | macOS 12 及以上，Apple Silicon（arm64） | DMG |
+| Linux | Ubuntu 24.04 / Debian 13 及以上或同期发行版，x86_64 | AppImage / deb |
 
 Android 提供两个版本：
 

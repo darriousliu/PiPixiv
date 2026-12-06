@@ -135,9 +135,9 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 | --- | --- | --- |
 | Android | Android 8.0 以降 | APK（Default / FOSS）。[F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) からもインストールできます |
 | iOS | iOS 18 以降 | 未署名の IPA。インストール前に各自で署名が必要です |
-| Windows | x86_64 | MSI |
-| macOS | Apple Silicon（arm64） | DMG |
-| Linux | x86_64 | AppImage / deb |
+| Windows | Windows 10 以降、x86_64 | MSI |
+| macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
+| Linux | Ubuntu 24.04 / Debian 13 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
 
 Android 版は 2 種類あります。
 
