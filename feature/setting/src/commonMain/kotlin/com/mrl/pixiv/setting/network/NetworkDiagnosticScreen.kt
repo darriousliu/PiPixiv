@@ -68,7 +68,6 @@ import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.common.util.isIOS
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -483,7 +482,7 @@ private fun DiagnosticStatusIcon(status: DiagnosticSectionStatus, description: S
     if (status == DiagnosticSectionStatus.RUNNING) {
         LoadingIndicator(Modifier.size(24.dp).semantics { contentDescription = description })
     } else {
-        val (icon, tint) = when (status) {
+        val [icon, tint] = when (status) {
             DiagnosticSectionStatus.SUCCESS -> Icons.Rounded.CheckCircle to MaterialTheme.colorScheme.primary
             DiagnosticSectionStatus.FAILED -> Icons.Rounded.Error to MaterialTheme.colorScheme.error
             else -> Icons.Rounded.Info to MaterialTheme.colorScheme.onSurfaceVariant
@@ -676,15 +675,15 @@ private fun NetworkDiagnosticRoute.isProxy() = when (mode) {
 
 private fun NetworkDiagnosticResult.ipv6FailedBeforeIpv4(): Boolean {
     val failedIpv6Hosts = mutableSetOf<String>()
-    for (event in events) {
-        val host = event.host ?: continue
-        val route = event.route ?: continue
+    for ((stage, status, host, _, route) in events) {
+        host ?: continue
+        route ?: continue
         val peer = route.peer ?: continue
-        if (event.stage != NetworkDiagnosticStage.CONNECT || route.isProxy()) continue
-        if (':' in peer && event.status == NetworkDiagnosticEventStatus.FAILED) {
+        if (stage != NetworkDiagnosticStage.CONNECT || route.isProxy()) continue
+        if (':' in peer && status == NetworkDiagnosticEventStatus.FAILED) {
             failedIpv6Hosts.add(host)
         }
-        if (event.status == NetworkDiagnosticEventStatus.SUCCEEDED &&
+        if (status == NetworkDiagnosticEventStatus.SUCCEEDED &&
             isIpv4Address(peer) && host in failedIpv6Hosts
         ) return true
     }

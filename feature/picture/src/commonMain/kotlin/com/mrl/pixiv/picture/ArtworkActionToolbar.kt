@@ -45,6 +45,7 @@ import com.mrl.pixiv.strings.liked
 import com.mrl.pixiv.strings.share
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 internal fun ArtworkActionToolbar(
@@ -146,7 +147,7 @@ private fun ArtworkActionTooltip(
         val hovered by interactionSource.collectIsHoveredAsState()
         LaunchedEffect(hovered) {
             if (hovered) {
-                delay(500)
+                delay(500.milliseconds)
                 state.show()
             } else {
                 state.dismiss()

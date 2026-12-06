@@ -139,7 +139,7 @@ internal fun FloatingGlassNavigationBar(
     val focusedIndex = interactionSources.map { it.collectIsFocusedAsState().value }
         .indexOfFirst { it }
     val surfaceTint = colors.surface.copy(alpha = if (dark) 0.30f else 0.24f)
-    val labels = mainNavigationItems.map { (_, title) -> stringResource(title) }
+    val labels = mainNavigationItems.map { [_, title] -> stringResource(title) }
     val textMeasurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall
     val density = LocalDensity.current
@@ -303,7 +303,7 @@ private fun NavigationTabRow(
             .navigationContentOutline(MaterialTheme.colorScheme.surface)
             .then(if (onSelect != null) Modifier.selectableGroup() else Modifier),
     ) {
-        mainNavigationItems.forEachIndexed { index, (page, _) ->
+        mainNavigationItems.forEachIndexed { index, [page, _] ->
             val selected = index == selectedIndex
             val contentTint = if (selected) selectedTint else tint
             val label = labels[index]

@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val WheelReleaseDelayMillis = 200L
 private val refreshScrollConnection = object : NestedScrollConnection {}
@@ -53,7 +54,7 @@ internal actual fun Modifier.desktopPullToRefreshScroll(
                         PointerEventType.PanEnd -> {
                             // 滚动子项通常会处理 PanEnd 并分发 fling。仅在空白内容等无人处理时补发。
                             awaitPointerEvent(PointerEventPass.Main)
-                            if (event.changes.none { it.isConsumed }) launch { releasePull() }
+                            if (event.changes.none { it.isConsumed }) this@coroutineScope.launch { releasePull() }
                             continue
                         }
                     }
@@ -62,8 +63,8 @@ internal actual fun Modifier.desktopPullToRefreshScroll(
                     if (event.type == PointerEventType.Scroll) {
                         // 滚轮没有松手事件。连续刻度共用一次释放，跨过列表边界的原生滚动也要收尾。
                         wheelRelease?.cancel()
-                        wheelRelease = launch {
-                            delay(WheelReleaseDelayMillis)
+                        wheelRelease = this@coroutineScope.launch {
+                            delay(WheelReleaseDelayMillis.milliseconds)
                             wheelRelease = null
                             releasePull()
                         }

@@ -92,7 +92,7 @@ fun main(args: Array<String>) {
 }
 
 private fun setDefaultLocale() {
-    val (language, region) = SettingRepository.userPreferenceFlow.value.appLanguage?.split("-")
+    val [language, region] = SettingRepository.userPreferenceFlow.value.appLanguage?.split("-")
         ?.let { it[0] to it.getOrNull(1).orEmpty() } ?: return
     Locale.setDefault(Locale.of(language, region))
 }

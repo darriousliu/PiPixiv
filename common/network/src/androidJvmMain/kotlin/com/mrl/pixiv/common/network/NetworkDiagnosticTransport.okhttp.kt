@@ -3,6 +3,13 @@ package com.mrl.pixiv.common.network
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import okhttp3.Call
+import okhttp3.Connection
+import okhttp3.EventListener
+import okhttp3.Handshake
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -12,13 +19,6 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.SSLException
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import okhttp3.Call
-import okhttp3.Connection
-import okhttp3.EventListener
-import okhttp3.Handshake
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
 
 internal fun createOkHttpDiagnosticClient(
     settings: NetworkSettings,
@@ -221,7 +221,7 @@ private class DiagnosticEventListener(
 
     override fun callFailed(call: Call, ioe: IOException) {
         if (!call.isCanceled() && ioe is UnknownHostException) {
-            for ((host, started) in dnsStarts) {
+            for ([host, started] in dnsStarts) {
                 trace.record(
                     NetworkDiagnosticEvent(
                         NetworkDiagnosticStage.DNS,

@@ -162,7 +162,7 @@ suspend fun exportAppLogs(entries: List<AppLogEntry>, share: Boolean = true) {
                     entry
                 }
             }
-            formatCopiedLogs(header, shareable) { count -> omitted.replace("%1\$d", count.toString()) }
+            formatCopiedLogs(header, shareable) { count -> omitted.replace($$"%1$d", count.toString()) }
         }
         if (share) ShareUtil.shareText(text) else copyToClipboard(text)
         if (!share || platform.isDesktop()) {
@@ -352,9 +352,9 @@ private fun AppLogActions(
             }
         }
     } else {
-        for (action in actions + clearAction) {
-            IconButton(onClick = action.onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
-                Icon(action.icon, stringResource(action.label))
+        for ((label, icon, onClick) in actions + clearAction) {
+            IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+                Icon(icon, stringResource(label))
             }
         }
     }

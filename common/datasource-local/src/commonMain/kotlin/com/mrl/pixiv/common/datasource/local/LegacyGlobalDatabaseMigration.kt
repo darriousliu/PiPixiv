@@ -19,7 +19,7 @@ class LegacyGlobalDatabaseMigration(private val database: PixivDatabase) {
             connection.withLegacySource(source) {
                 connection.immediateTransaction {
                     var rows = 0L
-                    for ((table, projection) in projections) {
+                    for ([table, projection] in projections) {
                         executeSQL(
                             "INSERT OR IGNORE INTO main.${table.name} (${table.insertColumns}) " +
                                 "SELECT $projection FROM legacy.${table.name}"
@@ -61,7 +61,7 @@ class LegacyGlobalDatabaseMigration(private val database: PixivDatabase) {
                 var totalRows = 0L
                 while (true) {
                     currentCoroutineContext().ensureActive()
-                    val (rows, lastRowId) = connection.usePrepared(
+                    val [rows, lastRowId] = connection.usePrepared(
                         """
                         SELECT COUNT(*), MAX(rowid) FROM (
                             SELECT rowid FROM legacy.novel_translation

@@ -212,7 +212,7 @@ fun SearchScreen(
         // 文本或光标变化时，按光标所在关键词刷新补全。
         snapshotFlow { searchTextState.text.toString() to searchTextState.selection }
             .drop(1)
-            .collect { (text, selection) ->
+            .collect { [text, selection] ->
                 val token = completionToken(text, selection)
                 if (token.text.isNotBlank()) {
                     dispatch(SearchAction.SearchAutoComplete(token.text))

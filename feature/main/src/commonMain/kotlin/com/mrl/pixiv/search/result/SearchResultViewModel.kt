@@ -177,7 +177,7 @@ class SearchResultViewModel(
             requireUserInfoFlow.map { it.profile.isPremium }.distinctUntilChanged()
         ) { state, isPremium ->
             state to isPremium
-        }.flatMapLatest { (state, isPremium) ->
+        }.flatMapLatest { [state, isPremium] ->
             val words = if (state.bookmarkStringRange != null) {
                 "${state.searchWords} ${state.bookmarkStringRange}"
             } else {
@@ -212,7 +212,7 @@ class SearchResultViewModel(
             requireUserInfoFlow.map { it.profile.isPremium }.distinctUntilChanged()
         ) { state, isPremium ->
             state to isPremium
-        }.flatMapLatest { (state, isPremium) ->
+        }.flatMapLatest { [state, isPremium] ->
             val words = if (state.bookmarkStringRange != null) {
                 "${state.searchWords} ${state.bookmarkStringRange}"
             } else {

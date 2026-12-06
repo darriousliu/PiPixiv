@@ -247,9 +247,9 @@ class IosDownloadStrategy(
     private suspend fun removeAttemptsLocked(key: DownloadTaskKey?, markFailed: Boolean = false): List<TasksToCancel> {
         val removing = if (key == null) state.attempts else state.attempts.filterKeys { it == key.description }
         if (markFailed) {
-            removing.forEach { (description, attempt) -> failUnfinished(description, attempt.createTime) }
+            removing.forEach { [description, attempt] -> failUnfinished(description, attempt.createTime) }
             if (key == null) {
-                legacyDownloads.forEach { (description, time) -> failUnfinished(description, time) }
+                legacyDownloads.forEach { [description, time] -> failUnfinished(description, time) }
             } else {
                 legacyDownloads[key.description]?.let { failUnfinished(key.description, it) }
             }
@@ -351,7 +351,7 @@ class IosDownloadStrategy(
 
     internal suspend fun currentDownload(sessionId: String, task: NSURLSessionTask): BackgroundDownload? = mutex.withLock {
         val route = state.sessions[sessionId] ?: return@withLock null
-        val (key, createTime) = findAttemptLocked(sessionId, task) ?: return@withLock null
+        val [key, createTime] = findAttemptLocked(sessionId, task) ?: return@withLock null
         downloadDao.getDownload(key.illustId, key.index)?.takeIf {
             it.createTime == createTime && it.isActive()
         }?.let { entity ->
@@ -369,7 +369,7 @@ class IosDownloadStrategy(
         progress: Float? = null,
         localId: String? = null,
     ) = mutex.withLock {
-        val (key, createTime) = findAttemptLocked(sessionId, task) ?: return@withLock
+        val [key, createTime] = findAttemptLocked(sessionId, task) ?: return@withLock
         downloadDao.updateActiveAttempt(
             illustId = key.illustId,
             index = key.index,
@@ -408,7 +408,7 @@ class IosDownloadStrategy(
             if (key != null && attempt != null) return key to attempt.createTime
         }
         // The system may deliver tasks after relaunch without the in-process description.
-        val (savedDescription, attempt) = state.attempts.entries.firstOrNull { it.value.matches() } ?: return null
+        val [savedDescription, attempt] = state.attempts.entries.firstOrNull { it.value.matches() } ?: return null
         return DownloadTaskKey.parse(savedDescription)?.let { it to attempt.createTime }
     }
 
@@ -432,12 +432,12 @@ class IosDownloadStrategy(
     internal suspend fun sessionInvalidated(identifier: String) = mutex.withLock {
         try {
             if (identifier == LEGACY_SESSION_ID) {
-                legacyDownloads.forEach { (description, time) -> failUnfinished(description, time) }
+                legacyDownloads.forEach { [description, time] -> failUnfinished(description, time) }
                 legacyDownloads = emptyMap()
                 store(state.copy(sessions = state.sessions - identifier, legacyRetired = true))
             } else {
                 val remaining = state.attempts.filterValues { it.sessionId == identifier }
-                remaining.forEach { (description, attempt) -> failUnfinished(description, attempt.createTime) }
+                remaining.forEach { [description, attempt] -> failUnfinished(description, attempt.createTime) }
                 store(state.copy(sessions = state.sessions - identifier, attempts = state.attempts - remaining.keys))
             }
         } catch (failure: Exception) {

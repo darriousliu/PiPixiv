@@ -50,11 +50,11 @@ internal fun decodePixivDnsAddresses(body: String): DnsCacheEntry<List<String>> 
 
     val addresses = LinkedHashSet<String>()
     var ttl = Long.MAX_VALUE
-    for (answer in response.answers) {
-        if (answer.type != 1) continue
-        val address = parseIpv4Bytes(answer.data) ?: continue
+    for ((data, type, ttlSeconds) in response.answers) {
+        if (type != 1) continue
+        val address = parseIpv4Bytes(data) ?: continue
         addresses.add(address.joinToString(".") { (it.toInt() and 0xff).toString() })
-        ttl = minOf(ttl, answer.ttlSeconds.coerceAtLeast(0))
+        ttl = minOf(ttl, ttlSeconds.coerceAtLeast(0))
     }
     return DnsCacheEntry(addresses.toList(), if (addresses.isEmpty()) 0 else ttl)
 }

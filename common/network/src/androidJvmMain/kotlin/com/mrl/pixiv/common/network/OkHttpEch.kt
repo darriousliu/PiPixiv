@@ -92,7 +92,7 @@ internal class PixivEchDns(
     override fun lookup(hostname: String): List<InetAddress> {
         val normalizedHostname = hostname.lowercase()
         val fallbackHost = fallback.entries
-            .firstOrNull { (host) -> host.equals(normalizedHostname, ignoreCase = true) }
+            .firstOrNull { [host] -> host.equals(normalizedHostname, ignoreCase = true) }
             ?.value
         val isManagedHost = normalizedHostname in PIXIV_BYPASS_HOSTS || fallbackHost != null
         if (!isManagedHost) {

@@ -136,11 +136,11 @@ private class NovelMarkupReader(
             }
         }
 
-        source.startsWith(PIXIV_IMAGE, start) -> readSingleLineTag(start, PIXIV_IMAGE)?.let { (key, end) ->
+        source.startsWith(PIXIV_IMAGE, start) -> readSingleLineTag(start, PIXIV_IMAGE)?.let { [key, end] ->
             parsePixivImage(key = key, token = source.substring(start, end)) to end
         }
 
-        source.startsWith(UPLOADED_IMAGE, start) -> readSingleLineTag(start, UPLOADED_IMAGE)?.let { (key, end) ->
+        source.startsWith(UPLOADED_IMAGE, start) -> readSingleLineTag(start, UPLOADED_IMAGE)?.let { [key, end] ->
             val image = webResponse?.images?.get(key)?.urls?.toUploadedImage()
             (image ?: NovelSpanData.Text(key)) to end
         }
@@ -156,14 +156,14 @@ private class NovelMarkupReader(
         source.startsWith(ITALIC, start) ->
             readStyled(start + ITALIC.length, buffer) { from, to -> NovelTextMark.Italic(from, to) }
 
-        source.startsWith(JUMP, start) -> readSingleLineTag(start, JUMP)?.let { (value, end) ->
+        source.startsWith(JUMP, start) -> readSingleLineTag(start, JUMP)?.let { [value, end] ->
             val page = value.trim().toIntOrNull()?.takeIf { it > 0 } ?: return@let null
             buffer.appendMarked(page.toString()) { from, to -> NovelTextMark.PageJump(from, to, page) }
             end
         }
 
-        source.startsWith(RUBY, start) -> readDoubleTag(start, RUBY)?.let { (value, end) ->
-            val (base, reading) = value.splitAtSeparator(last = false)
+        source.startsWith(RUBY, start) -> readDoubleTag(start, RUBY)?.let { [value, end] ->
+            val [base, reading] = value.splitAtSeparator(last = false)
             if (reading.isNullOrEmpty()) {
                 buffer.append(base)
             } else {
@@ -172,8 +172,8 @@ private class NovelMarkupReader(
             end
         }
 
-        source.startsWith(JUMP_URI, start) -> readDoubleTag(start, JUMP_URI)?.let { (value, end) ->
-            val (title, target) = value.splitAtSeparator(last = true)
+        source.startsWith(JUMP_URI, start) -> readDoubleTag(start, JUMP_URI)?.let { [value, end] ->
+            val [title, target] = value.splitAtSeparator(last = true)
             val url = (target ?: title).takeIf { it.isHttpUrl() }
             val label = title.ifEmpty { target.orEmpty() }
             if (url == null) {
@@ -184,8 +184,8 @@ private class NovelMarkupReader(
             end
         }
 
-        source.startsWith(EMPHASIS, start) -> readDoubleTag(start, EMPHASIS)?.let { (value, end) ->
-            val (text, mark) = value.splitAtSeparator(last = true)
+        source.startsWith(EMPHASIS, start) -> readDoubleTag(start, EMPHASIS)?.let { [value, end] ->
+            val [text, mark] = value.splitAtSeparator(last = true)
             val emphasisMark = mark?.firstCodePoint() ?: DEFAULT_EMPHASIS_MARK
             buffer.appendMarked(text) { from, to -> NovelTextMark.Emphasis(from, to, emphasisMark) }
             end
@@ -218,11 +218,10 @@ private class NovelMarkupReader(
         // 内容里不是标记的 `[` 要和后面的 `]` 配对，不能把它当成结尾。
         var literalDepth = 0
         while (index < source.length) {
-            val char = source[index]
-            when {
-                char == ']' && literalDepth == 0 -> return index + 1
-                char == '[' && BLOCK_TAGS.any { source.startsWith(it, index) } -> return null
-                char == '[' -> {
+            when (val char = source[index]) {
+                ']' if literalDepth == 0 -> return index + 1
+                '[' if BLOCK_TAGS.any { source.startsWith(it, index) } -> return null
+                '[' -> {
                     val next = readInlineTag(index, buffer)
                     if (next != null) {
                         index = next
@@ -231,12 +230,10 @@ private class NovelMarkupReader(
                     literalDepth++
                     buffer.append(char)
                 }
-
-                char == ']' -> {
+                ']' -> {
                     literalDepth--
                     buffer.append(char)
                 }
-
                 else -> buffer.append(char)
             }
             index++

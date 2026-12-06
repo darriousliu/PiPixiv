@@ -335,7 +335,7 @@ private fun ProfileAppBar(currentTheme: String, onChangeTheme: (SettingTheme) ->
                 }
                 DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
                     DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                        themeOptions.entries.forEachIndexed { index, (theme, label) ->
+                        themeOptions.entries.forEachIndexed { index, [theme, label] ->
                             val selected = currentTheme == theme.name
                             SelectableDropdownMenuItem(
                                 selected = selected,

@@ -60,7 +60,7 @@ internal class NovelScrollContent(weights: List<Int>) {
         var lower = 0.0
         var upper = total
         repeat(16) {
-            val (start, end) = visibleRange() ?: return
+            val [start, end] = visibleRange() ?: return
             val remaining = total - (end - start)
             if (remaining <= 0.0) return
             val current = start / remaining
@@ -108,7 +108,7 @@ internal class NovelScrollbarState(
     override val isScrollInProgress: Boolean get() = listState.isScrollInProgress
 
     override fun computeMetrics(): ScrollbarMetrics {
-        val (start, end) = visibleRange() ?: return ScrollbarMetrics(0f, 1f)
+        val [start, end] = visibleRange() ?: return ScrollbarMetrics(0f, 1f)
         return content.metrics(start, end)
     }
 

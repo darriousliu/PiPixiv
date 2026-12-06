@@ -249,7 +249,7 @@ class PictureViewModel(
         val list = mutableListOf<PlatformFile>()
         unzipDir.createDirectories()
         val entries = zipUtil.getZipEntryList(zipFile.absolutePath())
-        entries.forEach { (zipEntryName, isDirectory) ->
+        entries.forEach { [zipEntryName, isDirectory] ->
             val newFile = PlatformFile(unzipDir, zipEntryName)
             if (isDirectory) {
                 newFile.createDirectories()
@@ -324,7 +324,7 @@ class PictureViewModel(
                     null
                 }
                 var enqueued = false
-                for ((index, originalUrl) in pages) {
+                for ([index, originalUrl] in pages) {
                     try {
                         // The download strategy reports denied storage permission itself.
                         if (!enqueueOriginalPage(illust, illustId, index, originalUrl, subFolder)) {

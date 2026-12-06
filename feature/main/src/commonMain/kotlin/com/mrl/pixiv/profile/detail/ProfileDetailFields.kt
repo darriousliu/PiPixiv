@@ -74,13 +74,13 @@ internal fun profileDetails(userInfo: UserDetailResp, webProfile: WebUserProfile
     val profile = userInfo.profile
     // 只用同一作者的网页资料补齐，网页请求是匿名视角，不参与关注和屏蔽等状态。
     val web = webProfile?.takeIf { user.id > 0 && it.userId == user.id }
-    val social = web?.social.orEmpty().mapValues { (_, link) -> link.url.orEmpty() }
+    val social = web?.social.orEmpty().mapValues { [_, link] -> link.url.orEmpty() }
     val profileFields = buildList {
         add(ProfileDetailField(RStrings.profile_account, user.account, ProfileFieldAction.COPY))
         add(linkField(RStrings.profile_webpage, profile.webpage.or(web?.webpage)))
         add(linkField(RStrings.profile_twitter_url, profile.twitterURL.or(social[TWITTER])))
         add(linkField(RStrings.profile_pawoo, profile.pawooURL.or(social[PAWOO])))
-        social.filterKeys { it != TWITTER && it != PAWOO }.forEach { (platform, url) ->
+        social.filterKeys { it != TWITTER && it != PAWOO }.forEach { [platform, url] ->
             add(linkField(null, url).copy(rawLabel = platform.replaceFirstChar { it.uppercaseChar() }))
         }
         add(ProfileDetailField(RStrings.profile_twitter, profile.twitterAccount, ProfileFieldAction.COPY))
@@ -105,7 +105,7 @@ internal fun profileDetails(userInfo: UserDetailResp, webProfile: WebUserProfile
         comment = user.comment.or(web?.comment).or(web?.commentHtml),
         profileFields = profileFields,
         workspaceImage = appWorkspace?.workspaceImageURL.orEmpty().or(webWorkspace?.workspaceImageURL),
-        workspaceFields = workspaceLabels.mapNotNull { (label, read) ->
+        workspaceFields = workspaceLabels.mapNotNull { [label, read] ->
             val value = appWorkspace?.let(read).orEmpty().or(webWorkspace?.let(read))
             ProfileDetailField(label, value).takeIf { value.isNotBlank() }
         },

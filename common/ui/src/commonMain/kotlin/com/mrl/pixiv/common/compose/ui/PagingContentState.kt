@@ -77,9 +77,9 @@ fun PagingContentState(
         targetState = overlay to error,
         modifier = modifier.fillMaxSize(),
         transitionSpec = { (fadeIn(effects) togetherWith fadeOut(effects)).using(null) },
-        contentKey = { (target, _) -> target },
+        contentKey = { [target, _] -> target },
         label = "PagingContentState",
-    ) { (target, targetError) ->
+    ) { [target, targetError] ->
         if (target == PagingOverlay.None) return@AnimatedContent
         Box(
             modifier = Modifier.fillMaxSize(),

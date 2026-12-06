@@ -166,7 +166,7 @@ internal fun FileNameFormatContent(
                     userName = exampleUserName,
                     index = 0,
                 )
-                previewFormat.replace("%1\$s", "$fileName.jpg")
+                previewFormat.replace($$"%1$s", "$fileName.jpg")
             },
             extraContent = { setText ->
                 TextButton(onClick = { setText(UserPreference.DEFAULT_FILE_NAME_FORMAT) }) {
@@ -189,7 +189,7 @@ private fun FileNameTemplateLegend() {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            fileNameTokens.forEach { (token, meaning) ->
+            fileNameTokens.forEach { [token, meaning] ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         text = token,
