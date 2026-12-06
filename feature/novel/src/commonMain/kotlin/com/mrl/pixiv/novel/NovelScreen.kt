@@ -194,7 +194,7 @@ fun NovelScreen(
     val motionScheme = MaterialTheme.motionScheme
     val canScrollBack by remember(listState) { computedStateOf { listState.canScrollBackward } }
     val isListScrolled by remember(listState) {
-        derivedStateOf {
+        computedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }
     }
@@ -205,6 +205,9 @@ fun NovelScreen(
     }
     var resizeReadingAnchor by remember(chapterStateKey) {
         mutableStateOf<NovelReadingProgress?>(null)
+    }
+    var streamingCompletionAnchor by remember(chapterStateKey) {
+        mutableStateOf<NovelStreamingCompletionAnchor?>(null)
     }
     val paragraphLayoutCacheKey = state.paragraphLayoutCacheKey(
         contentWidthPx = readerContentWidthPx,
@@ -309,6 +312,7 @@ fun NovelScreen(
             val novel = currentState.novel ?: return@remember
             if (novel.id != chapterId || currentState.isTranslating ||
                 currentState.paragraphs.isEmpty() || resizeReadingAnchor != null ||
+                streamingCompletionAnchor != null ||
                 (currentState.restoreProgress != null &&
                         viewModel.handledRestoreVersion != currentState.restoreVersion)
             ) {
@@ -458,6 +462,41 @@ fun NovelScreen(
         resizeReadingAnchor = null
         // 拖动分隔条不会触发滚动停止事件，换行后立即记下当前位置，重建时不会退回拖动前的进度。
         saveReadingProgress()
+    }
+
+    // 流式切片列表切回正式块级正文时，把用户当前阅读的行对齐回视口原位。
+    LaunchedEffect(streamingCompletionAnchor, paragraphLayoutCacheKey) {
+        val anchor = streamingCompletionAnchor ?: return@LaunchedEffect
+        val novel = state.novel ?: return@LaunchedEffect
+        if (state.isTranslating || !state.isTranslated || state.paragraphs.isEmpty()) {
+            streamingCompletionAnchor = null
+            return@LaunchedEffect
+        }
+        val paragraphStartIndex = paragraphStartItemIndex(
+            novel.series.title != null,
+            novel.caption.isNotEmpty(),
+        )
+        val targetSpanIndex = anchor.sourceSpanIndex.coerceIn(0, state.paragraphs.lastIndex)
+        val targetItemIndex = paragraphStartIndex + targetSpanIndex
+        listState.scrollToItem(targetItemIndex, 0)
+        val layout = withTimeoutOrNull(500.milliseconds) {
+            while (paragraphLayouts[targetSpanIndex] == null) {
+                delay(16.milliseconds)
+            }
+            paragraphLayouts[targetSpanIndex]
+        }
+        if (layout != null) {
+            val paragraph = state.paragraphs[targetSpanIndex]
+            val safeChar = anchor.sourceCharStart.coerceIn(0, paragraph.length)
+            val line = layout.getLineForOffset(safeChar)
+            val padding = (-listState.layoutInfo.viewportStartOffset).coerceAtLeast(0)
+            val targetOffset = (layout.getLineTop(line) + anchor.extraScrollOffsetPx + padding)
+                .toInt()
+                .coerceAtLeast(0)
+            listState.scrollToItem(index = targetItemIndex, scrollOffset = targetOffset)
+        }
+        withFrameNanos { }
+        streamingCompletionAnchor = null
     }
 
     LaunchedEffect(state.novel?.id, state.isTranslating) {
@@ -611,6 +650,8 @@ fun NovelScreen(
                                 }
                             },
                             onContentClick = chromeController::onToggleRequest,
+                            streamingSlicesFlow = viewModel.streamingSlices,
+                            onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
                             onTagClick = { tag ->
                                 navigationManager.navigateToSearchResultScreen(
                                     searchWord = tag,

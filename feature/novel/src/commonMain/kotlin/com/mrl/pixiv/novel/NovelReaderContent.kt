@@ -1,7 +1,7 @@
 package com.mrl.pixiv.novel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -32,11 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -70,8 +75,14 @@ import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.cover
 import com.mrl.pixiv.strings.word_count
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private const val KEY_COVER = "cover"
 private const val KEY_TITLE = "title"
@@ -87,7 +98,31 @@ private const val KEY_TRANSLATION_WAITING = "translation_waiting"
 private const val KEY_TRANSLATION_STREAMING_LOADING = "translation_streaming_loading"
 private const val KEY_SPACER_END = "spacer_end"
 
+private const val CONTENT_TYPE_TEXT = 1
+private const val CONTENT_TYPE_CHAPTER = 2
+private const val CONTENT_TYPE_PIXIV_IMAGE = 3
+private const val CONTENT_TYPE_UPLOADED_IMAGE = 4
+private const val CONTENT_TYPE_NEW_PAGE = 5
+
+// 手指滑动或惯性滚动期间放宽流式 UI 提交间隔，避免高频排版抢占滚动帧预算；停手即刻补齐。
+private val SCROLLING_STREAM_COMMIT_INTERVAL = 140.milliseconds
+
+private val EmptyStreamingSlicesFlow: StateFlow<List<NovelStreamingSlice>> =
+    MutableStateFlow(emptyList())
+
 private val novelReaderMaxColumnWidth = 680.dp
+
+private class StreamingSlicesRef {
+    var value: List<NovelStreamingSlice> = emptyList()
+}
+
+private fun NovelSpanData.lazyContentType(): Int = when (this) {
+    is NovelSpanData.Text -> CONTENT_TYPE_TEXT
+    is NovelSpanData.Chapter -> CONTENT_TYPE_CHAPTER
+    is NovelSpanData.PixivImage -> CONTENT_TYPE_PIXIV_IMAGE
+    is NovelSpanData.UploadedImage -> CONTENT_TYPE_UPLOADED_IMAGE
+    NovelSpanData.NewPage -> CONTENT_TYPE_NEW_PAGE
+}
 
 // 正文列宽到上限后保持不变。两侧留白相差的 1 像素放在末端，列宽不随视口宽度的奇偶来回变化。
 private fun Density.novelReaderColumnWidthPx(viewportWidthPx: Int): Int =
@@ -113,10 +148,17 @@ internal fun NovelReaderContent(
     onLinkClick: (String) -> Unit,
     onCommentClick: () -> Unit,
     modifier: Modifier = Modifier,
+    streamingSlicesFlow: StateFlow<List<NovelStreamingSlice>> = EmptyStreamingSlicesFlow,
+    onStreamingCompletedAnchor: (NovelStreamingCompletionAnchor) -> Unit = {},
     onContentClick: () -> Unit = {},
 ) {
     val novel = state.novel ?: return
     val density = LocalDensity.current
+    val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+    val styleConfig = rememberNovelParagraphStyleConfig(
+        fontSize = state.fontSize,
+        lineSpacingSp = state.lineSpacingSp,
+    )
     // 顶部使用稳定边距，避免系统栏显隐改变正文的恢复位置。
     val topContentPadding = novelReaderContentInsets().only(WindowInsetsSides.Top)
         .asPaddingValues()
@@ -142,17 +184,110 @@ internal fun NovelReaderContent(
     }
     // [jump:页码] 跳到对应分页的第一段，翻译过程中按正在显示的段落计算。
     val scope = rememberCoroutineScope()
-    val displayedSpans by rememberUpdatedState(
-        (state.translationPresentation as? NovelTranslationPresentation.Streaming)?.spans
-            ?: state.paragraphSpans
-    )
     val paragraphStartIndex =
         paragraphStartItemIndex(novel.series.title != null, novel.caption.isNotEmpty())
+    val revealController = remember(novel.id) { NovelTranslationRevealController() }
+    val latestCommittedSlices = remember(novel.id) { StreamingSlicesRef() }
+    // 仅在 LazyColumn 的 Streaming 分支内读取，确保每 50ms 切片更新不会重组外层阅读器与元数据项。
+    var displayedStreamingSlices by remember(novel.id) {
+        mutableStateOf<List<NovelStreamingSlice>>(emptyList())
+    }
+    val latestParagraphSpans by rememberUpdatedState(state.paragraphSpans)
+    val latestOnStreamingCompletedAnchor by rememberUpdatedState(onStreamingCompletedAnchor)
+    val latestParagraphStartIndex by rememberUpdatedState(paragraphStartIndex)
+
+    LaunchedEffect(revealController) {
+        revealController.runAnimationLoop()
+    }
+    LaunchedEffect(
+        novel.id,
+        state.translationPresentation,
+        state.isTranslated,
+        state.isShowingOriginalText,
+        streamingSlicesFlow,
+    ) {
+        when (val presentation = state.translationPresentation) {
+            NovelTranslationPresentation.Waiting -> {
+                revealController.reset()
+                latestCommittedSlices.value = emptyList()
+                displayedStreamingSlices = emptyList()
+            }
+
+            is NovelTranslationPresentation.Streaming -> {
+                var pendingSlices: List<NovelStreamingSlice>? = null
+                var lastCommitMark = TimeSource.Monotonic.markNow()
+
+                fun commit(slices: List<NovelStreamingSlice>) {
+                    pendingSlices = null
+                    lastCommitMark = TimeSource.Monotonic.markNow()
+                    revealController.syncStreamingSlices(slices)
+                    latestCommittedSlices.value = slices
+                    displayedStreamingSlices = slices
+                }
+
+                // 兼容预览/测试直接通过 presentation.spans 传入流式数据的路径。
+                if (streamingSlicesFlow.value.isEmpty() && presentation.spans.isNotEmpty()) {
+                    commit(splitNovelSpansForStreaming(presentation.spans))
+                }
+
+                launch {
+                    streamingSlicesFlow.collect { slices ->
+                        if (slices.isEmpty()) return@collect
+                        val isFirst = latestCommittedSlices.value.isEmpty()
+                        val scrolling = listState.isScrollInProgress
+                        if (isFirst ||
+                            !scrolling ||
+                            lastCommitMark.elapsedNow() >= SCROLLING_STREAM_COMMIT_INTERVAL
+                        ) {
+                            commit(slices)
+                        } else {
+                            pendingSlices = slices
+                        }
+                    }
+                }
+                launch {
+                    // 滚动停止后立即提交暂存的最新流式切片，保证内容完整不延迟。
+                    snapshotFlow { listState.isScrollInProgress }
+                        .distinctUntilChanged()
+                        .filter { !it }
+                        .collect {
+                            pendingSlices?.let(::commit)
+                        }
+                }
+            }
+
+            NovelTranslationPresentation.Idle -> {
+                if (state.isTranslated && !state.isShowingOriginalText) {
+                    val previousSlices = latestCommittedSlices.value
+                    if (previousSlices.isNotEmpty()) {
+                        resolveStreamingCompletionAnchor(
+                            firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                            firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                            paragraphStartIndex = latestParagraphStartIndex,
+                            streamingSlices = previousSlices,
+                        )?.let { anchor ->
+                            latestOnStreamingCompletedAnchor(anchor)
+                        }
+                    }
+                    revealController.syncCompletedSpans(latestParagraphSpans)
+                } else {
+                    revealController.reset()
+                }
+                latestCommittedSlices.value = emptyList()
+                displayedStreamingSlices = emptyList()
+            }
+        }
+    }
+
     val onPageJump: (Int) -> Unit = remember(scope, listState, paragraphStartIndex) {
         { page ->
             scope.launch {
+                val activeSpans = latestCommittedSlices.value
+                    .takeIf { it.isNotEmpty() }
+                    ?.map { it.span }
+                    ?: latestParagraphSpans
                 listState.scrollToItem(
-                    paragraphStartIndex + paragraphIndexForMarkerPage(displayedSpans, page)
+                    paragraphStartIndex + paragraphIndexForMarkerPage(activeSpans, page)
                 )
             }
         }
@@ -163,13 +298,10 @@ internal fun NovelReaderContent(
         !isBookmarked && novel.isBookmarked -> -1L
         else -> 0L
     }).coerceAtLeast(0L)
+    val columnModifier = Modifier.widthIn(max = novelReaderMaxColumnWidth)
+    val noOpParagraphTextLayout: (Int, TextLayoutResult) -> Unit = remember { { _, _ -> } }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val columnWidthPx = density.novelReaderColumnWidthPx(constraints.maxWidth)
-        val startInsetPx = (constraints.maxWidth - columnWidthPx).coerceAtLeast(0) / 2
-        val endInsetPx = (constraints.maxWidth - columnWidthPx - startInsetPx).coerceAtLeast(0)
-        val startInset = with(density) { startInsetPx.toDp() }
-        val endInset = with(density) { endInsetPx.toDp() }
+    Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
                 val contentWidth = density.novelReaderContentWidthPx(constraints.maxWidth)
@@ -183,48 +315,50 @@ internal fun NovelReaderContent(
             },
             state = listState,
             contentPadding = PaddingValues(
-                start = startInset,
                 top = topContentPadding.calculateTopPadding(),
-                end = endInset,
                 bottom = toolbarBottomPadding + novelReaderToolbarHeight,
             ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 封面图
-            item(key = KEY_COVER) {
-                val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
-                AsyncImage(
-                    model = ImageRequest.Builder(LocalPlatformContext.current)
-                        .data(novel.imageUrls.medium)
-                        .build(),
-                    contentDescription = stringResource(RStrings.cover),
-                    modifier = Modifier
-                        .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight + 8.dp)
-                        .fillMaxWidth(if (isWidthAtLeastMedium) 0.2f else 0.4f),
-                    contentScale = ContentScale.FillWidth,
-                    placeholder = rememberVectorPainter(Icons.Rounded.Refresh),
-                    error = rememberVectorPainter(Icons.Rounded.ErrorOutline),
-                )
+            item(key = KEY_COVER, contentType = KEY_COVER) {
+                Box(
+                    modifier = columnModifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(novel.imageUrls.medium)
+                            .build(),
+                        contentDescription = stringResource(RStrings.cover),
+                        modifier = Modifier
+                            .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight + 8.dp)
+                            .fillMaxWidth(if (isWidthAtLeastMedium) 0.2f else 0.4f),
+                        contentScale = ContentScale.FillWidth,
+                        placeholder = rememberVectorPainter(Icons.Rounded.Refresh),
+                        error = rememberVectorPainter(Icons.Rounded.ErrorOutline),
+                    )
+                }
             }
 
             // 标题
-            item(key = KEY_TITLE) {
+            item(key = KEY_TITLE, contentType = KEY_TITLE) {
                 SelectionContainer {
                     Text(
                         text = displayedTitle,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                        modifier = columnModifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
                     )
                 }
             }
 
-            item(key = KEY_AUTHOR) {
+            item(key = KEY_AUTHOR, contentType = KEY_AUTHOR) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier
+                    modifier = columnModifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                         .throttleClick { onAuthorClick(novel.user.id) }
@@ -248,14 +382,14 @@ internal fun NovelReaderContent(
             // 系列标题
             val seriesId = novel.series.id?.takeIf { it > 0L }
             novel.series.title?.let { seriesTitle ->
-                item(key = KEY_SERIES_TITLE) {
+                item(key = KEY_SERIES_TITLE, contentType = KEY_SERIES_TITLE) {
                     SelectionContainer {
                         Text(
                             text = seriesTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier
+                            modifier = columnModifier
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .then(
                                     if (seriesId != null) {
@@ -272,12 +406,12 @@ internal fun NovelReaderContent(
             }
 
             // 收藏数和观看数
-            item(key = KEY_STATS) {
+            item(key = KEY_STATS, contentType = KEY_STATS) {
                 SelectionContainer {
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 16.dp)
+                        modifier = columnModifier.padding(horizontal = 16.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Favorite,
@@ -321,11 +455,11 @@ internal fun NovelReaderContent(
             }
 
             // 创建时间
-            item(key = KEY_CREATE_DATE) {
+            item(key = KEY_CREATE_DATE, contentType = KEY_CREATE_DATE) {
                 SelectionContainer {
                     Text(
                         text = convertUtcStringToLocalDateTime(novel.createDate),
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = columnModifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -334,9 +468,9 @@ internal fun NovelReaderContent(
             }
 
             // 标签
-            item(key = KEY_TAGS) {
+            item(key = KEY_TAGS, contentType = KEY_TAGS) {
                 FlowRow(
-                    modifier = Modifier
+                    modifier = columnModifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, top = 16.dp, end = 16.dp),
                     horizontalArrangement = 5f.spaceBy,
@@ -355,8 +489,8 @@ internal fun NovelReaderContent(
 
             // Caption卡片(如果有内容)
             if (displayedCaption.isNotEmpty()) {
-                item(key = KEY_CAPTION) {
-                    val linkColor = MaterialTheme.colorScheme.primary
+                item(key = KEY_CAPTION, contentType = KEY_CAPTION) {
+                    val linkColor = styleConfig.linkColor
                     val caption = remember(displayedCaption, linkColor, onLinkClick) {
                         novelCaptionToAnnotatedString(
                             html = displayedCaption,
@@ -365,7 +499,7 @@ internal fun NovelReaderContent(
                         )
                     }
                     Card(
-                        modifier = Modifier
+                        modifier = columnModifier
                             .fillMaxWidth()
                             .padding(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.groupContainer),
@@ -385,18 +519,18 @@ internal fun NovelReaderContent(
                 }
             }
 
-            item(key = KEY_VIEW_COMMENTS) {
+            item(key = KEY_VIEW_COMMENTS, contentType = KEY_VIEW_COMMENTS) {
                 CommentEntryGroup(
                     count = novel.totalComments?.toLong(),
                     onClick = onCommentClick,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = columnModifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
 
             // 正文分隔线
-            item(key = KEY_DIVIDER) {
+            item(key = KEY_DIVIDER, contentType = KEY_DIVIDER) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(
+                    modifier = columnModifier.padding(
                         start = 16.dp,
                         end = 16.dp,
                         bottom = 16.dp
@@ -404,12 +538,13 @@ internal fun NovelReaderContent(
                 )
             }
 
-            when (val presentation = state.translationPresentation) {
+            when (state.translationPresentation) {
                 NovelTranslationPresentation.Idle -> {
                     items(
                         count = state.paragraphSpans.size,
                         // 两个段落内容相同，hashcode也一样，这样就会导致列表状态异常，所以这里直接用index作为key
                         key = { it },
+                        contentType = { state.paragraphSpans[it].lazyContentType() },
                     ) { index ->
                         key(paragraphLayoutCacheKey) {
                             NovelParagraph(
@@ -423,45 +558,62 @@ internal fun NovelReaderContent(
                                 onUploadedImageClick = onUploadedImageClick,
                                 onLinkClick = onLinkClick,
                                 onPageJump = onPageJump,
+                                modifier = columnModifier,
+                                styleConfig = styleConfig,
+                                selectable = true,
+                                revealState = revealController.completedStateFor(index),
                             )
                         }
                     }
 
-                    item(key = KEY_SPACER_END) {
+                    item(key = KEY_SPACER_END, contentType = KEY_SPACER_END) {
                         Spacer(Modifier.height(FloatingToolbarDefaults.ScreenOffset))
                     }
                 }
 
                 NovelTranslationPresentation.Waiting -> {
-                    item(key = KEY_TRANSLATION_WAITING) {
+                    item(key = KEY_TRANSLATION_WAITING, contentType = KEY_TRANSLATION_WAITING) {
                         NovelTranslationLoading(
                             centered = true,
-                            modifier = Modifier.fillParentMaxHeight(),
+                            modifier = columnModifier.fillParentMaxHeight(),
                         )
                     }
                 }
 
                 is NovelTranslationPresentation.Streaming -> {
+                    val slices = displayedStreamingSlices
                     items(
-                        count = presentation.spans.size,
+                        count = slices.size,
                         key = { it },
+                        contentType = { slices[it].span.lazyContentType() },
                     ) { index ->
                         NovelParagraph(
                             paragraphIndex = index,
                             fontSize = state.fontSize,
                             lineSpacingSp = state.lineSpacingSp,
-                            span = presentation.spans[index],
-                            onParagraphTextLayout = { _, _ -> },
+                            span = slices[index].span,
+                            onParagraphTextLayout = noOpParagraphTextLayout,
                             onContentClick = onContentClick,
                             onPixivImageClick = onPixivImageClick,
                             onUploadedImageClick = onUploadedImageClick,
                             onLinkClick = onLinkClick,
                             onPageJump = onPageJump,
+                            modifier = columnModifier,
+                            styleConfig = styleConfig,
+                            // 流式输出期间关闭逐段 SelectionContainer，减少大量选中手势节点分配。
+                            selectable = false,
+                            revealState = revealController.streamingStateFor(index),
                         )
                     }
 
-                    item(key = KEY_TRANSLATION_STREAMING_LOADING) {
-                        NovelTranslationLoading(centered = false)
+                    item(
+                        key = KEY_TRANSLATION_STREAMING_LOADING,
+                        contentType = KEY_TRANSLATION_STREAMING_LOADING,
+                    ) {
+                        NovelTranslationLoading(
+                            centered = false,
+                            modifier = columnModifier,
+                        )
                     }
                 }
             }

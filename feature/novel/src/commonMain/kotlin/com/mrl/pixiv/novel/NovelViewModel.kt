@@ -62,6 +62,9 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.component.KoinComponent
@@ -170,6 +173,9 @@ class NovelViewModel(
     private var translationRunToken: Any? = null
     private var translationNovelId: Long? = null
     private var translationRestoreProgress: NovelReadingProgress? = null
+    // 高频流式分片通过独立流直达正文列表，避免每 50ms 触发 NovelScreen 整屏重组。
+    private val _streamingSlices = MutableStateFlow<List<NovelStreamingSlice>>(emptyList())
+    internal val streamingSlices: StateFlow<List<NovelStreamingSlice>> = _streamingSlices.asStateFlow()
 
     init {
         dispatch(NovelIntent.LoadNovelDetail(novelId))
@@ -210,6 +216,7 @@ class NovelViewModel(
         readLaterTranslationRequested = false
         streamingTranslationNovelId = null
         translationListAnchor = null
+        _streamingSlices.value = emptyList()
         launchIO(
             onError = { e ->
                 sourceNovelText = ""
@@ -484,6 +491,7 @@ class NovelViewModel(
             start = CoroutineStart.LAZY,
         ) {
             try {
+                _streamingSlices.value = emptyList()
                 updateState {
                     withTranslationWaiting()
                 }
@@ -673,12 +681,16 @@ class NovelViewModel(
             text = progress.text,
             novelTextResp = uiState.value.novelTextResp,
         )
-        updateState {
-            withStreamingTranslation(
-                translatedSpans = spans,
-                completedChunks = progress.completedChunks,
-                totalChunks = progress.totalChunks,
-            )
+        // 在 IO 线程完成自然段切分后通过独立流下发，仅首包触发一次状态切换。
+        _streamingSlices.value = splitNovelSpansForStreaming(spans)
+        if (uiState.value.translationPresentation !is NovelTranslationPresentation.Streaming) {
+            updateState {
+                withStreamingTranslation(
+                    translatedSpans = persistentListOf(),
+                    completedChunks = progress.completedChunks,
+                    totalChunks = progress.totalChunks,
+                )
+            }
         }
     }
 
@@ -701,6 +713,7 @@ class NovelViewModel(
                 translatedCaption = metadata.caption,
             )
         }
+        _streamingSlices.value = emptyList()
         return paragraphs
     }
 
@@ -730,6 +743,7 @@ class NovelViewModel(
                 translatedCaption = "",
             )
         }
+        _streamingSlices.value = emptyList()
     }
 
     private fun deleteNovelTranslation(fallbackLanguageTag: String) {
