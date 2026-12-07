@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Severity
 import coil3.ImageLoader
@@ -22,9 +23,11 @@ import com.mrl.pixiv.common.compose.ui.defaultScrollbarStyle
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.VersionManager
+import com.mrl.pixiv.common.util.LocaleHelper
 import com.mrl.pixiv.common.util.isAndroid
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
+import com.mrl.pixiv.common.util.resolveAppLayoutDirection
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.navigation.Navigation3MainGraph
 import com.mrl.pixiv.setting.about.UpdatePromptHost
@@ -59,6 +62,16 @@ fun App(
     val appLanguage by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appLanguage }
     // Android 由 AppCompatDelegate 与系统应用语言驱动界面刷新，无需通过 key 重建整棵组合树。
     val compositionLanguageKey = if (platform.isAndroid()) null else appLanguage
+    // Android 的 LocalLayoutDirection 由 AppCompat / Configuration 随应用语言自动提供；
+    // iOS 运行时切换语言与桌面端（Nucleus 默认读取系统方向）不会自动更新，需按应用语言显式提供。
+    val layoutDirection = if (platform.isAndroid()) {
+        LocalLayoutDirection.current
+    } else {
+        resolveAppLayoutDirection(
+            appLanguage = appLanguage,
+            fallbackLanguageTag = LocaleHelper.currentLanguageTag(),
+        )
+    }
     val aiEndpoint by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
         aiTranslationConfig.endpoint
     }
@@ -81,7 +94,10 @@ fun App(
         VersionManager.checkUpdate()
     }
 
-    CompositionLocalProvider(LocalScrollbarStyle provides scrollbarStyle) {
+    CompositionLocalProvider(
+        LocalScrollbarStyle provides scrollbarStyle,
+        LocalLayoutDirection provides layoutDirection,
+    ) {
         key(compositionLanguageKey) {
             PiPixivTheme(
                 darkTheme = darkTheme,
