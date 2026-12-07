@@ -10,6 +10,8 @@ import com.mrl.pixiv.common.ai.provider.GeminiTextClient
 import com.mrl.pixiv.common.ai.provider.OpenAiTextClient
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.util.isAndroid
+import com.mrl.pixiv.common.util.platform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -172,7 +174,7 @@ class NovelAiTranslationService internal constructor(
                     content = buildNovelMetadataTranslationPrompt(
                         title = title,
                         caption = caption,
-                        targetLanguage = toDisplayLanguage(targetLanguageTag),
+                        targetLanguage = toNovelTranslationDisplayLanguage(targetLanguageTag),
                     ),
                 )
             ),
@@ -269,7 +271,7 @@ class NovelAiTranslationService internal constructor(
         maxParagraphCount: Int,
     ): String {
         return """
-            你是一名专业的文学翻译。请将以下小说正文翻译为 ${toDisplayLanguage(targetLanguageTag)}。
+            你是一名专业的文学翻译。请将以下小说正文翻译为 ${toNovelTranslationDisplayLanguage(targetLanguageTag)}。
             这是第 ${chunkIndex}/${totalChunks} 段内容。
             当前分片策略：每批最多 $maxParagraphCount 个段落。
 
@@ -343,25 +345,51 @@ class NovelAiTranslationService internal constructor(
         )
     }
 
-    private fun toDisplayLanguage(languageTag: String): String = when (languageTag) {
-        "zh-CN" -> "简体中文"
-        "zh-TW" -> "繁体中文"
-        "en" -> "English"
-        "ja" -> "日本語"
-        "ko" -> "한국어"
-        "es" -> "Español"
-        "fr" -> "Français"
-        "de" -> "Deutsch"
-        "pt" -> "Português"
-        "ru" -> "Русский"
-        "ar" -> "العربية"
-        "hi" -> "हिन्दी"
-        else -> languageTag
-    }
-
     companion object {
         private const val MAX_CHARS_PER_CHUNK = 3000
         private const val MILLIS_PER_SECOND = 1_000L
+    }
+}
+
+/**
+ * 解析小说翻译使用的目标语言标签。
+ *
+ * Android 的界面语言由系统/AppCompat 的应用级语言管理，不依赖 `UserPreference.appLanguage` 生效，
+ * 因此始终以当前界面 locale 为准，避免跨平台备份恢复或历史遗留的 `appLanguage` 覆盖当前语言。
+ * iOS 与桌面端切换语言后 `LocalLocale` 可能要重启才刷新，因此优先使用显式保存的 [appLanguage]。
+ */
+fun resolveNovelTranslationTargetLanguage(
+    appLanguage: String?,
+    currentLocaleTag: String,
+    useAppLanguageOverride: Boolean = !platform.isAndroid(),
+): String {
+    val preferred = if (useAppLanguageOverride) {
+        appLanguage?.trim()?.takeIf { it.isNotBlank() }
+    } else {
+        null
+    }
+    return preferred ?: currentLocaleTag.trim().ifBlank { "en" }
+}
+
+/** 将 BCP 47 语言标签转换为写入翻译提示词的目标语言名称。 */
+internal fun toNovelTranslationDisplayLanguage(languageTag: String): String {
+    val normalized = languageTag.trim().replace('_', '-')
+    val lower = normalized.lowercase()
+    return when {
+        lower == "zh" || lower == "zh-cn" || lower == "zh-sg" || lower.startsWith("zh-hans") -> "简体中文"
+        lower == "zh-tw" || lower == "zh-hk" || lower == "zh-mo" || lower.startsWith("zh-hant") -> "繁体中文"
+        lower == "en" || lower.startsWith("en-") -> "English"
+        lower == "ja" || lower.startsWith("ja-") -> "日本語"
+        lower == "ko" || lower.startsWith("ko-") -> "한국어"
+        lower == "es" || lower.startsWith("es-") -> "Español"
+        lower == "fr" || lower.startsWith("fr-") -> "Français"
+        lower == "de" || lower.startsWith("de-") -> "Deutsch"
+        lower == "pt" || lower.startsWith("pt-") -> "Português"
+        lower == "ru" || lower.startsWith("ru-") -> "Русский"
+        lower == "ar" || lower.startsWith("ar-") -> "العربية"
+        lower == "hi" || lower.startsWith("hi-") -> "हिन्दी"
+        lower == "tr" || lower.startsWith("tr-") -> "Türkçe"
+        else -> normalized
     }
 }
 

@@ -34,6 +34,7 @@ import com.mrl.pixiv.common.repository.buildNovelTranslationMetadataSourceHash
 import com.mrl.pixiv.common.repository.buildNovelTranslationSourceHash
 import com.mrl.pixiv.common.repository.readingProgressFraction
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.util.NotificationPermissionGate
@@ -153,13 +154,13 @@ sealed class NovelIntent : ViewIntent {
     data object ShareNovel : NovelIntent()
     data object ExportToTxt : NovelIntent()
     data class NavigateToChapter(val novelId: Long) : NovelIntent()
-    /** @param fallbackLanguageTag 未设置应用语言时使用的界面语言标签，由 UI 从 LocalLocale 读取 */
+    /** @param fallbackLanguageTag 当前界面语言标签，由 UI 从 LocalLocale 读取；Android 优先使用该值，其余平台在未显式设置应用语言时回退使用 */
     data class TranslateNovel(
         val fallbackLanguageTag: String,
         val forceRefresh: Boolean = false,
     ) : NovelIntent()
     data object CancelTranslation : NovelIntent()
-    /** @param fallbackLanguageTag 未设置应用语言时使用的界面语言标签，由 UI 从 LocalLocale 读取 */
+    /** @param fallbackLanguageTag 当前界面语言标签，由 UI 从 LocalLocale 读取；Android 优先使用该值，其余平台在未显式设置应用语言时回退使用 */
     data class DeleteNovelTranslation(val fallbackLanguageTag: String) : NovelIntent()
     data object ToggleDisplayOriginalText : NovelIntent()
     data class ApplyTranslation(val targetLanguage: String) : NovelIntent()
@@ -1022,9 +1023,10 @@ class NovelViewModel(
     }
 
     private fun resolveTargetLanguageTag(fallbackLanguageTag: String): String {
-        return requireUserPreferenceValue.appLanguage
-            ?.takeIf { it.isNotBlank() }
-            ?: fallbackLanguageTag.ifBlank { "en" }
+        return resolveNovelTranslationTargetLanguage(
+            appLanguage = requireUserPreferenceValue.appLanguage,
+            currentLocaleTag = fallbackLanguageTag,
+        )
     }
 }
 

@@ -22,6 +22,7 @@ import com.mrl.pixiv.common.compose.ui.defaultScrollbarStyle
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.VersionManager
+import com.mrl.pixiv.common.util.isAndroid
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
@@ -56,6 +57,8 @@ fun App(
     val appearance by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appearance }
     val colorScheme = rememberAppColorScheme(appearance, darkTheme)
     val appLanguage by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appLanguage }
+    // Android 由 AppCompatDelegate 与系统应用语言驱动界面刷新，无需通过 key 重建整棵组合树。
+    val compositionLanguageKey = if (platform.isAndroid()) null else appLanguage
     val aiEndpoint by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
         aiTranslationConfig.endpoint
     }
@@ -79,7 +82,7 @@ fun App(
     }
 
     CompositionLocalProvider(LocalScrollbarStyle provides scrollbarStyle) {
-        key(appLanguage) {
+        key(compositionLanguageKey) {
             PiPixivTheme(
                 darkTheme = darkTheme,
                 colorScheme = colorScheme

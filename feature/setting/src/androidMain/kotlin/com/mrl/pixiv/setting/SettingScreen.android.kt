@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
+import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.setting.components.SettingGroupScope
 
 actual fun getInitialLanguages(): String? {
@@ -14,12 +15,19 @@ actual fun getInitialLanguages(): String? {
 }
 
 actual fun triggerLocaleChange(currentLanguage: String, labelDefault: String) {
-    val locale = if (currentLanguage == labelDefault) {
+    val finalLang = currentLanguage.takeUnless { it == labelDefault }
+    val locale = if (finalLang == null) {
         LocaleListCompat.getEmptyLocaleList()
     } else {
-        LocaleListCompat.forLanguageTags(currentLanguage)
+        LocaleListCompat.forLanguageTags(finalLang)
     }
     AppCompatDelegate.setApplicationLocales(locale)
+    // 同步持久化偏好中的 appLanguage，避免跨平台备份或历史数据长期滞留旧值。
+    if (SettingRepository.userPreferenceFlow.value.appLanguage != finalLang) {
+        SettingRepository.updateSettings {
+            copy(appLanguage = finalLang)
+        }
+    }
 }
 
 internal actual fun SettingGroupScope.appLinkItem() {

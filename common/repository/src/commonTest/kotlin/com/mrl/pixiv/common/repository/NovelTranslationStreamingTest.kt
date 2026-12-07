@@ -321,4 +321,46 @@ class NovelTranslationStreamingTest {
         assertEquals("latest title", metadataOnly?.translatedTitle)
         assertEquals("latest caption", metadataOnly?.translatedCaption)
     }
+
+    @Test
+    fun targetLanguageResolutionRespectsPlatformOverrideAndDisplayLanguage() {
+        assertEquals(
+            "zh-CN",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = false,
+            ),
+        )
+        assertEquals(
+            "en",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "   ",
+                useAppLanguageOverride = false,
+            ),
+        )
+        assertEquals(
+            "ja",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = true,
+            ),
+        )
+        assertEquals(
+            "zh-CN",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = null,
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = true,
+            ),
+        )
+
+        assertEquals("简体中文", toNovelTranslationDisplayLanguage("zh-CN"))
+        assertEquals("简体中文", toNovelTranslationDisplayLanguage("zh-Hans-CN"))
+        assertEquals("繁体中文", toNovelTranslationDisplayLanguage("zh-Hant-HK"))
+        assertEquals("English", toNovelTranslationDisplayLanguage("en-US"))
+        assertEquals("Türkçe", toNovelTranslationDisplayLanguage("tr"))
+    }
 }
