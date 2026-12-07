@@ -15,11 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -54,12 +50,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
-private data class HistoryImportDialogData(
-    val requestId: Long,
-    val currentUserId: Long,
-    val importUserId: Long,
-)
-
 @Composable
 fun AppDataScreen(
     modifier: Modifier = Modifier,
@@ -68,19 +58,7 @@ fun AppDataScreen(
 ) {
     val state = viewModel.asState()
     val hasPendingRecovery by viewModel.hasPendingRecovery.collectAsStateWithLifecycle()
-    var dialogData by remember { mutableStateOf<HistoryImportDialogData?>(null) }
-
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collect { effect ->
-            if (effect is ConfirmHistoryImportEffect) {
-                dialogData = HistoryImportDialogData(
-                    requestId = effect.requestId,
-                    currentUserId = effect.currentUserId,
-                    importUserId = effect.importUserId,
-                )
-            }
-        }
-    }
+    val historyImportRequest by viewModel.historyImportRequest.collectAsStateWithLifecycle()
 
     val exportLauncher = rememberFileSaverLauncher(
         dialogSettings = FileKitDialogSettings.createDefault()
@@ -120,12 +98,9 @@ fun AppDataScreen(
         )
     }
 
-    dialogData?.let { data ->
+    historyImportRequest?.let { request ->
         AlertDialog(
-            onDismissRequest = {
-                viewModel.onHistoryImportConfirm(data.requestId, false)
-                dialogData = null
-            },
+            onDismissRequest = { viewModel.onHistoryImportConfirm(request.requestId, false) },
             title = {
                 Text(text = stringResource(RStrings.history_import_user_mismatch_title))
             },
@@ -133,27 +108,21 @@ fun AppDataScreen(
                 Text(
                     text = stringResource(
                         RStrings.history_import_user_mismatch_desc,
-                        data.currentUserId,
-                        data.importUserId
+                        request.currentUserId,
+                        request.importUserId
                     )
                 )
             },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        viewModel.onHistoryImportConfirm(data.requestId, true)
-                        dialogData = null
-                    }
+                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, true) }
                 ) {
                     Text(stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = {
-                        viewModel.onHistoryImportConfirm(data.requestId, false)
-                        dialogData = null
-                    }
+                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, false) }
                 ) {
                     Text(stringResource(RStrings.cancel))
                 }

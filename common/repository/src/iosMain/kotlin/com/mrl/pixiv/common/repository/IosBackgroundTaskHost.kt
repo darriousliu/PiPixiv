@@ -23,6 +23,8 @@ import org.koin.core.annotation.Single
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskIdentifier
 import platform.UIKit.UIBackgroundTaskInvalid
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -95,6 +97,37 @@ class IosBackgroundTaskHost(
             combine(coordinator.activeTasks, coordinator.readLaterQueue) { _, _ -> Unit }.collect {
                 reconcile()
             }
+        }
+    }
+
+    @OptIn(ExperimentalAtomicApi::class)
+    override suspend fun <T> runGuarded(name: String, block: suspend () -> T): T {
+        class Task(val identifier: UIBackgroundTaskIdentifier)
+
+        val application = UIApplication.sharedApplication
+        val ended = Task(UIBackgroundTaskInvalid)
+        val activeTask = AtomicReference<Task?>(null)
+
+        fun endTask() {
+            val task = activeTask.exchange(ended)
+            if (task != null && task !== ended) {
+                application.endBackgroundTask(task.identifier)
+            }
+        }
+
+        val identifier = application.beginBackgroundTaskWithName(name) {
+            Logger.w(tag = TAG) { "后台任务 $name 的系统后台时间已用尽" }
+            endTask()
+        }
+        // 如果过期回调先于标识登记执行，由这里结束该标识。
+        if (identifier != UIBackgroundTaskInvalid && !activeTask.compareAndSet(null, Task(identifier))) {
+            application.endBackgroundTask(identifier)
+        }
+
+        try {
+            return block()
+        } finally {
+            endTask()
         }
     }
 

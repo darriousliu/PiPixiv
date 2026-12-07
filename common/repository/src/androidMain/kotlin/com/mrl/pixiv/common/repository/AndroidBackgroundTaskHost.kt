@@ -30,6 +30,10 @@ class AndroidBackgroundTaskHost(
     private val _keepAliveActive = MutableStateFlow(false)
     override val keepAliveActive = _keepAliveActive.asStateFlow()
 
+    override suspend fun <T> runGuarded(name: String, block: suspend () -> T): T {
+        return block()
+    }
+
     private val _progressDismissals = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     internal val progressDismissals = _progressDismissals.asSharedFlow()
     internal val notifications = NovelTranslationNotifications(context)
