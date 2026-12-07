@@ -445,7 +445,7 @@ class NovelReadLaterRepository(
                 val key = item.key()
                 val attemptToken = Uuid.random().toHexString()
                 coroutineScope {
-                    val (attempt, total) = taskOwnershipMutex.withLock {
+                    val (attempt, initialTotal) = taskOwnershipMutex.withLock {
                         // 每次认领前没有本轮在跑的项，闸门使用的 PENDING 数就是剩余项数。
                         val total = completed + pendingCount.first()
                         if (databases.current.value !== account || !canClaimNextItem()) return@withLock null
@@ -481,15 +481,25 @@ class NovelReadLaterRepository(
                             null
                         }
                     } ?: return@coroutineScope
+                    var total = initialTotal
+                    val progressJob = launch {
+                        pendingCount.collect { pending ->
+                            total = completed + 1 + pending
+                            coordinator.setReadLaterQueue(NovelReadLaterQueueProgress(completed, total))
+                        }
+                    }
                     try {
-                        if (attempt.await()) {
+                        val finished = attempt.await()
+                        progressJob.cancelAndJoin()
+                        if (finished) {
                             completed += 1
                             coordinator.setReadLaterQueue(NovelReadLaterQueueProgress(completed, total))
                         }
                     } catch (cancelled: CancellationException) {
                         currentCoroutineContext().ensureActive()
-                        if (cancelled is BackgroundLimitCancellation) throw cancelled
+                        if (cancelled is RequeueAttemptCancellation) throw cancelled
                     } finally {
+                        progressJob.cancel()
                         withContext(NonCancellable) {
                             taskOwnershipMutex.withLock {
                                 if (attempt.isCancelled) {
@@ -509,7 +519,7 @@ class NovelReadLaterRepository(
                     }
                 }
             }
-        } catch (_: BackgroundLimitCancellation) {
+        } catch (_: RequeueAttemptCancellation) {
             return
         } finally {
             coordinator.setReadLaterQueue(null)
@@ -570,8 +580,11 @@ class NovelReadLaterRepository(
                 is NovelTranslationTaskState.Interrupted -> {
                     val lastError = when (result.reason) {
                         NovelTranslationInterruptReason.FAILED -> result.errorMessage?.take(MAX_ERROR_LENGTH)
-                        NovelTranslationInterruptReason.STOPPED -> TRANSLATION_STOPPED_ERROR
-                        NovelTranslationInterruptReason.BACKGROUND_LIMIT -> throw BackgroundLimitCancellation()
+                        NovelTranslationInterruptReason.STOPPED -> {
+                            if (coordinator.queuePaused.value) throw RequeueAttemptCancellation()
+                            TRANSLATION_STOPPED_ERROR
+                        }
+                        NovelTranslationInterruptReason.BACKGROUND_LIMIT -> throw RequeueAttemptCancellation()
                     }
                     dao.finishAttempt(item, NovelReadLaterState.FAILED, lastError)
                 }
@@ -615,7 +628,8 @@ class NovelReadLaterRepository(
     private fun Throwable.queueErrorMessage(): String =
         message?.take(MAX_ERROR_LENGTH) ?: this::class.simpleName ?: "Unknown error"
 
-    private class BackgroundLimitCancellation : CancellationException("Translation background time limit reached.")
+    private class RequeueAttemptCancellation :
+        CancellationException("Translation interrupted by a queue pause or background time limit.")
 
     private companion object {
         const val MAX_ERROR_LENGTH = 500

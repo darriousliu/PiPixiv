@@ -62,6 +62,8 @@ class NovelReadLaterRepositoryTest {
             val first = coordinator.activeTasks.first { it.isNotEmpty() }.single()
             assertEquals(NovelReadLaterQueueProgress(0, 2), coordinator.readLaterQueue.value)
             coordinator.stop(first.key)
+            val failed = queue.observeItem(1, "en").first { it?.state == NovelReadLaterState.FAILED }
+            assertEquals("Translation stopped.", failed?.lastError)
             val second = coordinator.activeTasks.first { tasks -> tasks.any { it.key != first.key } }.single()
             assertEquals(NovelReadLaterQueueProgress(1, 2), coordinator.readLaterQueue.value)
             coordinator.stop(second.key)
@@ -70,7 +72,7 @@ class NovelReadLaterRepositoryTest {
     }
 
     @Test
-    fun stopFailsOnlyTheCurrentItemAndEnqueueAndRetryClearThePause() = withQueue { queue, coordinator, limiter ->
+    fun stopAllRequeuesTheCurrentItemAndResumeContinuesIt() = withQueue { queue, coordinator, limiter ->
         limiter.withPermit(1) {
             coordinator.stopAll()
             queue.enqueue(novel(1), "en", config)
@@ -79,16 +81,30 @@ class NovelReadLaterRepositoryTest {
 
             queue.enqueue(novel(2), "en", config)
             coordinator.stopAll()
-            val failed = queue.observeItem(1, "en").first { it?.state == NovelReadLaterState.FAILED }
+            val pending = queue.observeItem(1, "en").first { it?.state == NovelReadLaterState.PENDING }
             coordinator.hasActiveWork.first { !it }
-            assertEquals("Translation stopped.", failed?.lastError)
-            assertEquals(0, failed?.retryCount)
+            assertEquals(0, pending?.retryCount)
+            assertNull(pending?.lastError)
             assertEquals(NovelReadLaterState.PENDING, queue.observeItem(2, "en").first()?.state)
             assertTrue(queue.queuePaused.value)
+            assertNull(coordinator.readLaterQueue.value)
 
-            queue.retry(1, "en", config)
+            queue.resumeQueue()
             assertFalse(queue.queuePaused.value)
-            coordinator.activeTasks.first { it.isNotEmpty() }
+            coordinator.activeTasks.first { it.any { task -> task.key.novelId == 1L } }
+            coordinator.stopAll()
+        }
+    }
+
+    @Test
+    fun queueTotalUpdatesWhileTheCurrentItemIsRunning() = withQueue { queue, coordinator, limiter ->
+        limiter.withPermit(1) {
+            queue.enqueue(novel(1), "en", config)
+            coordinator.activeTasks.first { it.any { task -> task.key.novelId == 1L } }
+
+            queue.enqueue(novel(2), "en", config)
+            queue.enqueue(novel(3), "en", config)
+            coordinator.readLaterQueue.first { it == NovelReadLaterQueueProgress(0, 3) }
             coordinator.stopAll()
         }
     }
