@@ -1,5 +1,13 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.util.AppUtil.getString
+import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.strings.ai_translation_notification_channel_progress
+import com.mrl.pixiv.strings.ai_translation_notification_read_later
+import com.mrl.pixiv.strings.ai_translation_notification_read_later_current
+import com.mrl.pixiv.strings.ai_translation_notification_translating
+import com.mrl.pixiv.strings.ai_translation_notification_translating_multiple
+
 internal const val NOVEL_TRANSLATION_NOTIFICATION_PROGRESS_MAX = 1000
 
 internal enum class NovelTranslationNotificationMode { SINGLE, READ_LATER, MULTIPLE }
@@ -25,6 +33,44 @@ internal data class NovelTranslationNotificationContent(
             }
             NovelTranslationNotificationMode.MULTIPLE -> progress?.let { "${it / 10}%" }
         }
+}
+
+internal data class NovelTranslationNotificationTexts(val title: String, val text: String?)
+
+internal fun NovelTranslationNotificationContent?.texts(): NovelTranslationNotificationTexts = when (this?.mode) {
+    NovelTranslationNotificationMode.SINGLE -> {
+        val task = requireNotNull(currentTask)
+        NovelTranslationNotificationTexts(
+            title = task.title,
+            text = getString(
+                RStrings.ai_translation_notification_translating,
+                task.state.completedChunks,
+                task.state.totalChunks,
+            ),
+        )
+    }
+
+    NovelTranslationNotificationMode.READ_LATER -> NovelTranslationNotificationTexts(
+        title = getString(
+            RStrings.ai_translation_notification_read_later,
+            requireNotNull(readLaterPosition),
+            requireNotNull(readLaterQueue).total,
+        ),
+        text = currentTask?.let {
+            val current = getString(RStrings.ai_translation_notification_read_later_current, it.title)
+            "$current · ${it.state.completedChunks}/${it.state.totalChunks}"
+        },
+    )
+
+    NovelTranslationNotificationMode.MULTIPLE -> NovelTranslationNotificationTexts(
+        title = getString(RStrings.ai_translation_notification_translating_multiple, taskCount),
+        text = shortText,
+    )
+
+    null -> NovelTranslationNotificationTexts(
+        title = getString(RStrings.ai_translation_notification_channel_progress),
+        text = null,
+    )
 }
 
 internal fun novelTranslationNotificationContent(

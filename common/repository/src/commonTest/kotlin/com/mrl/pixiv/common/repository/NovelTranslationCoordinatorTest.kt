@@ -355,6 +355,37 @@ class NovelTranslationCoordinatorTest {
     }
 
     @Test
+    fun onlyReaderStartsAndExplicitQueueResumesEmitUserInitiated() = runTest {
+        val coordinator = fixture { flow { awaitCancellation() } }.coordinator
+        val reader = translationRequest(chunkCount = 1)
+        val queue = reader.copy(key = reader.key.copy(novelId = 2L), origin = NovelTranslationOrigin.READ_LATER)
+        var events = 0
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.userInitiated.collect { events++ }
+        }
+
+        coordinator.start(reader)
+        assertEquals(1, events)
+
+        coordinator.pauseAll(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
+        coordinator.resumeInterrupted(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
+        runCurrent()
+        assertIs<NovelTranslationTaskState.Running>(coordinator.task(reader.key)?.value)
+        assertEquals(1, events)
+
+        coordinator.resumeQueue()
+        assertEquals(2, events)
+        coordinator.start(queue)
+        assertEquals(2, events)
+
+        coordinator.pauseAll(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
+        coordinator.start(reader)
+        assertEquals(3, events)
+        coordinator.stopAll()
+        runCurrent()
+    }
+
+    @Test
     fun forceRefreshWaitsBeforeDeletingDraftsAndDeleteRemovesBothStoredFragments() = runTest {
         val oldWriteStarted = CompletableDeferred<Unit>()
         val finishOldWrite = CompletableDeferred<Unit>()

@@ -12,9 +12,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.repository.NovelTranslationNotificationMode.MULTIPLE
-import com.mrl.pixiv.common.repository.NovelTranslationNotificationMode.READ_LATER
-import com.mrl.pixiv.common.repository.NovelTranslationNotificationMode.SINGLE
 import com.mrl.pixiv.common.repository.NovelTranslationNotificationReceiver.Companion.ACTION_DISMISS
 import com.mrl.pixiv.common.repository.NovelTranslationNotificationReceiver.Companion.ACTION_STOP
 import com.mrl.pixiv.common.util.AppUtil.getString
@@ -26,10 +23,6 @@ import com.mrl.pixiv.strings.ai_translation_notification_channel_result_descript
 import com.mrl.pixiv.strings.ai_translation_notification_interrupted
 import com.mrl.pixiv.strings.ai_translation_notification_paused_text
 import com.mrl.pixiv.strings.ai_translation_notification_paused_title
-import com.mrl.pixiv.strings.ai_translation_notification_read_later
-import com.mrl.pixiv.strings.ai_translation_notification_read_later_current
-import com.mrl.pixiv.strings.ai_translation_notification_translating
-import com.mrl.pixiv.strings.ai_translation_notification_translating_multiple
 import com.mrl.pixiv.strings.ai_translation_stop
 import com.mrl.pixiv.strings.ai_translation_success
 
@@ -49,48 +42,13 @@ internal class NovelTranslationNotifications(private val context: Context) {
     }
 
     fun progressNotification(content: NovelTranslationNotificationContent?): Notification {
-        val task = content?.currentTask
-        val title: String
-        val text: String?
-        when (content?.mode) {
-            SINGLE -> {
-                val current = requireNotNull(task)
-                title = current.title
-                text = getString(
-                    RStrings.ai_translation_notification_translating,
-                    current.state.completedChunks,
-                    current.state.totalChunks,
-                )
-            }
-
-            READ_LATER -> {
-                title = getString(
-                    RStrings.ai_translation_notification_read_later,
-                    requireNotNull(content.readLaterPosition),
-                    requireNotNull(content.readLaterQueue).total,
-                )
-                text = task?.let {
-                    val current = getString(RStrings.ai_translation_notification_read_later_current, it.title)
-                    "$current · ${it.state.completedChunks}/${it.state.totalChunks}"
-                }
-            }
-
-            MULTIPLE -> {
-                title = getString(RStrings.ai_translation_notification_translating_multiple, content.taskCount)
-                text = content.shortText
-            }
-
-            null -> {
-                title = getString(RStrings.ai_translation_notification_channel_progress)
-                text = null
-            }
-        }
+        val (title, text) = content.texts()
 
         val builder = NotificationCompat.Builder(context, PROGRESS_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_translate)
             .setContentTitle(title)
             .setContentText(text)
-            .setContentIntent(openApp(task?.key))
+            .setContentIntent(openApp(content?.currentTask?.key))
             .setDeleteIntent(action(ACTION_DISMISS))
             .addAction(0, getString(RStrings.ai_translation_stop), action(ACTION_STOP))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

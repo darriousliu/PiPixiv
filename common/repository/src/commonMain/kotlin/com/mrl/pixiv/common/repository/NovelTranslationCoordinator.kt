@@ -126,6 +126,14 @@ class NovelTranslationCoordinator internal constructor(
     )
     val results: SharedFlow<NovelTranslationTaskResult> = _results.asSharedFlow()
 
+    private val _userInitiated = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** 只在用户操作直接开始或继续翻译时发出，iOS 据此在前台提交继续处理任务。 */
+    val userInitiated: SharedFlow<Unit> = _userInitiated.asSharedFlow()
+
     private val _hasActiveWork = MutableStateFlow(false)
     val hasActiveWork: StateFlow<Boolean> = _hasActiveWork.asStateFlow()
 
@@ -150,6 +158,7 @@ class NovelTranslationCoordinator internal constructor(
 
     suspend fun start(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> =
         operationMutex.withLock {
+            if (request.origin == NovelTranslationOrigin.READER) _userInitiated.tryEmit(Unit)
             val old = synchronized(taskLock) {
                 val existing = tasks[request.key]
                 if (!request.forceRefresh && existing != null &&
@@ -228,6 +237,7 @@ class NovelTranslationCoordinator internal constructor(
     }
 
     fun resumeQueue() {
+        _userInitiated.tryEmit(Unit)
         synchronized(taskLock) { _queuePaused.value = false }
     }
 
