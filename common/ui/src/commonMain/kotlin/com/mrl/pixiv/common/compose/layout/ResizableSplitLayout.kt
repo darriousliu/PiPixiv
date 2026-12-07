@@ -13,7 +13,6 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,8 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -38,6 +39,7 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -76,72 +78,87 @@ fun ResizableSplitLayout(
     source: @Composable () -> Unit,
     detail: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val sourceMinimum = with(density) {
-            ceil(minSourceWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
-        }
-        val detailMinimum = with(density) {
-            ceil(minDetailWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
-        }
-        val divider = with(density) { SplitPaneDividerWidth.roundToPx() }.toFloat()
-        val availableWidth = if (constraints.hasBoundedWidth) {
-            constraints.maxWidth.toFloat()
-        } else {
-            sourceMinimum + detailMinimum + divider
-        }
-        val calculateWidths = {
-            calculateSplitWidths(
-                totalWidth = availableWidth,
-                dividerWidth = divider,
+    // 直接使用普通 Layout 而非 BoxWithConstraints，确保分栏内的导航条目留在主组合树中，
+    // 不会因 SubcomposeLayout 延迟组合而打断 Navigation 3 的场景切换与状态迁移。
+    val density = LocalDensity.current
+    val sourceMinimum = with(density) {
+        ceil(minSourceWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    }
+    val detailMinimum = with(density) {
+        ceil(minDetailWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    }
+    val divider = with(density) { SplitPaneDividerWidth.roundToPx() }.toFloat()
+    val fallbackWidth = sourceMinimum + detailMinimum + divider
+    var measuredWidthPx by remember { mutableFloatStateOf(0f) }
+    val calculateHandleWidths = {
+        val totalWidth = if (measuredWidthPx > 0f) measuredWidthPx else fallbackWidth
+        calculateSplitWidths(
+            totalWidth = totalWidth,
+            dividerWidth = divider,
+            minSourceWidth = sourceMinimum,
+            minDetailWidth = detailMinimum,
+            fraction = state.fraction,
+        )
+    }
+
+    Layout(
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { size ->
+                val nextWidth = size.width.toFloat()
+                if (nextWidth > 0f && measuredWidthPx != nextWidth) {
+                    measuredWidthPx = nextWidth
+                }
+            },
+        content = {
+            Box(Modifier.clipToBounds().testTag("split-source")) { source() }
+            Box(Modifier.clipToBounds().testTag("split-detail")) { detail() }
+            SplitPaneHandle(
+                state = state,
+                widths = calculateHandleWidths,
                 minSourceWidth = sourceMinimum,
                 minDetailWidth = detailMinimum,
-                fraction = state.fraction,
+                onFocusChanged = onDividerFocusChanged,
             )
+        },
+    ) { measurables, layoutConstraints ->
+        val availableWidth = if (layoutConstraints.hasBoundedWidth) {
+            layoutConstraints.maxWidth.toFloat()
+        } else {
+            fallbackWidth
         }
-
-        Layout(
-            modifier = Modifier.fillMaxSize(),
-            content = {
-                Box(Modifier.clipToBounds().testTag("split-source")) { source() }
-                Box(Modifier.clipToBounds().testTag("split-detail")) { detail() }
-                SplitPaneHandle(
-                    state = state,
-                    widths = calculateWidths,
-                    minSourceWidth = sourceMinimum,
-                    minDetailWidth = detailMinimum,
-                    onFocusChanged = onDividerFocusChanged,
-                )
-            },
-        ) { measurables, layoutConstraints ->
-            val width = layoutConstraints.constrainWidth(availableWidth.roundToInt())
-            val height = if (layoutConstraints.hasBoundedHeight) {
-                layoutConstraints.maxHeight
-            } else {
-                layoutConstraints.constrainHeight(48.dp.roundToPx())
-            }
-            // Read the fraction during measurement, avoiding recomposition of both page contents
-            // for each pointer movement.
-            val widths = calculateWidths()
-            val dividerWidth = widths.dividerWidth.roundToInt().coerceIn(0, width)
-            val sourceWidth = widths.sourceWidth.roundToInt().coerceIn(0, width - dividerWidth)
-            val detailWidth = width - sourceWidth - dividerWidth
-            val sourcePlaceable = measurables[0].measure(Constraints.fixed(sourceWidth, height))
-            val detailPlaceable = measurables[1].measure(Constraints.fixed(detailWidth, height))
-            val handleWidth = 48.dp.roundToPx().coerceAtMost(width)
-            val handleHeight = 48.dp.roundToPx().coerceAtMost(height)
-            val handlePlaceable = measurables[2].measure(
-                Constraints.fixed(handleWidth, handleHeight),
+        val width = layoutConstraints.constrainWidth(availableWidth.roundToInt())
+        val height = if (layoutConstraints.hasBoundedHeight) {
+            layoutConstraints.maxHeight
+        } else {
+            layoutConstraints.constrainHeight(48.dp.roundToPx())
+        }
+        // 在测量阶段读取比例，避免每次拖拽指针移动都引起两侧页面内容重组。
+        val widths = calculateSplitWidths(
+            totalWidth = width.toFloat(),
+            dividerWidth = divider,
+            minSourceWidth = sourceMinimum,
+            minDetailWidth = detailMinimum,
+            fraction = state.fraction,
+        )
+        val dividerWidth = widths.dividerWidth.roundToInt().coerceIn(0, width)
+        val sourceWidth = widths.sourceWidth.roundToInt().coerceIn(0, width - dividerWidth)
+        val detailWidth = width - sourceWidth - dividerWidth
+        val sourcePlaceable = measurables[0].measure(Constraints.fixed(sourceWidth, height))
+        val detailPlaceable = measurables[1].measure(Constraints.fixed(detailWidth, height))
+        val handleWidth = 48.dp.roundToPx().coerceAtMost(width)
+        val handleHeight = 48.dp.roundToPx().coerceAtMost(height)
+        val handlePlaceable = measurables[2].measure(
+            Constraints.fixed(handleWidth, handleHeight),
+        )
+        layout(width, height) {
+            sourcePlaceable.place(0, 0)
+            detailPlaceable.place(sourceWidth + dividerWidth, 0)
+            handlePlaceable.place(
+                x = (sourceWidth + (dividerWidth - handleWidth) / 2)
+                    .coerceIn(0, width - handleWidth),
+                y = (height - handleHeight) / 2,
             )
-            layout(width, height) {
-                sourcePlaceable.place(0, 0)
-                detailPlaceable.place(sourceWidth + dividerWidth, 0)
-                handlePlaceable.place(
-                    x = (sourceWidth + (dividerWidth - handleWidth) / 2)
-                        .coerceIn(0, width - handleWidth),
-                    y = (height - handleHeight) / 2,
-                )
-            }
         }
     }
 }
