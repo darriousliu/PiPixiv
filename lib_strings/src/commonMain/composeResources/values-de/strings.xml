@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">Fortsetzen</string>
     <string name="ai_translation_cache_hit">Zwischengespeicherte Übersetzung geladen</string>
     <string name="ai_translation_deleted">Übersetzung gelöscht und Originaltext wiederhergestellt</string>
+    <string name="ai_translation_notification_channel_progress">Fortschritt der KI-Übersetzung</string>
+    <string name="ai_translation_notification_channel_progress_description">Zeigt laufende KI-Übersetzungen und die Warteschlange für „Später lesen“ an</string>
+    <string name="ai_translation_notification_channel_result">Ergebnisse der KI-Übersetzung</string>
+    <string name="ai_translation_notification_channel_result_description">Meldet abgeschlossene, unterbrochene oder pausierte KI-Übersetzungen</string>
+    <string name="ai_translation_notification_translating">Übersetzung läuft · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">Romane in Übersetzung (%1$d)</string>
+    <string name="ai_translation_notification_read_later">Später lesen %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">Aktuell: %1$s</string>
+    <string name="ai_translation_notification_interrupted">Übersetzung unterbrochen · %1$d/%2$d abgeschlossen</string>
+    <string name="ai_translation_notification_paused_title">KI-Übersetzung pausiert</string>
+    <string name="ai_translation_notification_paused_text">App öffnen, um die Übersetzung fortzusetzen</string>
+    <string name="ai_translation_stop">Stoppen</string>
     <string name="block_illust">Illustrationen blockieren</string>
     <string name="block_novel">Romane blockieren</string>
     <string name="no_blocked_items">Keine blockierten Inhalte</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">Zu „Später lesen“ hinzugefügt</string>
     <string name="read_later_removed">Aus „Später lesen“ entfernt</string>
     <string name="read_later_empty">Keine Romane zum späteren Lesen</string>
+    <string name="read_later_queue_paused">Warteschlange für „Später lesen“ pausiert</string>
     <string name="read_later_status_pending">Wartet auf Übersetzung</string>
     <string name="read_later_status_running">Wird übersetzt</string>
     <string name="read_later_status_ready">Übersetzung bereit</string>

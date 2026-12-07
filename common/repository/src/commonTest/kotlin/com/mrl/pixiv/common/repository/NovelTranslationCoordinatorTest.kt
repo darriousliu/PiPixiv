@@ -17,8 +17,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.currentTime
@@ -61,6 +63,43 @@ class NovelTranslationCoordinatorTest {
         assertEquals("草稿\n第二块", fixture.repository.getTranslation(1L, "en")?.translatedText)
         assertTrue(fixture.drafts(request).isEmpty())
         assertNull(fixture.coordinator.task(request.key))
+    }
+
+    @Test
+    fun completedAndFailedTasksEachPublishOneResultWithTheCurrentViewingState() = runTest {
+        val fixture = fixture {
+            if (it.model == "failing") flow { error("翻译失败") }
+            else flowOf(AiTextStreamEvent.Completed("译文"))
+        }
+        val coordinator = fixture.coordinator
+        val request = translationRequest(chunkCount = 1)
+        val failing = request.copy(
+            key = request.key.copy(novelId = 2L),
+            config = request.config.copy(model = "failing"),
+        )
+        val results = mutableListOf<NovelTranslationTaskResult>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.results.collect { results += it }
+        }
+
+        val completed = coordinator.viewing(request.key).use {
+            coordinator.start(request).also { advanceUntilIdle() }.value
+        }
+        val interrupted = coordinator.start(failing)
+        advanceUntilIdle()
+
+        assertIs<NovelTranslationTaskState.Completed>(completed)
+        assertEquals(
+            NovelTranslationInterruptReason.FAILED,
+            assertIs<NovelTranslationTaskState.Interrupted>(interrupted.value).reason,
+        )
+        assertEquals(
+            listOf(
+                NovelTranslationTaskResult(request.key, request.title, completed, viewing = true),
+                NovelTranslationTaskResult(failing.key, failing.title, interrupted.value, viewing = false),
+            ),
+            results,
+        )
     }
 
     @Test
@@ -244,11 +283,18 @@ class NovelTranslationCoordinatorTest {
         val coordinator = fixture.coordinator
         val request = translationRequest(chunkCount = 1, origin = NovelTranslationOrigin.READ_LATER)
         val state = coordinator.start(request)
+        val originalTask = coordinator.activeTasks.value.single()
         assertSame(state, coordinator.start(request.copy(origin = NovelTranslationOrigin.READER)))
+        assertEquals(setOf(NovelTranslationOrigin.READ_LATER), originalTask.origins)
+        assertEquals(
+            setOf(NovelTranslationOrigin.READ_LATER, NovelTranslationOrigin.READER),
+            coordinator.activeTasks.value.single().origins,
+        )
         runCurrent()
 
         coordinator.release(request.key, NovelTranslationOrigin.READ_LATER)
         runCurrent()
+        assertEquals(setOf(NovelTranslationOrigin.READER), coordinator.activeTasks.value.single().origins)
         assertIs<NovelTranslationTaskState.Running>(state.value)
 
         coordinator.release(request.key, NovelTranslationOrigin.READER)

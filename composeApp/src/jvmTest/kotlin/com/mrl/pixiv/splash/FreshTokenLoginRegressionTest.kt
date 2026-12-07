@@ -10,6 +10,7 @@ import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.network.ApiClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.repository.AccountSessionManager
+import com.mrl.pixiv.common.repository.JvmBackgroundTaskHost
 import com.mrl.pixiv.common.repository.NetworkFeatureImpl
 import com.mrl.pixiv.common.repository.NovelAiTranslationService
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
@@ -18,7 +19,6 @@ import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
 import com.mrl.pixiv.common.repository.PixivNovelReadLaterSource
 import com.mrl.pixiv.common.repository.UserManager
-import com.mrl.pixiv.common.repository.provideBackgroundTaskHost
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.serialize.JSON
@@ -118,7 +118,7 @@ class FreshTokenLoginRegressionTest {
                         run.accounts,
                         translations,
                         NovelTranslationCoordinator(service, translations),
-                        provideBackgroundTaskHost(),
+                        JvmBackgroundTaskHost(),
                         PixivNovelReadLaterSource(),
                     )
                     val sessions = AccountSessionManager(run.accounts, navigation, readLater)

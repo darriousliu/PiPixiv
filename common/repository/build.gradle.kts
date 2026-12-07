@@ -7,6 +7,10 @@ plugins {
 kotlin {
     android {
         namespace = "com.mrl.pixiv.common.repository"
+
+        androidResources {
+            enable = true
+        }
     }
 
     sourceSets {
@@ -44,6 +48,7 @@ kotlin {
         }
 
         androidMain.dependencies {
+            implementation(libs.androidx.core.ktx)
             // WorkManager
             implementation(libs.bundles.androidx.workmanager)
         }

@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">जारी रखें</string>
     <string name="ai_translation_cache_hit">कैश से अनुवाद लोड किया गया</string>
     <string name="ai_translation_deleted">अनुवाद हटाया गया और मूल पाठ पुनर्स्थापित किया गया</string>
+    <string name="ai_translation_notification_channel_progress">AI अनुवाद की प्रगति</string>
+    <string name="ai_translation_notification_channel_progress_description">जारी AI अनुवाद और ‘बाद में पढ़ें’ की कतार दिखाता है</string>
+    <string name="ai_translation_notification_channel_result">AI अनुवाद के नतीजे</string>
+    <string name="ai_translation_notification_channel_result_description">AI अनुवाद पूरा होने, बीच में रुकने या विराम दिए जाने पर सूचना देता है</string>
+    <string name="ai_translation_notification_translating">अनुवाद जारी है · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">उपन्यासों का अनुवाद जारी है (%1$d)</string>
+    <string name="ai_translation_notification_read_later">बाद में पढ़ें %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">अभी: %1$s</string>
+    <string name="ai_translation_notification_interrupted">अनुवाद बीच में रुका · %1$d/%2$d पूरे हुए</string>
+    <string name="ai_translation_notification_paused_title">AI अनुवाद रुका हुआ है</string>
+    <string name="ai_translation_notification_paused_text">अनुवाद जारी रखने के लिए ऐप खोलें</string>
+    <string name="ai_translation_stop">रोकें</string>
     <string name="block_illust">चित्र ब्लॉक करें</string>
     <string name="block_novel">उपन्यास ब्लॉक करें</string>
     <string name="no_blocked_items">कोई ब्लॉक की गई सामग्री नहीं</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">“बाद में पढ़ें” में जोड़ दिया गया</string>
     <string name="read_later_removed">बाद में पढ़ें से हटा दिया गया</string>
     <string name="read_later_empty">बाद में पढ़ने के लिए कोई उपन्यास नहीं</string>
+    <string name="read_later_queue_paused">‘बाद में पढ़ें’ की कतार रुकी हुई है</string>
     <string name="read_later_status_pending">अनुवाद की प्रतीक्षा</string>
     <string name="read_later_status_running">अनुवाद हो रहा है</string>
     <string name="read_later_status_ready">अनुवाद तैयार है</string>

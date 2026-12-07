@@ -21,7 +21,6 @@ import io.ktor.client.plugins.sse.SSEClientException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
@@ -34,6 +33,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -193,6 +193,10 @@ class NovelReadLaterRepository(
     private var activeTask: ActiveTask? = null
     private var activeQueue: AccountQueue? = null
 
+    val queuePaused: StateFlow<Boolean> = coordinator.queuePaused
+
+    fun resumeQueue() = coordinator.resumeQueue()
+
     suspend fun withQueueClaimsPaused(block: suspend () -> Unit) {
         taskOwnershipMutex.withLock { block() }
     }
@@ -218,17 +222,18 @@ class NovelReadLaterRepository(
                 try {
                     val dao = account.db.novelReadLaterDao()
                     dao.restoreInterrupted(currentTimeMillis())
+                    val pendingCount = dao.observePendingCount(account.userId)
                     combine(
-                        dao.observePendingCount(account.userId),
+                        pendingCount,
                         AiLocalNetworkAccessGate.state,
                         AppForegroundState.isForeground,
                         backgroundTaskHost.keepAliveActive,
-                        coordinator.queuePaused,
+                        queuePaused,
                     ) { pendingCount, _, isForeground, keepAliveActive, queuePaused ->
                         pendingCount > 0 && (isForeground || keepAliveActive) && !queuePaused
                     }
                         .collect { canDrain ->
-                            if (canDrain) drainQueue(account)
+                            if (canDrain) drainQueue(account, pendingCount)
                         }
                 } finally {
                     withContext(NonCancellable) {
@@ -305,7 +310,7 @@ class NovelReadLaterRepository(
         )
         taskOwnershipMutex.withLock {
             account.db.novelReadLaterDao().insert(entity)
-            coordinator.resumeQueue()
+            resumeQueue()
         }
     }
 
@@ -357,7 +362,7 @@ class NovelReadLaterRepository(
                 configFingerprint = buildNovelAiConfigFingerprint(normalizedConfig),
                 updatedAtMillis = currentTimeMillis(),
             )
-            if (updated != 0) coordinator.resumeQueue()
+            if (updated != 0) resumeQueue()
         }
     }
 
@@ -414,11 +419,11 @@ class NovelReadLaterRepository(
 
     private fun canClaimNextItem(): Boolean =
         (AppForegroundState.isForeground.value || backgroundTaskHost.keepAliveActive.value) &&
-                !coordinator.queuePaused.value
+                !queuePaused.value
 
-    private suspend fun drainQueue(account: AccountHandle) {
+    private suspend fun drainQueue(account: AccountHandle, pendingCount: Flow<Int>) {
         val dao = account.db.novelReadLaterDao()
-        var queueActive = false
+        var completed = 0
         try {
             while (databases.current.value === account && canClaimNextItem()) {
                 val pending = dao.getPending(account.userId)
@@ -440,9 +445,10 @@ class NovelReadLaterRepository(
                 val key = item.key()
                 val attemptToken = Uuid.random().toHexString()
                 coroutineScope {
-                    var ownedAttempt: Deferred<Unit>? = null
-                    taskOwnershipMutex.withLock {
-                        if (databases.current.value !== account || !canClaimNextItem()) return@withLock
+                    val (attempt, total) = taskOwnershipMutex.withLock {
+                        // 每次认领前没有本轮在跑的项，闸门使用的 PENDING 数就是剩余项数。
+                        val total = completed + pendingCount.first()
+                        if (databases.current.value !== account || !canClaimNextItem()) return@withLock null
                         val claimedAt = currentTimeMillis()
                         if (dao.claimPending(
                                 userId = item.userId,
@@ -468,17 +474,18 @@ class NovelReadLaterRepository(
                                 }
                                 processItem(dao, claimedItem)
                             }
-                            ownedAttempt = attempt
                             activeTask = ActiveTask(key, attemptToken, attempt)
-                            if (!queueActive) {
-                                coordinator.setReadLaterQueueActive(true)
-                                queueActive = true
-                            }
+                            coordinator.setReadLaterQueue(NovelReadLaterQueueProgress(completed, total))
+                            attempt to total
+                        } else {
+                            null
                         }
-                    }
-                    val attempt = ownedAttempt ?: return@coroutineScope
+                    } ?: return@coroutineScope
                     try {
-                        attempt.await()
+                        if (attempt.await()) {
+                            completed += 1
+                            coordinator.setReadLaterQueue(NovelReadLaterQueueProgress(completed, total))
+                        }
                     } catch (cancelled: CancellationException) {
                         currentCoroutineContext().ensureActive()
                         if (cancelled is BackgroundLimitCancellation) throw cancelled
@@ -505,11 +512,11 @@ class NovelReadLaterRepository(
         } catch (_: BackgroundLimitCancellation) {
             return
         } finally {
-            if (queueActive) coordinator.setReadLaterQueueActive(false)
+            coordinator.setReadLaterQueue(null)
         }
     }
 
-    private suspend fun processItem(dao: NovelReadLaterDao, item: NovelReadLaterEntity) {
+    private suspend fun processItem(dao: NovelReadLaterDao, item: NovelReadLaterEntity): Boolean {
         val config: AiTranslationConfig
         val sourceContent: NovelReadLaterSourceContent
         try {
@@ -525,15 +532,14 @@ class NovelReadLaterRepository(
                 retryCount = item.retryCount,
                 isTransient = error.isTransientQueueFailure(),
             )
-            dao.finishAttempt(item, transition.state, error.queueErrorMessage(), retryCount = transition.retryCount)
-            return
+            return dao.finishAttempt(item, transition.state, error.queueErrorMessage(), retryCount = transition.retryCount)
         }
 
         val key = NovelTranslationTaskKey(item.novelId, item.targetLanguage)
         val sourceText = sourceContent.text.trim()
         val sourceMd5 = buildNovelTranslationSourceHash(sourceText, config.extraBody)
         var attached = false
-        try {
+        return try {
             val task = coordinator.start(
                 NovelTranslationRequest(
                     key = key,
@@ -588,8 +594,8 @@ class NovelReadLaterRepository(
         lastError: String?,
         retryCount: Int = item.retryCount,
         sourceMd5: String = item.sourceMd5,
-    ) {
-        updateResult(
+    ): Boolean {
+        val updated = updateResult(
             userId = item.userId,
             novelId = item.novelId,
             targetLanguage = item.targetLanguage,
@@ -600,6 +606,7 @@ class NovelReadLaterRepository(
             sourceMd5 = sourceMd5,
             updatedAtMillis = currentTimeMillis(),
         )
+        return updated != 0 && (state == NovelReadLaterState.READY || state == NovelReadLaterState.FAILED)
     }
 
     private fun NovelTranslationCache.hasReadyBody(config: AiTranslationConfig): Boolean =

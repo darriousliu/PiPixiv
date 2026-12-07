@@ -10,7 +10,10 @@ sealed interface PixivLinkTarget {
         override val url: String = "https://www.pixiv.net/artworks/$id"
     }
 
-    data class Novel(override val id: Long) : PixivLinkTarget {
+    data class Novel(
+        override val id: Long,
+        val translationTargetLanguage: String? = null,
+    ) : PixivLinkTarget {
         override val url: String = "https://www.pixiv.net/novel/show.php?id=$id"
     }
 
@@ -20,7 +23,7 @@ sealed interface PixivLinkTarget {
 
     fun toDestination(): Destination = when (this) {
         is Illust -> Destination.PictureDeeplink(id)
-        is Novel -> Destination.NovelDetail(id)
+        is Novel -> Destination.NovelDetail(id, translationTargetLanguage = translationTargetLanguage)
         is User -> Destination.ProfileDetail(id)
     }
 }
@@ -55,7 +58,10 @@ object DestinationsDeepLink {
                 val id = id(segments.singleOrNull()) ?: return null
                 when (url.host.lowercase()) {
                     "illusts", "illust" -> PixivLinkTarget.Illust(id)
-                    "novels", "novel" -> PixivLinkTarget.Novel(id)
+                    "novels", "novel" -> PixivLinkTarget.Novel(
+                        id = id,
+                        translationTargetLanguage = url.parameters["translation"]?.trim()?.takeIf { it.isNotEmpty() },
+                    )
                     "users", "user" -> PixivLinkTarget.User(id)
                     else -> null
                 }

@@ -36,6 +36,7 @@ import com.mrl.pixiv.common.repository.readingProgressFraction
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
+import com.mrl.pixiv.common.util.NotificationPermissionGate
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
 import com.mrl.pixiv.common.util.ToastUtil
@@ -495,6 +496,7 @@ class NovelViewModel(
         prepareTranslation()
         launchTranslationObservation(request) { progressBeforeTranslation ->
             _subscribedTranslationKey.value = request.key
+            NotificationPermissionGate.request()
             val task = withIOContext { translationCoordinator.start(request) }
             if (pendingTranslationStop == request.key) {
                 pendingTranslationStop = null
@@ -841,6 +843,8 @@ class NovelViewModel(
         }
         val request = createTranslationRequest(novel, targetLanguage) ?: return
         routeTranslationRequested = true
+        // 通知点进已在显示这份译文的阅读页时，保持当前内容和位置。
+        if (request.key == displayedTranslationKey || request.key == subscribedTranslationKey.value) return
 
         launchTranslationObservation(request) { progressBeforeTranslation ->
             val key = request.key

@@ -16,11 +16,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.onEach
@@ -82,7 +86,19 @@ data class NovelTranslationActiveTask(
     val key: NovelTranslationTaskKey,
     val title: String,
     val state: NovelTranslationTaskState.Running,
+    val origins: Set<NovelTranslationOrigin>,
 )
+
+/** 翻译结束时的结果，包含发出当时阅读页是否正在查看该任务。 */
+data class NovelTranslationTaskResult(
+    val key: NovelTranslationTaskKey,
+    val title: String,
+    val state: NovelTranslationTaskState,
+    val viewing: Boolean,
+)
+
+/** 当前一轮稍后读队列中已处理的项数与总项数。 */
+data class NovelReadLaterQueueProgress(val completed: Int, val total: Int)
 
 class NovelTranslationCoordinator internal constructor(
     private val translationService: NovelAiTranslationService,
@@ -94,13 +110,21 @@ class NovelTranslationCoordinator internal constructor(
     private val taskLock = SynchronizedObject()
     private val tasks = mutableMapOf<NovelTranslationTaskKey, Task>()
     private val viewingCounts = mutableMapOf<NovelTranslationTaskKey, Int>()
-    private var readLaterQueueActive = false
+
+    private val _readLaterQueue = MutableStateFlow<NovelReadLaterQueueProgress?>(null)
+    val readLaterQueue: StateFlow<NovelReadLaterQueueProgress?> = _readLaterQueue.asStateFlow()
 
     private val _queuePaused = MutableStateFlow(false)
     val queuePaused: StateFlow<Boolean> = _queuePaused.asStateFlow()
 
     private val _activeTasks = MutableStateFlow<List<NovelTranslationActiveTask>>(emptyList())
     val activeTasks: StateFlow<List<NovelTranslationActiveTask>> = _activeTasks.asStateFlow()
+
+    private val _results = MutableSharedFlow<NovelTranslationTaskResult>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val results: SharedFlow<NovelTranslationTaskResult> = _results.asSharedFlow()
 
     private val _hasActiveWork = MutableStateFlow(false)
     val hasActiveWork: StateFlow<Boolean> = _hasActiveWork.asStateFlow()
@@ -131,7 +155,7 @@ class NovelTranslationCoordinator internal constructor(
                 if (!request.forceRefresh && existing != null &&
                     existing.reason == null && existing.state.value is NovelTranslationTaskState.Running
                 ) {
-                    existing.origins += request.origin
+                    if (existing.origins.add(request.origin)) publishActiveTasks()
                     return existing.state
                 }
                 existing
@@ -181,8 +205,10 @@ class NovelTranslationCoordinator internal constructor(
     fun release(key: NovelTranslationTaskKey, origin: NovelTranslationOrigin) {
         val job = synchronized(taskLock) {
             val task = tasks[key] ?: return
-            if (!task.origins.remove(origin) || task.origins.isNotEmpty()) return
-            task.interrupt(NovelTranslationInterruptReason.STOPPED)
+            if (!task.origins.remove(origin)) return
+            val stopped = if (task.origins.isEmpty()) task.interrupt(NovelTranslationInterruptReason.STOPPED) else null
+            publishActiveTasks()
+            stopped
         }
         job?.cancel()
     }
@@ -231,10 +257,10 @@ class NovelTranslationCoordinator internal constructor(
         }
     }
 
-    fun setReadLaterQueueActive(active: Boolean) {
+    fun setReadLaterQueue(progress: NovelReadLaterQueueProgress?) {
         synchronized(taskLock) {
-            readLaterQueueActive = active
-            _hasActiveWork.value = active || _activeTasks.value.isNotEmpty()
+            _readLaterQueue.value = progress
+            updateActiveWork()
         }
     }
 
@@ -400,8 +426,7 @@ class NovelTranslationCoordinator internal constructor(
             synchronized(taskLock) {
                 currentCoroutineContext().ensureActive()
                 if (task.reason != null) throw CancellationException("Translation interrupted")
-                task.state.value = NovelTranslationTaskState.Completed(fromCache = cachedBody != null && metadataHit)
-                publishActiveTasks()
+                publishResult(task, NovelTranslationTaskState.Completed(fromCache = cachedBody != null && metadataHit))
             }
         } catch (error: Throwable) {
             withContext(NonCancellable) {
@@ -410,7 +435,7 @@ class NovelTranslationCoordinator internal constructor(
                 synchronized(taskLock) {
                     val reason = task.reason ?: NovelTranslationInterruptReason.FAILED
                     task.reason = reason
-                    task.state.value = NovelTranslationTaskState.Interrupted(
+                    val interrupted = NovelTranslationTaskState.Interrupted(
                         reason = reason,
                         prefixChunks = prefix.size,
                         draftChunks = if (bodySaved) 0 else drafts.size,
@@ -421,7 +446,7 @@ class NovelTranslationCoordinator internal constructor(
                             null
                         },
                     )
-                    publishActiveTasks()
+                    publishResult(task, interrupted)
                 }
             }
         }
@@ -508,13 +533,24 @@ class NovelTranslationCoordinator internal constructor(
         }
     }
 
+    private fun publishResult(task: Task, state: NovelTranslationTaskState) {
+        val request = task.request
+        val result = NovelTranslationTaskResult(request.key, request.title, state, viewing = request.key in viewingCounts)
+        task.state.value = state
+        _results.tryEmit(result)
+        publishActiveTasks()
+    }
+
     private fun publishActiveTasks() {
-        val active = tasks.values.mapNotNull {
+        _activeTasks.value = tasks.values.mapNotNull {
             val state = it.state.value as? NovelTranslationTaskState.Running ?: return@mapNotNull null
-            NovelTranslationActiveTask(it.request.key, it.request.title, state)
+            NovelTranslationActiveTask(it.request.key, it.request.title, state, it.origins.toSet())
         }
-        _activeTasks.value = active
-        _hasActiveWork.value = active.isNotEmpty() || readLaterQueueActive
+        updateActiveWork()
+    }
+
+    private fun updateActiveWork() {
+        _hasActiveWork.value = _activeTasks.value.isNotEmpty() || _readLaterQueue.value != null
     }
 
     private class Task(val request: NovelTranslationRequest, initialState: NovelTranslationTaskState.Running) {

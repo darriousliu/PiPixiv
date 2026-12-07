@@ -97,6 +97,22 @@ class NavigationManager(
         pushDestination { destination }
     }
 
+    fun navigateDeepLink(destination: Destination) {
+        val records = backStack
+        val top = records.lastOrNull()
+        val currentNovel = top?.destination as? Destination.NovelDetail
+        if (destination is Destination.NovelDetail && destination.novelId == currentNovel?.novelId) {
+            // 同一篇已在栈顶时保留页面，只交给它新的目标语言；进程重建后恢复的阅读页不带语言。
+            val language = destination.translationTargetLanguage
+            if (language != null && language != currentNovel.translationTargetLanguage) {
+                store.records = records.dropLast(1) +
+                    top.copy(destination = currentNovel.copy(translationTargetLanguage = language))
+            }
+            return
+        }
+        navigate(destination)
+    }
+
     private inline fun pushDestination(createDestination: (entryId: String) -> Destination) {
         val records = backStack
         val source = activeSource(records)

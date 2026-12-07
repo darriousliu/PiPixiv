@@ -29,6 +29,7 @@ import com.mrl.pixiv.navigation.Navigation3MainGraph
 import com.mrl.pixiv.setting.about.UpdatePromptHost
 import com.mrl.pixiv.setting.network.AiLocalNetworkPermissionEffect
 import com.mrl.pixiv.setting.network.LocalNetworkPermissionEffect
+import com.mrl.pixiv.setting.notification.NotificationPermissionEffect
 import com.mrl.pixiv.splash.MigrationSplash
 import com.mrl.pixiv.splash.SplashViewModel
 import com.mrl.pixiv.theme.PiPixivTheme
@@ -71,6 +72,7 @@ fun App(
     SetUpImageLoaderFactory(imageLoaderBuilder)
     LocalNetworkPermissionEffect(bypassSetting)
     AiLocalNetworkPermissionEffect(aiEndpoint)
+    NotificationPermissionEffect()
 
     LaunchedEffect(Unit) {
         VersionManager.checkUpdate()

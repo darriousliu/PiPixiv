@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">Продолжить</string>
     <string name="ai_translation_cache_hit">Загружен перевод из кэша</string>
     <string name="ai_translation_deleted">Перевод удален, оригинал восстановлен</string>
+    <string name="ai_translation_notification_channel_progress">Ход перевода с помощью ИИ</string>
+    <string name="ai_translation_notification_channel_progress_description">Показывает текущие переводы с помощью ИИ и очередь «Прочитать позже»</string>
+    <string name="ai_translation_notification_channel_result">Результаты перевода с помощью ИИ</string>
+    <string name="ai_translation_notification_channel_result_description">Уведомляет о завершении, прерывании или приостановке перевода с помощью ИИ</string>
+    <string name="ai_translation_notification_translating">Идёт перевод · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">Перевод романов (%1$d)</string>
+    <string name="ai_translation_notification_read_later">Прочитать позже %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">Сейчас: %1$s</string>
+    <string name="ai_translation_notification_interrupted">Перевод прерван · готово %1$d/%2$d</string>
+    <string name="ai_translation_notification_paused_title">Перевод с помощью ИИ приостановлен</string>
+    <string name="ai_translation_notification_paused_text">Откройте приложение, чтобы продолжить перевод</string>
+    <string name="ai_translation_stop">Остановить</string>
     <string name="block_illust">Блокировать иллюстрации</string>
     <string name="block_novel">Блокировать новеллы</string>
     <string name="no_blocked_items">Нет заблокированного контента</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">Добавлено в «Прочитать позже»</string>
     <string name="read_later_removed">Удалено из списка</string>
     <string name="read_later_empty">Нет романов для чтения позже</string>
+    <string name="read_later_queue_paused">Очередь «Прочитать позже» приостановлена</string>
     <string name="read_later_status_pending">Ожидает перевода</string>
     <string name="read_later_status_running">Переводится</string>
     <string name="read_later_status_ready">Перевод готов</string>

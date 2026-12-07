@@ -13,8 +13,10 @@ import com.mrl.pixiv.common.data.Series
 import com.mrl.pixiv.common.data.User
 import com.mrl.pixiv.common.data.XRestrict
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.repository.JvmBackgroundTaskHost
 import com.mrl.pixiv.common.repository.NetworkFeatureImpl
 import com.mrl.pixiv.common.repository.NovelAiTranslationService
+import com.mrl.pixiv.common.repository.NovelReadLaterQueueProgress
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelReadLaterSource
 import com.mrl.pixiv.common.repository.NovelReadLaterSourceContent
@@ -24,7 +26,6 @@ import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import com.mrl.pixiv.common.repository.NovelTranslationLimiter
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
 import com.mrl.pixiv.common.repository.SettingRepository
-import com.mrl.pixiv.common.repository.provideBackgroundTaskHost
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,6 +35,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -43,6 +45,7 @@ class NovelReadLaterRepositoryTest {
         limiter.withPermit(1) {
             queue.enqueue(novel(1), "en", config)
             coordinator.activeTasks.first { it.isNotEmpty() }
+            queue.enqueue(novel(2), "en", config)
 
             queue.withQueueClaimsPaused {
                 coordinator.pauseAll(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
@@ -53,6 +56,16 @@ class NovelReadLaterRepositoryTest {
             val pending = queue.observeItem(1, "en").first()
             assertEquals(NovelReadLaterState.PENDING, pending?.state)
             assertEquals(0, pending?.retryCount)
+            assertNull(coordinator.readLaterQueue.value)
+
+            queue.resumeQueue()
+            val first = coordinator.activeTasks.first { it.isNotEmpty() }.single()
+            assertEquals(NovelReadLaterQueueProgress(0, 2), coordinator.readLaterQueue.value)
+            coordinator.stop(first.key)
+            val second = coordinator.activeTasks.first { tasks -> tasks.any { it.key != first.key } }.single()
+            assertEquals(NovelReadLaterQueueProgress(1, 2), coordinator.readLaterQueue.value)
+            coordinator.stop(second.key)
+            coordinator.readLaterQueue.first { it == null }
         }
     }
 
@@ -61,7 +74,7 @@ class NovelReadLaterRepositoryTest {
         limiter.withPermit(1) {
             coordinator.stopAll()
             queue.enqueue(novel(1), "en", config)
-            assertFalse(coordinator.queuePaused.value)
+            assertFalse(queue.queuePaused.value)
             coordinator.activeTasks.first { it.any { task -> task.key.novelId == 1L } }
 
             queue.enqueue(novel(2), "en", config)
@@ -71,10 +84,10 @@ class NovelReadLaterRepositoryTest {
             assertEquals("Translation stopped.", failed?.lastError)
             assertEquals(0, failed?.retryCount)
             assertEquals(NovelReadLaterState.PENDING, queue.observeItem(2, "en").first()?.state)
-            assertTrue(coordinator.queuePaused.value)
+            assertTrue(queue.queuePaused.value)
 
             queue.retry(1, "en", config)
-            assertFalse(coordinator.queuePaused.value)
+            assertFalse(queue.queuePaused.value)
             coordinator.activeTasks.first { it.isNotEmpty() }
             coordinator.stopAll()
         }
@@ -98,6 +111,7 @@ class NovelReadLaterRepositoryTest {
             queue.enqueue(novel(2), "en", config.copy(endpoint = "http://127.0.0.1:1234/v1"))
             AiLocalNetworkAccessGate.state.first { it == AiLocalNetworkAccessState.REQUESTED }
             coordinator.hasActiveWork.first { !it }
+            assertNull(coordinator.readLaterQueue.value)
             assertEquals(NovelReadLaterState.PENDING, queue.observeItem(2, "en").first()?.state)
         }
     }
@@ -127,7 +141,7 @@ class NovelReadLaterRepositoryTest {
                     run.accounts,
                     translations,
                     coordinator,
-                    provideBackgroundTaskHost(),
+                    JvmBackgroundTaskHost(),
                     source,
                 )
                 SettingRepository.setAiTranslationConfig(config)

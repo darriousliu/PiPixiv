@@ -3,6 +3,7 @@ package com.mrl.pixiv.novel.readlater
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -38,12 +39,14 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
+import com.mrl.pixiv.novel.NovelTranslationStatus
 import com.mrl.pixiv.strings.ai_translation_config_required
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.delete
 import com.mrl.pixiv.strings.read_later
 import com.mrl.pixiv.strings.read_later_empty
+import com.mrl.pixiv.strings.read_later_queue_paused
 import com.mrl.pixiv.strings.read_later_status_failed
 import com.mrl.pixiv.strings.read_later_status_pending
 import com.mrl.pixiv.strings.read_later_status_ready
@@ -99,6 +102,7 @@ fun NovelReadLaterPage(
 ) {
     val itemsFlow = remember(repository) { repository.observeItems() }
     val items by itemsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val queuePaused by repository.queuePaused.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     NovelReadLaterContent(
         items = items,
@@ -129,6 +133,11 @@ fun NovelReadLaterPage(
         onDelete = { item ->
             scope.launch { repository.remove(item.novelId, item.targetLanguage) }
         },
+        onResumeQueue = if (queuePaused && items.any { it.state == NovelReadLaterState.PENDING }) {
+            repository::resumeQueue
+        } else {
+            null
+        },
     )
 }
 
@@ -140,6 +149,7 @@ fun NovelReadLaterContent(
     onDelete: (NovelReadLaterItem) -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
+    onResumeQueue: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (items.isEmpty()) {
@@ -157,6 +167,15 @@ fun NovelReadLaterContent(
                     bottom = bottomContentPadding,
                 ),
             ) {
+                if (onResumeQueue != null) {
+                    item(key = "read_later_queue_paused", span = { GridItemSpan(maxLineSpan) }) {
+                        NovelTranslationStatus(
+                            centered = false,
+                            onResume = onResumeQueue,
+                            statusText = stringResource(RStrings.read_later_queue_paused),
+                        )
+                    }
+                }
                 items(items = items, key = { "${it.novelId}_${it.targetLanguage}" }) { item ->
                     NovelReadLaterItem(
                         item = item,

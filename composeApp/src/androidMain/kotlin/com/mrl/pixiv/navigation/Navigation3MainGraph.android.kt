@@ -20,10 +20,9 @@ internal actual fun HandleDeeplink(
     LaunchedEffect(intent) {
         if (intent != null) {
             intent.dataString
-                ?.let(DestinationsDeepLink::findLinks)
-                ?.singleOrNull()
+                ?.let { DestinationsDeepLink.resolve(it) ?: DestinationsDeepLink.findLinks(it).singleOrNull() }
                 ?.toDestination()
-                ?.let(navigationManager::navigate)
+                ?.let(navigationManager::navigateDeepLink)
             splashViewModel.consumeIntent(intent)
         }
     }

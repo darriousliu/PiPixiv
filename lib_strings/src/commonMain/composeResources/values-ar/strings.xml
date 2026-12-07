@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">متابعة</string>
     <string name="ai_translation_cache_hit">تم تحميل الترجمة من ذاكرة التخزين المؤقت</string>
     <string name="ai_translation_deleted">تم حذف الترجمة واستعادة النص الأصلي</string>
+    <string name="ai_translation_notification_channel_progress">تقدّم الترجمة بالذكاء الاصطناعي</string>
+    <string name="ai_translation_notification_channel_progress_description">يعرض الترجمات الجارية بالذكاء الاصطناعي وقائمة انتظار القراءة لاحقًا</string>
+    <string name="ai_translation_notification_channel_result">نتائج الترجمة بالذكاء الاصطناعي</string>
+    <string name="ai_translation_notification_channel_result_description">ينبّه عند اكتمال الترجمة بالذكاء الاصطناعي أو انقطاعها أو إيقافها مؤقتًا</string>
+    <string name="ai_translation_notification_translating">جارٍ الترجمة · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">جارٍ ترجمة الروايات (%1$d)</string>
+    <string name="ai_translation_notification_read_later">القراءة لاحقًا %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">حاليًا: %1$s</string>
+    <string name="ai_translation_notification_interrupted">انقطعت الترجمة · اكتمل %1$d من %2$d</string>
+    <string name="ai_translation_notification_paused_title">توقفت الترجمة بالذكاء الاصطناعي مؤقتًا</string>
+    <string name="ai_translation_notification_paused_text">افتح التطبيق لاستئناف الترجمة</string>
+    <string name="ai_translation_stop">إيقاف</string>
     <string name="block_illust">حظر الرسوم التوضيحية</string>
     <string name="block_novel">حظر الروايات</string>
     <string name="no_blocked_items">لا يوجد محتوى محظور</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">تمت الإضافة إلى القراءة لاحقًا</string>
     <string name="read_later_removed">تمت الإزالة من القراءة لاحقًا</string>
     <string name="read_later_empty">لا توجد روايات للقراءة لاحقًا</string>
+    <string name="read_later_queue_paused">قائمة انتظار القراءة لاحقًا متوقفة مؤقتًا</string>
     <string name="read_later_status_pending">في انتظار الترجمة</string>
     <string name="read_later_status_running">جارٍ الترجمة</string>
     <string name="read_later_status_ready">الترجمة جاهزة</string>

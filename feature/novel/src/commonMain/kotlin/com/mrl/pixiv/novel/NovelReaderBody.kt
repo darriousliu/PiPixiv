@@ -77,21 +77,29 @@ internal fun NovelTranslationStatus(
     modifier: Modifier = Modifier,
     interrupted: NovelTranslationPresentation.Interrupted? = null,
     onResume: () -> Unit = {},
+    statusText: String? = null,
 ) {
+    val progress = statusText ?: interrupted?.let {
+        if (it.prefixChunks > 0) {
+            stringResource(RStrings.ai_translation_interrupted_translated, it.prefixChunks, it.totalChunks)
+        } else {
+            stringResource(RStrings.ai_translation_interrupted_cached, it.draftChunks, it.totalChunks)
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (centered) {
-                    Modifier.heightIn(min = 240.dp)
-                } else {
-                    Modifier.padding(vertical = 24.dp)
+                when {
+                    centered -> Modifier.heightIn(min = 240.dp)
+                    statusText != null -> Modifier
+                    else -> Modifier.padding(vertical = 24.dp)
                 }
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        if (interrupted == null) {
+        if (progress == null) {
             CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
             Text(
                 text = stringResource(RStrings.ai_translation_in_progress),
@@ -99,19 +107,6 @@ internal fun NovelTranslationStatus(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            val progress = if (interrupted.prefixChunks > 0) {
-                stringResource(
-                    RStrings.ai_translation_interrupted_translated,
-                    interrupted.prefixChunks,
-                    interrupted.totalChunks,
-                )
-            } else {
-                stringResource(
-                    RStrings.ai_translation_interrupted_cached,
-                    interrupted.draftChunks,
-                    interrupted.totalChunks,
-                )
-            }
             FlowRow(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),

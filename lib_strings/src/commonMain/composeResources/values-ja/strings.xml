@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">続ける</string>
     <string name="ai_translation_cache_hit">キャッシュから翻訳を読み込みました</string>
     <string name="ai_translation_deleted">翻訳を削除し原文を復元しました</string>
+    <string name="ai_translation_notification_channel_progress">AI翻訳の進捗</string>
+    <string name="ai_translation_notification_channel_progress_description">進行中のAI翻訳とあとで読むキューを表示します</string>
+    <string name="ai_translation_notification_channel_result">AI翻訳の結果</string>
+    <string name="ai_translation_notification_channel_result_description">AI翻訳が完了、中断、一時停止したときに通知します</string>
+    <string name="ai_translation_notification_translating">翻訳中 · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">小説%1$d作品を翻訳中</string>
+    <string name="ai_translation_notification_read_later">あとで読む%1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">現在：%1$s</string>
+    <string name="ai_translation_notification_interrupted">翻訳が中断されました · %1$d/%2$d完了</string>
+    <string name="ai_translation_notification_paused_title">AI翻訳を一時停止しました</string>
+    <string name="ai_translation_notification_paused_text">アプリを開くと翻訳を再開します</string>
+    <string name="ai_translation_stop">停止</string>
     <string name="block_illust">イラストをブロック</string>
     <string name="block_novel">小説をブロック</string>
     <string name="no_blocked_items">ブロックされたコンテンツはありません</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">あとで読むに追加しました</string>
     <string name="read_later_removed">あとで読むから削除しました</string>
     <string name="read_later_empty">あとで読む小説はありません</string>
+    <string name="read_later_queue_paused">あとで読むキューを一時停止中</string>
     <string name="read_later_status_pending">翻訳待ち</string>
     <string name="read_later_status_running">翻訳中</string>
     <string name="read_later_status_ready">翻訳準備完了</string>

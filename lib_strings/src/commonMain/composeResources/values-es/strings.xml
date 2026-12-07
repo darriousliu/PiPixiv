@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">Continuar</string>
     <string name="ai_translation_cache_hit">Se cargó la traducción desde la caché</string>
     <string name="ai_translation_deleted">Se eliminó la traducción y se restauró el texto original</string>
+    <string name="ai_translation_notification_channel_progress">Progreso de la traducción con IA</string>
+    <string name="ai_translation_notification_channel_progress_description">Muestra las traducciones con IA en curso y la cola de «Leer más tarde»</string>
+    <string name="ai_translation_notification_channel_result">Resultados de la traducción con IA</string>
+    <string name="ai_translation_notification_channel_result_description">Avisa cuando una traducción con IA se completa, se interrumpe o se pausa</string>
+    <string name="ai_translation_notification_translating">Traduciendo · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">Traduciendo novelas (%1$d)</string>
+    <string name="ai_translation_notification_read_later">Leer más tarde %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">En curso: %1$s</string>
+    <string name="ai_translation_notification_interrupted">Traducción interrumpida · %1$d/%2$d completados</string>
+    <string name="ai_translation_notification_paused_title">Traducción con IA en pausa</string>
+    <string name="ai_translation_notification_paused_text">Abre la aplicación para reanudar la traducción</string>
+    <string name="ai_translation_stop">Detener</string>
     <string name="block_illust">Bloquear ilustraciones</string>
     <string name="block_novel">Bloquear novelas</string>
     <string name="no_blocked_items">No hay contenido bloqueado</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">Añadido a Leer más tarde</string>
     <string name="read_later_removed">Eliminado de Leer más tarde</string>
     <string name="read_later_empty">No hay novelas guardadas para después</string>
+    <string name="read_later_queue_paused">Cola de «Leer más tarde» en pausa</string>
     <string name="read_later_status_pending">Esperando traducción</string>
     <string name="read_later_status_running">Traduciendo</string>
     <string name="read_later_status_ready">Traducción lista</string>

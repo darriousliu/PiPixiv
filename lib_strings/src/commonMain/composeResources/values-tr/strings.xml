@@ -329,6 +329,18 @@
     <string name="ai_translation_resume">Devam et</string>
     <string name="ai_translation_cache_hit">Çeviri önbellekten yüklendi</string>
     <string name="ai_translation_deleted">Çeviri silindi ve orijinal metin geri yüklendi</string>
+    <string name="ai_translation_notification_channel_progress">Yapay zekâ çevirisinin ilerlemesi</string>
+    <string name="ai_translation_notification_channel_progress_description">Süren yapay zekâ çevirilerini ve Daha sonra oku kuyruğunu gösterir</string>
+    <string name="ai_translation_notification_channel_result">Yapay zekâ çevirisi sonuçları</string>
+    <string name="ai_translation_notification_channel_result_description">Yapay zekâ çevirisi tamamlandığında, kesildiğinde veya duraklatıldığında bildirir</string>
+    <string name="ai_translation_notification_translating">Çevriliyor · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">%1$d roman çevriliyor</string>
+    <string name="ai_translation_notification_read_later">Daha sonra oku %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">Şu anda: %1$s</string>
+    <string name="ai_translation_notification_interrupted">Çeviri kesildi · %1$d/%2$d tamamlandı</string>
+    <string name="ai_translation_notification_paused_title">Yapay zekâ çevirisi duraklatıldı</string>
+    <string name="ai_translation_notification_paused_text">Çeviriye devam etmek için uygulamayı açın</string>
+    <string name="ai_translation_stop">Durdur</string>
     <string name="block_illust">İllüstrasyonları engelle</string>
     <string name="block_novel">Romanları engelle</string>
     <string name="no_blocked_items">Engellenen içerik yok</string>
@@ -399,6 +411,7 @@
     <string name="read_later_saved">Daha sonra oku listesine eklendi</string>
     <string name="read_later_removed">Daha sonra oku listesinden kaldırıldı</string>
     <string name="read_later_empty">Daha sonra okunacak roman yok</string>
+    <string name="read_later_queue_paused">Daha sonra oku kuyruğu duraklatıldı</string>
     <string name="read_later_status_pending">Çeviri bekleniyor</string>
     <string name="read_later_status_running">Çevriliyor</string>
     <string name="read_later_status_ready">Çeviri hazır</string>

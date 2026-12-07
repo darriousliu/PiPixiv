@@ -341,6 +341,18 @@
     <string name="ai_translation_resume">继续</string>
     <string name="ai_translation_cache_hit">已加载缓存翻译</string>
     <string name="ai_translation_deleted">已删除翻译并恢复原文</string>
+    <string name="ai_translation_notification_channel_progress">AI 翻译进度</string>
+    <string name="ai_translation_notification_channel_progress_description">显示正在进行的 AI 翻译和稍后读队列</string>
+    <string name="ai_translation_notification_channel_result">AI 翻译结果</string>
+    <string name="ai_translation_notification_channel_result_description">AI 翻译完成、中断或暂停时提醒</string>
+    <string name="ai_translation_notification_translating">正在翻译 · %1$d/%2$d</string>
+    <string name="ai_translation_notification_translating_multiple">正在翻译 %1$d 篇小说</string>
+    <string name="ai_translation_notification_read_later">稍后读 %1$d/%2$d</string>
+    <string name="ai_translation_notification_read_later_current">当前：%1$s</string>
+    <string name="ai_translation_notification_interrupted">翻译中断 · 已完成 %1$d/%2$d</string>
+    <string name="ai_translation_notification_paused_title">AI 翻译已暂停</string>
+    <string name="ai_translation_notification_paused_text">打开 App 后继续翻译</string>
+    <string name="ai_translation_stop">停止</string>
     <string name="block_illust">屏蔽插画</string>
     <string name="block_novel">屏蔽小说</string>
     <string name="no_blocked_items">暂无屏蔽内容</string>
@@ -411,6 +423,7 @@
     <string name="read_later_saved">已加入稍后阅读</string>
     <string name="read_later_removed">已从稍后阅读移除</string>
     <string name="read_later_empty">暂无稍后阅读小说</string>
+    <string name="read_later_queue_paused">稍后读已暂停</string>
     <string name="read_later_status_pending">等待翻译</string>
     <string name="read_later_status_running">正在翻译</string>
     <string name="read_later_status_ready">翻译已就绪</string>
