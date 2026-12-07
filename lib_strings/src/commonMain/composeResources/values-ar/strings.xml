@@ -96,7 +96,7 @@
     <string name="sign_out_confirmation">هل تريد تسجيل الخروج؟</string>
     <string name="copy_to_clipboard">نسخ إلى الحافظة</string>
     <string name="export_token">تصدير الرمز</string>
-    <string name="new_artworks">أعمال جديدة</string>
+    <string name="new_artworks">الجديد</string>
     <string name="latest_tab_trend">الرائج</string>
     <string name="latest_tab_following">المتابعون</string>
     <string name="cancel_favorite">إزالة الإشارة المرجعية</string>

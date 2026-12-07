@@ -96,7 +96,7 @@
     <string name="sign_out_confirmation">Çıkış yapmak istiyor musunuz?</string>
     <string name="copy_to_clipboard">Panoya kopyala</string>
     <string name="export_token">Token Dışa Aktar</string>
-    <string name="new_artworks">Yeni eserler</string>
+    <string name="new_artworks">Yeni</string>
     <string name="latest_tab_trend">Trend</string>
     <string name="latest_tab_following">Takip Edilenler</string>
     <string name="cancel_favorite">Yer işaretini kaldır</string>

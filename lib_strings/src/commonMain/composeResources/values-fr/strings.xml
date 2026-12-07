@@ -96,7 +96,7 @@
     <string name="sign_out_confirmation">Se déconnecter ?</string>
     <string name="copy_to_clipboard">Copier dans le presse-papiers</string>
     <string name="export_token">Exporter le Token</string>
-    <string name="new_artworks">Nouvelles œuvres</string>
+    <string name="new_artworks">Nouveautés</string>
     <string name="latest_tab_trend">Tendance</string>
     <string name="latest_tab_following">Abonnements</string>
     <string name="cancel_favorite">Supprimer le signet</string>

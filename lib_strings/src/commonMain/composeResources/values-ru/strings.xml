@@ -96,7 +96,7 @@
     <string name="sign_out_confirmation">Выйти из аккаунта?</string>
     <string name="copy_to_clipboard">Скопировать в буфер обмена</string>
     <string name="export_token">Экспортировать токен</string>
-    <string name="new_artworks">Новые работы</string>
+    <string name="new_artworks">Новое</string>
     <string name="latest_tab_trend">Тренды</string>
     <string name="latest_tab_following">Подписки</string>
     <string name="cancel_favorite">Удалить закладку</string>
