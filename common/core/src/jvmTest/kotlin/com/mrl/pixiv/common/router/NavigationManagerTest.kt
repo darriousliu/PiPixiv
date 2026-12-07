@@ -20,6 +20,33 @@ import kotlin.test.assertTrue
 
 class NavigationManagerTest {
     @Test
+    fun novelDeepLinkKeepsTheTopVisitForTheSameNovelId() {
+        val navigation = NavigationManager(Destination.Main)
+        navigation.navigateToNovelDetailScreen(42, markerPage = 3)
+        val readingStack = navigation.backStack
+
+        navigation.navigateDeepLink(Destination.NovelDetail(42, translationTargetLanguage = "zh-CN"))
+
+        assertEquals(readingStack.dropLast(1), navigation.backStack.dropLast(1))
+        assertEquals(readingStack.last().entryId, navigation.backStack.last().entryId)
+        assertEquals(
+            Destination.NovelDetail(42, markerPage = 3, translationTargetLanguage = "zh-CN"),
+            navigation.currentDestination,
+        )
+        val translatedStack = navigation.backStack
+
+        navigation.navigateDeepLink(Destination.NovelDetail(42))
+
+        assertEquals(translatedStack, navigation.backStack)
+
+        val otherNovel = Destination.NovelDetail(43, translationTargetLanguage = "zh-CN")
+        navigation.navigateDeepLink(otherNovel)
+
+        assertEquals(translatedStack, navigation.backStack.dropLast(1))
+        assertEquals(otherNovel, navigation.currentDestination)
+    }
+
+    @Test
     fun rightPaneDrillsIntoListsAndReturnsOneVisitAtATime() {
         val navigation = NavigationManager(Destination.Main)
         navigation.navigateToFollowingScreen(1)

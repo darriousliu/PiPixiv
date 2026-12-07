@@ -1,9 +1,6 @@
 package com.mrl.pixiv.common.repository
 
-import com.mrl.pixiv.common.ai.provider.AiTextStreamEvent
 import com.mrl.pixiv.common.data.setting.AiProvider
-import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
-import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -26,47 +23,122 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class NovelTranslationStreamingTest {
     @Test
-    fun appendsConcurrentChunksOnlyInSourceOrder() = runTest {
-        val second = async {
-            delay(50.milliseconds)
-            "B"
-        }
-        val third = async {
-            delay(1.milliseconds)
-            "C"
-        }
+    fun appendsConcurrentChunksOnlyInSourceOrderAndStreamsSubsequentDeltas() = runTest {
+        val second = launchBufferedChunkStream(
+            stream = flow {
+                delay(20.milliseconds)
+                emit(ChunkStreamEvent.Delta("B1"))
+                delay(30.milliseconds)
+                emit(ChunkStreamEvent.Delta("B2"))
+                emit(ChunkStreamEvent.Completed("B1B2"))
+            },
+            start = CoroutineStart.DEFAULT,
+        )
+        val third = launchBufferedChunkStream(
+            stream = flow {
+                delay(1.milliseconds)
+                emit(ChunkStreamEvent.Delta("C"))
+                emit(ChunkStreamEvent.Completed("C"))
+            },
+            start = CoroutineStart.DEFAULT,
+        )
 
         val progress = combineTranslatedChunks(
             firstChunk = flowOf(
-                AiTextStreamEvent.Delta("A"),
-                AiTextStreamEvent.Completed("A"),
+                ChunkStreamEvent.Delta("A"),
+                ChunkStreamEvent.Completed("A"),
             ),
             remainingChunks = listOf(second, third),
             totalChunks = 3,
         ).toList()
 
-        assertEquals("A\nB\nC", progress.last().text)
+        assertEquals("A\nB1B2\nC", progress.last().text)
         assertTrue(progress.last().isComplete)
+        // 第 2 片在轮到自己时仍在生成，必须实时吐出增量 B1 再吐出 B1B2；第 3 片已完成则按序追加。
         assertEquals(
-            listOf("A", "A\nB", "A\nB\nC"),
+            listOf("A", "A\nB1", "A\nB1B2", "A\nB1B2\nC"),
             progress.map { it.text }.distinct(),
+        )
+    }
+
+    @Test
+    fun singleConcurrencyStreamsEveryChunkSequentiallyWithoutBlocking() = runTest {
+        val limiter = NovelTranslationLimiter()
+        val second = launchBufferedChunkStream(
+            stream = flow {
+                limiter.withPermit(1) {
+                    emit(ChunkStreamEvent.Delta("二前半"))
+                    delay(10.milliseconds)
+                    emit(ChunkStreamEvent.Delta("二后半"))
+                    emit(ChunkStreamEvent.Completed("二前半二后半"))
+                }
+            },
+            start = CoroutineStart.LAZY,
+        )
+
+        val progress = combineTranslatedChunks(
+            firstChunk = flow {
+                limiter.withPermit(1) {
+                    second.start()
+                    emit(ChunkStreamEvent.Delta("一"))
+                    emit(ChunkStreamEvent.Completed("一"))
+                }
+            },
+            remainingChunks = listOf(second),
+            totalChunks = 2,
+        ).toList()
+
+        assertEquals(
+            listOf("一", "一\n二前半", "一\n二前半二后半"),
+            progress.map { it.text }.distinct(),
+        )
+        assertTrue(progress.last().isComplete)
+    }
+
+    @Test
+    fun resetDropsDisplayedAndBufferedDeltasBeforeRetry() = runTest {
+        val second = launchBufferedChunkStream(
+            stream = flow {
+                emit(ChunkStreamEvent.Delta("旧译文"))
+                delay(10.milliseconds)
+                emit(ChunkStreamEvent.Delta("应丢弃的缓冲"))
+                emit(ChunkStreamEvent.Reset)
+                delay(10.milliseconds)
+                emit(ChunkStreamEvent.Delta("新译文"))
+                delay(10.milliseconds)
+                emit(ChunkStreamEvent.Completed("新译文结束"))
+            },
+            start = CoroutineStart.DEFAULT,
+        )
+
+        val progress = combineTranslatedChunks(
+            firstChunk = flowOf(ChunkStreamEvent.Completed("已完成")),
+            remainingChunks = listOf(second),
+            totalChunks = 2,
+        ).toList()
+
+        assertEquals(
+            listOf("已完成", "已完成\n旧译文", "已完成", "已完成\n新译文", "已完成\n新译文结束"),
+            progress.map { it.text },
         )
     }
 
     @Test
     fun cancellationCancelsPendingChunkRequests() = runTest {
         var firstStreamCancelled = false
-        val second = backgroundScope.async<String> {
-            awaitCancellation()
-        }
-        val third = backgroundScope.async<String> {
-            awaitCancellation()
-        }
+        val second = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.DEFAULT,
+        )
+        val third = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.DEFAULT,
+        )
 
         combineTranslatedChunks(
             firstChunk = flow {
                 try {
-                    emit(AiTextStreamEvent.Delta("A"))
+                    emit(ChunkStreamEvent.Delta("A"))
                     awaitCancellation()
                 } finally {
                     firstStreamCancelled = true
@@ -83,13 +155,14 @@ class NovelTranslationStreamingTest {
 
     @Test
     fun incompleteFirstStreamFailsAndCancelsPendingChunks() = runTest {
-        val pending = backgroundScope.async<String>(start = CoroutineStart.LAZY) {
-            awaitCancellation()
-        }
+        val pending = backgroundScope.launchBufferedChunkStream(
+            stream = flow { awaitCancellation() },
+            start = CoroutineStart.LAZY,
+        )
 
         assertFailsWith<IllegalStateException> {
             combineTranslatedChunks(
-                firstChunk = flowOf(AiTextStreamEvent.Delta("partial")),
+                firstChunk = flowOf(ChunkStreamEvent.Delta("partial")),
                 remainingChunks = listOf(pending),
                 totalChunks = 2,
             ).toList()
@@ -249,28 +322,45 @@ class NovelTranslationStreamingTest {
         assertEquals("latest caption", metadataOnly?.translatedCaption)
     }
 
-    private class FakeNovelTranslationDao : NovelTranslationDao {
-        private var entity: NovelTranslationEntity? = null
+    @Test
+    fun targetLanguageResolutionRespectsPlatformOverrideAndDisplayLanguage() {
+        assertEquals(
+            "zh-CN",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = false,
+            ),
+        )
+        assertEquals(
+            "en",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "   ",
+                useAppLanguageOverride = false,
+            ),
+        )
+        assertEquals(
+            "ja",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = "ja",
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = true,
+            ),
+        )
+        assertEquals(
+            "zh-CN",
+            resolveNovelTranslationTargetLanguage(
+                appLanguage = null,
+                currentLocaleTag = "zh-CN",
+                useAppLanguageOverride = true,
+            ),
+        )
 
-        override suspend fun upsert(entity: NovelTranslationEntity) {
-            this.entity = entity
-        }
-
-        override suspend fun getByNovelIdAndLanguage(
-            novelId: Long,
-            targetLanguage: String,
-        ): NovelTranslationEntity? = entity?.takeIf {
-            it.novelId == novelId &&
-                    it.targetLanguage == targetLanguage
-        }
-
-        override suspend fun deleteByNovelIdAndLanguage(
-            novelId: Long,
-            targetLanguage: String,
-        ) {
-            if (getByNovelIdAndLanguage(novelId, targetLanguage) != null) {
-                entity = null
-            }
-        }
+        assertEquals("简体中文", toNovelTranslationDisplayLanguage("zh-CN"))
+        assertEquals("简体中文", toNovelTranslationDisplayLanguage("zh-Hans-CN"))
+        assertEquals("繁体中文", toNovelTranslationDisplayLanguage("zh-Hant-HK"))
+        assertEquals("English", toNovelTranslationDisplayLanguage("en-US"))
+        assertEquals("Türkçe", toNovelTranslationDisplayLanguage("tr"))
     }
 }

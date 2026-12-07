@@ -155,7 +155,7 @@ class NovelReaderChromeTest {
                 canGoNext = false,
                 canScrollToTop = false,
             ),
-            novelReaderToolbarActions(null, null, canScrollBack = false, isTranslating = false),
+            novelReaderToolbarActions(null, null, canScrollBack = false, isTranslationRequestRunning = false),
         )
         assertEquals(
             NovelReaderToolbarActions(
@@ -164,7 +164,7 @@ class NovelReaderChromeTest {
                 canGoNext = true,
                 canScrollToTop = true,
             ),
-            novelReaderToolbarActions(null, 2L, canScrollBack = true, isTranslating = false),
+            novelReaderToolbarActions(null, 2L, canScrollBack = true, isTranslationRequestRunning = false),
         )
         assertEquals(
             NovelReaderToolbarActions(
@@ -173,7 +173,7 @@ class NovelReaderChromeTest {
                 canGoNext = false,
                 canScrollToTop = true,
             ),
-            novelReaderToolbarActions(2L, null, canScrollBack = true, isTranslating = false),
+            novelReaderToolbarActions(2L, null, canScrollBack = true, isTranslationRequestRunning = false),
         )
         assertEquals(
             NovelReaderToolbarActions(
@@ -182,42 +182,42 @@ class NovelReaderChromeTest {
                 canGoNext = true,
                 canScrollToTop = false,
             ),
-            novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslating = true),
+            novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = true),
         )
     }
 
     @Test
     fun toolbarModeRequiresChapterButtonsOrAnEnabledBackToTopAction() {
-        val atTop = novelReaderToolbarActions(null, null, canScrollBack = false, isTranslating = false)
-        val scrolled = novelReaderToolbarActions(null, null, canScrollBack = true, isTranslating = false)
-        val chapterAtTop = novelReaderToolbarActions(null, 2L, canScrollBack = false, isTranslating = true)
+        val atTop = novelReaderToolbarActions(null, null, canScrollBack = false, isTranslationRequestRunning = false)
+        val scrolled = novelReaderToolbarActions(null, null, canScrollBack = true, isTranslationRequestRunning = false)
+        val chapterAtTop = novelReaderToolbarActions(null, 2L, canScrollBack = false, isTranslationRequestRunning = true)
 
         assertEquals(
             NovelReaderBottomChrome.Hidden,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, atTop, isTranslating = false),
+            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, atTop, tracksParagraphProgress = true),
         )
         assertEquals(
             NovelReaderBottomChrome.Toolbar,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, scrolled, isTranslating = false),
+            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, scrolled, tracksParagraphProgress = true),
         )
         assertEquals(
             NovelReaderBottomChrome.Toolbar,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, chapterAtTop, isTranslating = true),
+            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, chapterAtTop, tracksParagraphProgress = false),
         )
     }
 
     @Test
     fun capsuleModeHidesProgressDuringTranslation() {
-        val reading = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslating = false)
-        val translating = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslating = true)
+        val reading = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = false)
+        val translating = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = true)
 
         assertEquals(
             NovelReaderBottomChrome.Capsule,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, reading, isTranslating = false),
+            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, reading, tracksParagraphProgress = true),
         )
         assertEquals(
             NovelReaderBottomChrome.Hidden,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, translating, isTranslating = true),
+            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, translating, tracksParagraphProgress = false),
         )
     }
 

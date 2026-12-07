@@ -1,5 +1,6 @@
 package com.mrl.pixiv.search
 
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.DestinationsDeepLink
 import com.mrl.pixiv.common.router.PixivLinkTarget
 import kotlin.test.Test
@@ -64,5 +65,25 @@ class DestinationsDeepLinkTest {
         assertNull(DestinationsDeepLink.resolve("https://www.pixiv.net/info.php?id=100"))
         assertNull(DestinationsDeepLink.resolve("https://example.com/artworks/7"))
         assertNull(DestinationsDeepLink.resolve("pixiv://novels/1/extra"))
+    }
+
+    @Test
+    fun resolvesNovelAppLinkTranslationLanguage() {
+        val target = DestinationsDeepLink.resolve("pixiv://novels/123?translation=zh-CN")
+
+        assertEquals(PixivLinkTarget.Novel(123, "zh-CN"), target)
+        assertEquals(Destination.NovelDetail(123, translationTargetLanguage = "zh-CN"), target?.toDestination())
+        assertEquals(
+            target,
+            DestinationsDeepLink.resolve("pixiv://novel/123?translation=%20zh-CN%20"),
+        )
+        assertEquals(
+            Destination.NovelDetail(123),
+            DestinationsDeepLink.resolve("pixiv://novels/123")?.toDestination(),
+        )
+        assertEquals(
+            PixivLinkTarget.Novel(123),
+            DestinationsDeepLink.resolve("pixiv://novels/123?translation=%20"),
+        )
     }
 }

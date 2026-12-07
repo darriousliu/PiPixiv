@@ -110,14 +110,15 @@ private data class DownloadTaskKey(val illustId: Long, val index: Int) {
 class IosDownloadStrategy(
     private val downloadDao: DownloadDao,
     zipUtil: ZipUtil,
-    photoUtil: PhotoUtil
+    photoUtil: PhotoUtil,
+    backgroundTaskHost: BackgroundTaskHost,
 ) : DownloadStrategy {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mutex = Mutex()
     private val sessions = mutableMapOf<String, NSURLSession>()
     private val completionLock = NSLock()
     private val backgroundCompletions = mutableMapOf<String, MutableList<() -> Unit>>()
-    private val delegate = DownloadDelegate(this, zipUtil, photoUtil)
+    private val delegate = DownloadDelegate(this, zipUtil, photoUtil, backgroundTaskHost)
     private var state = BackgroundDownloadStore.iosBackgroundDownloads
     private var legacyDownloads = emptyMap<String, Long>()
     private var activeSessionId: String? = null
@@ -505,6 +506,7 @@ private class DownloadDelegate(
     private val strategy: IosDownloadStrategy,
     private val zipUtil: ZipUtil,
     private val photoUtil: PhotoUtil,
+    private val host: BackgroundTaskHost,
 ) : NSObject(), NSURLSessionDownloadDelegateProtocol {
     override fun URLSessionDidFinishEventsForBackgroundURLSession(session: NSURLSession) {
         val identifier = session.configuration.identifier ?: return
@@ -538,27 +540,29 @@ private class DownloadDelegate(
     ) {
         val sessionId = session.configuration.identifier ?: return
         processEvent {
-            val download = strategy.currentDownload(sessionId, downloadTask) ?: return@processEvent
-            val status = (downloadTask.response as? NSHTTPURLResponse)?.statusCode
-            val localId = try {
-                if (status != null && status in 200L..299L) {
-                    saveDownloadedFile(download, didFinishDownloadingToURL) {
-                        strategy.currentDownload(sessionId, downloadTask) != null
+            host.runGuarded("DownloadSave") {
+                val download = strategy.currentDownload(sessionId, downloadTask) ?: return@runGuarded
+                val status = (downloadTask.response as? NSHTTPURLResponse)?.statusCode
+                val localId = try {
+                    if (status != null && status in 200L..299L) {
+                        saveDownloadedFile(download, didFinishDownloadingToURL) {
+                            strategy.currentDownload(sessionId, downloadTask) != null
+                        }
+                    } else {
+                        null
                     }
-                } else {
+                } catch (failure: Exception) {
+                    Logger.e(throwable = failure, tag = "Download") { "Unable to save background download" }
                     null
                 }
-            } catch (failure: Exception) {
-                Logger.e(throwable = failure, tag = "Download") { "Unable to save background download" }
-                null
+                strategy.updateDownload(
+                    sessionId,
+                    downloadTask,
+                    status = if (localId == null) DownloadStatus.FAILED else DownloadStatus.SUCCESS,
+                    progress = 1f.takeIf { localId != null },
+                    localId = localId,
+                )
             }
-            strategy.updateDownload(
-                sessionId,
-                downloadTask,
-                status = if (localId == null) DownloadStatus.FAILED else DownloadStatus.SUCCESS,
-                progress = 1f.takeIf { localId != null },
-                localId = localId,
-            )
         }
     }
 

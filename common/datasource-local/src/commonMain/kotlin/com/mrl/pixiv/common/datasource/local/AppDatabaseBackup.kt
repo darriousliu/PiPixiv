@@ -43,6 +43,7 @@ object AppDatabaseBackup {
             // A deferred split can leave every account's legacy rows in the global database.
             snapshot.execSQL("PRAGMA secure_delete = ON")
             accountTables.forEach { snapshot.execSQL("DROP TABLE IF EXISTS ${it.name}") }
+            snapshot.execSQL("DROP TABLE IF EXISTS novel_translation_chunk")
         }
 
         timing.measure(DatabaseBackupStep.ExportAccountSnapshot) {

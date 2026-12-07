@@ -127,7 +127,7 @@ class NavigationSerializationTest {
             Destination.ComponentGallery,
             Destination.Comment(8, CommentType.ILLUST),
             Destination.Report(9, ReportType.USER),
-            Destination.NovelDetail(10, markerPage = 3, readLaterTargetLanguage = "zh-CN"),
+            Destination.NovelDetail(10, markerPage = 3, translationTargetLanguage = "zh-CN"),
             Destination.NovelSeries(11),
             Destination.MangaSeries(12),
             Destination.MangaWatchlist,

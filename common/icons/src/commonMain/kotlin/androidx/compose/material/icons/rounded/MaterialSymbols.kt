@@ -93,6 +93,7 @@ import com.mrl.pixiv.common.icons.rounded.TouchApp
 import com.mrl.pixiv.common.icons.rounded.Translate
 import com.mrl.pixiv.common.icons.rounded.Tune
 import com.mrl.pixiv.common.icons.rounded.Upload
+import com.mrl.pixiv.common.icons.rounded.VerticalAlignBottom
 import com.mrl.pixiv.common.icons.rounded.ViewModule
 import com.mrl.pixiv.common.icons.rounded.Visibility
 import com.mrl.pixiv.common.icons.rounded.VisibilityOff
@@ -374,6 +375,9 @@ val Icons.Rounded.Tune: ImageVector
 
 val Icons.Rounded.Upload: ImageVector
     get() = MaterialSymbols.Rounded.Upload
+
+val Icons.Rounded.VerticalAlignBottom: ImageVector
+    get() = MaterialSymbols.Rounded.VerticalAlignBottom
 
 val Icons.Rounded.ViewModule: ImageVector
     get() = MaterialSymbols.Rounded.ViewModule

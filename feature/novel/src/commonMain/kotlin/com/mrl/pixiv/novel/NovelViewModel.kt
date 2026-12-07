@@ -1,7 +1,6 @@
 package com.mrl.pixiv.novel
 
 import androidx.compose.runtime.Stable
-import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
 import com.mrl.pixiv.common.coroutine.launchProcess
@@ -13,7 +12,6 @@ import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.NovelReaderSettings
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.BrowsingHistoryRepository
-import com.mrl.pixiv.common.repository.NovelAiTranslationService
 import com.mrl.pixiv.common.repository.NovelContentParser
 import com.mrl.pixiv.common.repository.NovelMarkerChanges
 import com.mrl.pixiv.common.repository.NovelMetadataTranslation
@@ -21,20 +19,29 @@ import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.NovelReadingProgressRepository
 import com.mrl.pixiv.common.repository.NovelSeriesProgressRepository
-import com.mrl.pixiv.common.repository.readingProgressFraction
-import com.mrl.pixiv.common.repository.NovelTranslationStreamProgress
+import com.mrl.pixiv.common.repository.NovelTranslationCache
+import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
+import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
+import com.mrl.pixiv.common.repository.NovelTranslationOrigin
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
+import com.mrl.pixiv.common.repository.NovelTranslationRequest
+import com.mrl.pixiv.common.repository.NovelTranslationTaskKey
+import com.mrl.pixiv.common.repository.NovelTranslationTaskState
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
 import com.mrl.pixiv.common.repository.buildNovelTranslationMetadataSourceHash
 import com.mrl.pixiv.common.repository.buildNovelTranslationSourceHash
+import com.mrl.pixiv.common.repository.readingProgressFraction
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
+import com.mrl.pixiv.common.util.NotificationPermissionGate
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
 import com.mrl.pixiv.common.util.ToastUtil
+import com.mrl.pixiv.common.util.selectSaveFile
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.ViewIntent
 import com.mrl.pixiv.strings.ai_translation_cache_hit
@@ -42,26 +49,29 @@ import com.mrl.pixiv.strings.ai_translation_config_required
 import com.mrl.pixiv.strings.ai_translation_deleted
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.ai_translation_success
-import com.mrl.pixiv.strings.load_failed
 import com.mrl.pixiv.strings.export_failed
+import com.mrl.pixiv.strings.load_failed
 import com.mrl.pixiv.strings.novel_marker_add_success
 import com.mrl.pixiv.strings.novel_marker_delete_success
 import com.mrl.pixiv.strings.novel_marker_update_failed
-import com.mrl.pixiv.common.util.selectSaveFile
 import io.github.vinceglb.filekit.writeString
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import org.koin.core.component.KoinComponent
@@ -77,6 +87,8 @@ data class NovelState internal constructor(
     val novelText: String = "",
     val fontSize: Int = NovelReaderSettings.DEFAULT_FONT_SIZE,
     val lineSpacingSp: Int = NovelReaderSettings.DEFAULT_LINE_SPACING_SP,
+    val stickToBottomDuringTranslation: Boolean =
+        NovelReaderSettings.DEFAULT_STICK_TO_BOTTOM_DURING_TRANSLATION,
     val isBookmarked: Boolean = false,
     val markerPage: Int? = null,
     val markerUpdating: Boolean = false,
@@ -94,8 +106,16 @@ data class NovelState internal constructor(
     val isTranslated: Boolean = false,
     val isShowingOriginalText: Boolean = false,
 ) {
-    val isTranslating: Boolean
-        get() = translationPresentation !is NovelTranslationPresentation.Idle
+    val isTranslationRequestRunning: Boolean
+        get() = translationPresentation is NovelTranslationPresentation.Waiting ||
+            translationPresentation is NovelTranslationPresentation.Streaming
+
+    val showsTranslationSlices: Boolean
+        get() = when (val presentation = translationPresentation) {
+            is NovelTranslationPresentation.Streaming -> true
+            is NovelTranslationPresentation.Interrupted -> presentation.prefixChunks > 0
+            NovelTranslationPresentation.Waiting, NovelTranslationPresentation.Idle -> false
+        }
 }
 
 private fun initialNovelState(): NovelState {
@@ -103,6 +123,7 @@ private fun initialNovelState(): NovelState {
     return NovelState(
         fontSize = settings.fontSize,
         lineSpacingSp = settings.lineSpacingSp,
+        stickToBottomDuringTranslation = settings.stickToBottomDuringTranslation,
     )
 }
 
@@ -117,6 +138,13 @@ internal sealed interface NovelTranslationPresentation {
         val completedChunks: Int,
         val totalChunks: Int,
     ) : NovelTranslationPresentation
+
+    data class Interrupted(
+        val prefixChunks: Int,
+        val draftChunks: Int,
+        val totalChunks: Int,
+        val reason: NovelTranslationInterruptReason?,
+    ) : NovelTranslationPresentation
 }
 
 sealed class NovelIntent : ViewIntent {
@@ -125,20 +153,21 @@ sealed class NovelIntent : ViewIntent {
     data class ToggleMarker(val page: Int) : NovelIntent()
     data class UpdateFontSize(val size: Int) : NovelIntent()
     data class UpdateLineSpacing(val spacing: Int) : NovelIntent()
+    data class UpdateStickToBottomDuringTranslation(val enabled: Boolean) : NovelIntent()
     data object ToggleBottomSheet : NovelIntent()
     data object ShareNovel : NovelIntent()
     data object ExportToTxt : NovelIntent()
     data class NavigateToChapter(val novelId: Long) : NovelIntent()
-    /** @param fallbackLanguageTag 未设置应用语言时使用的界面语言标签，由 UI 从 LocalLocale 读取 */
+    /** @param fallbackLanguageTag 当前界面语言标签，由 UI 从 LocalLocale 读取；Android 优先使用该值，其余平台在未显式设置应用语言时回退使用 */
     data class TranslateNovel(
         val fallbackLanguageTag: String,
         val forceRefresh: Boolean = false,
     ) : NovelIntent()
     data object CancelTranslation : NovelIntent()
-    /** @param fallbackLanguageTag 未设置应用语言时使用的界面语言标签，由 UI 从 LocalLocale 读取 */
+    /** @param fallbackLanguageTag 当前界面语言标签，由 UI 从 LocalLocale 读取；Android 优先使用该值，其余平台在未显式设置应用语言时回退使用 */
     data class DeleteNovelTranslation(val fallbackLanguageTag: String) : NovelIntent()
     data object ToggleDisplayOriginalText : NovelIntent()
-    data class ApplyReadLaterTranslation(val targetLanguage: String) : NovelIntent()
+    data class ApplyTranslation(val targetLanguage: String) : NovelIntent()
 }
 
 @KoinViewModel
@@ -148,7 +177,7 @@ class NovelViewModel(
     private val readingProgressRepository: NovelReadingProgressRepository,
     private val seriesProgressRepository: NovelSeriesProgressRepository,
     private val translationRepository: NovelTranslationRepository,
-    private val aiTranslationService: NovelAiTranslationService,
+    private val translationCoordinator: NovelTranslationCoordinator,
     private val readLaterRepository: NovelReadLaterRepository,
     private val browsingHistoryRepository: BrowsingHistoryRepository,
 ) : BaseMviViewModel<NovelState, NovelIntent>(
@@ -164,12 +193,17 @@ class NovelViewModel(
     private var sourceNovelText: String = ""
     private var translatedNovelText: String = ""
     private val initialNovelId = novelId
-    private var readLaterTranslationRequested = false
+    private var routeTranslationRequested = false
     private var markerPageToRestore = markerPage.takeIf { it > 0 }
-    private var translationJob: Job? = null
-    private var translationRunToken: Any? = null
-    private var translationNovelId: Long? = null
-    private var translationRestoreProgress: NovelReadingProgress? = null
+    private var translationObservation: Job? = null
+    private var translationDeletion: Job? = null
+    private var displayedTranslationKey: NovelTranslationTaskKey? = null
+    private var pendingTranslationStop: NovelTranslationTaskKey? = null
+    private val _subscribedTranslationKey = MutableStateFlow<NovelTranslationTaskKey?>(null)
+    internal val subscribedTranslationKey = _subscribedTranslationKey.asStateFlow()
+    // 高频流式分片通过独立流直达正文列表，避免每 50ms 触发 NovelScreen 整屏重组。
+    private val _streamingSlices = MutableStateFlow<List<NovelStreamingSlice>>(emptyList())
+    internal val streamingSlices: StateFlow<List<NovelStreamingSlice>> = _streamingSlices.asStateFlow()
 
     init {
         dispatch(NovelIntent.LoadNovelDetail(novelId))
@@ -178,18 +212,20 @@ class NovelViewModel(
     override suspend fun handleIntent(intent: NovelIntent) {
         when (intent) {
             is NovelIntent.LoadNovelDetail -> {
-                cancelTranslation(restoreOriginal = false)
+                cancelTranslationObservation()
                 loadNovelDetail(intent.novelId)
             }
             is NovelIntent.ToggleBookmark -> toggleBookmark()
             is NovelIntent.ToggleMarker -> toggleMarker(intent.page)
             is NovelIntent.UpdateFontSize -> updateFontSize(intent.size)
             is NovelIntent.UpdateLineSpacing -> updateLineSpacing(intent.spacing)
+            is NovelIntent.UpdateStickToBottomDuringTranslation ->
+                updateStickToBottomDuringTranslation(intent.enabled)
             is NovelIntent.ToggleBottomSheet -> toggleBottomSheet()
             is NovelIntent.ShareNovel -> shareNovel()
             is NovelIntent.ExportToTxt -> exportToTxt()
             is NovelIntent.NavigateToChapter -> {
-                cancelTranslation(restoreOriginal = false)
+                cancelTranslationObservation()
                 addHistory()
                 loadNovelDetail(intent.novelId)
             }
@@ -198,18 +234,32 @@ class NovelViewModel(
                 fallbackLanguageTag = intent.fallbackLanguageTag,
                 forceRefresh = intent.forceRefresh,
             )
-            is NovelIntent.CancelTranslation -> cancelTranslation()
+            is NovelIntent.CancelTranslation -> stopTranslation()
             is NovelIntent.DeleteNovelTranslation -> deleteNovelTranslation(intent.fallbackLanguageTag)
             is NovelIntent.ToggleDisplayOriginalText -> toggleDisplayOriginalText()
-            is NovelIntent.ApplyReadLaterTranslation ->
-                applyReadLaterTranslation(intent.targetLanguage)
+            is NovelIntent.ApplyTranslation ->
+                applyTranslation(intent.targetLanguage)
         }
     }
 
     private fun loadNovelDetail(novelId: Long) {
-        readLaterTranslationRequested = false
+        routeTranslationRequested = false
+        displayedTranslationKey = null
         streamingTranslationNovelId = null
         translationListAnchor = null
+        _streamingSlices.value = emptyList()
+        updateState {
+            copy(
+                loading = true,
+                restoreProgress = null,
+                markerUpdating = false,
+                isTranslated = false,
+                isShowingOriginalText = false,
+                translationPresentation = NovelTranslationPresentation.Idle,
+                translatedTitle = "",
+                translatedCaption = "",
+            )
+        }
         launchIO(
             onError = { e ->
                 sourceNovelText = ""
@@ -228,18 +278,6 @@ class NovelViewModel(
                 ToastUtil.safeShortToast(RStrings.load_failed, e.message)
             }
         ) {
-            updateState {
-                copy(
-                    loading = true,
-                    restoreProgress = null,
-                    markerUpdating = false,
-                    isTranslated = false,
-                    isShowingOriginalText = false,
-                    translationPresentation = NovelTranslationPresentation.Idle,
-                    translatedTitle = "",
-                    translatedCaption = "",
-                )
-            }
             val response = PixivRepository.getNovelDetail(novelId)
             val novel = response.novel
 
@@ -306,7 +344,7 @@ class NovelViewModel(
 
     private fun toggleMarker(page: Int) {
         val novel = uiState.value.novel ?: return
-        if (uiState.value.markerUpdating || uiState.value.isTranslating) return
+        if (uiState.value.markerUpdating || !shouldTrackNovelReadingProgress(uiState.value)) return
 
         val currentMarkerPage = uiState.value.markerPage
         launchIO(
@@ -393,9 +431,10 @@ class NovelViewModel(
         if (normalizedSize == uiState.value.fontSize) return
         updateState { copy(fontSize = normalizedSize) }
         persistNovelReaderSettings()
-        if (uiState.value.isTranslating) return
-        val currentNovelId = uiState.value.novel?.id ?: return
-        requestRestoreProgress(novelId = currentNovelId, paragraphs = uiState.value.paragraphs)
+        val state = uiState.value
+        if (!shouldTrackNovelReadingProgress(state)) return
+        val currentNovelId = state.novel?.id ?: return
+        requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
     }
 
     private fun updateLineSpacing(spacing: Int) {
@@ -406,9 +445,16 @@ class NovelViewModel(
         if (normalizedSpacing == uiState.value.lineSpacingSp) return
         updateState { copy(lineSpacingSp = normalizedSpacing) }
         persistNovelReaderSettings()
-        if (uiState.value.isTranslating) return
-        val currentNovelId = uiState.value.novel?.id ?: return
-        requestRestoreProgress(novelId = currentNovelId, paragraphs = uiState.value.paragraphs)
+        val state = uiState.value
+        if (!shouldTrackNovelReadingProgress(state)) return
+        val currentNovelId = state.novel?.id ?: return
+        requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
+    }
+
+    private fun updateStickToBottomDuringTranslation(enabled: Boolean) {
+        if (enabled == uiState.value.stickToBottomDuringTranslation) return
+        updateState { copy(stickToBottomDuringTranslation = enabled) }
+        persistNovelReaderSettings()
     }
 
     private fun persistNovelReaderSettings() {
@@ -416,6 +462,7 @@ class NovelViewModel(
             NovelReaderSettings(
                 fontSize = uiState.value.fontSize,
                 lineSpacingSp = uiState.value.lineSpacingSp,
+                stickToBottomDuringTranslation = uiState.value.stickToBottomDuringTranslation,
             )
         )
     }
@@ -448,249 +495,257 @@ class NovelViewModel(
         }
     }
 
-    private fun translateNovel(fallbackLanguageTag: String, forceRefresh: Boolean = false) {
-        if (translationJob != null || uiState.value.isTranslating) return
-
-        val novel = uiState.value.novel ?: return
-        val sourceText = sourceNovelText.trim().ifBlank { uiState.value.novelText.trim() }
-        if (sourceText.isBlank()) return
-
-        val config = requireUserPreferenceValue.aiTranslationConfig.normalized()
-        if (!config.isReady()) {
+    private fun translateNovel(fallbackLanguageTag: String, forceRefresh: Boolean) {
+        val state = uiState.value
+        if (state.loading || state.isTranslationRequestRunning || translationDeletion?.isActive == true) return
+        val novel = state.novel ?: return
+        val targetLanguage = displayedTranslationKey?.targetLanguage
+            ?: resolveTargetLanguageTag(fallbackLanguageTag)
+        val request = createTranslationRequest(novel, targetLanguage, forceRefresh) ?: return
+        if (!request.config.isReady()) {
             ToastUtil.safeShortToast(RStrings.ai_translation_config_required)
             return
         }
 
-        val sourceMd5 = buildNovelTranslationSourceHash(
+        prepareTranslation()
+        launchTranslationObservation(request) { progressBeforeTranslation ->
+            _subscribedTranslationKey.value = request.key
+            NotificationPermissionGate.request()
+            val task = withIOContext { translationCoordinator.start(request) }
+            if (pendingTranslationStop == request.key) {
+                pendingTranslationStop = null
+                translationCoordinator.stop(request.key)
+            }
+            observeTranslation(request, task, progressBeforeTranslation)
+        }
+    }
+
+    private fun createTranslationRequest(
+        novel: Novel,
+        targetLanguage: String,
+        forceRefresh: Boolean = false,
+    ): NovelTranslationRequest? {
+        val sourceText = sourceNovelText.trim().ifBlank { uiState.value.novelText.trim() }
+        if (sourceText.isBlank()) return null
+        val config = requireUserPreferenceValue.aiTranslationConfig.normalized()
+        return NovelTranslationRequest(
+            key = NovelTranslationTaskKey(novel.id, targetLanguage),
             sourceText = sourceText,
-            extraBody = config.extraBody,
-        )
-        val metadataSourceMd5 = buildNovelTranslationMetadataSourceHash(
             title = novel.title,
             caption = novel.caption,
-            extraBody = config.extraBody,
+            config = config,
+            configFingerprint = buildNovelAiConfigFingerprint(config),
+            origin = NovelTranslationOrigin.READER,
+            forceRefresh = forceRefresh,
         )
-        val configFingerprint = buildNovelAiConfigFingerprint(config)
-        val targetLanguageTag = resolveTargetLanguageTag(fallbackLanguageTag)
-        val runToken = Any()
-        val progressBeforeTranslation =
-            progressSession.get(novel.id) ?: uiState.value.restoreProgress
-        translationRunToken = runToken
-        translationNovelId = novel.id
-        translationRestoreProgress = progressBeforeTranslation
+    }
 
-        val job = viewModelScope.launch(
-            context = Dispatchers.IO,
-            start = CoroutineStart.LAZY,
-        ) {
+    private fun prepareTranslation() {
+        updateState {
+            val interrupted = translationPresentation as? NovelTranslationPresentation.Interrupted
+            if (interrupted != null && showsTranslationSlices) {
+                withStreamingTranslation(
+                    translatedSpans = persistentListOf(),
+                    completedChunks = interrupted.draftChunks,
+                    totalChunks = interrupted.totalChunks,
+                )
+            } else {
+                withTranslationWaiting()
+            }
+        }
+    }
+
+    private fun launchTranslationObservation(
+        request: NovelTranslationRequest,
+        block: suspend (NovelReadingProgress?) -> Unit,
+    ) {
+        cancelTranslationObservation()
+        val novelId = request.key.novelId
+        val progressBeforeTranslation = progressSession.get(novelId) ?: uiState.value.restoreProgress
+        translationObservation = launchUI {
             try {
-                updateState {
-                    withTranslationWaiting()
-                }
-
-                val cached = if (!forceRefresh) {
-                    translationRepository.getTranslation(
-                        novelId = novel.id,
-                        targetLanguage = targetLanguageTag,
-                    )
-                } else {
-                    null
-                }
-
-                val matchingConfiguration = cached != null &&
-                        cached.provider == config.provider &&
-                        cached.model == config.model &&
-                        cached.configFingerprint == configFingerprint
-                val cachedBody = cached?.takeIf {
-                    matchingConfiguration &&
-                            it.sourceMd5 == sourceMd5 &&
-                            it.translatedText.isNotBlank()
-                }?.translatedText
-                val cachedMetadata = cached?.takeIf {
-                    matchingConfiguration &&
-                            it.metadataSourceMd5 == metadataSourceMd5 &&
-                            it.translatedTitle.isNotBlank()
-                }?.let {
-                    NovelMetadataTranslation(
-                        title = it.translatedTitle,
-                        caption = it.translatedCaption,
-                    )
-                }
-
-                coroutineScope {
-                    val metadata = async {
-                        cachedMetadata ?: aiTranslationService.translateMetadata(
-                            title = novel.title,
-                            caption = novel.caption,
-                            targetLanguageTag = targetLanguageTag,
-                            config = config,
-                        ).also { translatedMetadata ->
-                            currentCoroutineContext().ensureActive()
-                            check(isCurrentTranslation(runToken, novel.id)) {
-                                "Translation run is no longer active."
-                            }
-                            translationRepository.saveMetadataTranslation(
-                                novelId = novel.id,
-                                targetLanguage = targetLanguageTag,
-                                provider = config.provider,
-                                model = config.model,
-                                configFingerprint = configFingerprint,
-                                metadataSourceMd5 = metadataSourceMd5,
-                                translatedTitle = translatedMetadata.title,
-                                translatedCaption = translatedMetadata.caption,
-                            )
-                        }
-                    }
-
-                    var renderedStreamingBody = false
-                    val translatedText = cachedBody ?: run {
-                        var completedText: String? = null
-                        var renderedFirstDelta = false
-                        var lastRenderedCompletedChunks = 0
-                        var lastRenderMark = TimeSource.Monotonic.markNow()
-
-                        aiTranslationService.translateStreaming(
-                            text = sourceText,
-                            targetLanguageTag = targetLanguageTag,
-                            config = config,
-                        ).collect { progress ->
-                            if (progress.text.isNotEmpty()) {
-                                val shouldRender = shouldRenderNovelTranslation(
-                                    progress = progress,
-                                    renderedFirstDelta = renderedFirstDelta,
-                                    lastRenderedCompletedChunks = lastRenderedCompletedChunks,
-                                    renderIntervalElapsed =
-                                        lastRenderMark.elapsedNow() >= STREAM_RENDER_INTERVAL,
-                                )
-                                if (shouldRender && isCurrentTranslation(runToken, novel.id)) {
-                                    renderStreamingTranslation(progress)
-                                    renderedStreamingBody = true
-                                    renderedFirstDelta = true
-                                    lastRenderedCompletedChunks = progress.completedChunks
-                                    lastRenderMark = TimeSource.Monotonic.markNow()
-                                }
-                            }
-                            if (progress.isComplete) {
-                                completedText = progress.text
-                            }
-                        }
-
-                        commitCompletedNovelTranslation(
-                            completedText = completedText,
-                            isCurrent = isCurrentTranslation(runToken, novel.id),
-                        ) { completed ->
-                            translationRepository.saveTranslation(
-                                novelId = novel.id,
-                                targetLanguage = targetLanguageTag,
-                                provider = config.provider,
-                                model = config.model,
-                                configFingerprint = configFingerprint,
-                                sourceMd5 = sourceMd5,
-                                translatedText = completed,
-                            )
-                        }
-                    }
-                    val translatedMetadata = metadata.await()
-
-                    if (cachedBody != null && cachedMetadata != null) {
-                        ToastUtil.safeShortToast(RStrings.ai_translation_cache_hit)
-                    } else {
-                        ToastUtil.safeShortToast(RStrings.ai_translation_success)
-                    }
-
-                    if (isCurrentTranslation(runToken, novel.id)) {
-                        val translatedParagraphs = completeTranslation(
-                            text = translatedText,
-                            metadata = translatedMetadata,
-                        )
-                        if (shouldRestoreProgressAfterTranslation(renderedStreamingBody)) {
-                            requestRestoreProgress(
-                                novelId = novel.id,
-                                paragraphs = translatedParagraphs,
-                            )
-                        }
-                    }
-                }
+                block(progressBeforeTranslation)
             } catch (cancelled: CancellationException) {
-                if (isCurrentTranslation(runToken, novel.id)) {
-                    restoreOriginalAfterTranslation(
-                        novelId = novel.id,
-                        sourceText = sourceText,
-                        progressToRestore = progressBeforeTranslation,
-                    )
-                }
                 throw cancelled
-            } catch (throwable: Throwable) {
-                if (isCurrentTranslation(runToken, novel.id)) {
-                    restoreOriginalAfterTranslation(
-                        novelId = novel.id,
-                        sourceText = sourceText,
-                        progressToRestore = progressBeforeTranslation,
-                    )
-                    handleError(throwable)
-                    ToastUtil.safeShortToast(
-                        RStrings.ai_translation_failed,
-                        throwable.message.orEmpty()
-                    )
-                }
+            } catch (error: Exception) {
+                restoreOriginalAfterTranslation(novelId, request.sourceText, progressBeforeTranslation)
+                handleError(error)
+                ToastUtil.safeShortToast(RStrings.ai_translation_failed, error.message.orEmpty())
             } finally {
-                if (translationRunToken === runToken) {
-                    translationJob = null
-                    translationRunToken = null
-                    translationNovelId = null
-                    translationRestoreProgress = null
+                if (currentCoroutineContext().isActive) {
+                    _subscribedTranslationKey.value = null
+                    pendingTranslationStop = null
                 }
             }
         }
-        translationJob = job
-        job.start()
     }
 
-    private suspend fun cancelTranslation(restoreOriginal: Boolean = true) {
-        val job = translationJob ?: return
-        val novelId = translationNovelId
-        val progressToRestore = translationRestoreProgress
-        translationJob = null
-        translationRunToken = null
-        translationNovelId = null
-        translationRestoreProgress = null
-        job.cancelAndJoin()
-        if (!restoreOriginal) return
-        novelId ?: return
-        val sourceText = sourceNovelText.trim().ifBlank { uiState.value.novelText.trim() }
-        restoreOriginalAfterTranslation(
-            novelId = novelId,
-            sourceText = sourceText,
-            progressToRestore = progressToRestore,
-        )
+    private fun cancelTranslationObservation() {
+        translationObservation?.cancel()
+        translationObservation = null
+        _subscribedTranslationKey.value = null
+        pendingTranslationStop = null
     }
 
-    private fun isCurrentTranslation(runToken: Any, novelId: Long): Boolean =
-        translationRunToken === runToken && uiState.value.novel?.id == novelId
+    private fun stopTranslation() {
+        val key = subscribedTranslationKey.value ?: return
+        pendingTranslationStop = key
+        translationCoordinator.stop(key)
+    }
 
-    private fun renderStreamingTranslation(progress: NovelTranslationStreamProgress) {
-        val spans = buildNovelTranslationSpans(
-            text = progress.text,
-            novelTextResp = uiState.value.novelTextResp,
-        )
-        updateState {
-            withStreamingTranslation(
-                translatedSpans = spans,
-                completedChunks = progress.completedChunks,
-                totalChunks = progress.totalChunks,
-            )
+    internal fun viewingTranslation(key: NovelTranslationTaskKey): AutoCloseable =
+        translationCoordinator.viewing(key)
+
+    private suspend fun observeTranslation(
+        request: NovelTranslationRequest,
+        initialTask: StateFlow<NovelTranslationTaskState>,
+        progressBeforeTranslation: NovelReadingProgress?,
+    ) {
+        val key = request.key
+        _subscribedTranslationKey.value = key
+        var currentTask = initialTask
+        while (true) {
+            val task = currentTask
+            val text = translationCoordinator.translatedText(key)
+            val terminal = coroutineScope {
+                val running = task.value as? NovelTranslationTaskState.Running
+                // 整篇正文命中缓存时，等待元数据就绪后直接显示正式段落。
+                val streaming = if (text != null && running != null && running.totalChunks > 0) {
+                    launch { observeStreamingTranslation(text, task) }
+                } else {
+                    null
+                }
+                task.first { it !is NovelTranslationTaskState.Running }.also {
+                    streaming?.cancelAndJoin()
+                }
+            }
+            when (terminal) {
+                is NovelTranslationTaskState.Completed -> {
+                    val cached = checkNotNull(
+                        translationRepository.getTranslation(key.novelId, key.targetLanguage),
+                    ) { "Completed translation cache is missing" }
+                    val renderedStreamingBody = uiState.value.showsTranslationSlices
+                    showCachedTranslation(key, cached, renderedStreamingBody = renderedStreamingBody)
+                    ToastUtil.safeShortToast(
+                        if (terminal.fromCache) RStrings.ai_translation_cache_hit else RStrings.ai_translation_success,
+                    )
+                    return
+                }
+
+                is NovelTranslationTaskState.Interrupted -> {
+                    if (terminal.reason == NovelTranslationInterruptReason.FAILED) {
+                        ToastUtil.safeShortToast(RStrings.ai_translation_failed, terminal.errorMessage.orEmpty())
+                    }
+                    showInterruptedTranslation(
+                        request = request,
+                        prefixText = text?.value.orEmpty(),
+                        prefixChunks = terminal.prefixChunks,
+                        draftChunks = terminal.draftChunks,
+                        totalChunks = terminal.totalChunks,
+                        reason = terminal.reason,
+                        progressBeforeTranslation = progressBeforeTranslation,
+                    )
+                    if (terminal.reason != NovelTranslationInterruptReason.BACKGROUND_LIMIT) return
+                    // 回到前台后协调器会为同一个键登记新的状态流。
+                    currentTask = translationCoordinator.activeTasks
+                        .mapNotNull { translationCoordinator.task(key)?.takeUnless { it === task } }
+                        .first()
+                    prepareTranslation()
+                }
+
+                is NovelTranslationTaskState.Running -> error("Translation is still running")
+            }
         }
     }
 
-    private fun completeTranslation(
+    private suspend fun observeStreamingTranslation(
+        text: StateFlow<String>,
+        task: StateFlow<NovelTranslationTaskState>,
+    ) {
+        var lastRenderedText = ""
+        var lastRenderedCompletedChunks = 0
+        var lastRenderMark = TimeSource.Monotonic.markNow()
+        text.collect { delta ->
+            val running = task.value as? NovelTranslationTaskState.Running ?: return@collect
+            if (delta == lastRenderedText) return@collect
+            val elapsed = lastRenderMark.elapsedNow()
+            val shouldRender = shouldRenderNovelTranslation(
+                text = delta,
+                lastRenderedText = lastRenderedText,
+                completedChunks = running.completedChunks,
+                lastRenderedCompletedChunks = lastRenderedCompletedChunks,
+                renderIntervalElapsed = elapsed >= STREAM_RENDER_INTERVAL,
+            )
+            if (!shouldRender) delay(STREAM_RENDER_INTERVAL - elapsed)
+            val latestText = text.value
+            val latest = task.value as? NovelTranslationTaskState.Running ?: return@collect
+            if (latestText == lastRenderedText) return@collect
+            renderStreamingTranslation(latestText)
+            updateState {
+                withStreamingTranslation(
+                    translatedSpans = persistentListOf(),
+                    completedChunks = latest.completedChunks,
+                    totalChunks = latest.totalChunks,
+                )
+            }
+            lastRenderedText = latestText
+            lastRenderedCompletedChunks = latest.completedChunks
+            lastRenderMark = TimeSource.Monotonic.markNow()
+        }
+    }
+
+    private suspend fun renderStreamingTranslation(text: String) {
+        val novelTextResp = uiState.value.novelTextResp
+        _streamingSlices.value = withIOContext {
+            if (text.isEmpty()) emptyList()
+            else splitNovelSpansForStreaming(buildNovelTranslationSpans(text, novelTextResp))
+        }
+    }
+
+    private suspend fun showInterruptedTranslation(
+        request: NovelTranslationRequest,
+        prefixText: String,
+        prefixChunks: Int,
+        draftChunks: Int,
+        totalChunks: Int,
+        reason: NovelTranslationInterruptReason?,
+        progressBeforeTranslation: NovelReadingProgress?,
+    ) {
+        val presentation = interruptedNovelTranslationPresentation(
+            prefixChunks = prefixChunks,
+            draftChunks = draftChunks,
+            totalChunks = totalChunks,
+            reason = reason,
+        )
+        if (presentation is NovelTranslationPresentation.Interrupted && presentation.prefixChunks > 0) {
+            renderStreamingTranslation(prefixText)
+            updateState { withTranslationWaiting().copy(translationPresentation = presentation) }
+        } else {
+            val novelId = request.key.novelId
+            val needsParagraphRestore = !shouldTrackNovelReadingProgress(uiState.value) &&
+                translationListAnchor == null
+            restoreOriginalAfterTranslation(
+                novelId = novelId,
+                sourceText = request.sourceText,
+                progressToRestore = progressBeforeTranslation,
+                presentation = presentation,
+            )
+            if (needsParagraphRestore) {
+                requestRestoreProgress(novelId = novelId, paragraphs = uiState.value.paragraphs)
+            }
+        }
+        displayedTranslationKey = request.key.takeUnless { presentation == NovelTranslationPresentation.Idle }
+    }
+
+    private suspend fun completeTranslation(
         text: String,
         metadata: NovelMetadataTranslation,
     ): ImmutableList<String> {
-        val spans = buildNovelTranslationSpans(
-            text = text,
-            novelTextResp = uiState.value.novelTextResp,
-        )
-        val paragraphs = spans.toProgressParagraphs()
+        val response = uiState.value.novelTextResp
+        val (spans, paragraphs) = withIOContext {
+            val spans = buildNovelTranslationSpans(text, response)
+            spans to spans.toProgressParagraphs()
+        }
         translatedNovelText = text
         updateState {
             withCompletedTranslation(
@@ -701,23 +756,28 @@ class NovelViewModel(
                 translatedCaption = metadata.caption,
             )
         }
+        _streamingSlices.value = emptyList()
         return paragraphs
     }
 
-    private fun restoreOriginalAfterTranslation(
+    private suspend fun restoreOriginalAfterTranslation(
         novelId: Long,
         sourceText: String,
         progressToRestore: NovelReadingProgress?,
+        presentation: NovelTranslationPresentation = NovelTranslationPresentation.Idle,
     ) {
-        if (uiState.value.novel?.id != novelId) return
-        val spans = NovelSpanParser
-            .buildSpans(sourceText, uiState.value.novelTextResp)
-            .toImmutableList()
-        val paragraphs = spans.toProgressParagraphs()
+        val state = uiState.value
+        if (state.novel?.id != novelId || state.loading) return
+        val (spans, paragraphs) = withIOContext {
+            val spans = NovelSpanParser.buildSpans(sourceText, state.novelTextResp).toImmutableList()
+            spans to spans.toProgressParagraphs()
+        }
+        if (uiState.value.novel?.id != novelId || uiState.value.loading) return
         if (progressToRestore != null) {
             progressSession.update(novelId, progressToRestore)
         }
         translatedNovelText = ""
+        displayedTranslationKey = null
         updateState {
             copy(
                 novelText = sourceText,
@@ -725,63 +785,40 @@ class NovelViewModel(
                 paragraphSpans = spans,
                 isTranslated = false,
                 isShowingOriginalText = false,
-                translationPresentation = NovelTranslationPresentation.Idle,
+                translationPresentation = presentation,
                 translatedTitle = "",
                 translatedCaption = "",
             )
         }
+        _streamingSlices.value = emptyList()
     }
 
     private fun deleteNovelTranslation(fallbackLanguageTag: String) {
-        if (uiState.value.isTranslating) return
-
-        val novel = uiState.value.novel ?: return
-        val sourceText = sourceNovelText.trim().ifBlank { uiState.value.novelText.trim() }
+        val state = uiState.value
+        if (state.loading || state.isTranslationRequestRunning || translationDeletion?.isActive == true) return
+        val novel = state.novel ?: return
+        val sourceText = sourceNovelText.trim().ifBlank { state.novelText.trim() }
         if (sourceText.isBlank()) return
+        val key = displayedTranslationKey
+            ?: NovelTranslationTaskKey(novel.id, resolveTargetLanguageTag(fallbackLanguageTag))
 
-        val targetLanguageTag = resolveTargetLanguageTag(fallbackLanguageTag)
-
-        launchIO(
-            onError = { throwable ->
-                handleError(throwable)
-                ToastUtil.safeShortToast(
-                    RStrings.ai_translation_failed,
-                    throwable.message.orEmpty()
-                )
-            }
+        cancelTranslationObservation()
+        translationDeletion = launchUI(
+            onError = { error ->
+                handleError(error)
+                ToastUtil.safeShortToast(RStrings.ai_translation_failed, error.message.orEmpty())
+            },
         ) {
-            translationRepository.deleteTranslation(
-                novelId = novel.id,
-                targetLanguage = targetLanguageTag,
-            )
-
-            val sourceSpans = NovelSpanParser
-                .buildSpans(sourceText, uiState.value.novelTextResp)
-                .toImmutableList()
-            val sourceParagraphs = sourceSpans.toProgressParagraphs()
-            translatedNovelText = ""
-            updateState {
-                copy(
-                    novelText = sourceText,
-                    paragraphs = sourceParagraphs,
-                    paragraphSpans = sourceSpans,
-                    isTranslated = false,
-                    isShowingOriginalText = false,
-                    translatedTitle = "",
-                    translatedCaption = "",
-                )
-            }
-
-            requestRestoreProgress(
-                novelId = novel.id,
-                paragraphs = sourceParagraphs,
-            )
+            translationCoordinator.delete(key)
+            if (uiState.value.novel?.id != novel.id || uiState.value.loading) return@launchUI
+            restoreOriginalAfterTranslation(novel.id, sourceText, progressToRestore = null)
+            requestRestoreProgress(novelId = novel.id, paragraphs = uiState.value.paragraphs)
             ToastUtil.safeShortToast(RStrings.ai_translation_deleted)
         }
     }
 
     private fun toggleDisplayOriginalText() {
-        if (uiState.value.isTranslating || !uiState.value.isTranslated) return
+        if (uiState.value.isTranslationRequestRunning || !uiState.value.isTranslated) return
 
         val novel = uiState.value.novel ?: return
         val sourceText = sourceNovelText.trim().ifBlank { uiState.value.novelText.trim() }
@@ -810,56 +847,93 @@ class NovelViewModel(
         )
     }
 
-    private fun applyReadLaterTranslation(targetLanguage: String) {
+    private fun applyTranslation(targetLanguage: String) {
         val state = uiState.value
         val novel = state.novel ?: return
-        if (state.loading || novel.id != initialNovelId || readLaterTranslationRequested) return
-        val sourceText = sourceNovelText.trim().ifBlank { state.novelText.trim() }
-        if (sourceText.isBlank()) return
-        readLaterTranslationRequested = true
-        val config = requireUserPreferenceValue.aiTranslationConfig.normalized()
-        val metadataSourceMd5 = buildNovelTranslationMetadataSourceHash(
-            title = novel.title,
-            caption = novel.caption,
-            extraBody = config.extraBody,
-        )
+        if (state.loading || state.isTranslationRequestRunning || novel.id != initialNovelId ||
+            routeTranslationRequested || translationDeletion?.isActive == true
+        ) {
+            return
+        }
+        val request = createTranslationRequest(novel, targetLanguage) ?: return
+        routeTranslationRequested = true
+        // 通知点进已在显示这份译文的阅读页时，保持当前内容和位置。
+        if (request.key == displayedTranslationKey || request.key == subscribedTranslationKey.value) return
 
-        launchIO {
-            val cached = readLaterRepository.getReadyTranslation(
-                novelId = novel.id,
-                targetLanguage = targetLanguage,
-                sourceText = sourceText,
-                config = config,
-            ) ?: return@launchIO
-            if (uiState.value.novel?.id != novel.id) return@launchIO
-
-            val translatedSpans = NovelSpanParser
-                .buildSpans(cached.translatedText, uiState.value.novelTextResp)
-                .toImmutableList()
-            val translatedParagraphs = translatedSpans.toProgressParagraphs()
-            val hasMatchingMetadata = cached.metadataSourceMd5 == metadataSourceMd5 &&
-                    cached.translatedTitle.isNotBlank()
-            translatedNovelText = cached.translatedText
-            updateState {
-                copy(
-                    novelText = cached.translatedText,
-                    paragraphs = translatedParagraphs,
-                    paragraphSpans = translatedSpans,
-                    isTranslated = true,
-                    isShowingOriginalText = false,
-                    translatedTitle = cached.translatedTitle.takeIf {
-                        hasMatchingMetadata
-                    }.orEmpty(),
-                    translatedCaption = cached.translatedCaption.takeIf {
-                        hasMatchingMetadata
-                    }.orEmpty(),
-                )
+        launchTranslationObservation(request) { progressBeforeTranslation ->
+            val key = request.key
+            val initialTask = translationCoordinator.task(key)
+            val draft = if (initialTask == null) {
+                withIOContext { translationCoordinator.inspectDrafts(request) }
+            } else {
+                null
             }
-            requestRestoreProgress(
-                novelId = novel.id,
-                paragraphs = translatedParagraphs,
+            val task = initialTask ?: translationCoordinator.task(key)
+            if (task != null) {
+                if (task.value is NovelTranslationTaskState.Running) prepareTranslation()
+                observeTranslation(request, task, progressBeforeTranslation)
+                return@launchTranslationObservation
+            }
+            if (draft != null) {
+                showInterruptedTranslation(
+                    request = request,
+                    prefixText = draft.prefixText,
+                    prefixChunks = draft.prefixChunks,
+                    draftChunks = draft.draftChunks,
+                    totalChunks = draft.totalChunks,
+                    reason = null,
+                    progressBeforeTranslation = progressBeforeTranslation,
+                )
+                return@launchTranslationObservation
+            }
+
+            val metadataSourceMd5 = buildNovelTranslationMetadataSourceHash(
+                title = request.title,
+                caption = request.caption,
+                extraBody = request.config.extraBody,
+            )
+            val cached = translationRepository.getTranslation(key.novelId, key.targetLanguage)
+                ?.takeIf {
+                    it.provider == request.config.provider && it.model == request.config.model &&
+                        it.configFingerprint == request.configFingerprint && it.translatedText.isNotBlank() &&
+                        it.sourceMd5 == buildNovelTranslationSourceHash(request.sourceText, request.config.extraBody) &&
+                        it.hasMatchingMetadata(metadataSourceMd5)
+                }
+                ?: readLaterRepository.getReadyTranslation(
+                    novelId = key.novelId,
+                    targetLanguage = key.targetLanguage,
+                    sourceText = request.sourceText,
+                    config = request.config,
+                )
+                ?: return@launchTranslationObservation
+            showCachedTranslation(
+                key = key,
+                cached = cached,
+                showMetadata = cached.hasMatchingMetadata(metadataSourceMd5),
             )
             ToastUtil.safeShortToast(RStrings.ai_translation_cache_hit)
+        }
+    }
+
+    private fun NovelTranslationCache.hasMatchingMetadata(sourceMd5: String): Boolean =
+        metadataSourceMd5 == sourceMd5 && translatedTitle.isNotBlank()
+
+    private suspend fun showCachedTranslation(
+        key: NovelTranslationTaskKey,
+        cached: NovelTranslationCache,
+        showMetadata: Boolean = true,
+        renderedStreamingBody: Boolean = false,
+    ) {
+        val paragraphs = completeTranslation(
+            text = cached.translatedText,
+            metadata = NovelMetadataTranslation(
+                title = cached.translatedTitle.takeIf { showMetadata }.orEmpty(),
+                caption = cached.translatedCaption.takeIf { showMetadata }.orEmpty(),
+            ),
+        )
+        displayedTranslationKey = key
+        if (shouldRestoreProgressAfterTranslation(renderedStreamingBody)) {
+            requestRestoreProgress(novelId = key.novelId, paragraphs = paragraphs)
         }
     }
 
@@ -962,23 +1036,36 @@ class NovelViewModel(
     }
 
     private fun resolveTargetLanguageTag(fallbackLanguageTag: String): String {
-        return requireUserPreferenceValue.appLanguage
-            ?.takeIf { it.isNotBlank() }
-            ?: fallbackLanguageTag.ifBlank { "en" }
+        return resolveNovelTranslationTargetLanguage(
+            appLanguage = requireUserPreferenceValue.appLanguage,
+            currentLocaleTag = fallbackLanguageTag,
+        )
     }
 }
 
 private val STREAM_RENDER_INTERVAL = 50.milliseconds
 
 internal fun shouldRenderNovelTranslation(
-    progress: NovelTranslationStreamProgress,
-    renderedFirstDelta: Boolean,
+    text: String,
+    lastRenderedText: String,
+    completedChunks: Int,
     lastRenderedCompletedChunks: Int,
     renderIntervalElapsed: Boolean,
-): Boolean = !renderedFirstDelta ||
-        progress.isComplete ||
-        progress.completedChunks > lastRenderedCompletedChunks ||
-        renderIntervalElapsed
+): Boolean = lastRenderedText.isEmpty() ||
+    !text.startsWith(lastRenderedText) ||
+    completedChunks > lastRenderedCompletedChunks ||
+    renderIntervalElapsed
+
+internal fun interruptedNovelTranslationPresentation(
+    prefixChunks: Int,
+    draftChunks: Int,
+    totalChunks: Int,
+    reason: NovelTranslationInterruptReason?,
+): NovelTranslationPresentation = if (draftChunks == 0) {
+    NovelTranslationPresentation.Idle
+} else {
+    NovelTranslationPresentation.Interrupted(prefixChunks, draftChunks, totalChunks, reason)
+}
 
 internal fun shouldApplyNovelScopedUpdate(
     currentNovelId: Long?,
@@ -1034,22 +1121,6 @@ internal fun buildNovelTranslationSpans(
 ): ImmutableList<NovelSpanData> = NovelSpanParser
     .buildSpans(text, novelTextResp)
     .toImmutableList()
-
-internal suspend fun commitCompletedNovelTranslation(
-    completedText: String?,
-    isCurrent: Boolean,
-    saveTranslation: suspend (String) -> Unit,
-): String {
-    val completed = requireNotNull(completedText) {
-        "AI translation stream ended before completion."
-    }
-    currentCoroutineContext().ensureActive()
-    check(isCurrent) {
-        "Translation run is no longer active."
-    }
-    saveTranslation(completed)
-    return completed
-}
 
 private fun AiTranslationConfig.normalized(): AiTranslationConfig {
     return copy(

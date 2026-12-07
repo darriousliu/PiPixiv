@@ -249,6 +249,7 @@ internal data class OpenAiStreamFrame(
     val delta: String = "",
     val completed: Boolean = false,
     val error: String? = null,
+    val reasoning: Boolean = false,
 )
 
 internal fun openAiStreamEvents(
@@ -262,6 +263,9 @@ internal fun openAiStreamEvents(
         val frame = parseOpenAiStreamFrame(data, apiType)
         frame.error?.let { error ->
             throw IllegalStateException(error)
+        }
+        if (frame.reasoning) {
+            emit(AiTextStreamEvent.Reasoning)
         }
         if (frame.delta.isNotEmpty()) {
             accumulated.append(frame.delta)
@@ -308,12 +312,12 @@ internal fun parseOpenAiStreamFrame(
             val choice = payload["choices"]?.jsonArrayOrNull()?.firstOrNull()?.jsonObjectOrNull()
                 ?: return OpenAiStreamFrame()
             val delta = choice["delta"]?.jsonObjectOrNull()
-                ?.get("content")
-                .let(::extractOpenAiStreamContent)
             val finishReason = choice["finish_reason"]
             OpenAiStreamFrame(
-                delta = delta,
+                delta = extractOpenAiStreamContent(delta?.get("content")),
                 completed = finishReason != null && finishReason !is JsonNull,
+                reasoning = !delta?.get("reasoning_content").stringOrNull().isNullOrEmpty() ||
+                    !delta?.get("reasoning").stringOrNull().isNullOrEmpty(),
             )
         }
 
@@ -321,6 +325,9 @@ internal fun parseOpenAiStreamFrame(
             "response.output_text.delta" -> OpenAiStreamFrame(
                 delta = payload["delta"].stringOrNull().orEmpty()
             )
+
+            "response.reasoning_summary_text.delta", "response.reasoning_text.delta" ->
+                OpenAiStreamFrame(reasoning = true)
 
             "response.completed" -> OpenAiStreamFrame(completed = true)
             "response.failed", "response.incomplete", "error" -> OpenAiStreamFrame(

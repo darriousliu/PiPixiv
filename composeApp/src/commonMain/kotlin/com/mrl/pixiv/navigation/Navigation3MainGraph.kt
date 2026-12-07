@@ -7,7 +7,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -415,7 +419,7 @@ fun Navigation3MainGraph(
             NovelScreen(
                 novelId = it.novelId,
                 markerPage = it.markerPage,
-                readLaterTargetLanguage = it.readLaterTargetLanguage,
+                translationTargetLanguage = it.translationTargetLanguage,
             )
         }
         entry<Destination.NovelSeries> {
@@ -463,7 +467,23 @@ fun Navigation3MainGraph(
                 color = MaterialTheme.colorScheme.background,
                 contentColor = MaterialTheme.colorScheme.onBackground,
             ) {
-                BoxWithConstraints(modifier.fillMaxSize()) {
+                // 不使用 BoxWithConstraints 包裹 NavDisplay，避免 iOS 后台快照旋转在
+                // Recomposer 帧外调用 measureAndLayout() 时触发子组合重组与场景切换竞态。
+                val density = LocalDensity.current
+                val windowContainerSize = LocalWindowInfo.current.containerSize
+                var measuredViewportSize by remember { mutableStateOf<IntSize?>(null) }
+                val viewportSize = measuredViewportSize ?: windowContainerSize
+                val maxWidth = with(density) { viewportSize.width.toDp() }
+                val maxHeight = with(density) { viewportSize.height.toDp() }
+                Box(
+                    modifier
+                        .fillMaxSize()
+                        .onSizeChanged { size ->
+                            if (size.width > 0 && size.height > 0 && measuredViewportSize != size) {
+                                measuredViewportSize = size
+                            }
+                        },
+                ) {
                     val adaptiveInfo = currentWindowAdaptiveInfoV2()
                     val allowSplit =
                         adaptiveInfo.windowPosture.separatingVerticalHingeBounds.isEmpty()

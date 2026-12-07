@@ -215,7 +215,7 @@ sealed class Destination : NavKey {
     data class NovelDetail(
         val novelId: Long,
         val markerPage: Int? = null,
-        val readLaterTargetLanguage: String? = null,
+        val translationTargetLanguage: String? = null,
     ) : Destination()
 
     @Serializable

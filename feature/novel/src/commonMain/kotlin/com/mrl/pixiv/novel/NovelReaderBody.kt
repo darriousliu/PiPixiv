@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,11 +27,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -52,6 +55,9 @@ import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.ai_translation_in_progress
+import com.mrl.pixiv.strings.ai_translation_interrupted_cached
+import com.mrl.pixiv.strings.ai_translation_interrupted_translated
+import com.mrl.pixiv.strings.ai_translation_resume
 import com.mrl.pixiv.strings.page_index
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -66,29 +72,136 @@ internal fun novelReaderLineHeight(fontSize: Int, lineSpacingSp: Int): TextUnit 
         .coerceAtLeast(fontSize.toFloat()).sp
 
 @Composable
-internal fun NovelTranslationLoading(
+internal fun NovelTranslationStatus(
     centered: Boolean,
     modifier: Modifier = Modifier,
+    interrupted: NovelTranslationPresentation.Interrupted? = null,
+    onResume: () -> Unit = {},
+    statusText: String? = null,
 ) {
+    val progress = statusText ?: interrupted?.let {
+        if (it.prefixChunks > 0) {
+            stringResource(RStrings.ai_translation_interrupted_translated, it.prefixChunks, it.totalChunks)
+        } else {
+            stringResource(RStrings.ai_translation_interrupted_cached, it.draftChunks, it.totalChunks)
+        }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (centered) {
-                    Modifier.heightIn(min = 240.dp)
-                } else {
-                    Modifier.padding(vertical = 24.dp)
+                when {
+                    centered -> Modifier.heightIn(min = 240.dp)
+                    statusText != null -> Modifier
+                    else -> Modifier.padding(vertical = 24.dp)
                 }
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
-        Text(
-            text = stringResource(RStrings.ai_translation_in_progress),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (progress == null) {
+            CircularWavyProgressIndicator(modifier = Modifier.size(32.dp))
+            Text(
+                text = stringResource(RStrings.ai_translation_in_progress),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            FlowRow(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = progress,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = onResume) {
+                    Text(text = stringResource(RStrings.ai_translation_resume))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 正文段落共享的排版与主题配置，在 LazyColumn 外层解析一次并下传，避免每个列表项重复查询 CompositionLocal。
+ */
+internal data class NovelParagraphStyleConfig(
+    val bodyStyle: TextStyle,
+    val chapterStyle: TextStyle,
+    val bodyAnnotationStyle: TextStyle,
+    val chapterAnnotationStyle: TextStyle,
+    val bodyGlyphAscentPx: Float,
+    val chapterGlyphAscentPx: Float,
+    val bodyTopSlopPx: Float,
+    val chapterTopSlopPx: Float,
+    val linkColor: Color,
+    val imageWidthFraction: Float,
+)
+
+@Composable
+internal fun rememberNovelParagraphStyleConfig(
+    fontSize: Int,
+    lineSpacingSp: Int,
+): NovelParagraphStyleConfig {
+    val density = LocalDensity.current
+    val baseBody = MaterialTheme.typography.bodyLarge
+    val linkColor = MaterialTheme.colorScheme.primary
+    val contentColor = LocalContentColor.current
+    val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+    return remember(
+        fontSize,
+        lineSpacingSp,
+        density,
+        baseBody,
+        linkColor,
+        contentColor,
+        isWidthAtLeastMedium,
+    ) {
+        val bodyStyle = baseBody.copy(
+            fontSize = fontSize.sp,
+            lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp),
         )
+        val chapterFontSize = (fontSize * NovelParagraphKind.Chapter.fontScale).roundToInt()
+        val chapterStyle = baseBody.copy(
+            fontSize = chapterFontSize.sp,
+            lineHeight = novelReaderLineHeight(chapterFontSize, lineSpacingSp),
+            fontWeight = FontWeight.Bold,
+        )
+        val bodyAnnotationFontSize = (fontSize * ANNOTATION_FONT_SCALE).sp
+        val chapterAnnotationFontSize = (chapterFontSize * ANNOTATION_FONT_SCALE).sp
+        val annotationLineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both,
+        )
+        val bodyAnnotationStyle = bodyStyle.copy(
+            color = bodyStyle.color.takeOrElse { contentColor },
+            fontSize = bodyAnnotationFontSize,
+            lineHeight = bodyAnnotationFontSize,
+            lineHeightStyle = annotationLineHeightStyle,
+        )
+        val chapterAnnotationStyle = chapterStyle.copy(
+            color = chapterStyle.color.takeOrElse { contentColor },
+            fontSize = chapterAnnotationFontSize,
+            lineHeight = chapterAnnotationFontSize,
+            lineHeightStyle = annotationLineHeightStyle,
+        )
+        with(density) {
+            NovelParagraphStyleConfig(
+                bodyStyle = bodyStyle,
+                chapterStyle = chapterStyle,
+                bodyAnnotationStyle = bodyAnnotationStyle,
+                chapterAnnotationStyle = chapterAnnotationStyle,
+                bodyGlyphAscentPx = fontSize.sp.toPx() * GLYPH_ASCENT_RATIO,
+                chapterGlyphAscentPx = chapterFontSize.sp.toPx() * GLYPH_ASCENT_RATIO,
+                bodyTopSlopPx = fontSize.sp.toPx() * ANNOTATION_FONT_SCALE,
+                chapterTopSlopPx = chapterFontSize.sp.toPx() * ANNOTATION_FONT_SCALE,
+                linkColor = linkColor,
+                imageWidthFraction = if (isWidthAtLeastMedium) 0.75f else 1f,
+            )
+        }
     }
 }
 
@@ -104,12 +217,17 @@ internal fun NovelParagraph(
     onUploadedImageClick: (String) -> Unit,
     onLinkClick: (String) -> Unit,
     onPageJump: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    styleConfig: NovelParagraphStyleConfig? = null,
+    selectable: Boolean = true,
+    revealState: NovelSpanRevealState? = null,
 ) {
-    val paragraphModifier = Modifier
+    val resolvedStyleConfig = styleConfig ?: rememberNovelParagraphStyleConfig(fontSize, lineSpacingSp)
+    val paragraphModifier = modifier
         .fillMaxWidth()
         .padding(horizontal = novelReaderParagraphHorizontalPadding)
-    val onTextLayout = { layoutResult: TextLayoutResult ->
-        onParagraphTextLayout(paragraphIndex, layoutResult)
+    val onTextLayout: (TextLayoutResult) -> Unit = remember(onParagraphTextLayout, paragraphIndex) {
+        { layoutResult -> onParagraphTextLayout(paragraphIndex, layoutResult) }
     }
 
     val image = when (span) {
@@ -123,14 +241,16 @@ internal fun NovelParagraph(
         else -> null
     }
     if (image != null) {
-        val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
-        Box(modifier = paragraphModifier, contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier = paragraphModifier.novelImageReveal(revealState),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             // 阅读进度按段落的文字布局定位，图片段落也回报一个不可见字符的布局。
             HiddenParagraphText(onTextLayout = onTextLayout)
             NovelParagraphImage(
                 image = image,
                 // 平板与桌面上图片居中，占正文列宽的 75%
-                widthFraction = if (isWidthAtLeastMedium) 0.75f else 1f,
+                widthFraction = resolvedStyleConfig.imageWidthFraction,
             )
         }
         return
@@ -141,25 +261,47 @@ internal fun NovelParagraph(
         indication = null,
         onClick = onContentClick
     )
-    val textParagraph: @Composable (String, List<NovelTextMark>, NovelParagraphKind) -> Unit =
-        { value, marks, kind ->
-            NovelTextParagraph(
-                value = value,
-                marks = marks,
-                kind = kind,
-                fontSize = fontSize,
-                lineSpacingSp = lineSpacingSp,
-                onTextLayout = onTextLayout,
-                onLinkClick = onLinkClick,
-                onPageJump = onPageJump,
-                modifier = textModifier,
-            )
-        }
     when (span) {
-        is NovelSpanData.Text -> textParagraph(span.value, span.marks, NovelParagraphKind.Body)
-        is NovelSpanData.Chapter -> textParagraph(span.value, span.marks, NovelParagraphKind.Chapter)
+        is NovelSpanData.Text -> NovelTextParagraph(
+            value = span.value,
+            marks = span.marks,
+            kind = NovelParagraphKind.Body,
+            styleConfig = resolvedStyleConfig,
+            onTextLayout = onTextLayout,
+            onLinkClick = onLinkClick,
+            onPageJump = onPageJump,
+            modifier = textModifier,
+            selectable = selectable,
+            revealState = revealState,
+        )
+
+        is NovelSpanData.Chapter -> NovelTextParagraph(
+            value = span.value,
+            marks = span.marks,
+            kind = NovelParagraphKind.Chapter,
+            styleConfig = resolvedStyleConfig,
+            onTextLayout = onTextLayout,
+            onLinkClick = onLinkClick,
+            onPageJump = onPageJump,
+            modifier = textModifier,
+            selectable = selectable,
+            revealState = revealState,
+        )
+
         // 没有图片地址时显示原始标记
-        is NovelSpanData.PixivImage -> textParagraph(span.token, emptyList(), NovelParagraphKind.Body)
+        is NovelSpanData.PixivImage -> NovelTextParagraph(
+            value = span.token,
+            marks = emptyList(),
+            kind = NovelParagraphKind.Body,
+            styleConfig = resolvedStyleConfig,
+            onTextLayout = onTextLayout,
+            onLinkClick = onLinkClick,
+            onPageJump = onPageJump,
+            modifier = textModifier,
+            selectable = selectable,
+            revealState = revealState,
+        )
+
         is NovelSpanData.UploadedImage, NovelSpanData.NewPage ->
             HiddenParagraphText(onTextLayout = onTextLayout, modifier = textModifier)
     }
@@ -177,32 +319,36 @@ private fun NovelTextParagraph(
     value: String,
     marks: List<NovelTextMark>,
     kind: NovelParagraphKind,
-    fontSize: Int,
-    lineSpacingSp: Int,
+    styleConfig: NovelParagraphStyleConfig,
     onTextLayout: (TextLayoutResult) -> Unit,
     onLinkClick: (String) -> Unit,
     onPageJump: (Int) -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
+    selectable: Boolean = true,
+    revealState: NovelSpanRevealState? = null,
 ) {
     if (value.isBlank()) {
-        SelectionContainer {
+        if (selectable) {
+            SelectionContainer {
+                HiddenParagraphText(onTextLayout = onTextLayout, modifier = modifier)
+            }
+        } else {
             HiddenParagraphText(onTextLayout = onTextLayout, modifier = modifier)
         }
         return
     }
 
-    val scaledFontSize = (fontSize * kind.fontScale).roundToInt()
-    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(
-        fontSize = scaledFontSize.sp,
-        lineHeight = novelReaderLineHeight(scaledFontSize, lineSpacingSp)
-    )
     val textStyle = when (kind) {
-        NovelParagraphKind.Body -> bodyStyle
-        NovelParagraphKind.Chapter -> bodyStyle.copy(fontWeight = FontWeight.Bold)
+        NovelParagraphKind.Body -> styleConfig.bodyStyle
+        NovelParagraphKind.Chapter -> styleConfig.chapterStyle
     }
-    val linkColor = MaterialTheme.colorScheme.primary
-    val pageLabels = marks.filterIsInstance<NovelTextMark.PageJump>()
-        .associate { it.page to stringResource(RStrings.page_index, it.page) }
+    val linkColor = styleConfig.linkColor
+    val pageLabels = if (marks.isEmpty()) {
+        emptyMap()
+    } else {
+        marks.filterIsInstance<NovelTextMark.PageJump>()
+            .associate { it.page to stringResource(RStrings.page_index, it.page) }
+    }
     val richText = remember(value, marks, linkColor, pageLabels, onLinkClick, onPageJump) {
         buildNovelRichText(
             value = value,
@@ -213,48 +359,78 @@ private fun NovelTextParagraph(
             onPageJump = onPageJump,
         )
     }
-    var layout by remember(richText) { mutableStateOf<TextLayoutResult?>(null) }
+    val layoutHolder = remember { NovelTextLayoutHolder() }
+    val topSlopPx = if (richText.annotations.isEmpty()) {
+        0f
+    } else {
+        when (kind) {
+            NovelParagraphKind.Body -> styleConfig.bodyTopSlopPx
+            NovelParagraphKind.Chapter -> styleConfig.chapterTopSlopPx
+        }
+    }
+    val revealModifier = if (revealState == null) {
+        Modifier
+    } else {
+        Modifier.novelTextReveal(
+            revealState = revealState,
+            layoutHolder = layoutHolder,
+            displayLength = richText.text.length,
+            displayOffset = richText.displayOffset,
+            topSlopPx = topSlopPx,
+        )
+    }
     val annotationModifier = if (richText.annotations.isEmpty()) {
         Modifier
     } else {
         val measurer = rememberTextMeasurer()
-        val annotationFontSize = (scaledFontSize * ANNOTATION_FONT_SCALE).sp
-        val annotationStyle = textStyle.copy(
-            color = textStyle.color.takeOrElse { LocalContentColor.current },
-            fontSize = annotationFontSize,
-            lineHeight = annotationFontSize,
-            lineHeightStyle = LineHeightStyle(
-                alignment = LineHeightStyle.Alignment.Center,
-                trim = LineHeightStyle.Trim.Both,
-            ),
-        )
-        Modifier.drawWithCache {
-            val placed = layout?.let {
-                placeAnnotations(
-                    layout = it,
-                    annotations = richText.annotations,
-                    measurer = measurer,
-                    style = annotationStyle,
-                    glyphAscent = scaledFontSize.sp.toPx() * GLYPH_ASCENT_RATIO,
-                )
-            }.orEmpty()
-            onDrawWithContent {
-                drawContent()
-                placed.forEach { drawText(it.layout, topLeft = it.topLeft) }
+        val annotationStyle = when (kind) {
+            NovelParagraphKind.Body -> styleConfig.bodyAnnotationStyle
+            NovelParagraphKind.Chapter -> styleConfig.chapterAnnotationStyle
+        }
+        val glyphAscentPx = when (kind) {
+            NovelParagraphKind.Body -> styleConfig.bodyGlyphAscentPx
+            NovelParagraphKind.Chapter -> styleConfig.chapterGlyphAscentPx
+        }
+        val annotationCache = remember(richText, annotationStyle, glyphAscentPx) {
+            PlacedAnnotationCache()
+        }
+        Modifier.drawWithContent {
+            drawContent()
+            val currentLayout = layoutHolder.result
+            if (currentLayout != null &&
+                currentLayout.layoutInput.text.length == richText.text.length
+            ) {
+                if (annotationCache.layout !== currentLayout) {
+                    annotationCache.layout = currentLayout
+                    annotationCache.placed = placeAnnotations(
+                        layout = currentLayout,
+                        annotations = richText.annotations,
+                        measurer = measurer,
+                        style = annotationStyle,
+                        glyphAscent = glyphAscentPx,
+                    )
+                }
+                annotationCache.placed.forEach { drawText(it.layout, topLeft = it.topLeft) }
             }
         }
     }
 
-    SelectionContainer {
+    val textContent: @Composable () -> Unit = {
         Text(
             text = richText.text,
             style = textStyle,
             onTextLayout = {
-                layout = it
+                layoutHolder.result = it
                 onTextLayout(it)
             },
-            modifier = modifier.then(annotationModifier),
+            // 揭示遮罩位于注音修饰符外层，使正文与注音/傍点共用同一柔边羽化渐变。
+            modifier = modifier.then(revealModifier).then(annotationModifier),
         )
+    }
+    if (selectable) {
+        SelectionContainer { textContent() }
+    } else {
+        textContent()
     }
 }
 
@@ -330,6 +506,7 @@ private const val GLYPH_ASCENT_RATIO = 0.88f
 private class NovelRichText(
     val text: AnnotatedString,
     val annotations: List<NovelTextMark>,
+    val displayOffset: (Int) -> Int,
 )
 
 private fun buildNovelRichText(
@@ -390,13 +567,18 @@ private fun buildNovelRichText(
             }
         }
     }
-    return NovelRichText(text, annotations)
+    return NovelRichText(text, annotations, ::displayOffset)
 }
 
 private class PlacedAnnotation(
     val layout: TextLayoutResult,
     val topLeft: Offset,
 )
+
+private class PlacedAnnotationCache {
+    var layout: TextLayoutResult? = null
+    var placed: List<PlacedAnnotation> = emptyList()
+}
 
 /** 傍点放在每个字上方，注音居中放在正文上方；注音跨行时只放在第一行那一段上。 */
 private fun placeAnnotations(

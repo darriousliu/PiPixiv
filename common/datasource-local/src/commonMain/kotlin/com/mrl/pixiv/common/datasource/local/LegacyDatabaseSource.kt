@@ -43,7 +43,7 @@ internal class LegacyDatabaseSource(private val connection: SQLiteConnection) {
     }
 
     init {
-        require(version in 0..10) { "Unsupported legacy database version $version" }
+        require(version in 0..11) { "Unsupported legacy database version $version" }
     }
 
     private val tables = connection.prepare("PRAGMA main.table_list").use { statement ->

@@ -24,6 +24,8 @@ import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
+import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
+import com.mrl.pixiv.common.util.NotificationPermissionGate
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.strings.add_to_read_later
@@ -112,9 +114,10 @@ private fun NovelReadLaterAction(
     content: @Composable (isAdded: Boolean, onClick: () -> Unit) -> Unit,
 ) {
     val preference by requireUserPreferenceFlow.collectAsStateWithLifecycle()
-    val targetLanguage = preference.appLanguage
-        ?.takeIf { it.isNotBlank() }
-        ?: LocalLocale.current.toLanguageTag().ifBlank { "en" }
+    val targetLanguage = resolveNovelTranslationTargetLanguage(
+        appLanguage = preference.appLanguage,
+        currentLocaleTag = LocalLocale.current.toLanguageTag(),
+    )
     val itemFlow = remember(novel.id, targetLanguage) {
         repository.observeItem(
             novelId = novel.id,
@@ -141,6 +144,7 @@ private fun NovelReadLaterAction(
                         config = config,
                     )
                     if (config.apiKey.isNotBlank()) {
+                        NotificationPermissionGate.request()
                         RStrings.read_later_added
                     } else {
                         RStrings.read_later_saved

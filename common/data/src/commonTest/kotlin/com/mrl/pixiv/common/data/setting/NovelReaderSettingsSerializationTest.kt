@@ -30,6 +30,7 @@ class NovelReaderSettingsSerializationTest {
             novelReaderSettings = NovelReaderSettings(
                 fontSize = 24,
                 lineSpacingSp = 6,
+                stickToBottomDuringTranslation = true,
             )
         )
 
@@ -48,5 +49,6 @@ class NovelReaderSettingsSerializationTest {
         assertEquals("ja", decoded.appLanguage)
         assertEquals(SettingTheme.DARK.name, decoded.theme)
         assertEquals(NovelReaderSettings(), decoded.novelReaderSettings)
+        assertEquals(false, decoded.novelReaderSettings.stickToBottomDuringTranslation)
     }
 }

@@ -2,6 +2,7 @@ package com.mrl.pixiv.ios
 
 import com.mrl.pixiv.IosBackgroundDownloads
 import com.mrl.pixiv.MainViewController
+import com.mrl.pixiv.common.util.ContinuedProcessingBridge
 import com.mrl.pixiv.common.util.PhotoUtil
 import com.mrl.pixiv.common.util.ZipUtil
 import com.mrl.pixiv.di.Initialization
@@ -14,12 +15,13 @@ object PiPixiv {
     fun initialize(
         zipUtil: ZipUtil,
         photoUtil: PhotoUtil,
+        continuedProcessing: ContinuedProcessingBridge,
     ) {
         if (initialized) return
         initialized = true
         Initialization.initKoin {
             initIOSKoin(
-                di = listOf(zipUtil, photoUtil),
+                di = listOf(zipUtil, photoUtil, continuedProcessing),
             )
         }
     }

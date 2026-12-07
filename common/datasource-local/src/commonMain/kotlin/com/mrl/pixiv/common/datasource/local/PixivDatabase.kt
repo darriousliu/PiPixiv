@@ -16,19 +16,21 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 
 @Database(
     entities = [
         DownloadEntity::class,
         NovelTranslationEntity::class,
+        NovelTranslationChunkEntity::class,
         BlockIllustEntity::class,
         BlockNovelEntity::class,
         BlockTagEntity::class,
         BlockCommentEntity::class,
         BlockUserEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 @ConstructedBy(PixivDatabaseConstructor::class)
@@ -327,6 +329,29 @@ abstract class PixivDatabase : RoomDatabase() {
                     connection.execSQL("PRAGMA main.secure_delete = $secureDeleteMode")
                 }
                 connection.execSQL("ALTER TABLE novel_translation_new RENAME TO novel_translation")
+            }
+        }
+
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE novel_translation_chunk (
+                        novelId INTEGER NOT NULL,
+                        targetLanguage TEXT NOT NULL,
+                        chunkIndex INTEGER NOT NULL,
+                        chunkCount INTEGER NOT NULL,
+                        provider TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        configFingerprint TEXT NOT NULL,
+                        sourceMd5 TEXT NOT NULL,
+                        chunkPlanVersion INTEGER NOT NULL,
+                        translatedText TEXT NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(novelId, targetLanguage, chunkIndex)
+                    )
+                    """.trimIndent()
+                )
             }
         }
     }

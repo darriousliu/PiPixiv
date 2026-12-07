@@ -7,6 +7,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 sealed interface AiTextStreamEvent {
+    /**
+     * 推理模型思考期间收到推理增量时发出，只用于存活信号和进度推进。
+     * 事件不含任何文本，消费方不得将它拼入译文。
+     */
+    data object Reasoning : AiTextStreamEvent
+
     data class Delta(val text: String) : AiTextStreamEvent
 
     data class Completed(val text: String) : AiTextStreamEvent

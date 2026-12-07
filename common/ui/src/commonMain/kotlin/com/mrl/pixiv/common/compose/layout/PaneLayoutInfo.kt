@@ -1,16 +1,21 @@
 package com.mrl.pixiv.common.compose.layout
 
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
 
@@ -38,17 +43,25 @@ fun PaneHost(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize(), propagateMinConstraints = true) {
-        val fallback = if (!constraints.hasBoundedWidth || !constraints.hasBoundedHeight) {
-            currentPaneLayoutInfo().size
-        } else {
-            DpSize.Zero
-        }
-        val size = DpSize(
-            width = if (constraints.hasBoundedWidth) maxWidth else fallback.width,
-            height = if (constraints.hasBoundedHeight) maxHeight else fallback.height,
-        )
-        val info = remember(size, role, isSplit) { paneLayoutInfo(size, role, isSplit) }
+    // 不使用 BoxWithConstraints/SubcomposeLayout，避免在导航场景切换时把条目内容拆到独立子组合，
+    // 导致退出场景的排除状态晚于新场景测量生效而触发 SaveableStateHolder 重复 key 崩溃。
+    val density = LocalDensity.current
+    val fallbackSize = currentPaneLayoutInfo().size
+    var measuredIntSize by remember { mutableStateOf<IntSize?>(null) }
+    val size = measuredIntSize?.let { intSize ->
+        with(density) { DpSize(intSize.width.toDp(), intSize.height.toDp()) }
+    } ?: fallbackSize
+    val info = remember(size, role, isSplit) { paneLayoutInfo(size, role, isSplit) }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onSizeChanged { intSize ->
+                if (intSize.width > 0 && intSize.height > 0 && measuredIntSize != intSize) {
+                    measuredIntSize = intSize
+                }
+            },
+        propagateMinConstraints = true,
+    ) {
         CompositionLocalProvider(LocalPaneLayoutInfo provides info, content = content)
     }
 }

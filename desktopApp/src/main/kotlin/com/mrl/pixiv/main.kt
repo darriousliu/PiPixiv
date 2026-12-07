@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
@@ -17,7 +18,10 @@ import com.mrl.pixiv.common.network.imageNetworkFetcher
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.BindDesktopWindowServices
+import com.mrl.pixiv.common.util.LocaleHelper
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.applyDesktopAppLocale
+import com.mrl.pixiv.common.util.resolveAppLayoutDirection
 import com.mrl.pixiv.di.Initialization
 import com.mrl.pixiv.strings.app_name
 import dev.nucleusframework.application.DecoratedWindow
@@ -32,27 +36,31 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
-import java.util.Locale
 
 fun main(args: Array<String>) {
     if (runDesktopAotTrainingIfRequested()) return
     configureZoomImageMainThreadChecker()
     FileKit.init(appId = "PiPixiv")
     Initialization.initKoin()
-    setDefaultLocale()
+    val defaultLocale = applyDesktopAppLocale(SettingRepository.userPreferenceFlow.value.appLanguage)
     AppUtil.init(PlatformContext.INSTANCE, FLAVOR)
     installTaoFatalErrorReporting()
     nucleusApplication(
         args = args,
         enableSingleInstance = false,
-        defaultLocale = Locale.getDefault(),
+        defaultLocale = defaultLocale,
     ) {
-        val appName = stringResource(RStrings.app_name)
         val preferences by SettingRepository.userPreferenceFlow.collectAsState()
+        val appName = stringResource(RStrings.app_name)
+        val layoutDirection = resolveAppLayoutDirection(
+            appLanguage = preferences.appLanguage,
+            fallbackLanguageTag = LocaleHelper.currentLanguageTag(),
+        )
         ProvideDesktopTheme(theme = preferences.theme) { darkTheme ->
             NucleusDecoratedWindowTheme(isDark = darkTheme) {
                 CompositionLocalProvider(
-                    LocalKeyEventFlow provides remember { MutableSharedFlow() }
+                    LocalKeyEventFlow provides remember { MutableSharedFlow() },
+                    LocalLayoutDirection provides layoutDirection,
                 ) {
                     val flow = LocalKeyEventFlow.current as MutableSharedFlow
                     val scope = rememberCoroutineScope()
@@ -89,10 +97,4 @@ fun main(args: Array<String>) {
             }
         }
     }
-}
-
-private fun setDefaultLocale() {
-    val [language, region] = SettingRepository.userPreferenceFlow.value.appLanguage?.split("-")
-        ?.let { it[0] to it.getOrNull(1).orEmpty() } ?: return
-    Locale.setDefault(Locale.of(language, region))
 }

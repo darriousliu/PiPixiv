@@ -50,6 +50,7 @@ fun buildGlobalDatabase(path: Path = globalDatabasePath()): PixivDatabase {
             PixivDatabase.MIGRATION_7_8,
             PixivDatabase.MIGRATION_8_9,
             PixivDatabase.MIGRATION_9_10,
+            PixivDatabase.MIGRATION_10_11,
         )
         .build()
 }

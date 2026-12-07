@@ -24,7 +24,7 @@ class OpenAiStreamParserTest {
     fun terminalFrameStopsCollectionEvenWhenTransportStaysOpen() = runTest {
         val events = openAiStreamEvents(
             dataFrames = flow {
-                emit("""{"choices":[{"delta":{"content":"done"},"finish_reason":null}]}""")
+                emit("""{"choices":[{"delta":{"reasoning_content":"internal","content":"done"},"finish_reason":null}]}""")
                 emit("[DONE]")
                 awaitCancellation()
             },
@@ -33,6 +33,7 @@ class OpenAiStreamParserTest {
 
         assertEquals(
             listOf(
+                AiTextStreamEvent.Reasoning,
                 AiTextStreamEvent.Delta("done"),
                 AiTextStreamEvent.Completed("done"),
             ),
@@ -54,6 +55,27 @@ class OpenAiStreamParserTest {
         assertEquals("你好", delta.delta)
         assertTrue(!delta.completed)
         assertTrue(finished.completed)
+    }
+
+    @Test
+    fun responsesStreamEmitsReasoningWithoutAddingItToCompletedText() = runTest {
+        val events = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"response.reasoning_summary_text.delta","delta":"internal"}""")
+                emit("""{"type":"response.output_text.delta","delta":"Hello"}""")
+                emit("""{"type":"response.completed"}""")
+            },
+            apiType = OpenAiApiType.RESPONSES,
+        ).toList()
+
+        assertEquals(
+            listOf(
+                AiTextStreamEvent.Reasoning,
+                AiTextStreamEvent.Delta("Hello"),
+                AiTextStreamEvent.Completed("Hello"),
+            ),
+            events,
+        )
     }
 
     @Test
