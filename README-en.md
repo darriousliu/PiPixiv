@@ -129,7 +129,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 ## Download
 
-Current source version: **2.8.2**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
+Current source version: **2.8.3**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
 
 | Platform | Requirement | Package |
 | --- | --- | --- |
