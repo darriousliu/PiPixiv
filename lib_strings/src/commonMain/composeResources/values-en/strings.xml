@@ -342,6 +342,8 @@
     <string name="ai_translation_notification_paused_title">AI translation paused</string>
     <string name="ai_translation_notification_paused_text">Open the app to resume translation</string>
     <string name="ai_translation_stop">Stop</string>
+    <string name="novel_translation_stick_to_bottom">Stick to bottom while translating</string>
+    <string name="novel_translation_stick_to_bottom_desc">Automatically scroll to follow streaming translation</string>
     <string name="block_illust">Block illustrations</string>
     <string name="block_novel">Block novels</string>
     <string name="no_blocked_items">No blocked content</string>

@@ -1,5 +1,7 @@
 package com.mrl.pixiv.novel
 
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -42,9 +44,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -75,11 +82,15 @@ import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.cover
 import com.mrl.pixiv.strings.word_count
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
@@ -197,6 +208,160 @@ internal fun NovelReaderContent(
     val latestParagraphSpans by rememberUpdatedState(state.paragraphSpans)
     val latestOnStreamingCompletedAnchor by rememberUpdatedState(onStreamingCompletedAnchor)
     val latestParagraphStartIndex by rememberUpdatedState(paragraphStartIndex)
+    val isStreamingActive = state.showsTranslationSlices && state.isTranslationRequestRunning
+    val latestIsStreamingActive by rememberUpdatedState(isStreamingActive)
+    val pauseThresholdPx = with(density) { 4.dp.toPx() }
+    val resumeThresholdPx = with(density) { 24.dp.roundToPx() }
+    val followController = remember(novel.id, pauseThresholdPx, resumeThresholdPx) {
+        NovelStreamingFollowController(
+            enabled = state.stickToBottomDuringTranslation,
+            pauseThresholdPx = pauseThresholdPx,
+            resumeThresholdPx = resumeThresholdPx,
+        )
+    }
+    var isUserDragging by remember(listState) { mutableStateOf(false) }
+
+    LaunchedEffect(listState) {
+        var activeDrags = 0
+        listState.interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Start -> {
+                    activeDrags++
+                    isUserDragging = true
+                }
+
+                is DragInteraction.Stop, is DragInteraction.Cancel -> {
+                    activeDrags = (activeDrags - 1).coerceAtLeast(0)
+                    isUserDragging = activeDrags > 0
+                }
+            }
+        }
+    }
+    LaunchedEffect(state.stickToBottomDuringTranslation) {
+        followController.updateEnabled(state.stickToBottomDuringTranslation)
+    }
+    LaunchedEffect(novel.id, isStreamingActive) {
+        if (isStreamingActive) {
+            followController.resetForNewStream()
+        }
+    }
+    // 用户上滑暂停跟随后，监听其滑回底部的状态并在抵底或静止落入底部阈值时自动恢复跟随。
+    LaunchedEffect(
+        novel.id,
+        isStreamingActive,
+        followController.enabled,
+        followController.pausedByUser,
+    ) {
+        if (!isStreamingActive || !followController.enabled || !followController.pausedByUser) {
+            return@LaunchedEffect
+        }
+        snapshotFlow {
+            val layoutInfo = listState.layoutInfo
+            Triple(
+                listState.canScrollForward,
+                layoutInfo.distanceToBottomPx(),
+                listState.isScrollInProgress,
+            )
+        }
+            .distinctUntilChanged()
+            .collect { (canScrollForward, distanceToBottomPx, isScrollInProgress) ->
+                followController.onViewportPositionChanged(
+                    canScrollForward = canScrollForward,
+                    distanceToBottomPx = distanceToBottomPx,
+                    isScrollInProgress = isScrollInProgress,
+                )
+            }
+    }
+    val isActivelyFollowing = isStreamingActive && followController.shouldFollow
+    LaunchedEffect(novel.id, isActivelyFollowing) {
+        if (!isActivelyFollowing) return@LaunchedEffect
+        var stuckDistance = -1
+        var stuckTotalItems = -1
+        while (true) {
+            snapshotFlow {
+                val layoutInfo = listState.layoutInfo
+                val distance = layoutInfo.distanceToBottomPx()
+                val totalItems = layoutInfo.totalItemsCount
+                val ready = !isUserDragging &&
+                    !listState.isScrollInProgress &&
+                    totalItems > 0 &&
+                    listState.canScrollForward &&
+                    distance > 0
+                ready && (distance != stuckDistance || totalItems != stuckTotalItems)
+            }.first { it }
+            stuckDistance = -1
+            stuckTotalItems = -1
+
+            var lastFrameNanos = 0L
+            while (followController.shouldFollow && !isUserDragging) {
+                val layoutInfo = listState.layoutInfo
+                val totalItems = layoutInfo.totalItemsCount
+                if (totalItems == 0 || !listState.canScrollForward) break
+                val distance = layoutInfo.distanceToBottomPx()
+                if (distance <= 0) break
+
+                val viewportHeight = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset)
+                    .coerceAtLeast(1)
+                if (distance == Int.MAX_VALUE || distance > viewportHeight) {
+                    // 底部超出当前一屏（如中途开启开关或并发分片整块到达），先定位到末尾项再平滑贴底。
+                    if (!scrollToItemSafely(listState, totalItems - 1)) break
+                    lastFrameNanos = 0L
+                    withFrameNanos { }
+                    continue
+                }
+
+                val dtSeconds = withFrameNanos { frameNanos ->
+                    val dt = if (lastFrameNanos == 0L) {
+                        STREAMING_FOLLOW_DEFAULT_FRAME_DT_SECONDS
+                    } else {
+                        ((frameNanos - lastFrameNanos) / 1_000_000_000f)
+                            .coerceIn(0f, STREAMING_FOLLOW_MAX_FRAME_DT_SECONDS)
+                    }
+                    lastFrameNanos = frameNanos
+                    dt
+                }
+                if (!followController.shouldFollow || isUserDragging || listState.isScrollInProgress) {
+                    break
+                }
+                val latestLayoutInfo = listState.layoutInfo
+                val latestDistance = latestLayoutInfo.distanceToBottomPx()
+                if (latestDistance <= 0 || !listState.canScrollForward) break
+                if (latestDistance == Int.MAX_VALUE || latestDistance > viewportHeight) {
+                    continue
+                }
+                val step = computeStreamingFollowStepPx(
+                    distanceToBottomPx = latestDistance,
+                    dtSeconds = dtSeconds,
+                )
+                val consumed = scrollBySafely(listState, step)
+                if (consumed <= 0.5f) {
+                    if (!isUserDragging && !listState.isScrollInProgress) {
+                        stuckDistance = latestDistance
+                        stuckTotalItems = latestLayoutInfo.totalItemsCount
+                    }
+                    break
+                }
+            }
+        }
+    }
+    val followNestedScrollConnection = remember(followController) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (latestIsStreamingActive && source == NestedScrollSource.UserInput) {
+                    when {
+                        consumed.y > 0f -> followController.onUserScrollDelta(consumed.y)
+                        consumed.y < 0f || available.y < 0f ->
+                            followController.onUserScrollDelta(minOf(consumed.y, available.y))
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
 
     LaunchedEffect(revealController) {
         revealController.runAnimationLoop()
@@ -292,8 +457,9 @@ internal fun NovelReaderContent(
         }
     }
 
-    val onPageJump: (Int) -> Unit = remember(scope, listState, paragraphStartIndex) {
+    val onPageJump: (Int) -> Unit = remember(scope, listState, paragraphStartIndex, followController) {
         { page ->
+            followController.pauseByUserAction()
             scope.launch {
                 val activeSpans = latestCommittedSlices.value
                     .takeIf { it.isNotEmpty() }
@@ -316,7 +482,10 @@ internal fun NovelReaderContent(
 
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(followNestedScrollConnection)
+                .layout { measurable, constraints ->
                 val contentWidth = density.novelReaderContentWidthPx(constraints.maxWidth)
                 if (lastMeasuredContentWidth[0] != contentWidth) {
                     lastMeasuredContentWidth[0] = contentWidth
@@ -661,3 +830,22 @@ internal fun resolveNovelMetadataText(
 ): String = translated.takeIf {
     isTranslated && !isShowingOriginalText && it.isNotBlank()
 } ?: original
+
+private suspend fun scrollBySafely(listState: LazyListState, deltaPx: Float): Float {
+    return try {
+        listState.scrollBy(deltaPx)
+    } catch (cancelled: CancellationException) {
+        if (!currentCoroutineContext().isActive) throw cancelled
+        0f
+    }
+}
+
+private suspend fun scrollToItemSafely(listState: LazyListState, index: Int): Boolean {
+    return try {
+        listState.scrollToItem(index)
+        true
+    } catch (cancelled: CancellationException) {
+        if (!currentCoroutineContext().isActive) throw cancelled
+        false
+    }
+}

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.unfilled.Info
 import androidx.compose.material3.Button
@@ -55,6 +56,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -80,6 +82,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -125,6 +132,8 @@ import com.mrl.pixiv.strings.novel_hidden
 import com.mrl.pixiv.strings.novel_marker
 import com.mrl.pixiv.strings.novel_marker_page
 import com.mrl.pixiv.strings.novel_table_of_contents
+import com.mrl.pixiv.strings.novel_translation_stick_to_bottom
+import com.mrl.pixiv.strings.novel_translation_stick_to_bottom_desc
 import com.mrl.pixiv.strings.novel_work_information
 import com.mrl.pixiv.strings.regenerate_translation
 import com.mrl.pixiv.strings.share_link
@@ -932,6 +941,9 @@ fun NovelScreen(
                     viewModel.dispatch(NovelIntent.ToggleBottomSheet)
                     requestTranslation()
                 },
+                onStickToBottomDuringTranslationChange = {
+                    viewModel.dispatch(NovelIntent.UpdateStickToBottomDuringTranslation(it))
+                },
                 onAiSetting = {
                     viewModel.dispatch(NovelIntent.ToggleBottomSheet)
                     navigationManager.navigateToAiTranslationSettingScreen()
@@ -974,7 +986,7 @@ private fun sheetSegmentColors() =
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NovelBottomSheetContent(
+internal fun NovelBottomSheetContent(
     state: NovelState,
     currentMarkerPage: Int,
     onToggleMarker: () -> Unit,
@@ -985,6 +997,7 @@ private fun NovelBottomSheetContent(
     onToggleDisplayedText: () -> Unit,
     onDeleteTranslation: () -> Unit,
     onRegenerateTranslation: () -> Unit,
+    onStickToBottomDuringTranslationChange: (Boolean) -> Unit,
     onAiSetting: () -> Unit,
     isNovelBlocked: Boolean,
     onBlockNovel: () -> Unit,
@@ -1126,16 +1139,15 @@ private fun NovelBottomSheetContent(
             val showTranslationActions = state.isTranslated && !state.isTranslationRequestRunning
             val showDeleteTranslation =
                 showTranslationActions || state.translationPresentation is NovelTranslationPresentation.Interrupted
-            val translationCount = when {
-                showTranslationActions -> 4
-                showDeleteTranslation -> 2
-                else -> 1
-            }
+            val translationCount = 2 +
+                (if (showTranslationActions) 2 else 0) +
+                (if (showDeleteTranslation) 1 else 0)
+            var translationItemIndex = 0
 
             if (showTranslationActions) {
                 SegmentedListItem(
                     onClick = rememberThrottleClick(onClick = onRegenerateTranslation),
-                    shapes = ListItemDefaults.segmentedShapes(0, translationCount),
+                    shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
                     content = {
                         Text(text = stringResource(RStrings.regenerate_translation))
                     },
@@ -1152,7 +1164,7 @@ private fun NovelBottomSheetContent(
 
                 SegmentedListItem(
                     onClick = rememberThrottleClick(onClick = onToggleDisplayedText),
-                    shapes = ListItemDefaults.segmentedShapes(1, translationCount),
+                    shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
                     content = {
                         Text(
                             text = stringResource(
@@ -1188,7 +1200,7 @@ private fun NovelBottomSheetContent(
             if (showDeleteTranslation) {
                 SegmentedListItem(
                     onClick = rememberThrottleClick(onClick = onDeleteTranslation),
-                    shapes = ListItemDefaults.segmentedShapes(translationCount - 2, translationCount),
+                    shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
                     content = {
                         Text(text = stringResource(RStrings.delete_translation))
                     },
@@ -1205,8 +1217,41 @@ private fun NovelBottomSheetContent(
             }
 
             SegmentedListItem(
+                onClick = {
+                    onStickToBottomDuringTranslationChange(!state.stickToBottomDuringTranslation)
+                },
+                shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
+                content = {
+                    Text(text = stringResource(RStrings.novel_translation_stick_to_bottom))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        role = Role.Switch
+                        toggleableState = ToggleableState(state.stickToBottomDuringTranslation)
+                    },
+                leadingContent = {
+                    Icon(
+                        imageVector = Icons.Rounded.VerticalAlignBottom,
+                        contentDescription = null,
+                    )
+                },
+                supportingContent = {
+                    Text(text = stringResource(RStrings.novel_translation_stick_to_bottom_desc))
+                },
+                trailingContent = {
+                    Switch(
+                        checked = state.stickToBottomDuringTranslation,
+                        onCheckedChange = null,
+                    )
+                },
+                verticalAlignment = Alignment.CenterVertically,
+                colors = colors,
+            )
+
+            SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = onAiSetting),
-                shapes = ListItemDefaults.segmentedShapes(translationCount - 1, translationCount),
+                shapes = ListItemDefaults.segmentedShapes(translationItemIndex, translationCount),
                 content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
                 modifier = Modifier
                     .fillMaxWidth(),

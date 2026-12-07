@@ -488,4 +488,77 @@ class NovelTranslationRenderTest {
         assertFalse(controller.hasPendingAnimation())
         assertFalse(controller.isActive)
     }
+
+    @Test
+    fun streamingFollowControllerDefaultsOffAndPausesThenResumesAtBottom() {
+        val controller = NovelStreamingFollowController(
+            enabled = false,
+            pauseThresholdPx = 12f,
+            resumeThresholdPx = 48,
+        )
+        assertFalse(controller.shouldFollow)
+
+        // 开启持久化设置后开始跟随；小于抖动阈值的轻微上滑不误触发暂停。
+        controller.updateEnabled(true)
+        assertTrue(controller.shouldFollow)
+        controller.onUserScrollDelta(4f)
+        assertTrue(controller.shouldFollow)
+
+        // 向下滚动清零累计上滑抖动；随后真正上滑越过阈值则暂停跟随，但不关闭开关本身。
+        controller.onUserScrollDelta(-20f)
+        controller.onUserScrollDelta(10f)
+        assertTrue(controller.shouldFollow)
+        controller.onUserScrollDelta(4f)
+        assertTrue(controller.enabled)
+        assertTrue(controller.pausedByUser)
+        assertFalse(controller.shouldFollow)
+
+        // 未主动向下滚动时，即使视口参数接近底部也不会误恢复。
+        controller.onViewportPositionChanged(
+            canScrollForward = true,
+            distanceToBottomPx = 16,
+            isScrollInProgress = false,
+        )
+        assertTrue(controller.pausedByUser)
+
+        // 用户向下滚动并在停止后落入底部阈值内，自动恢复跟随。
+        controller.onUserScrollDelta(-30f)
+        controller.onViewportPositionChanged(
+            canScrollForward = true,
+            distanceToBottomPx = 80,
+            isScrollInProgress = false,
+        )
+        assertTrue(controller.pausedByUser)
+
+        controller.onViewportPositionChanged(
+            canScrollForward = true,
+            distanceToBottomPx = 24,
+            isScrollInProgress = false,
+        )
+        assertFalse(controller.pausedByUser)
+        assertTrue(controller.shouldFollow)
+
+        // 页码跳转暂停后，滑到底部极限或开启新一轮流式翻译都能恢复跟随。
+        controller.pauseByUserAction()
+        assertFalse(controller.shouldFollow)
+        controller.onUserScrollDelta(-10f)
+        controller.onViewportPositionChanged(
+            canScrollForward = false,
+            distanceToBottomPx = 0,
+            isScrollInProgress = true,
+        )
+        assertTrue(controller.shouldFollow)
+
+        controller.pauseByUserAction()
+        controller.resetForNewStream()
+        assertTrue(controller.shouldFollow)
+    }
+
+    @Test
+    fun streamingFollowStepClampsToRemainingDistance() {
+        assertEquals(0f, computeStreamingFollowStepPx(0, 1f / 60f))
+        assertEquals(1f, computeStreamingFollowStepPx(1, 1f / 60f))
+        val step = computeStreamingFollowStepPx(120, 1f / 60f)
+        assertTrue(step > STREAMING_FOLLOW_MIN_STEP_PX && step < 120f)
+    }
 }

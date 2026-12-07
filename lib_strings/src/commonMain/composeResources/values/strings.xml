@@ -353,6 +353,8 @@
     <string name="ai_translation_notification_paused_title">AI 翻译已暂停</string>
     <string name="ai_translation_notification_paused_text">打开 App 后继续翻译</string>
     <string name="ai_translation_stop">停止</string>
+    <string name="novel_translation_stick_to_bottom">翻译时吸附底部</string>
+    <string name="novel_translation_stick_to_bottom_desc">开启后跟随流式翻译自动滚动到底部</string>
     <string name="block_illust">屏蔽插画</string>
     <string name="block_novel">屏蔽小说</string>
     <string name="no_blocked_items">暂无屏蔽内容</string>

@@ -87,6 +87,8 @@ data class NovelState internal constructor(
     val novelText: String = "",
     val fontSize: Int = NovelReaderSettings.DEFAULT_FONT_SIZE,
     val lineSpacingSp: Int = NovelReaderSettings.DEFAULT_LINE_SPACING_SP,
+    val stickToBottomDuringTranslation: Boolean =
+        NovelReaderSettings.DEFAULT_STICK_TO_BOTTOM_DURING_TRANSLATION,
     val isBookmarked: Boolean = false,
     val markerPage: Int? = null,
     val markerUpdating: Boolean = false,
@@ -121,6 +123,7 @@ private fun initialNovelState(): NovelState {
     return NovelState(
         fontSize = settings.fontSize,
         lineSpacingSp = settings.lineSpacingSp,
+        stickToBottomDuringTranslation = settings.stickToBottomDuringTranslation,
     )
 }
 
@@ -150,6 +153,7 @@ sealed class NovelIntent : ViewIntent {
     data class ToggleMarker(val page: Int) : NovelIntent()
     data class UpdateFontSize(val size: Int) : NovelIntent()
     data class UpdateLineSpacing(val spacing: Int) : NovelIntent()
+    data class UpdateStickToBottomDuringTranslation(val enabled: Boolean) : NovelIntent()
     data object ToggleBottomSheet : NovelIntent()
     data object ShareNovel : NovelIntent()
     data object ExportToTxt : NovelIntent()
@@ -215,6 +219,8 @@ class NovelViewModel(
             is NovelIntent.ToggleMarker -> toggleMarker(intent.page)
             is NovelIntent.UpdateFontSize -> updateFontSize(intent.size)
             is NovelIntent.UpdateLineSpacing -> updateLineSpacing(intent.spacing)
+            is NovelIntent.UpdateStickToBottomDuringTranslation ->
+                updateStickToBottomDuringTranslation(intent.enabled)
             is NovelIntent.ToggleBottomSheet -> toggleBottomSheet()
             is NovelIntent.ShareNovel -> shareNovel()
             is NovelIntent.ExportToTxt -> exportToTxt()
@@ -445,11 +451,18 @@ class NovelViewModel(
         requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
     }
 
+    private fun updateStickToBottomDuringTranslation(enabled: Boolean) {
+        if (enabled == uiState.value.stickToBottomDuringTranslation) return
+        updateState { copy(stickToBottomDuringTranslation = enabled) }
+        persistNovelReaderSettings()
+    }
+
     private fun persistNovelReaderSettings() {
         SettingRepository.setNovelReaderSettings(
             NovelReaderSettings(
                 fontSize = uiState.value.fontSize,
                 lineSpacingSp = uiState.value.lineSpacingSp,
+                stickToBottomDuringTranslation = uiState.value.stickToBottomDuringTranslation,
             )
         )
     }
