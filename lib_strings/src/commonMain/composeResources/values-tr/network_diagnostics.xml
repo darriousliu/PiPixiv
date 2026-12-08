@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">Ağ ayarları değişti. Yeni ayarları kullanmak için yeniden denetleyin.</string>
     <string name="network_diagnostic_dns">DNS çözümleme</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">Web uç noktaları</string>
     <string name="network_diagnostic_website">Pixiv web sitesi</string>
     <string name="network_diagnostic_login">Oturum açma uç noktası</string>
     <string name="network_diagnostic_image">Görsel indirme</string>
     <string name="network_diagnostic_pending">Bekliyor</string>
     <string name="network_diagnostic_passed">Erişilebilir</string>
-    <string name="network_diagnostic_requires_login">Erişildi, oturum açmak gerekiyor</string>
+    <string name="network_diagnostic_requires_login">Erişilebilir (denetim oturum bilgisi olmadan yapılır)</string>
     <string name="network_diagnostic_canceled">İptal edildi</string>
     <string name="network_diagnostic_not_observed">Gözlemlenmedi</string>
     <string name="network_diagnostic_proxy_dns">Hedef sunucunun DNS çözümlemesi gözlemlenmedi. Bağlantı proxy üzerinden kuruldu.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">Denenen rota: %1$s</string>
     <string name="network_diagnostic_reused">Bağlantı yeniden kullanıldı</string>
     <string name="network_diagnostic_time">%1$s ms</string>
-    <string name="network_diagnostic_bytes">%1$s bayt okundu</string>
     <string name="network_diagnostic_failed_stage">Hata aşaması: %1$s</string>
     <string name="network_diagnostic_web_http_only">Web denetimleri yalnızca HTTP uç noktalarını doğrular.</string>
     <string name="network_diagnostic_stage_connect">Bağlantı</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">Görsel tam olarak indirilemedi</string>
     <string name="network_diagnostic_dns_host_unknown">DNS sorgusundaki alan adı gözlemlenmedi</string>
     <string name="network_diagnostic_failure_proxy_target">iOS bu cihazdaki görsel kaynaklarına doğrudan bağlanır. İstek atlandı.</string>
+    <string name="network_diagnostic_copy_report">Denetim raporunu kopyala</string>
+    <string name="network_diagnostic_report_copied">Denetim raporu kopyalandı</string>
+    <string name="network_diagnostic_ready_hint">App API, web ve görsel bağlantısını denetle</string>
+    <string name="network_diagnostic_connection_mode">Bağlantı</string>
+    <string name="network_diagnostic_endpoints">Uç noktalar</string>
+    <string name="network_diagnostic_summary_all_passed">Tüm denetimler başarılı</string>
+    <string name="network_diagnostic_summary_partial_failed">Bazı denetimler başarısız oldu</string>
+    <string name="network_diagnostic_summary_all_failed">Tüm denetimler başarısız oldu</string>
+    <string name="network_diagnostic_summary_passed_count">Başarılı: %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">Proxy ile</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6 geri dönüşü</string>
+    <string name="network_diagnostic_sni_encrypted">Şifreli SNI</string>
+    <string name="network_diagnostic_sni_omitted">SNI yok</string>
+    <string name="network_diagnostic_sni_rejected">ECH reddedildi</string>
+    <string name="network_diagnostic_route_label">Gözlemlenen rota</string>
+    <string name="network_diagnostic_attempted_route_label">Denenen rota</string>
+    <string name="network_diagnostic_dns_hosts_count">Alan adı: %1$d</string>
 </resources>
