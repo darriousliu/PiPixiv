@@ -7,6 +7,7 @@ import com.mrl.pixiv.common.repository.BrowsingHistoryRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalNovel
+import com.mrl.pixiv.common.repository.util.filterVisibleNovel
 
 class LocalHistoryNovelPagingSource(
     private val browsingHistoryRepository: BrowsingHistoryRepository,
@@ -22,7 +23,7 @@ class LocalHistoryNovelPagingSource(
                 limit = params.loadSize,
                 offset = offset,
             )
-            val data = rawData.let { novels ->
+            val data = rawData.filterVisibleNovel().let { novels ->
                 if (requireUserPreferenceValue.isR18Enabled) {
                     novels
                 } else {

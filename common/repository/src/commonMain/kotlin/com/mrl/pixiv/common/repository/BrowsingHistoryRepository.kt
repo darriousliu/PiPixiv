@@ -7,6 +7,8 @@ import com.mrl.pixiv.common.datasource.local.AccountDatabaseProvider
 import com.mrl.pixiv.common.datasource.local.AccountHandle
 import com.mrl.pixiv.common.datasource.local.entity.IllustHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
+import com.mrl.pixiv.common.repository.util.isVisibleArtwork
 import com.mrl.pixiv.common.util.currentTimeMillis
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -35,7 +37,8 @@ class BrowsingHistoryRepository(
         val settings = requireUserPreferenceValue.historySettings.normalized()
         if (!settings.enabled || illusts.isEmpty()) return
 
-        val uniqueIllusts = illusts.distinctBy { it.id }
+        val uniqueIllusts = illusts.filterVisibleIllust().distinctBy { it.id }
+        if (uniqueIllusts.isEmpty()) return
         val account = databases.requireCurrent()
         val isPremium = requireUserInfoValue.let { it.user.id == account.userId && it.profile.isPremium }
         val dao = account.db.browsingHistoryDao()
@@ -62,7 +65,7 @@ class BrowsingHistoryRepository(
 
     suspend fun recordNovel(novel: Novel) {
         val settings = requireUserPreferenceValue.historySettings.normalized()
-        if (!settings.enabled) return
+        if (!settings.enabled || !novel.isVisibleArtwork()) return
 
         val account = databases.requireCurrent()
         val isPremium = requireUserInfoValue.let { it.user.id == account.userId && it.profile.isPremium }

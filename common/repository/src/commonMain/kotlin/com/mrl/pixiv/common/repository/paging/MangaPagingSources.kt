@@ -12,13 +12,14 @@ import com.mrl.pixiv.common.repository.ReadingRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
 import kotlinx.coroutines.CancellationException
 
-/** Apply the same local age/tag filters as the existing illustration feeds. */
+/** 沿用现有插画列表的可见性、年龄分级与标签屏蔽筛选。 */
 fun List<Illust>.visibleMangaWorks(): List<Illust> =
-    (if (requireUserPreferenceValue.isR18Enabled) this else filterNormalIllust())
+    filterVisibleIllust()
+        .let { if (requireUserPreferenceValue.isR18Enabled) it else it.filterNormalIllust() }
         .filterBlockedTags()
-        .filter { it.visible != false && it.isMuted != true }
 
 class MangaSeriesPagingSource(
     private val seriesId: Long,

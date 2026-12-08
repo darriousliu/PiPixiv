@@ -7,6 +7,7 @@ import com.mrl.pixiv.common.repository.BrowsingHistoryRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
 
 class LocalHistoryIllustPagingSource(
     private val browsingHistoryRepository: BrowsingHistoryRepository,
@@ -22,7 +23,7 @@ class LocalHistoryIllustPagingSource(
                 limit = params.loadSize,
                 offset = offset,
             )
-            val data = rawData.let { illusts ->
+            val data = rawData.filterVisibleIllust().let { illusts ->
                 if (requireUserPreferenceValue.isR18Enabled) {
                     illusts
                 } else {

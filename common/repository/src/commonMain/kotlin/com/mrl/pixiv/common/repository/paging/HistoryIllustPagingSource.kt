@@ -7,6 +7,7 @@ import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
 import com.mrl.pixiv.common.repository.util.queryParams
 import org.koin.core.annotation.Factory
 
@@ -26,10 +27,11 @@ class HistoryIllustPagingSource : PagingSource<String, Illust>() {
                 )
             }
             val query = resp.nextUrl
+            val visibleIllusts = resp.illusts.filterVisibleIllust().distinctBy { it.id }
             val illusts = if (requireUserPreferenceValue.isR18Enabled) {
-                resp.illusts.distinctBy { it.id }
+                visibleIllusts
             } else {
-                resp.illusts.distinctBy { it.id }.filterNormalIllust()
+                visibleIllusts.filterNormalIllust()
             }.filterBlockedTags()
             LoadResult.Page(
                 data = illusts,

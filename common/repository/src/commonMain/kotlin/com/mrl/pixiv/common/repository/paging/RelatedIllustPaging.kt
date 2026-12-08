@@ -8,12 +8,16 @@ import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
 import com.mrl.pixiv.common.repository.util.queryParams
 
 class RelatedIllustPaging(
     private val illustId: Long
 ) : PagingSource<String, Illust>() {
     override suspend fun load(params: LoadParams<String>): LoadResult<String, Illust> {
+        if (illustId <= 0) {
+            return LoadResult.Page(data = emptyList(), prevKey = null, nextKey = null)
+        }
         return try {
             val resp = if (params.key.isNullOrEmpty()) {
                 PixivRepository.getIllustRelated(
@@ -26,10 +30,11 @@ class RelatedIllustPaging(
                 )
             }
             val query = resp.nextUrl
+            val visibleIllusts = resp.illusts.filterVisibleIllust().distinctBy { it.id }
             val illusts = if (requireUserPreferenceValue.isR18Enabled) {
-                resp.illusts.distinctBy { it.id }
+                visibleIllusts
             } else {
-                resp.illusts.distinctBy { it.id }.filterNormalIllust()
+                visibleIllusts.filterNormalIllust()
             }.filterBlockedTags()
             LoadResult.Page(
                 data = illusts,

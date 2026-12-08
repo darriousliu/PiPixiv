@@ -1041,12 +1041,14 @@ private fun UserFollowInfo(
     avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     val user = illust.user
+    val hasValidUser = user.id > 0
     ArtworkAuthor(
         user = user,
         isFollowed = isFollowed,
         isUpdating = FollowState.isUpdating(user.id),
-        onOpen = { navToUserDetailScreen(user.id) },
+        onOpen = { if (hasValidUser) navToUserDetailScreen(user.id) },
         onFollow = {
+            if (!hasValidUser) return@ArtworkAuthor
             if (isFollowed) FollowState.unFollowUser(user.id) else FollowState.followUser(user.id)
         },
         modifier = modifier,

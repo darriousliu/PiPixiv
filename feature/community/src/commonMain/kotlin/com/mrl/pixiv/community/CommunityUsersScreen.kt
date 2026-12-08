@@ -43,6 +43,7 @@ import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.isSelf
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
+import com.mrl.pixiv.common.repository.util.isVisibleArtwork
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
 import com.mrl.pixiv.common.router.NavigationManager
@@ -151,7 +152,7 @@ private fun CommunityUserCard(preview: CommunityUserPreview, navigationManager: 
     val openProfile = { navigationManager.navigateToProfileDetailScreen(user.id) }
     // Keep relationship information available without exposing muted/locally blocked previews.
     val works = if (preview.isMuted || locallyBlocked) emptyList() else preview.illusts
-        .filter { it.visible != false && (preference.isR18Enabled || it.xRestrict == XRestrict.Normal) }
+        .filter { it.isVisibleArtwork() && (preference.isR18Enabled || it.xRestrict == XRestrict.Normal) }
         .filterBlockedTags()
         .take(3)
     CommunityUserCardContent(

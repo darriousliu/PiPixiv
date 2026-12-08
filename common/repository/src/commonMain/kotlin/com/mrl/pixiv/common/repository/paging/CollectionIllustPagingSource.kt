@@ -29,10 +29,11 @@ class CollectionIllustPagingSource(
             }
             val currentRestrict = params.key?.restrict ?: query.restrict
             val query = resp.nextUrl?.queryParams
+            val validIllusts = resp.illusts.filter { it.id > 0 }.distinctBy { it.id }
             val illusts = if (requireUserPreferenceValue.isR18Enabled) {
-                resp.illusts.distinctBy { it.id }
+                validIllusts
             } else {
-                resp.illusts.distinctBy { it.id }.filterNormalIllust()
+                validIllusts.filterNormalIllust()
             }.filterBlockedTags()
             if (currentRestrict != Restrict.ALL) {
                 illusts.forEach {

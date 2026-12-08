@@ -29,6 +29,7 @@ import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.SearchRepository
 import com.mrl.pixiv.common.repository.paging.RelatedIllustPaging
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
@@ -147,7 +148,7 @@ class PictureViewModel(
     private val imageHttpClient: RoutedHttpClient<HttpClient> by inject(named<ImageClient>())
     private val downloadManager: DownloadManager by inject()
     val relatedIllusts = Pager(PagingConfig(pageSize = 20)) {
-        RelatedIllustPaging(illust?.id ?: illustId!!)
+        RelatedIllustPaging(illust?.id ?: illustId ?: 0L)
     }.flow.cachedIn(viewModelScope)
 
     private val cachedDownloadSize = mutableMapOf<Int, Long>()
@@ -177,10 +178,12 @@ class PictureViewModel(
     init {
         when {
             illust != null -> {
-                dispatch(PictureAction.GetUserIllustsIntent(illust.user.id))
+                if (illust.user.id > 0) {
+                    dispatch(PictureAction.GetUserIllustsIntent(illust.user.id))
+                }
             }
 
-            illustId != null -> {
+            illustId != null && illustId > 0 -> {
                 dispatch(PictureAction.GetIllustDetail(illustId))
             }
         }
@@ -266,6 +269,7 @@ class PictureViewModel(
     }
 
     private fun getIllustDetail(illustId: Long) {
+        if (illustId <= 0) return
         launchIO {
             val resp = PixivRepository.getIllustDetail(
                 illustId = illustId,
@@ -274,7 +278,9 @@ class PictureViewModel(
             updateState {
                 copy(illust = resp.illust)
             }
-            getUserIllusts(resp.illust.user.id)
+            if (resp.illust.user.id > 0) {
+                getUserIllusts(resp.illust.user.id)
+            }
         }
     }
 
@@ -374,13 +380,14 @@ class PictureViewModel(
     }
 
     private fun getUserIllusts(userId: Long) {
+        if (userId <= 0) return
         launchIO {
             val resp = PixivRepository.getUserIllusts(
                 userId = userId,
                 type = Type.Illust.value
             )
             updateState {
-                copy(userIllusts = resp.illusts.toImmutableList())
+                copy(userIllusts = resp.illusts.filterVisibleIllust().toImmutableList())
             }
         }
     }
