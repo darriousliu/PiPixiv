@@ -65,7 +65,7 @@ class WebViewDeferredDestroyerTest {
 
         assertEquals(1, quiesceCount)
         assertEquals(0, nativeDestroyCount)
-        assertEquals(WebViewDestroyState.WaitingForRenderDrain, destroyer.state)
+        assertEquals(WebViewDestroyState.Draining, destroyer.state)
         assertTrue(destroyer.isTearingDown)
 
         // 第一帧与第二帧结束后仍需等待 RenderThread 排空延迟。
@@ -106,7 +106,7 @@ class WebViewDeferredDestroyerTest {
 
         attached = false
         destroyer.onDetachedFromWindow()
-        assertEquals(WebViewDestroyState.WaitingForRenderDrain, destroyer.state)
+        assertEquals(WebViewDestroyState.Draining, destroyer.state)
 
         repeat(WebViewDeferredDestroyer.REQUIRED_FRAME_BARRIERS) {
             scheduler.runNextFrame()
@@ -144,7 +144,7 @@ class WebViewDeferredDestroyerTest {
         destroyer.requestDestroy()
 
         assertEquals(1, quiesceCount)
-        assertEquals(WebViewDestroyState.WaitingForRenderDrain, destroyer.state)
+        assertEquals(WebViewDestroyState.Draining, destroyer.state)
         assertEquals(1, scheduler.frames.size)
 
         repeat(WebViewDeferredDestroyer.REQUIRED_FRAME_BARRIERS) {

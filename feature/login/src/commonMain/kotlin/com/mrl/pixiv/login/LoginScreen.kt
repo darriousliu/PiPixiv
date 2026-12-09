@@ -50,7 +50,6 @@ import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
 import dev.nucleusframework.webview.request.WebRequestInterceptResult
 import dev.nucleusframework.webview.web.LoadingState
-import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewState
@@ -176,9 +175,6 @@ fun LoginScreen(
                         reportLoginWebViewFailure(error)
                     }
                 },
-                onCreated = { webview ->
-                    webview.setUp()
-                },
                 content = {
                     // Native desktop WebViews need their own Compose overlay surface.
                     if (nativeDesktopOverlay && state.loading) LoginLoadingOverlay()
@@ -258,5 +254,3 @@ private fun LoginLoadingOverlay(
         }
     }
 }
-
-internal expect fun NativeWebView.setUp()

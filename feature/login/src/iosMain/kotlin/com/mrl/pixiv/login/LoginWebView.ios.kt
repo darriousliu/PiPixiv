@@ -1,13 +1,10 @@
 package com.mrl.pixiv.login
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import dev.nucleusframework.webview.web.ActualWebView
-import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
@@ -20,12 +17,14 @@ import platform.Network.nw_proxy_config_create_socksv5
 import platform.Network.nw_proxy_config_set_failover_allowed
 import platform.WebKit.WKWebsiteDataStore
 
+internal actual fun initialWebLoginAvailability(): WebLoginAvailability =
+    WebLoginAvailability.Available
+
 internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
     WebLoginAvailability.Available
 
-// Superseded loads, links the page cannot open and the intercepted pixiv:// callback are not
-// failures to reach the login page. WebKit reports the last two as 101 (cannot show URL) and
-// 102 (frame load interrupted by policy change), which iOS does not export as constants.
+// 被替代的加载、页面无法打开的链接以及被拦截的 pixiv:// 回调不属于登录页加载失败。
+// WebKit 将后两者上报为 101（无法显示 URL）与 102（策略变更中断加载），iOS 未导出对应常量。
 private val ignoredLoginPageErrors = setOf(
     NSURLErrorCancelled.toInt(),
     NSURLErrorUnsupportedURL.toInt(),
@@ -45,26 +44,20 @@ internal actual fun LoginWebView(
     bypassSetting: BypassSetting,
     onError: (Throwable) -> Unit,
     modifier: Modifier,
-    onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    // WKWebView can only follow a manual proxy. Every other route uses the system network.
+    // WKWebView 仅支持手动代理配置，其他路由均使用系统网络。
     val store = remember(state, bypassSetting) {
         (bypassSetting as? BypassSetting.Proxy)?.createProxyDataStore()
             ?: WKWebsiteDataStore.nonPersistentDataStore()
     }
 
-    // Login only requests the initial page and lets WKWebView handle intercepted redirects.
-    state.webView?.let { webView ->
-        LaunchedEffect(webView, state) {
-            snapshotFlow { state.content }.collect(webView::loadContent)
-        }
-    }
+    // 登录页仅发起初始地址加载，页内重定向与回调拦截由 WKWebView 处理。
+    BindLoginWebViewContent(state = state)
     ActualWebView(
         state = state,
         navigator = navigator,
         modifier = modifier,
-        onCreated = onCreated,
         onDispose = { it.stopLoading() },
         factory = { param ->
             param.config.websiteDataStore = store
