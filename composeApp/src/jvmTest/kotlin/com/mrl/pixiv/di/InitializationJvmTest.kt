@@ -1,12 +1,14 @@
 package com.mrl.pixiv.di
 
 import com.ctrip.flight.mmkv.MMKVLogLevel
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class InitializationJvmTest {
@@ -23,38 +25,40 @@ class InitializationJvmTest {
 
         initializeDesktopMMKV(
             logLevel = MMKVLogLevel.LevelInfo,
-            rootDirProvider = { "/tmp/mmkv" },
-            libraryPathResolver = { fakePath },
-            initializeNative = { _, loader, _ ->
-                loader.load()
-                throw loadFailure
-            },
-            probeLoadFailure = { _, _ ->
-                events += "probe"
-                NativeLibraryLoadDiagnostic(
-                    libraryName = "mmkvc.dll",
-                    win32ErrorCode = 4551,
-                    osErrorMessage = "An Application Control policy has blocked this file.",
-                    fileExists = true,
-                    fileReadable = true,
-                    fileSize = 1_271_808L,
-                )
-            },
-            reportFatal = { _, kind, _ ->
-                events += "report"
-                capturedKind = kind
-            },
-            showErrorDialog = { title, message, _, _ ->
-                events += "dialog"
-                capturedDialogTitle = title
-                capturedDialogMessage = message
-            },
-            exit = { code ->
-                events += "exit"
-                exitCode = code
-            },
-            localeProvider = { Locale.SIMPLIFIED_CHINESE },
-            osName = "Windows 11",
+            runtime = DesktopMMKVStartupRuntime(
+                rootDirProvider = { "/tmp/mmkv" },
+                libraryPathResolver = { fakePath },
+                initializeNative = { _, loader, _ ->
+                    loader.load()
+                    throw loadFailure
+                },
+                probeLoadFailure = { _, _ ->
+                    events += "probe"
+                    NativeLibraryLoadDiagnostic(
+                        libraryName = "mmkvc.dll",
+                        win32ErrorCode = 4551,
+                        osErrorMessage = "An Application Control policy has blocked this file.",
+                        fileExists = true,
+                        fileReadable = true,
+                        fileSize = 1_271_808L,
+                    )
+                },
+                reportFatal = { _, kind, _ ->
+                    events += "report"
+                    capturedKind = kind
+                },
+                showErrorDialog = { title, message, _, _ ->
+                    events += "dialog"
+                    capturedDialogTitle = title
+                    capturedDialogMessage = message
+                },
+                exit = { code ->
+                    events += "exit"
+                    exitCode = code
+                },
+                localeProvider = { Locale.SIMPLIFIED_CHINESE },
+                osName = "Windows 11",
+            ),
         )
 
         assertEquals(listOf("probe", "report", "dialog", "exit"), events)
@@ -73,12 +77,14 @@ class InitializationJvmTest {
         assertFailsWith<OutOfMemoryError> {
             initializeDesktopMMKV(
                 logLevel = MMKVLogLevel.LevelInfo,
-                rootDirProvider = { "/tmp/mmkv" },
-                libraryPathResolver = { Path.of("/tmp/mmkvc.dll") },
-                initializeNative = { _, _, _ -> throw OutOfMemoryError("oom") },
-                reportFatal = { _, _, _ -> reported = true },
-                showErrorDialog = { _, _, _, _ -> dialogShown = true },
-                exit = { error("不应调用 exit") },
+                runtime = DesktopMMKVStartupRuntime(
+                    rootDirProvider = { "/tmp/mmkv" },
+                    libraryPathResolver = { Path.of("/tmp/mmkvc.dll") },
+                    initializeNative = { _, _, _ -> throw OutOfMemoryError("oom") },
+                    reportFatal = { _, _, _ -> reported = true },
+                    showErrorDialog = { _, _, _, _ -> dialogShown = true },
+                    exit = { error("不应调用 exit") },
+                ),
             )
         }
 
@@ -104,18 +110,20 @@ class InitializationJvmTest {
         var recoveredReported = false
         initializeDesktopMMKV(
             logLevel = MMKVLogLevel.LevelInfo,
-            rootDirProvider = { "/tmp/mmkv" },
-            libraryPathResolver = { fakePath },
-            initializeNative = { _, loader, _ ->
-                loader.load()
-                recoverAttempts++
-                if (recoverAttempts == 1) throw openError
-            },
-            probeLoadFailure = { _, _ -> wideSuccessDiagnostic },
-            reportFatal = { _, _, _ -> recoveredReported = true },
-            showErrorDialog = { _, _, _, _ -> error("恢复成功后不应弹窗") },
-            exit = { error("恢复成功后不应退出") },
-            osName = "Windows 11",
+            runtime = DesktopMMKVStartupRuntime(
+                rootDirProvider = { "/tmp/mmkv" },
+                libraryPathResolver = { fakePath },
+                initializeNative = { _, loader, _ ->
+                    loader.load()
+                    recoverAttempts++
+                    if (recoverAttempts == 1) throw openError
+                },
+                probeLoadFailure = { _, _ -> wideSuccessDiagnostic },
+                reportFatal = { _, _, _ -> recoveredReported = true },
+                showErrorDialog = { _, _, _, _ -> error("恢复成功后不应弹窗") },
+                exit = { error("恢复成功后不应退出") },
+                osName = "Windows 11",
+            ),
         )
         assertEquals(2, recoverAttempts)
         assertFalse(recoveredReported)
@@ -126,19 +134,21 @@ class InitializationJvmTest {
         var exitCode: Int? = null
         initializeDesktopMMKV(
             logLevel = MMKVLogLevel.LevelInfo,
-            rootDirProvider = { "/tmp/mmkv" },
-            libraryPathResolver = { fakePath },
-            initializeNative = { _, loader, _ ->
-                loader.load()
-                failedAttempts++
-                throw openError
-            },
-            probeLoadFailure = { _, _ -> wideSuccessDiagnostic },
-            reportFatal = { _, kind, _ -> classifiedKind = kind },
-            showErrorDialog = { _, _, _, _ -> },
-            exit = { exitCode = it },
-            localeProvider = { Locale.US },
-            osName = "Windows 11",
+            runtime = DesktopMMKVStartupRuntime(
+                rootDirProvider = { "/tmp/mmkv" },
+                libraryPathResolver = { fakePath },
+                initializeNative = { _, loader, _ ->
+                    loader.load()
+                    failedAttempts++
+                    throw openError
+                },
+                probeLoadFailure = { _, _ -> wideSuccessDiagnostic },
+                reportFatal = { _, kind, _ -> classifiedKind = kind },
+                showErrorDialog = { _, _, _, _ -> },
+                exit = { exitCode = it },
+                localeProvider = { Locale.US },
+                osName = "Windows 11",
+            ),
         )
         assertEquals(2, failedAttempts)
         assertEquals(MMKVStartupFailureKind.PATH_ENCODING_OR_ANSI_LOAD, classifiedKind)
@@ -173,9 +183,11 @@ class InitializationJvmTest {
 
         val tags = diagnostic.toSentryTags(kind)
         val extra = diagnostic.toSentryExtra(kind)
+        val summary = diagnostic.toLogSummary(kind)
         assertEquals("blocked_by_security", tags["mmkv.failure_kind"])
         assertEquals("225", tags["mmkv.win32_error_code"])
         assertTrue(extra.values.none { it.toString().contains("SecretUser") })
+        assertFalse(summary.contains("SecretUser"))
 
         val missingKind = classifyMMKVStartupFailure(
             IllegalStateException("MMKV native library is missing: mmkvc.dll"),
@@ -237,12 +249,44 @@ class InitializationJvmTest {
     }
 
     @Test
-    fun formatsLocalizedStartupErrorForSupportedLocalesAndFallback() {
+    fun formatsLocalizedStartupErrorForAllSupportedLocalesAndFallback() {
         val diagnostic = NativeLibraryLoadDiagnostic(
             libraryName = "mmkvc.dll",
             win32ErrorCode = 4551,
             osErrorMessage = "An Application Control policy has blocked this file.",
         )
+
+        // 验证全部 13 种语言的资源文件均可从 classpath 正确加载，且所有占位符均已替换。
+        val requiredKeys = listOf(
+            "title",
+            "security_blocked",
+            "missing_library",
+            "path_encoding",
+            "generic_failure",
+            "error_code",
+            "os_reason",
+        )
+        assertEquals(13, SUPPORTED_STARTUP_LANGUAGES.size)
+        for (lang in SUPPORTED_STARTUP_LANGUAGES) {
+            val props = assertNotNull(loadStartupCopyProperties(lang), "缺少启动文案资源：$lang.properties")
+            for (key in requiredKeys) {
+                assertFalse(props.getProperty(key).isNullOrBlank(), "$lang.properties 缺少键 $key")
+            }
+            val locale = Locale.forLanguageTag(lang)
+            for (kind in MMKVStartupFailureKind.entries) {
+                val formatted = formatDesktopStorageStartupError(kind, "mmkvc.dll", diagnostic, locale)
+                assertEquals(props.getProperty("title"), formatted.title)
+                assertTrue(formatted.message.contains("mmkvc.dll"), "$lang/$kind 未替换 {lib}")
+                assertTrue(formatted.message.contains("4551"), "$lang/$kind 未替换 {code}")
+                assertTrue(
+                    formatted.message.contains("An Application Control policy has blocked this file."),
+                    "$lang/$kind 未替换 {reason}",
+                )
+                assertFalse(formatted.message.contains("{lib}"), "$lang/$kind 残留 {lib}")
+                assertFalse(formatted.message.contains("{code}"), "$lang/$kind 残留 {code}")
+                assertFalse(formatted.message.contains("{reason}"), "$lang/$kind 残留 {reason}")
+            }
+        }
 
         val zhHans = formatDesktopStorageStartupError(
             MMKVStartupFailureKind.BLOCKED_BY_SECURITY,
@@ -262,15 +306,6 @@ class InitializationJvmTest {
         assertEquals("PiPixiv 無法啟動", zhHant.title)
         assertTrue(zhHant.message.contains("本機儲存元件（mmkvc.dll）"))
 
-        val ja = formatDesktopStorageStartupError(
-            MMKVStartupFailureKind.LIBRARY_OPEN_FAILED,
-            "mmkvc.dll",
-            diagnostic,
-            Locale.JAPANESE,
-        )
-        assertEquals("PiPixivを起動できません", ja.title)
-        assertTrue(ja.message.contains("システムエラーコード: 4551"))
-
         val fallback = formatDesktopStorageStartupError(
             MMKVStartupFailureKind.BLOCKED_BY_SECURITY,
             "mmkvc.dll",
@@ -279,5 +314,38 @@ class InitializationJvmTest {
         )
         assertEquals("PiPixiv Could Not Start", fallback.title)
         assertTrue(fallback.message.contains("System error code: 4551"))
+    }
+
+    @Test
+    fun probesRealNativeLibraryLoadFailureOnCurrentHostOs() {
+        val tempFile = Files.createTempFile("mmkv-probe-", ".bin")
+        try {
+            Files.writeString(tempFile, "not-a-native-library")
+            val diagnostic = probeNativeLibraryLoadFailure(
+                libraryPath = tempFile,
+                error = UnsatisfiedLinkError("Cannot open library: $tempFile"),
+            )
+
+            assertTrue(diagnostic.fileExists)
+            assertTrue(diagnostic.fileReadable)
+            assertFalse(diagnostic.wideLoadSucceeded)
+            assertFalse(diagnostic.osErrorMessage.isNullOrBlank())
+            val parentDir = tempFile.parent?.toString().orEmpty()
+            if (parentDir.isNotEmpty()) {
+                assertFalse(
+                    diagnostic.osErrorMessage.orEmpty().contains(parentDir, ignoreCase = true),
+                    "脱敏后的系统错误信息不应包含临时目录路径：${diagnostic.osErrorMessage}",
+                )
+            }
+            if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
+                val errorCode = assertNotNull(
+                    diagnostic.win32ErrorCode,
+                    "Windows 下应通过 kernel32 LoadLibraryExW 捕获真实 Win32 错误码",
+                )
+                assertTrue(errorCode != 0, "无效二进制加载的 Win32 错误码不应为 0")
+            }
+        } finally {
+            Files.deleteIfExists(tempFile)
+        }
     }
 }
