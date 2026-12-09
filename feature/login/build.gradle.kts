@@ -37,11 +37,11 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.webkit)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         jvmMain.dependencies {
             implementation(libs.filekit.core)
-        }
-        jvmTest.dependencies {
-            implementation(kotlin("test"))
         }
     }
 }
