@@ -20,7 +20,11 @@ actual fun initializeMMKV(logLevel: MMKVLogLevel) {
             loader = MMKVCLibLoader(::resolveMMKVNativeLibrary),
             logLevel = logLevel,
         )
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
+        if (e is VirtualMachineError) throw e
+        // 启动阶段原生库加载失败时同步输出到 stderr，避免终端和 CI 中无日志静默退出。
+        System.err.println("Desktop MMKV storage initialization failed: ${e.message ?: e::class.simpleName}")
+        e.printStackTrace(System.err)
         runCatching {
             AppLogStore.recordCrash(e, "MMKV", "Desktop storage initialization failed")
         }

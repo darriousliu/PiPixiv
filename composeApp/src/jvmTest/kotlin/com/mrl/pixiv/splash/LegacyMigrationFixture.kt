@@ -349,8 +349,20 @@ private val migrationTestStorage by lazy {
         osName.startsWith("Windows") -> "mmkvc.dll"
         else -> "libmmkvc.so"
     }
+    val resourcePath = if (name == "libmmkvc.so") {
+        val arch = when (System.getProperty("os.arch").lowercase()) {
+            "amd64", "x86_64" -> "x86_64"
+            "aarch64", "arm64" -> "aarch64"
+            else -> error("Unsupported Linux architecture: ${System.getProperty("os.arch")}")
+        }
+        "linux-$arch/$name"
+    } else {
+        name
+    }
     val library = directory.resolve(name)
-    checkNotNull(LegacyMigrationFixture::class.java.classLoader.getResourceAsStream(name)).use { input ->
+    checkNotNull(
+        LegacyMigrationFixture::class.java.classLoader.getResourceAsStream(resourcePath)
+    ) { "MMKV native library resource not found: $resourcePath" }.use { input ->
         library.outputStream().use(input::copyTo)
     }
     initialize(directory.resolve("default-mmkv").absolutePath, MMKVCLibLoader { library.absolutePath }, MMKVLogLevel.LevelNone)

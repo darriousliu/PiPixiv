@@ -163,6 +163,53 @@ jobs:
             desktopApp/build/compose/binaries/main-release/AppImage/*.AppImage
             desktopApp/build/compose/binaries/main-release/deb/*.deb
 
+  verify-desktop-linux:
+    needs: [ desktop-linux ]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Download Linux Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-artifacts
+          path: desktopApp/build/compose/binaries/main-release
+
+      - name: Install Linux AppImage verification dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            appstream binutils desktop-file-utils file icewm imagemagick \
+            libegl1 libfuse2 libgl1-mesa-dri libgtk-3-0 tesseract-ocr tesseract-ocr-eng \
+            x11-utils xdotool xvfb
+
+      - name: Verify Linux AppImage compatibility and offline startup
+        run: |
+          appimages=(desktopApp/build/compose/binaries/main-release/AppImage/*.AppImage)
+          if [ "${#appimages[@]}" -ne 1 ] || [ ! -f "${appimages[0]}" ]; then
+            echo "Expected exactly one Linux AppImage" >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version_tag="${GITHUB_REF#refs/tags/}"
+          else
+            version_tag="v$(sed -n 's/^versionName=//p' gradle.properties | tr -d '\r')"
+          fi
+          bash .github/scripts/test-linux-appimage.sh \
+            --appimage "${appimages[0]}" \
+            --output "$RUNNER_TEMP/linux-appimage-verification" \
+            --release-name "PiPixiv-${version_tag}-x86_64.AppImage"
+
+      - name: Upload Linux AppImage diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage-diagnostics
+          path: ${{ runner.temp }}/linux-appimage-verification
+          if-no-files-found: ignore
+
   desktop-windows:
     runs-on: windows-latest
     steps:
@@ -329,7 +376,7 @@ jobs:
           path: composeApp/build/archives/release/PiPixiv.ipa
 
   release:
-    needs: [ android-foss, android-default, desktop-linux, desktop-windows, desktop-macos, ios ]
+    needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -348,7 +395,7 @@ jobs:
         run: |
           mv artifacts/android-foss-apk/*.apk artifacts/android-foss-apk/PiPixiv-${VERSION_TAG}-android-foss.apk
           mv artifacts/android-default-apk/*.apk artifacts/android-default-apk/PiPixiv-${VERSION_TAG}-android-default.apk
-          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.AppImage
+          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-x86_64.AppImage
           mv artifacts/linux-artifacts/deb/*.deb artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.deb
           mv artifacts/windows-artifacts/*.msi artifacts/windows-artifacts/PiPixiv-${VERSION_TAG}-windows-x86_64.msi
           mv artifacts/macos-artifacts/*.dmg artifacts/macos-artifacts/PiPixiv-${VERSION_TAG}-macos-arm64.dmg

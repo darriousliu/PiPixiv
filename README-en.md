@@ -137,7 +137,7 @@ Current source version: **2.8.4**. Installers for every platform are on [GitHub 
 | iOS | iOS 18 or later | Unsigned IPA; sign it yourself before installing |
 | Windows | Windows 10 or later, x86_64 | MSI |
 | macOS | macOS 12 or later, Apple Silicon (arm64) | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 or later (or an equivalent distro), x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 or later (or an equivalent distro), x86_64 | AppImage / deb |
 
 Android comes in two variants:
 

@@ -137,7 +137,7 @@
 | iOS | iOS 18 以上 | 未簽署的 IPA，需自行簽署後安裝 |
 | Windows | Windows 10 以上，x86_64 | MSI |
 | macOS | macOS 12 以上，Apple Silicon（arm64） | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 以上或同期發行版，x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 以上或同期發行版，x86_64 | AppImage / deb |
 
 Android 提供兩種版本。
 

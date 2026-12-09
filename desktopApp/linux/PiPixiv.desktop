@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=PiPixiv
+Exec=AppRun %U
+Terminal=false
+Type=Application
+Icon=PiPixiv
+StartupWMClass=com-mrl-pixiv-MainKt
+Comment=An open-source third-party Pixiv client built with Compose Multiplatform
+Categories=Graphics;

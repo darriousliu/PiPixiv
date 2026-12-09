@@ -137,7 +137,7 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 | iOS | iOS 18 以降 | 未署名の IPA。インストール前に各自で署名が必要です |
 | Windows | Windows 10 以降、x86_64 | MSI |
 | macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
 
 Android 版は 2 種類あります。
 

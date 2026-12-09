@@ -12,6 +12,12 @@ plugins {
 }
 
 val desktopOsName = System.getProperty("os.name").toString()
+val desktopOsArch = System.getProperty("os.arch").toString().lowercase()
+val desktopLinuxArch = when (desktopOsArch) {
+    "amd64", "x86_64" -> "x86_64"
+    "aarch64", "arm64" -> "aarch64"
+    else -> null
+}
 // AOT trades additional cache bytes for startup work; keep size-focused builds unchanged.
 val desktopAotEnabled = providers.gradleProperty("desktopAot")
     .map(String::toBooleanStrict)
@@ -27,6 +33,14 @@ val (mmkvNativeLibraryName, mmkvNativeLibraryDependency) = when {
         "libmmkvc.so" to libs.mmkv.kotlin.nativelib.linux
 
     else -> error("Unsupported desktop OS: $desktopOsName")
+}
+val mmkvNativeLibraryEntryPath = if (desktopOsName.startsWith("Linux")) {
+    val linuxArch = checkNotNull(desktopLinuxArch) {
+        "Unsupported Linux architecture: $desktopOsArch"
+    }
+    "linux-$linuxArch/$mmkvNativeLibraryName"
+} else {
+    mmkvNativeLibraryName
 }
 
 val mmkvNativeLibrary = configurations.create("mmkvNativeLibrary") {
@@ -53,14 +67,18 @@ val copyMMKVNativeLibraryToDesktopResources =
             artifacts.map { zipTree(it.asFile) }
         }
         from(nativeLibraryArchives) {
-            include(mmkvNativeLibraryName)
+            include(mmkvNativeLibraryEntryPath)
+            eachFile {
+                path = name
+            }
+            includeEmptyDirs = false
         }
         into(mmkvResourcesDirectory)
 
         doLast {
             val copiedLibrary = destinationDir.resolve(mmkvNativeLibraryName)
             check(copiedLibrary.isFile) {
-                "MMKV native library $mmkvNativeLibraryName was not found in ${mmkvNativeLibrary.files}"
+                "MMKV native library $mmkvNativeLibraryEntryPath was not found in ${mmkvNativeLibrary.files}"
             }
         }
     }
@@ -223,6 +241,42 @@ tasks.withType<AbstractElectronBuilderPackageTask>().configureEach {
         val packageMetadata = destinationDir.file("package.json").get().asFile
         check(!packageMetadata.exists() || packageMetadata.delete()) {
             "无法清理旧的桌面安装包元数据：$packageMetadata"
+        }
+    }
+}
+
+if (desktopOsName.startsWith("Linux")) {
+    val appImageMetadataDir = layout.projectDirectory.dir("linux")
+    afterEvaluate {
+        listOf(
+            Triple("createDistributable", "prepareAppImageDistributable", "packageAppImage"),
+            Triple("createReleaseDistributable", "prepareReleaseAppImageDistributable", "packageReleaseAppImage"),
+        ).forEach { (distributableTaskName, stagingTaskName, packageTaskName) ->
+            if (tasks.names.contains(packageTaskName) && tasks.names.contains(distributableTaskName)) {
+                val distributableTask = tasks.named<AbstractJPackageTask>(distributableTaskName)
+                val stagingDir = layout.buildDirectory.dir("compose/binaries/$stagingTaskName")
+                val stagingTask = tasks.register<Sync>(stagingTaskName) {
+                    group = "build"
+                    description = "Stages AppStream metadata into the Linux AppImage distributable"
+                    dependsOn(distributableTask)
+                    if (desktopAotEnabled && packageTaskName == "packageReleaseAppImage" && findProperty("debug") != "true") {
+                        dependsOn("verifyReleaseAotCache")
+                    }
+                    from(distributableTask.flatMap { it.destinationDir })
+                    // 仅向 AppImage 注入 AppStream 元数据与对应 desktop 文件，供 appstreamcli validate-tree 校验。
+                    from(appImageMetadataDir.file("com.mrl.pixiv.appdata.xml")) {
+                        into("${rootProject.name}/usr/share/metainfo")
+                    }
+                    from(appImageMetadataDir.file("PiPixiv.desktop")) {
+                        into("${rootProject.name}/usr/share/applications")
+                    }
+                    into(stagingDir)
+                }
+                tasks.named<AbstractElectronBuilderPackageTask>(packageTaskName).configure {
+                    dependsOn(stagingTask)
+                    appImageRoot.set(stagingDir)
+                }
+            }
         }
     }
 }
