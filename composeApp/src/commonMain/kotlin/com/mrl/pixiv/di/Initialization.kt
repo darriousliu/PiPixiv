@@ -1,5 +1,7 @@
 package com.mrl.pixiv.di
 
+import androidx.compose.foundation.ComposeFoundationFlags
+import androidx.compose.foundation.ExperimentalFoundationApi
 import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
@@ -21,7 +23,18 @@ import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration
 
 object Initialization {
+    /**
+     * 在加载 Compose 内容前关闭瀑布流 CacheWindow，规避 Compose Foundation 1.13.x
+     * 在多列瀑布流数据集缩容后由 `keepAroundItems` 触发的 `IndexOutOfBoundsException`（PIPIXIV-3S）。
+     * 关闭后会回退到带边界检查的 `LazyStaggeredGridState.notifyPrefetch`。
+     */
+    @OptIn(ExperimentalFoundationApi::class)
+    fun configureComposeFlags() {
+        ComposeFoundationFlags.isUsingCacheWindowInStaggeredGrids = false
+    }
+
     fun initKoin(platformKoinAppDeclaration: KoinAppDeclaration = {}) {
+        configureComposeFlags()
         AppLogStore.start()
         val systemWriter = platformLogWriter()
         Logger.setLogWriters(if (isDebug) systemWriter else ErrorLogWriter(systemWriter), AppLogStore.writer)

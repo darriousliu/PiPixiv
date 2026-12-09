@@ -41,3 +41,8 @@
 -keep class com.mrl.pixiv.common.network.AuthClient
 -keep class com.mrl.pixiv.common.network.ImageClient
 -keep class com.mrl.pixiv.common.network.WebClient
+
+# 规避 Compose Foundation 1.13.x 多列瀑布流 CacheWindow 在数据集缩容后的越界崩溃（PIPIXIV-3S）
+-assumevalues class androidx.compose.foundation.ComposeFoundationFlags {
+    public static boolean isUsingCacheWindowInStaggeredGrids return false;
+}
