@@ -28,10 +28,11 @@ class CollectionNovelPagingSource(
             }
             val currentRestrict = params.key?.restrict ?: query.restrict
             val query = resp.nextUrl?.queryParams
+            val validNovels = resp.novels.filter { it.id > 0 }.distinctBy { it.id }
             val novels = if (requireUserPreferenceValue.isR18Enabled) {
-                resp.novels.distinctBy { it.id }
+                validNovels
             } else {
-                resp.novels.distinctBy { it.id }.filterNormalNovel()
+                validNovels.filterNormalNovel()
             }.filterBlockedTags()
             if (currentRestrict != Restrict.ALL) {
                 novels.forEach {

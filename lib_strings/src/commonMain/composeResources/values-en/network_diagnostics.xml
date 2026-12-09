@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">Network settings changed. Run again to use them.</string>
     <string name="network_diagnostic_dns">DNS lookup</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">Web endpoints</string>
     <string name="network_diagnostic_website">Pixiv website</string>
     <string name="network_diagnostic_login">Login endpoint</string>
     <string name="network_diagnostic_image">Image download</string>
     <string name="network_diagnostic_pending">Waiting</string>
     <string name="network_diagnostic_passed">Reachable</string>
-    <string name="network_diagnostic_requires_login">Reached, sign-in required</string>
+    <string name="network_diagnostic_requires_login">Reachable (check runs without sign-in credentials)</string>
     <string name="network_diagnostic_canceled">Canceled</string>
     <string name="network_diagnostic_not_observed">Not observed</string>
     <string name="network_diagnostic_proxy_dns">Origin DNS not observed. The connection used a proxy.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">Attempted route: %1$s</string>
     <string name="network_diagnostic_reused">Reused connection</string>
     <string name="network_diagnostic_time">%1$s ms</string>
-    <string name="network_diagnostic_bytes">%1$s bytes read</string>
     <string name="network_diagnostic_failed_stage">Failed at: %1$s</string>
     <string name="network_diagnostic_web_http_only">Web checks verify HTTP endpoints only.</string>
     <string name="network_diagnostic_stage_connect">Connection</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">Image download incomplete</string>
     <string name="network_diagnostic_dns_host_unknown">DNS name not observed</string>
     <string name="network_diagnostic_failure_proxy_target">iOS connects directly to local image sources. Request skipped.</string>
+    <string name="network_diagnostic_copy_report">Copy check report</string>
+    <string name="network_diagnostic_report_copied">Check report copied</string>
+    <string name="network_diagnostic_ready_hint">Check App API, web, and image connectivity</string>
+    <string name="network_diagnostic_connection_mode">Connection</string>
+    <string name="network_diagnostic_endpoints">Endpoints</string>
+    <string name="network_diagnostic_summary_all_passed">All checks passed</string>
+    <string name="network_diagnostic_summary_partial_failed">Some checks failed</string>
+    <string name="network_diagnostic_summary_all_failed">All checks failed</string>
+    <string name="network_diagnostic_summary_passed_count">Passed %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">Via proxy</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6 fallback</string>
+    <string name="network_diagnostic_sni_encrypted">Encrypted SNI</string>
+    <string name="network_diagnostic_sni_omitted">No SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH rejected</string>
+    <string name="network_diagnostic_route_label">Observed route</string>
+    <string name="network_diagnostic_attempted_route_label">Attempted route</string>
+    <string name="network_diagnostic_dns_hosts_count">Hosts: %1$d</string>
 </resources>

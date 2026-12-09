@@ -8,6 +8,8 @@ import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalNovel
+import com.mrl.pixiv.common.repository.util.filterVisibleNovel
+import com.mrl.pixiv.common.repository.util.isVisibleArtwork
 import com.mrl.pixiv.common.repository.util.queryParams
 import kotlinx.coroutines.CancellationException
 
@@ -21,6 +23,7 @@ class NovelMarkerPagingSource(
     private val filterVisible: (List<MarkedNovel>) -> List<MarkedNovel> = { markers ->
         val visibleNovelIds = markers
             .map { it.novel }
+            .filterVisibleNovel()
             .let { novels ->
                 if (requireUserPreferenceValue.isR18Enabled) {
                     novels
@@ -41,7 +44,7 @@ class NovelMarkerPagingSource(
                 loadMore(params.key.orEmpty().queryParams)
             }
             val distinctMarkers = response.markedNovels
-                .filter { (it.novelMarker?.page ?: 0) > 0 }
+                .filter { (it.novelMarker?.page ?: 0) > 0 && it.novel.isVisibleArtwork() }
                 .distinctBy { it.novel.id }
 
             LoadResult.Page(

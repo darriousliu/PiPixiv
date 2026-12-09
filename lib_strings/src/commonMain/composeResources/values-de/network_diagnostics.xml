@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">Die Netzwerkeinstellungen wurden geändert. Starte die Prüfung erneut.</string>
     <string name="network_diagnostic_dns">DNS-Auflösung</string>
     <string name="network_diagnostic_api">App-API</string>
-    <string name="network_diagnostic_web">Web-Endpunkte</string>
     <string name="network_diagnostic_website">Pixiv-Website</string>
     <string name="network_diagnostic_login">Anmeldeseite</string>
     <string name="network_diagnostic_image">Bilddownload</string>
     <string name="network_diagnostic_pending">Wartet</string>
     <string name="network_diagnostic_passed">Erreichbar</string>
-    <string name="network_diagnostic_requires_login">Erreichbar, Anmeldung erforderlich</string>
+    <string name="network_diagnostic_requires_login">Erreichbar (Prüfung ohne Anmeldedaten)</string>
     <string name="network_diagnostic_canceled">Abgebrochen</string>
     <string name="network_diagnostic_not_observed">Nicht beobachtet</string>
     <string name="network_diagnostic_proxy_dns">DNS des Zielservers nicht beobachtet. Die Verbindung lief über einen Proxy.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">Versuchte Route: %1$s</string>
     <string name="network_diagnostic_reused">Verbindung wiederverwendet</string>
     <string name="network_diagnostic_time">%1$s ms</string>
-    <string name="network_diagnostic_bytes">%1$s Byte gelesen</string>
     <string name="network_diagnostic_failed_stage">Fehler bei: %1$s</string>
     <string name="network_diagnostic_web_http_only">Die Webprüfung prüft nur die HTTP-Endpunkte.</string>
     <string name="network_diagnostic_stage_connect">Verbindungsaufbau</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">Bilddownload unvollständig</string>
     <string name="network_diagnostic_dns_host_unknown">Aufgelöster Domainname nicht beobachtet</string>
     <string name="network_diagnostic_failure_proxy_target">iOS verbindet sich direkt mit Bildquellen auf diesem Gerät. Anfrage übersprungen.</string>
+    <string name="network_diagnostic_copy_report">Prüfbericht kopieren</string>
+    <string name="network_diagnostic_report_copied">Prüfbericht kopiert</string>
+    <string name="network_diagnostic_ready_hint">App-API, Web und Bilddownload prüfen</string>
+    <string name="network_diagnostic_connection_mode">Verbindung</string>
+    <string name="network_diagnostic_endpoints">Endpunkte</string>
+    <string name="network_diagnostic_summary_all_passed">Alle Prüfungen bestanden</string>
+    <string name="network_diagnostic_summary_partial_failed">Einige Prüfungen fehlgeschlagen</string>
+    <string name="network_diagnostic_summary_all_failed">Alle Prüfungen fehlgeschlagen</string>
+    <string name="network_diagnostic_summary_passed_count">Bestanden: %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">Über Proxy</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6-Fallback</string>
+    <string name="network_diagnostic_sni_encrypted">Verschlüsselte SNI</string>
+    <string name="network_diagnostic_sni_omitted">Keine SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH abgelehnt</string>
+    <string name="network_diagnostic_route_label">Beobachtete Route</string>
+    <string name="network_diagnostic_attempted_route_label">Versuchte Route</string>
+    <string name="network_diagnostic_dns_hosts_count">Hosts: %1$d</string>
 </resources>

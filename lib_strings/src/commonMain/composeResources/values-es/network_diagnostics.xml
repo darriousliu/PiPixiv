@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">Los ajustes de red han cambiado. Repite el diagnóstico para usarlos.</string>
     <string name="network_diagnostic_dns">Resolución DNS</string>
     <string name="network_diagnostic_api">API de la aplicación</string>
-    <string name="network_diagnostic_web">Puntos de acceso web</string>
     <string name="network_diagnostic_website">Sitio web de Pixiv</string>
     <string name="network_diagnostic_login">Página de inicio de sesión</string>
     <string name="network_diagnostic_image">Descarga de imagen</string>
     <string name="network_diagnostic_pending">En espera</string>
     <string name="network_diagnostic_passed">Accesible</string>
-    <string name="network_diagnostic_requires_login">Accesible, se requiere iniciar sesión</string>
+    <string name="network_diagnostic_requires_login">Accesible (el diagnóstico no envía credenciales)</string>
     <string name="network_diagnostic_canceled">Cancelado</string>
     <string name="network_diagnostic_not_observed">Sin observación</string>
     <string name="network_diagnostic_proxy_dns">No se observó el DNS del servidor de destino. La conexión usó un proxy.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">Ruta intentada: %1$s</string>
     <string name="network_diagnostic_reused">Conexión reutilizada</string>
     <string name="network_diagnostic_time">%1$s ms</string>
-    <string name="network_diagnostic_bytes">%1$s bytes leídos</string>
     <string name="network_diagnostic_failed_stage">Fallo en: %1$s</string>
     <string name="network_diagnostic_web_http_only">El diagnóstico web solo comprueba los puntos de acceso HTTP.</string>
     <string name="network_diagnostic_stage_connect">Conexión</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">Descarga de imagen incompleta</string>
     <string name="network_diagnostic_dns_host_unknown">No se observó el nombre consultado</string>
     <string name="network_diagnostic_failure_proxy_target">iOS se conecta directamente a las fuentes de imágenes de este dispositivo. Se omitió la petición.</string>
+    <string name="network_diagnostic_copy_report">Copiar informe de diagnóstico</string>
+    <string name="network_diagnostic_report_copied">Informe de diagnóstico copiado</string>
+    <string name="network_diagnostic_ready_hint">Comprobar conectividad de API, web e imágenes</string>
+    <string name="network_diagnostic_connection_mode">Conexión</string>
+    <string name="network_diagnostic_endpoints">Puntos de acceso</string>
+    <string name="network_diagnostic_summary_all_passed">Todas las pruebas superadas</string>
+    <string name="network_diagnostic_summary_partial_failed">Algunas pruebas fallaron</string>
+    <string name="network_diagnostic_summary_all_failed">Todas las pruebas fallaron</string>
+    <string name="network_diagnostic_summary_passed_count">Superadas: %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">Vía proxy</string>
+    <string name="network_diagnostic_ipv6_fallback_short">Respaldo IPv6</string>
+    <string name="network_diagnostic_sni_encrypted">SNI cifrado</string>
+    <string name="network_diagnostic_sni_omitted">Sin SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH rechazado</string>
+    <string name="network_diagnostic_route_label">Ruta observada</string>
+    <string name="network_diagnostic_attempted_route_label">Ruta intentada</string>
+    <string name="network_diagnostic_dns_hosts_count">Dominios: %1$d</string>
 </resources>

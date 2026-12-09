@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">تغيّرت إعدادات الشبكة. أعد الفحص لاستخدام الإعدادات الجديدة.</string>
     <string name="network_diagnostic_dns">تحليل أسماء النطاقات DNS</string>
     <string name="network_diagnostic_api">واجهة API للتطبيق</string>
-    <string name="network_diagnostic_web">نقاط اتصال الويب</string>
     <string name="network_diagnostic_website">موقع Pixiv</string>
     <string name="network_diagnostic_login">صفحة تسجيل الدخول</string>
     <string name="network_diagnostic_image">تنزيل الصورة</string>
     <string name="network_diagnostic_pending">قيد الانتظار</string>
     <string name="network_diagnostic_passed">يمكن الوصول</string>
-    <string name="network_diagnostic_requires_login">تم الوصول، يلزم تسجيل الدخول</string>
+    <string name="network_diagnostic_requires_login">يمكن الوصول (يُجرى الفحص دون بيانات تسجيل الدخول)</string>
     <string name="network_diagnostic_canceled">أُلغي</string>
     <string name="network_diagnostic_not_observed">لم يُرصد</string>
     <string name="network_diagnostic_proxy_dns">لم يُرصد DNS للخادم المقصود. مرّ الاتصال عبر خادم وكيل.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">المسار الذي جرت محاولته: %1$s</string>
     <string name="network_diagnostic_reused">أُعيد استخدام الاتصال</string>
     <string name="network_diagnostic_time">%1$s مللي ثانية</string>
-    <string name="network_diagnostic_bytes">تمت قراءة %1$s بايت</string>
     <string name="network_diagnostic_failed_stage">مرحلة الفشل: %1$s</string>
     <string name="network_diagnostic_web_http_only">يتحقق فحص الويب من نقاط اتصال HTTP فقط.</string>
     <string name="network_diagnostic_stage_connect">الاتصال</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">تنزيل الصورة غير مكتمل</string>
     <string name="network_diagnostic_dns_host_unknown">لم يُرصد اسم النطاق المطلوب</string>
     <string name="network_diagnostic_failure_proxy_target">يتصل iOS مباشرة بمصادر الصور على هذا الجهاز. تم تخطي الطلب.</string>
+    <string name="network_diagnostic_copy_report">نسخ تقرير الفحص</string>
+    <string name="network_diagnostic_report_copied">تم نسخ تقرير الفحص</string>
+    <string name="network_diagnostic_ready_hint">فحص اتصال واجهة API والويب والصور</string>
+    <string name="network_diagnostic_connection_mode">طريقة الاتصال</string>
+    <string name="network_diagnostic_endpoints">نقاط الاتصال</string>
+    <string name="network_diagnostic_summary_all_passed">نجحت جميع الفحوصات</string>
+    <string name="network_diagnostic_summary_partial_failed">فشلت بعض الفحوصات</string>
+    <string name="network_diagnostic_summary_all_failed">فشلت جميع الفحوصات</string>
+    <string name="network_diagnostic_summary_passed_count">نجح %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">عبر وكيل</string>
+    <string name="network_diagnostic_ipv6_fallback_short">تراجع IPv6</string>
+    <string name="network_diagnostic_sni_encrypted">SNI مشفّر</string>
+    <string name="network_diagnostic_sni_omitted">بدون SNI</string>
+    <string name="network_diagnostic_sni_rejected">تم رفض ECH</string>
+    <string name="network_diagnostic_route_label">المسار المرصود</string>
+    <string name="network_diagnostic_attempted_route_label">المسار المُجرَّب</string>
+    <string name="network_diagnostic_dns_hosts_count">النطاقات: %1$d</string>
 </resources>

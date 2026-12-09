@@ -10,6 +10,8 @@ import com.mrl.pixiv.common.data.user.UserPreview
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleNovel
 import com.mrl.pixiv.common.repository.util.queryParams
 
 class SearchIllustFeedSource(
@@ -49,7 +51,9 @@ class SearchIllustFeedSource(
         } else {
             PixivRepository.searchIllust(query.copy(offset = offset, sort = effectiveSearchSort(query.sort, isPremium, query.advanced.isActive)))
         }
-        val illusts = resp.illusts.distinctBy { it.id }
+        val illusts = resp.illusts
+            .filterVisibleIllust()
+            .distinctBy { it.id }
             .filter { query.contentFilter.matches(it, requireUserPreferenceValue.isR18Enabled) }
             .filterBlockedTags()
 
@@ -97,7 +101,9 @@ class SearchNovelFeedSource(
         } else {
             PixivRepository.searchNovel(query.copy(offset = offset, sort = effectiveSearchSort(query.sort, isPremium, query.advanced.isActive)))
         }
-        val novels = resp.novels.distinctBy { it.id }
+        val novels = resp.novels
+            .filterVisibleNovel()
+            .distinctBy { it.id }
             .filter { query.contentFilter.matches(it, requireUserPreferenceValue.isR18Enabled) }
             .filterBlockedTags()
 

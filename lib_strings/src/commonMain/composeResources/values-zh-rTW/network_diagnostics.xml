@@ -6,13 +6,12 @@
     <string name="network_diagnostic_settings_changed">網路設定已變更，重新檢測後將使用新設定。</string>
     <string name="network_diagnostic_dns">DNS 解析</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">網頁端點</string>
     <string name="network_diagnostic_website">Pixiv 官方網站</string>
     <string name="network_diagnostic_login">登入端點</string>
     <string name="network_diagnostic_image">圖片下載</string>
     <string name="network_diagnostic_pending">等待檢測</string>
     <string name="network_diagnostic_passed">可連線</string>
-    <string name="network_diagnostic_requires_login">已連線，需要登入</string>
+    <string name="network_diagnostic_requires_login">可到達（檢測不攜帶登入憑證）</string>
     <string name="network_diagnostic_canceled">已取消</string>
     <string name="network_diagnostic_not_observed">未觀測</string>
     <string name="network_diagnostic_proxy_dns">連線經過代理，未觀測到來源伺服器的 DNS 解析。</string>
@@ -20,7 +19,6 @@
     <string name="network_diagnostic_attempted_route">嘗試路由：%1$s</string>
     <string name="network_diagnostic_reused">重複使用連線</string>
     <string name="network_diagnostic_time">%1$s 毫秒</string>
-    <string name="network_diagnostic_bytes">已讀取 %1$s 位元組</string>
     <string name="network_diagnostic_failed_stage">失敗階段：%1$s</string>
     <string name="network_diagnostic_web_http_only">網頁檢測僅驗證 HTTP 端點。</string>
     <string name="network_diagnostic_stage_connect">連線</string>
@@ -46,4 +44,21 @@
     <string name="network_diagnostic_failure_incomplete">圖片未完整下載</string>
     <string name="network_diagnostic_dns_host_unknown">未觀測到解析網域</string>
     <string name="network_diagnostic_failure_proxy_target">iOS 會直接連線至本機圖片來源，已略過此請求</string>
+    <string name="network_diagnostic_copy_report">複製檢測報告</string>
+    <string name="network_diagnostic_report_copied">已複製檢測報告</string>
+    <string name="network_diagnostic_ready_hint">檢測 App API、網頁與圖片連線狀態</string>
+    <string name="network_diagnostic_connection_mode">連線方式</string>
+    <string name="network_diagnostic_endpoints">端點檢測</string>
+    <string name="network_diagnostic_summary_all_passed">全部檢測已通過</string>
+    <string name="network_diagnostic_summary_partial_failed">部分檢測未通過</string>
+    <string name="network_diagnostic_summary_all_failed">所有檢測均未通過</string>
+    <string name="network_diagnostic_summary_passed_count">已通過 %1$d / %2$d 項</string>
+    <string name="network_diagnostic_proxy_dns_short">經代理</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6 回退</string>
+    <string name="network_diagnostic_sni_encrypted">加密 SNI</string>
+    <string name="network_diagnostic_sni_omitted">無 SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH 遭拒</string>
+    <string name="network_diagnostic_route_label">實際路由</string>
+    <string name="network_diagnostic_attempted_route_label">嘗試路由</string>
+    <string name="network_diagnostic_dns_hosts_count">網域數：%1$d</string>
 </resources>

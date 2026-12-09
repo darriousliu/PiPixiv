@@ -24,6 +24,7 @@ class App : Application() {
     }
 
     override fun onCreate() {
+        Initialization.configureComposeFlags()
         super.onCreate()
         Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
         instance = this

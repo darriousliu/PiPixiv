@@ -160,8 +160,9 @@ internal class CollectionSearchIllustPagingSource(private val query: CollectionS
 
     override suspend fun load(params: LoadParams<String>): LoadResult<String, Illust> = try {
         val response = CollectionSearchRepository.illusts(query, params.key)
-        val visible = (if (requireUserPreferenceValue.isR18Enabled) response.illusts
-            else response.illusts.filterNormalIllust()).filterBlockedTags().distinctBy { it.id }
+        val validIllusts = response.illusts.filter { it.id > 0 }.distinctBy { it.id }
+        val visible = (if (requireUserPreferenceValue.isR18Enabled) validIllusts
+            else validIllusts.filterNormalIllust()).filterBlockedTags()
         visible.forEach { BookmarkState.updateIllustBookmarkDetail(it.id, true, query.restrict, bookmarkGeneration) }
         LoadResult.Page(visible, null, response.nextUrl?.takeIf { it.isNotBlank() && it != params.key })
     } catch (error: CancellationException) { throw error }
@@ -174,8 +175,9 @@ internal class CollectionSearchNovelPagingSource(private val query: CollectionSe
 
     override suspend fun load(params: LoadParams<String>): LoadResult<String, Novel> = try {
         val response = CollectionSearchRepository.novels(query, params.key)
-        val visible = (if (requireUserPreferenceValue.isR18Enabled) response.novels
-            else response.novels.filterNormalNovel()).filterBlockedTags().distinctBy { it.id }
+        val validNovels = response.novels.filter { it.id > 0 }.distinctBy { it.id }
+        val visible = (if (requireUserPreferenceValue.isR18Enabled) validNovels
+            else validNovels.filterNormalNovel()).filterBlockedTags()
         visible.forEach { BookmarkState.updateNovelBookmarkDetail(it.id, true, query.restrict, bookmarkGeneration) }
         LoadResult.Page(visible, null, response.nextUrl?.takeIf { it.isNotBlank() && it != params.key })
     } catch (error: CancellationException) { throw error }

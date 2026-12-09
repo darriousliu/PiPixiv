@@ -11,9 +11,9 @@
 
 后续版本发布统一使用 Git Flow：生产分支为 `master`，开发分支为 `develop`，发布分支为 `release/vX.Y.Z`，正式版本使用注释标签 `vX.Y.Z`。
 
-1. 发布前检查工作区、远端分支及目标标签和 Release 的状态，保留用户已有修改。从最新的 `develop` 创建 `release/vX.Y.Z`；使用 Git Flow 命令时执行 `git flow release start vX.Y.Z`，当前配置的版本标签前缀为空，版本参数本身须包含 `v`。
-2. 在发布分支更新并提交版本：同步 `gradle.properties` 的 `versionName` / `versionCode`、`iosApp/Configuration/Config.xcconfig` 的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`，以及根目录 `README.md`、`README-zh-TW.md`、`README-en.md`、`README-ja.md` 的当前源码版本。Gradle 与 iOS 的版本名、构建号须一致，构建号沿用项目现有编码，例如 `2.6.0 → 20600`。提交信息使用 `chore(release): 升级版本至 X.Y.Z`。同时检查四个 README 首屏徽章的内容、链接、样式和顺序是否一致：Kotlin、Compose Multiplatform 徽章动态读取 `master` 上的 `gradle/libs.versions.toml`，下载最新版、F-Droid、下载量和构建状态徽章由 shields.io 实时获取，均不写死版本号；平台、系统要求、发布渠道或 Telegram 频道等静态内容有变化时，同步修改四种语言的对应徽章。
-3. 完成版本配置检查及受影响的验证，检查暂存差异并运行 `git diff --check`，再将发布分支以 `--no-ff` 合并到 `master`，提交信息使用 `chore(release): 发布 vX.Y.Z`。
+1. 发布前检查工作区、远端分支及目标标签和 Release 的状态，保留用户已有修改。版本号升级须直接在 `develop` 上完成并提交，不要等到创建 `release/vX.Y.Z` 后再升级，避免后续 Git Flow 合并产生不必要的提交分叉。
+2. 在 `develop` 更新并提交版本：同步 `gradle.properties` 的 `versionName` / `versionCode`、`iosApp/Configuration/Config.xcconfig` 的 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`，以及根目录 `README.md`、`README-zh-TW.md`、`README-en.md`、`README-ja.md` 的当前源码版本。Gradle 与 iOS 的版本名、构建号须一致，构建号沿用项目现有编码，例如 `2.6.0 → 20600`。提交信息使用 `chore(release): 升级版本至 X.Y.Z`。同时检查四个 README 首屏徽章的内容、链接、样式和顺序是否一致：Kotlin、Compose Multiplatform 徽章动态读取 `master` 上的 `gradle/libs.versions.toml`，下载最新版、F-Droid、下载量和构建状态徽章由 shields.io 实时获取，均不写死版本号；平台、系统要求、发布渠道或 Telegram 频道等静态内容有变化时，同步修改四种语言的对应徽章。
+3. 完成版本配置检查及受影响的验证，检查暂存差异并运行 `git diff --check`。随后从已完成版本升级的最新 `develop` 创建 `release/vX.Y.Z`（使用 Git Flow 命令时执行 `git flow release start vX.Y.Z`，当前配置的版本标签前缀为空，版本参数本身须包含 `v`），再将发布分支以 `--no-ff` 合并到 `master`，提交信息使用 `chore(release): 发布 vX.Y.Z`。
 4. 在 `master` 的发布合并提交上创建注释标签 `vX.Y.Z`，标签必须指向该发布提交，不直接指向 `develop` 或发布分支的 tip。随后将该标签以 `--no-ff` 合并回 `develop`，提交信息使用 `chore(release): 将 vX.Y.Z 发布结果合并回开发分支`。
 5. 正常推送 `master`、`develop` 与版本标签，并核对远端合并关系及标签指向。正常发布不重写已推送的分支历史，已发布的版本标签不得移动或覆盖；已有同名标签或 Release 时先核对其状态和提交，避免重复发布。
 6. 按历史 GitHub Release 格式整理中英双语的新功能、问题修复、Issue 处理情况、下载表及完整变更链接，内容以自上一正式版本以来的实际变更为准。正文只在中文与英文之间保留一条 `---` 分隔线，两处下载小节及完整变更链接前用空行分组。`.github/workflows/release.yml` 同时响应 `master` 和 `v*` 标签推送，须根据版本标签和发布提交 SHA 识别正式标签构建；只有标签构建会汇总 Release 附件。

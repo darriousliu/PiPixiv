@@ -11,6 +11,18 @@ import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import kotlin.jvm.JvmName
 
+/** 判断插画或漫画作品是否有效且可见，排除已删除、非公开或已屏蔽的占位条目。 */
+fun Illust.isVisibleArtwork(): Boolean = id > 0 && visible != false && isMuted != true
+
+/** 判断小说作品是否有效且可见，排除已删除、非公开或已屏蔽的占位条目。 */
+fun Novel.isVisibleArtwork(): Boolean = id > 0 && visible && !isMuted
+
+/** 过滤出有效且可见的插画或漫画作品。 */
+inline fun List<Illust>.filterVisibleIllust(): List<Illust> = filter(Illust::isVisibleArtwork)
+
+/** 过滤出有效且可见的小说作品。 */
+inline fun List<Novel>.filterVisibleNovel(): List<Novel> = filter(Novel::isVisibleArtwork)
+
 inline fun List<Illust>.filterNormalIllust() = filter { it.xRestrict == XRestrict.Normal }
 
 inline fun List<Novel>.filterNormalNovel() = filter { it.xRestrict == XRestrict.Normal }

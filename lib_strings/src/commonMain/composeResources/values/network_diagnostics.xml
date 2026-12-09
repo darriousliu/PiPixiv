@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">网络设置已更改。重新自检可使用新设置。</string>
     <string name="network_diagnostic_dns">DNS 解析</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">网页端点</string>
     <string name="network_diagnostic_website">Pixiv 官网</string>
     <string name="network_diagnostic_login">登录端点</string>
     <string name="network_diagnostic_image">图片下载</string>
     <string name="network_diagnostic_pending">等待检测</string>
     <string name="network_diagnostic_passed">可达</string>
-    <string name="network_diagnostic_requires_login">已到达，需要登录</string>
+    <string name="network_diagnostic_requires_login">可到达（自检不携带登录凭据）</string>
     <string name="network_diagnostic_canceled">已取消</string>
     <string name="network_diagnostic_not_observed">未观测</string>
     <string name="network_diagnostic_proxy_dns">连接经代理，未观测到源站 DNS。</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">尝试路由：%1$s</string>
     <string name="network_diagnostic_reused">复用连接</string>
     <string name="network_diagnostic_time">%1$s 毫秒</string>
-    <string name="network_diagnostic_bytes">已读取 %1$s 字节</string>
     <string name="network_diagnostic_failed_stage">失败阶段：%1$s</string>
     <string name="network_diagnostic_web_http_only">网页检测仅验证 HTTP 端点。</string>
     <string name="network_diagnostic_stage_connect">连接</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">图片未完整下载</string>
     <string name="network_diagnostic_dns_host_unknown">解析域名未观测</string>
     <string name="network_diagnostic_failure_proxy_target">iOS 会对本机图源使用直连，已跳过该请求</string>
+    <string name="network_diagnostic_copy_report">复制自检报告</string>
+    <string name="network_diagnostic_report_copied">已复制自检报告</string>
+    <string name="network_diagnostic_ready_hint">检测 App API、网页与图片连通性</string>
+    <string name="network_diagnostic_connection_mode">连接方式</string>
+    <string name="network_diagnostic_endpoints">端点检测</string>
+    <string name="network_diagnostic_summary_all_passed">全部检测已通过</string>
+    <string name="network_diagnostic_summary_partial_failed">部分检测未通过</string>
+    <string name="network_diagnostic_summary_all_failed">所有检测均未通过</string>
+    <string name="network_diagnostic_summary_passed_count">已通过 %1$d / %2$d 项</string>
+    <string name="network_diagnostic_proxy_dns_short">经代理</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6 回退</string>
+    <string name="network_diagnostic_sni_encrypted">加密 SNI</string>
+    <string name="network_diagnostic_sni_omitted">无 SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH 被拒绝</string>
+    <string name="network_diagnostic_route_label">实际路由</string>
+    <string name="network_diagnostic_attempted_route_label">尝试路由</string>
+    <string name="network_diagnostic_dns_hosts_count">域名数：%1$d</string>
 </resources>

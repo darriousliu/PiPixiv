@@ -19,6 +19,8 @@ import com.mrl.pixiv.common.repository.requireUserInfoValue
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalNovel
+import com.mrl.pixiv.common.repository.util.filterVisibleIllust
+import com.mrl.pixiv.common.repository.util.filterVisibleNovel
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
 import com.mrl.pixiv.common.viewmodel.ViewIntent
@@ -87,6 +89,7 @@ class ProfileDetailViewModel(
     private fun loadUserData() {
         launchIO {
             val userId = uid ?: requireUserInfoValue.user.id
+            if (userId <= 0) return@launchIO
             val resp = awaitAll(
                 async {
                     PixivRepository.getUserIllusts(
@@ -121,23 +124,26 @@ class ProfileDetailViewModel(
             val userBookmarksNovels = resp[2] as UserNovelsResp
             val userBookmarksIllusts = resp[3] as IllustsWithNextUrl
             val userInfo = resp[4] as UserDetailResp
-            val initialFilteredNovels = userBookmarksNovels.novels.filterBlockedTags()
+            val initialFilteredNovels = userBookmarksNovels.novels
+                .filter { it.id > 0 }
+                .filterBlockedTags()
             updateState {
                 copy(
-                    userIllusts = userIllusts.illusts.toImmutableList(),
-                    userMangas = userMangas.illusts.toImmutableList(),
+                    userIllusts = userIllusts.illusts.filterVisibleIllust().toImmutableList(),
+                    userMangas = userMangas.illusts.filterVisibleIllust().toImmutableList(),
                     userBookmarksNovels = initialFilteredNovels.toImmutableList(),
-                    userBookmarksIllusts = userBookmarksIllusts.illusts.toImmutableList(),
+                    userBookmarksIllusts = userBookmarksIllusts.illusts.filter { it.id > 0 }.toImmutableList(),
                     userInfo = userInfo
                 )
             }
-            originalUserBookmarksNovels.value = userBookmarksNovels.novels
+            originalUserBookmarksNovels.value = userBookmarksNovels.novels.filter { it.id > 0 }
 
             val userNovels = PixivRepository.getUserNovels(userId = userId)
+            val visibleUserNovels = userNovels.novels.filterVisibleNovel().distinctBy { it.id }
             val initialFilteredUserNovels = if (requireUserPreferenceValue.isR18Enabled) {
-                userNovels.novels.distinctBy { it.id }
+                visibleUserNovels
             } else {
-                userNovels.novels.distinctBy { it.id }.filterNormalNovel()
+                visibleUserNovels.filterNormalNovel()
             }.filterBlockedTags()
             updateState {
                 copy(userNovels = initialFilteredUserNovels.toImmutableList())

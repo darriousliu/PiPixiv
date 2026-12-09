@@ -7,13 +7,12 @@
     <string name="network_diagnostic_settings_changed">Настройки сети изменились. Запустите проверку снова, чтобы применить их.</string>
     <string name="network_diagnostic_dns">Разрешение DNS</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">Веб-адреса</string>
     <string name="network_diagnostic_website">Сайт Pixiv</string>
     <string name="network_diagnostic_login">Страница входа</string>
     <string name="network_diagnostic_image">Загрузка изображения</string>
     <string name="network_diagnostic_pending">Ожидает проверки</string>
     <string name="network_diagnostic_passed">Доступно</string>
-    <string name="network_diagnostic_requires_login">Доступно, требуется вход</string>
+    <string name="network_diagnostic_requires_login">Доступно (проверка выполняется без учётных данных)</string>
     <string name="network_diagnostic_canceled">Отменено</string>
     <string name="network_diagnostic_not_observed">Не наблюдалось</string>
     <string name="network_diagnostic_proxy_dns">DNS-запрос для сайта не виден. Соединение прошло через прокси.</string>
@@ -21,7 +20,6 @@
     <string name="network_diagnostic_attempted_route">Попытка подключения по маршруту: %1$s</string>
     <string name="network_diagnostic_reused">Соединение использовано повторно</string>
     <string name="network_diagnostic_time">%1$s мс</string>
-    <string name="network_diagnostic_bytes">Прочитано байт: %1$s</string>
     <string name="network_diagnostic_failed_stage">Этап сбоя: %1$s</string>
     <string name="network_diagnostic_web_http_only">Проверяется только доступность веб-адресов по HTTP.</string>
     <string name="network_diagnostic_stage_connect">Подключение</string>
@@ -47,4 +45,21 @@
     <string name="network_diagnostic_failure_incomplete">Изображение загружено не полностью</string>
     <string name="network_diagnostic_dns_host_unknown">Имя, запрошенное у DNS, не наблюдалось</string>
     <string name="network_diagnostic_failure_proxy_target">iOS подключается к источникам изображений на этом устройстве напрямую. Запрос пропущен.</string>
+    <string name="network_diagnostic_copy_report">Скопировать отчёт проверки</string>
+    <string name="network_diagnostic_report_copied">Отчёт проверки скопирован</string>
+    <string name="network_diagnostic_ready_hint">Проверка доступности App API, веб-страниц и изображений</string>
+    <string name="network_diagnostic_connection_mode">Подключение</string>
+    <string name="network_diagnostic_endpoints">Проверка узлов</string>
+    <string name="network_diagnostic_summary_all_passed">Все проверки пройдены</string>
+    <string name="network_diagnostic_summary_partial_failed">Часть проверок не пройдена</string>
+    <string name="network_diagnostic_summary_all_failed">Все проверки не пройдены</string>
+    <string name="network_diagnostic_summary_passed_count">Пройдено: %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">Через прокси</string>
+    <string name="network_diagnostic_ipv6_fallback_short">Откат с IPv6</string>
+    <string name="network_diagnostic_sni_encrypted">Шифрованный SNI</string>
+    <string name="network_diagnostic_sni_omitted">Без SNI</string>
+    <string name="network_diagnostic_sni_rejected">ECH отклонён</string>
+    <string name="network_diagnostic_route_label">Фактический маршрут</string>
+    <string name="network_diagnostic_attempted_route_label">Пробный маршрут</string>
+    <string name="network_diagnostic_dns_hosts_count">Доменов: %1$d</string>
 </resources>

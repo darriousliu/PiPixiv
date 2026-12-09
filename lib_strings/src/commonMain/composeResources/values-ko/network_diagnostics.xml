@@ -6,13 +6,12 @@
     <string name="network_diagnostic_settings_changed">네트워크 설정이 변경되었습니다. 다시 진단하면 새 설정이 적용됩니다.</string>
     <string name="network_diagnostic_dns">DNS 조회</string>
     <string name="network_diagnostic_api">App API</string>
-    <string name="network_diagnostic_web">웹 엔드포인트</string>
     <string name="network_diagnostic_website">Pixiv 공식 사이트</string>
     <string name="network_diagnostic_login">로그인 엔드포인트</string>
     <string name="network_diagnostic_image">이미지 다운로드</string>
     <string name="network_diagnostic_pending">진단 대기</string>
     <string name="network_diagnostic_passed">접속 가능</string>
-    <string name="network_diagnostic_requires_login">접속됨, 로그인 필요</string>
+    <string name="network_diagnostic_requires_login">접속 가능 (진단 시 로그인 인증 정보 미전송)</string>
     <string name="network_diagnostic_canceled">취소됨</string>
     <string name="network_diagnostic_not_observed">관측되지 않음</string>
     <string name="network_diagnostic_proxy_dns">프록시를 통해 연결했습니다. 원본 서버의 DNS 조회 정보는 관측되지 않았습니다.</string>
@@ -20,7 +19,6 @@
     <string name="network_diagnostic_attempted_route">시도한 경로: %1$s</string>
     <string name="network_diagnostic_reused">연결 재사용</string>
     <string name="network_diagnostic_time">%1$s ms</string>
-    <string name="network_diagnostic_bytes">%1$s바이트 읽음</string>
     <string name="network_diagnostic_failed_stage">실패 단계: %1$s</string>
     <string name="network_diagnostic_web_http_only">웹 진단에서는 HTTP 엔드포인트만 확인합니다.</string>
     <string name="network_diagnostic_stage_connect">연결</string>
@@ -46,4 +44,21 @@
     <string name="network_diagnostic_failure_incomplete">이미지 다운로드가 완료되지 않음</string>
     <string name="network_diagnostic_dns_host_unknown">DNS 조회 대상이 관측되지 않음</string>
     <string name="network_diagnostic_failure_proxy_target">iOS는 이 기기의 이미지 소스에 직접 연결합니다. 요청을 건너뛰었습니다.</string>
+    <string name="network_diagnostic_copy_report">진단 보고서 복사</string>
+    <string name="network_diagnostic_report_copied">진단 보고서를 복사했습니다</string>
+    <string name="network_diagnostic_ready_hint">App API, 웹 및 이미지 연결 상태 확인</string>
+    <string name="network_diagnostic_connection_mode">연결 방식</string>
+    <string name="network_diagnostic_endpoints">엔드포인트 진단</string>
+    <string name="network_diagnostic_summary_all_passed">모든 진단을 통과했습니다</string>
+    <string name="network_diagnostic_summary_partial_failed">일부 진단에 실패했습니다</string>
+    <string name="network_diagnostic_summary_all_failed">모든 진단에 실패했습니다</string>
+    <string name="network_diagnostic_summary_passed_count">통과 %1$d / %2$d</string>
+    <string name="network_diagnostic_proxy_dns_short">프록시 경유</string>
+    <string name="network_diagnostic_ipv6_fallback_short">IPv6 폴백</string>
+    <string name="network_diagnostic_sni_encrypted">암호화된 SNI</string>
+    <string name="network_diagnostic_sni_omitted">SNI 없음</string>
+    <string name="network_diagnostic_sni_rejected">ECH 거부됨</string>
+    <string name="network_diagnostic_route_label">관측된 경로</string>
+    <string name="network_diagnostic_attempted_route_label">시도한 경로</string>
+    <string name="network_diagnostic_dns_hosts_count">호스트 수: %1$d</string>
 </resources>

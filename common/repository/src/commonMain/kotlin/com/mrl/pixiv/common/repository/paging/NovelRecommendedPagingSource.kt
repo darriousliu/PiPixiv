@@ -8,6 +8,7 @@ import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.filterBlockedTags
 import com.mrl.pixiv.common.repository.util.filterNormalNovel
+import com.mrl.pixiv.common.repository.util.filterVisibleNovel
 import com.mrl.pixiv.common.repository.util.queryParams
 
 class NovelRecommendedPagingSource : PagingSource<String, Novel>() {
@@ -22,10 +23,13 @@ class NovelRecommendedPagingSource : PagingSource<String, Novel>() {
             } else {
                 PixivRepository.loadMoreNovelRecommended(params.key?.queryParams ?: emptyMap())
             }
+            val visibleNovels = (resp.novels + resp.rankingNovels)
+                .filterVisibleNovel()
+                .distinctBy { it.id }
             val novels = if (requireUserPreferenceValue.isR18Enabled) {
-                (resp.novels + resp.rankingNovels).distinctBy { it.id }
+                visibleNovels
             } else {
-                (resp.novels + resp.rankingNovels).distinctBy { it.id }.filterNormalNovel()
+                visibleNovels.filterNormalNovel()
             }.filterBlockedTags()
             LoadResult.Page(
                 data = novels,
