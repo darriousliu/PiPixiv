@@ -165,7 +165,7 @@ jobs:
   verify-desktop-linux:
     if: ${{ inputs.windowsArtifactRunId == '' }}
     needs: [ desktop-linux ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Checkout Repository
