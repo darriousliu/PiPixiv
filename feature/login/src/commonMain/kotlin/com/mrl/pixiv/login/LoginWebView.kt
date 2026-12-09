@@ -18,6 +18,9 @@ internal expect suspend fun checkWebLoginAvailability(): WebLoginAvailability
 /** Whether [this] error means the login page itself could not be loaded. */
 internal expect fun WebViewError.isLoginPageLoadFailure(): Boolean
 
+/** 判断 [this] 是否属于预期的系统 WebView 运行时缺失或不可用导致的降级错误。 */
+internal expect fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean
+
 @Composable
 internal expect fun LoginWebView(
     state: WebViewState,

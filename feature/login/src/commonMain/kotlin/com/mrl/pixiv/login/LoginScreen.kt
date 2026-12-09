@@ -172,9 +172,8 @@ fun LoginScreen(
                 bypassSetting = bypassSetting,
                 onError = { error ->
                     if (failure == null) {
-                        recordCrashOperation("LoginWebViewFailed")
                         failure = LoginPageFailure.WebViewUnavailable
-                        logException(error)
+                        reportLoginWebViewFailure(error)
                     }
                 },
                 onCreated = { webview ->
@@ -198,6 +197,28 @@ internal enum class LoginPageFailure {
 
     /** The WebView works, but the login page could not be reached. */
     PageLoadFailed,
+}
+
+/**
+ * 记录登录页 WebView 初始化或运行失败事件。
+ * 预期的系统 WebView 运行时缺失已优雅降级至备用登录方式，仅保留本地警告与崩溃面包屑，不上报 Sentry。
+ */
+internal fun reportLoginWebViewFailure(
+    error: Throwable,
+    recordOperation: (String) -> Unit = ::recordCrashOperation,
+    reportException: (Throwable) -> Unit = ::logException,
+    logWarning: (Throwable) -> Unit = {
+        Logger.w(it, tag = "LoginWebView") {
+            "WebView runtime is unavailable; falling back to alternative login methods"
+        }
+    },
+) {
+    recordOperation("LoginWebViewFailed")
+    if (error.isExpectedWebViewRuntimeFailure()) {
+        logWarning(error)
+    } else {
+        reportException(error)
+    }
 }
 
 @Composable

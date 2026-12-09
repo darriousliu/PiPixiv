@@ -57,6 +57,8 @@ internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
 internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean =
     isFromMainFrame && code != WebViewClient.ERROR_UNSUPPORTED_SCHEME
 
+internal actual fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean = false
+
 @Composable
 internal actual fun LoginWebView(
     state: WebViewState,

@@ -36,6 +36,8 @@ private val ignoredLoginPageErrors = setOf(
 internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean =
     isFromMainFrame && code !in ignoredLoginPageErrors
 
+internal actual fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean = false
+
 @Composable
 internal actual fun LoginWebView(
     state: WebViewState,
