@@ -115,12 +115,13 @@ private val windowsRegistryClient: FfmWindowsRegistryClient? by lazy {
     loadWindowsRegistryClient()
 }
 
-internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability {
-    if (!System.getProperty("os.name").startsWith("Windows")) {
-        return WebLoginAvailability.Available
+internal actual suspend fun checkWebLoginAvailability(): WebLoginAvailability =
+    when (detectDesktopWebViewPlatform()) {
+        DesktopWebViewPlatform.Windows -> checkWindowsWebLoginAvailability()
+        DesktopWebViewPlatform.Linux -> checkLinuxWebLoginAvailability()
+        DesktopWebViewPlatform.MacOS,
+        DesktopWebViewPlatform.Other -> WebLoginAvailability.Available
     }
-    return checkWindowsWebLoginAvailability()
-}
 
 private suspend fun checkWindowsWebLoginAvailability(): WebLoginAvailability {
     if (windowsWebViewAvailabilityCache.isConfirmedAvailable) {

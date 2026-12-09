@@ -173,6 +173,8 @@ class LoginWebViewFailureTest {
             IllegalArgumentException("compose_webview_windows native library is not available"),
             UnsatisfiedLinkError("WebView2Loader dependency could not be loaded"),
             UnsatisfiedLinkError("libwebkit2gtk-4.1.so.0: cannot open shared object file"),
+            IllegalStateException("WebKitGTK 4.1 native backend is unavailable"),
+            NoClassDefFoundError("Could not initialize class dev.nucleusframework.webview.web.linux.WebKitLinuxBridge"),
             RuntimeException("WebView init failed", WebViewRuntimeUnavailableException()),
         )
         expectedFailures.forEach { failure ->

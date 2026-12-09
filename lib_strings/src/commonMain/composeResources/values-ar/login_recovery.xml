@@ -2,5 +2,6 @@
     <string name="login_webview_failed">تسجيل الدخول عبر الويب غير متاح مؤقتًا. جرّب طريقة أخرى، مثل تسجيل الدخول باستخدام رمز أو Cookie.</string>
     <string name="login_page_load_failed">تعذّر تحميل صفحة تسجيل الدخول. تحقّق من إعدادات الشبكة أو الوكيل، ثم ارجع وحاول مرة أخرى، أو استخدم طريقة أخرى لتسجيل الدخول.</string>
     <string name="webview_runtime_required">لم يتم العثور على بيئة تشغيل WebView2، لذلك لا يمكن تسجيل الدخول أو إنشاء حساب عبر الويب. ثبّتها ثم حاول مجددًا، أو استخدم طريقة أخرى لتسجيل الدخول.</string>
+    <string name="webview_runtime_required_linux">لم يتم العثور على مكتبة WebKitGTK 4.1 (libwebkit2gtk-4.1)، لذلك لا يمكن تسجيل الدخول أو إنشاء حساب عبر الويب. ثبّتها ثم حاول مجددًا، أو استخدم طريقة أخرى لتسجيل الدخول.</string>
     <string name="login_other_methods">استخدام طريقة أخرى لتسجيل الدخول</string>
 </resources>

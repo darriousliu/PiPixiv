@@ -18,16 +18,83 @@ import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.defaultWebViewFactory
+import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
 import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
 import kotlinx.coroutines.CancellationException
 
+internal enum class DesktopWebViewPlatform {
+    Windows,
+    Linux,
+    MacOS,
+    Other,
+}
+
+/** 识别当前桌面 JVM 所在的操作系统平台。 */
+internal fun detectDesktopWebViewPlatform(
+    osName: String = System.getProperty("os.name", ""),
+): DesktopWebViewPlatform {
+    val normalized = osName.lowercase()
+    return when {
+        normalized.contains("win") -> DesktopWebViewPlatform.Windows
+        normalized.contains("linux") -> DesktopWebViewPlatform.Linux
+        normalized.contains("mac") || normalized.contains("darwin") -> DesktopWebViewPlatform.MacOS
+        else -> DesktopWebViewPlatform.Other
+    }
+}
+
+private fun webViewRuntimeUnavailableMessage(
+    platform: DesktopWebViewPlatform = detectDesktopWebViewPlatform(),
+): String =
+    when (platform) {
+        DesktopWebViewPlatform.Linux ->
+            "WebKitGTK 4.1 runtime ($LINUX_WEBKIT_LIBRARY_NAME) is unavailable"
+
+        DesktopWebViewPlatform.Windows ->
+            "Microsoft Edge WebView2 Runtime is unavailable"
+
+        DesktopWebViewPlatform.MacOS,
+        DesktopWebViewPlatform.Other ->
+            "Desktop WebView runtime is unavailable"
+    }
+
 internal class WebViewRuntimeUnavailableException(
-    message: String = "Microsoft Edge WebView2 Runtime is unavailable",
+    message: String = webViewRuntimeUnavailableMessage(),
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)
 
-/** A failed factory has no native handle and must never be treated as a Windows native view. */
+/** 工厂创建失败时返回的占位实例，不持有原生句柄，避免库内继续触发平台原生调用。 */
 internal class FailedLoginNativeWebView(val failure: Throwable) : NativeWebView()
+
+/**
+ * 校验桌面端默认工厂返回的原生 WebView 实例类型，防止原生桥接加载失败时静默退化为空白占位视图。
+ * Windows 首次组合可能尚未获取父窗口句柄（`parentHwnd == 0L`），因此仅在句柄就绪后校验 WebView2 实例；
+ * Linux 不依赖 `parentHwnd`，始终要求返回 [LinuxWebKitNativeWebView]；其他平台不做 Windows 专属校验。
+ */
+internal fun validateDesktopLoginNativeWebView(
+    platform: DesktopWebViewPlatform,
+    parentHwnd: Long,
+    nativeWebView: NativeWebView,
+    isWindowsBackend: (NativeWebView) -> Boolean = { it is WindowsWebView2NativeWebView },
+    isLinuxBackend: (NativeWebView) -> Boolean = { it is LinuxWebKitNativeWebView },
+): NativeWebView {
+    when (platform) {
+        DesktopWebViewPlatform.Windows -> {
+            check(parentHwnd == 0L || isWindowsBackend(nativeWebView)) {
+                "WebView2 native backend is unavailable"
+            }
+        }
+
+        DesktopWebViewPlatform.Linux -> {
+            check(isLinuxBackend(nativeWebView)) {
+                "WebKitGTK 4.1 native backend is unavailable"
+            }
+        }
+
+        DesktopWebViewPlatform.MacOS,
+        DesktopWebViewPlatform.Other -> Unit
+    }
+    return nativeWebView
+}
 
 internal fun createLoginNativeWebView(
     availability: WebLoginAvailability,
@@ -90,6 +157,10 @@ private fun Throwable.isSingleExpectedWebViewRuntimeFailure(): Boolean {
                 errorMessage.contains("compose_webview_", ignoreCase = true) ||
                 errorMessage.contains("webkit", ignoreCase = true)
 
+        is NoClassDefFoundError ->
+            errorMessage.contains("WebKitLinuxBridge", ignoreCase = true) ||
+                errorMessage.contains("WebView2", ignoreCase = true)
+
         else -> false
     }
 }
@@ -120,7 +191,10 @@ internal actual fun LoginWebView(
     val currentOnError by rememberUpdatedState(onError)
     // The native factory reads this before it creates the desktop WebView.
     state.webSettings.desktopWebSettings.incognito = true
-    if (!System.getProperty("os.name").startsWith("Windows")) {
+    val desktopPlatform = remember { detectDesktopWebViewPlatform() }
+    if (desktopPlatform != DesktopWebViewPlatform.Windows &&
+        desktopPlatform != DesktopWebViewPlatform.Linux
+    ) {
         WebView(
             state = state,
             modifier = modifier,
@@ -140,14 +214,15 @@ internal actual fun LoginWebView(
     }
     if (availability != WebLoginAvailability.Available) return
 
-    val factory: (WebViewFactoryParam) -> NativeWebView = remember(state) {
+    val factory: (WebViewFactoryParam) -> NativeWebView = remember(state, desktopPlatform) {
         { param ->
             createLoginNativeWebView(WebLoginAvailability.Available) {
                 val nativeWebView = defaultWebViewFactory(param)
-                check(param.parentHwnd == 0L || nativeWebView is WindowsWebView2NativeWebView) {
-                    "WebView2 native backend is unavailable"
-                }
-                nativeWebView
+                validateDesktopLoginNativeWebView(
+                    platform = desktopPlatform,
+                    parentHwnd = param.parentHwnd,
+                    nativeWebView = nativeWebView,
+                )
             }
         }
     }

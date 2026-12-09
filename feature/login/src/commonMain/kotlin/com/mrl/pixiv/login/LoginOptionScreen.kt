@@ -61,6 +61,7 @@ import com.mrl.pixiv.strings.sign_in_with_token
 import com.mrl.pixiv.strings.sign_up
 import com.mrl.pixiv.strings.switch_to_another_account
 import com.mrl.pixiv.strings.webview_runtime_required
+import com.mrl.pixiv.strings.webview_runtime_required_linux
 import kotlinx.coroutines.awaitCancellation
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -71,15 +72,18 @@ fun LoginOptionScreen(
     navigationManager: NavigationManager = currentNavigationManager(),
     addAccount: Boolean = false,
 ) {
+    val requiresWebLoginCheck = platform.requiresWebLoginAvailabilityCheck()
     var availability by remember {
         mutableStateOf(
-            if (platform == Platform.Desktop.Windows) null else WebLoginAvailability.Available
+            if (requiresWebLoginCheck) null else WebLoginAvailability.Available
         )
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (platform == Platform.Desktop.Windows) availability = null
+            if (requiresWebLoginCheck && availability != WebLoginAvailability.Available) {
+                availability = null
+            }
             availability = checkWebLoginAvailability()
             awaitCancellation()
         }
@@ -214,8 +218,13 @@ internal fun LoginOptionContent(
                 )
             }
             if (availability == WebLoginAvailability.Unavailable) {
+                val runtimeRequiredRes = if (platform == Platform.Desktop.Linux) {
+                    RStrings.webview_runtime_required_linux
+                } else {
+                    RStrings.webview_runtime_required
+                }
                 Text(
-                    text = stringResource(RStrings.webview_runtime_required),
+                    text = stringResource(runtimeRequiredRes),
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -255,3 +264,7 @@ internal fun LoginOptionContent(
         }
     }
 }
+
+/** 仅依赖外部系统 WebView 运行库的桌面平台需要在登录选项页预检测可用性。 */
+private fun Platform.requiresWebLoginAvailabilityCheck(): Boolean =
+    this == Platform.Desktop.Windows || this == Platform.Desktop.Linux
