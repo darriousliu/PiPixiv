@@ -9,6 +9,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import com.mrl.pixiv.common.datasource.local.entity.BlockCommentEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockIllustEntity
@@ -16,6 +17,7 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 
@@ -24,19 +26,21 @@ import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
         DownloadEntity::class,
         NovelTranslationEntity::class,
         NovelTranslationChunkEntity::class,
+        NovelStoryBibleEntity::class,
         BlockIllustEntity::class,
         BlockNovelEntity::class,
         BlockTagEntity::class,
         BlockCommentEntity::class,
         BlockUserEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 @ConstructedBy(PixivDatabaseConstructor::class)
 abstract class PixivDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao
     abstract fun novelTranslationDao(): NovelTranslationDao
+    abstract fun novelStoryBibleDao(): NovelStoryBibleDao
     abstract fun blockContentDao(): BlockContentDao
 
     companion object {
@@ -349,6 +353,23 @@ abstract class PixivDatabase : RoomDatabase() {
                         translatedText TEXT NOT NULL,
                         updatedAtMillis INTEGER NOT NULL,
                         PRIMARY KEY(novelId, targetLanguage, chunkIndex)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS novel_story_bible (
+                        scopeKey TEXT NOT NULL,
+                        targetLanguage TEXT NOT NULL,
+                        glossaryJson TEXT NOT NULL,
+                        summaryTail TEXT NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(scopeKey, targetLanguage)
                     )
                     """.trimIndent()
                 )

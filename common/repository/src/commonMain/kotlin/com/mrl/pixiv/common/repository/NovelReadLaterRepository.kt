@@ -559,6 +559,10 @@ class NovelReadLaterRepository(
                     config = config,
                     configFingerprint = item.configFingerprint,
                     origin = NovelTranslationOrigin.READ_LATER,
+                    storyBibleScopeKey = novelStoryBibleScopeKey(
+                        novelId = sourceContent.novel.id,
+                        seriesId = sourceContent.novel.series.id,
+                    ),
                 ),
             )
             attached = true
@@ -713,6 +717,8 @@ internal fun NovelReadLaterEntity.toExecutionConfig(
         extraBody = extraBody,
         generationTimeoutSeconds = currentConfig.generationTimeoutSeconds,
         maxConcurrentRequests = currentConfig.maxConcurrentRequests,
+        enableStoryBibleExtraction = currentConfig.enableStoryBibleExtraction,
+        sequentialCoherenceMode = currentConfig.sequentialCoherenceMode,
     )
 }
 

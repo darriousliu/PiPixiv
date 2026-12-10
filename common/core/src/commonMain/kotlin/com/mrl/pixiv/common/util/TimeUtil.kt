@@ -11,6 +11,14 @@ import kotlin.time.Instant
 
 fun currentTimeMillis() = Clock.System.now().toEpochMilliseconds()
 
+/** 返回当前本地时区的 HH:mm 时间文本，用于阅读器沉浸状态栏展示。 */
+fun currentLocalHourMinute(): String {
+    val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+    val hour = now.hour.toString().padStart(2, '0')
+    val minute = now.minute.toString().padStart(2, '0')
+    return "$hour:$minute"
+}
+
 
 fun convertUtcStringToLocalDate(utcString: String): String =
     Instant.parse(utcString).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()

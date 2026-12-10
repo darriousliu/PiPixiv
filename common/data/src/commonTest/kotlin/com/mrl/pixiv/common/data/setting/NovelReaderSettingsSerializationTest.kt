@@ -31,6 +31,13 @@ class NovelReaderSettingsSerializationTest {
                 fontSize = 24,
                 lineSpacingSp = 6,
                 stickToBottomDuringTranslation = true,
+                theme = NovelReaderTheme.SEPIA,
+                lastLightTheme = NovelReaderTheme.SAGE,
+                boldText = true,
+                firstLineIndent = true,
+                justifiedText = true,
+                showImmersiveStatusBar = true,
+                keepScreenOn = true,
             )
         )
 
@@ -50,5 +57,33 @@ class NovelReaderSettingsSerializationTest {
         assertEquals(SettingTheme.DARK.name, decoded.theme)
         assertEquals(NovelReaderSettings(), decoded.novelReaderSettings)
         assertEquals(false, decoded.novelReaderSettings.stickToBottomDuringTranslation)
+        assertEquals(NovelReaderTheme.SYSTEM, decoded.novelReaderSettings.theme)
+    }
+
+    @Test
+    fun `day night toggle remembers last light theme and resetTypography keeps non typography flags`() {
+        val sepia = NovelReaderSettings().withTheme(NovelReaderTheme.SEPIA)
+        val night = sepia.toggleDayNight(appDarkTheme = false)
+        assertEquals(NovelReaderTheme.OLED_NIGHT, night.theme)
+        assertEquals(NovelReaderTheme.SEPIA, night.lastLightTheme)
+
+        val backToLight = night.toggleDayNight(appDarkTheme = false)
+        assertEquals(NovelReaderTheme.SEPIA, backToLight.theme)
+
+        val customized = sepia.copy(
+            fontSize = 26,
+            lineSpacingSp = 12,
+            boldText = true,
+            firstLineIndent = true,
+            justifiedText = true,
+            showImmersiveStatusBar = true,
+            keepScreenOn = true,
+            stickToBottomDuringTranslation = true,
+        )
+        val reset = customized.resetTypography()
+        assertEquals(
+            NovelReaderSettings(stickToBottomDuringTranslation = true),
+            reset,
+        )
     }
 }

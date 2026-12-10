@@ -73,6 +73,7 @@ data class NovelTranslationRequest(
     val configFingerprint: String,
     val origin: NovelTranslationOrigin,
     val forceRefresh: Boolean = false,
+    val storyBibleScopeKey: String? = null,
 )
 
 data class NovelTranslationDraftSnapshot(
@@ -104,6 +105,7 @@ class NovelTranslationCoordinator internal constructor(
     private val translationService: NovelAiTranslationService,
     private val translationRepository: NovelTranslationRepository,
     dispatcher: CoroutineDispatcher,
+    private val storyBibleRepository: NovelStoryBibleRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
@@ -154,7 +156,8 @@ class NovelTranslationCoordinator internal constructor(
     constructor(
         translationService: NovelAiTranslationService,
         translationRepository: NovelTranslationRepository,
-    ) : this(translationService, translationRepository, Dispatchers.IO)
+        storyBibleRepository: NovelStoryBibleRepository? = null,
+    ) : this(translationService, translationRepository, Dispatchers.IO, storyBibleRepository)
 
     suspend fun start(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> =
         operationMutex.withLock {
@@ -383,6 +386,17 @@ class NovelTranslationCoordinator internal constructor(
                 task.text.value = cachedBody
             }
 
+            var translatedBodyForStoryBible: String? = null
+            val existingStoryBible = if (cachedBody == null && request.storyBibleScopeKey != null) {
+                // 稍后读乱序翻译时若前置术语表尚不存在，直接按常规翻译不阻塞队列。
+                runCatching {
+                    storyBibleRepository?.get(request.storyBibleScopeKey, key.targetLanguage)
+                }.getOrNull()
+            } else {
+                null
+            }
+            val storyBibleContext = buildStoryBiblePromptContext(existingStoryBible)
+
             coroutineScope {
                 val metadata = if (metadataHit) null else async {
                     translateAndSaveMetadata(request, metadataSourceMd5)
@@ -413,6 +427,8 @@ class NovelTranslationCoordinator internal constructor(
                                 }
                             },
                             progress = tracker,
+                            storyBibleContext = storyBibleContext,
+                            sequentialCoherence = request.config.sequentialCoherenceMode,
                         ).onEach { task.text.value = it.text }.last().text
                         currentCoroutineContext().ensureActive()
                         withContext(NonCancellable) {
@@ -426,11 +442,43 @@ class NovelTranslationCoordinator internal constructor(
                                 translatedText = translated,
                             )
                             bodySaved = true
+                            translatedBodyForStoryBible = translated
                         }
                     }
                     metadata?.await()
                 } finally {
                     progressJob?.cancel()
+                }
+            }
+            if (translatedBodyForStoryBible != null &&
+                request.config.enableStoryBibleExtraction &&
+                request.storyBibleScopeKey != null &&
+                storyBibleRepository != null
+            ) {
+                val finalTranslated = translatedBodyForStoryBible
+                val scopeKey = request.storyBibleScopeKey
+                scope.launch {
+                    try {
+                        val extracted = translationService.extractStoryBible(
+                            sourceText = request.sourceText,
+                            translatedText = finalTranslated,
+                            existingTerms = existingStoryBible?.terms.orEmpty(),
+                            targetLanguageTag = key.targetLanguage,
+                            config = request.config,
+                        )
+                        storyBibleRepository.mergeExtracted(
+                            scopeKey = scopeKey,
+                            targetLanguage = key.targetLanguage,
+                            extracted = extracted,
+                            sourceText = request.sourceText,
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Logger.w(error, tag = "NovelTranslationCoordinator") {
+                            "Best-effort Story Bible extraction failed for $scopeKey"
+                        }
+                    }
                 }
             }
             synchronized(taskLock) {
@@ -586,4 +634,9 @@ class NovelTranslationCoordinator internal constructor(
 fun provideNovelTranslationCoordinator(
     translationService: NovelAiTranslationService,
     translationRepository: NovelTranslationRepository,
-): NovelTranslationCoordinator = NovelTranslationCoordinator(translationService, translationRepository)
+    storyBibleRepository: NovelStoryBibleRepository,
+): NovelTranslationCoordinator = NovelTranslationCoordinator(
+    translationService = translationService,
+    translationRepository = translationRepository,
+    storyBibleRepository = storyBibleRepository,
+)

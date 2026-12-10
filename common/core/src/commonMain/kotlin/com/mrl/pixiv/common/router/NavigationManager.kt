@@ -378,6 +378,10 @@ class NavigationManager(
         navigate(destination = Destination.AiTranslationSetting)
     }
 
+    fun navigateToNovelReaderSettingScreen() {
+        navigate(destination = Destination.NovelReaderSetting)
+    }
+
     fun navigateToDownloadScreen() {
         navigate(destination = Destination.Download)
     }

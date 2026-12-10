@@ -5,6 +5,7 @@ import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import java.nio.file.Files
@@ -128,6 +129,74 @@ class AppDatabaseBackupTest {
             )
             assertEquals(translation.copy(novelId = 85), targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(85, "en"))
             assertEquals(newerTranslation, targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(20, "en"))
+        } finally {
+            sourceGlobal.close()
+            sourceAccount.close()
+            targetGlobal.close()
+            targetAccount.close()
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `story bible merges by latest timestamp and restores legacy backups without the table`() = runTest(timeout = 15.seconds) {
+        val dir = Files.createTempDirectory("pipixiv-story-bible-backup").toFile()
+        val sourceGlobal = buildGlobalDatabase(Path(dir.resolve("source-global.db").absolutePath))
+        val sourceAccount = buildAccountDatabase(Path(dir.resolve("source-account.db").absolutePath))
+        val targetGlobal = buildGlobalDatabase(Path(dir.resolve("target-global.db").absolutePath))
+        val targetAccount = buildAccountDatabase(Path(dir.resolve("target-account.db").absolutePath))
+        try {
+            val backupNewer = NovelStoryBibleEntity(
+                scopeKey = "series:1",
+                targetLanguage = "zh-CN",
+                glossaryJson = """[{"source":"A","target":"甲"}]""",
+                summaryTail = "来自备份",
+                updatedAtMillis = 300L,
+            )
+            val backupOlder = NovelStoryBibleEntity(
+                scopeKey = "series:2",
+                targetLanguage = "zh-CN",
+                glossaryJson = """[{"source":"B","target":"旧乙"}]""",
+                summaryTail = "旧备份",
+                updatedAtMillis = 100L,
+            )
+            val localNewer = backupOlder.copy(summaryTail = "本地更新", updatedAtMillis = 400L)
+            sourceGlobal.novelStoryBibleDao().upsert(backupNewer)
+            sourceGlobal.novelStoryBibleDao().upsert(backupOlder)
+            targetGlobal.novelStoryBibleDao().upsert(localNewer)
+
+            val globalBackup = dir.resolve("pixiv_db").absolutePath
+            val accountBackup = dir.resolve("account.db").absolutePath
+            AppDatabaseBackup.export(sourceGlobal, AccountHandle(1, sourceAccount), globalBackup, accountBackup)
+
+            assertTrue(
+                AppDatabaseBackup.restore(
+                    global = targetGlobal,
+                    account = AccountHandle(1, targetAccount),
+                    globalPath = globalBackup,
+                    accountPath = accountBackup,
+                    backupUserId = 1,
+                    includeAccountData = false,
+                )
+            )
+            assertEquals(backupNewer, targetGlobal.novelStoryBibleDao().get("series:1", "zh-CN"))
+            assertEquals(localNewer, targetGlobal.novelStoryBibleDao().get("series:2", "zh-CN"))
+
+            // 模拟旧版 V4 备份文件（不含 novel_story_bible 表），恢复应兼容通过且保留现有术语表。
+            BundledSQLiteDriver().open(globalBackup).use { snapshot ->
+                snapshot.prepare("DROP TABLE novel_story_bible").use { it.step() }
+            }
+            assertTrue(
+                AppDatabaseBackup.restore(
+                    global = targetGlobal,
+                    account = AccountHandle(1, targetAccount),
+                    globalPath = globalBackup,
+                    accountPath = accountBackup,
+                    backupUserId = 1,
+                    includeAccountData = false,
+                )
+            )
+            assertEquals(backupNewer, targetGlobal.novelStoryBibleDao().get("series:1", "zh-CN"))
         } finally {
             sourceGlobal.close()
             sourceAccount.close()

@@ -73,6 +73,15 @@ class Room2DatabaseCompatibilityTest {
                 database.novelTranslationDao().upsert(legacyTranslation)
                 database.novelTranslationDao().upsertChunk(translationChunk)
                 database.downloadDao().updateProgress(20L, 0, 0.75f)
+                database.novelStoryBibleDao().upsert(
+                    com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity(
+                        scopeKey = "series:10",
+                        targetLanguage = "zh-CN",
+                        glossaryJson = """[{"source":"Alice","target":"爱丽丝"}]""",
+                        summaryTail = "前文摘要",
+                        updatedAtMillis = 300L,
+                    )
+                )
             }
             withRoomDatabase(file) { database ->
                 assertEquals(
@@ -84,8 +93,12 @@ class Room2DatabaseCompatibilityTest {
                     legacyDownload.copy(progress = 0.75f),
                     database.downloadDao().getDownload(20L, 0),
                 )
+                assertEquals(
+                    "前文摘要",
+                    database.novelStoryBibleDao().get("series:10", "zh-CN")?.summaryTail,
+                )
             }
-            assertDatabaseVersion(file, 11L)
+            assertDatabaseVersion(file, 12L)
         }
     }
 
@@ -131,7 +144,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 11L)
+            assertDatabaseVersion(file, 12L)
         }
     }
 

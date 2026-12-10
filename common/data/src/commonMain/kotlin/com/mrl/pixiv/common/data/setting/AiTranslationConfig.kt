@@ -51,6 +51,8 @@ data class AiTranslationConfig(
     val extraBody: String = "",
     val generationTimeoutSeconds: Int = GENERATION_TIMEOUT_DEFAULT_SECONDS,
     val maxConcurrentRequests: Int = MAX_CONCURRENT_REQUESTS_DEFAULT,
+    val enableStoryBibleExtraction: Boolean = false,
+    val sequentialCoherenceMode: Boolean = false,
 ) {
     companion object {
         const val GENERATION_TIMEOUT_MIN_SECONDS = 30

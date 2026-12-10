@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.datasource.local
 
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import com.mrl.pixiv.common.datasource.local.entity.BlockCommentEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockIllustEntity
@@ -9,6 +10,7 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import kotlinx.coroutines.flow.emitAll
@@ -76,6 +78,21 @@ internal class StartupNovelTranslationDao(private val provider: GlobalDatabasePr
 
     override suspend fun deleteWithChunks(novelId: Long, targetLanguage: String) =
         dao().deleteWithChunks(novelId, targetLanguage)
+}
+
+internal class StartupNovelStoryBibleDao(private val provider: GlobalDatabaseProvider) : NovelStoryBibleDao {
+    private suspend fun dao() = provider.awaitOpen().novelStoryBibleDao()
+
+    override suspend fun upsert(entity: NovelStoryBibleEntity) = dao().upsert(entity)
+
+    override suspend fun get(scopeKey: String, targetLanguage: String): NovelStoryBibleEntity? =
+        dao().get(scopeKey, targetLanguage)
+
+    override fun observe(scopeKey: String, targetLanguage: String) =
+        flow { emitAll(dao().observe(scopeKey, targetLanguage)) }
+
+    override suspend fun delete(scopeKey: String, targetLanguage: String) =
+        dao().delete(scopeKey, targetLanguage)
 }
 
 internal class StartupBlockContentDao(private val provider: GlobalDatabaseProvider) : BlockContentDao {

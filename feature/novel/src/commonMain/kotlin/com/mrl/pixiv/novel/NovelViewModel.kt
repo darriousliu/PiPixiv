@@ -8,17 +8,24 @@ import com.mrl.pixiv.common.coroutine.withIOContext
 import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.novel.NovelTextResp
+import com.mrl.pixiv.common.data.novel.SeriesNovel
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.NovelReaderSettings
+import com.mrl.pixiv.common.data.setting.NovelReaderTheme
+import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.BrowsingHistoryRepository
+import com.mrl.pixiv.common.repository.NovelChapterPreloadCache
 import com.mrl.pixiv.common.repository.NovelContentParser
+import com.mrl.pixiv.common.repository.NovelImageSaveService
 import com.mrl.pixiv.common.repository.NovelMarkerChanges
 import com.mrl.pixiv.common.repository.NovelMetadataTranslation
 import com.mrl.pixiv.common.repository.NovelReadLaterRepository
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.NovelReadingProgressRepository
 import com.mrl.pixiv.common.repository.NovelSeriesProgressRepository
+import com.mrl.pixiv.common.repository.NovelStoryBible
+import com.mrl.pixiv.common.repository.NovelStoryBibleRepository
 import com.mrl.pixiv.common.repository.NovelTranslationCache
 import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
 import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
@@ -28,10 +35,13 @@ import com.mrl.pixiv.common.repository.NovelTranslationRequest
 import com.mrl.pixiv.common.repository.NovelTranslationTaskKey
 import com.mrl.pixiv.common.repository.NovelTranslationTaskState
 import com.mrl.pixiv.common.repository.PixivRepository
+import com.mrl.pixiv.common.repository.PreloadedNovelChapter
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
 import com.mrl.pixiv.common.repository.buildNovelTranslationMetadataSourceHash
 import com.mrl.pixiv.common.repository.buildNovelTranslationSourceHash
+import com.mrl.pixiv.common.repository.extractNovelImageFileNameAndExtension
+import com.mrl.pixiv.common.repository.novelStoryBibleScopeKey
 import com.mrl.pixiv.common.repository.readingProgressFraction
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
@@ -66,10 +76,13 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -89,6 +102,13 @@ data class NovelState internal constructor(
     val lineSpacingSp: Int = NovelReaderSettings.DEFAULT_LINE_SPACING_SP,
     val stickToBottomDuringTranslation: Boolean =
         NovelReaderSettings.DEFAULT_STICK_TO_BOTTOM_DURING_TRANSLATION,
+    val theme: NovelReaderTheme = NovelReaderSettings.DEFAULT_THEME,
+    val lastLightTheme: NovelReaderTheme = NovelReaderSettings.DEFAULT_LAST_LIGHT_THEME,
+    val boldText: Boolean = NovelReaderSettings.DEFAULT_BOLD_TEXT,
+    val firstLineIndent: Boolean = NovelReaderSettings.DEFAULT_FIRST_LINE_INDENT,
+    val justifiedText: Boolean = NovelReaderSettings.DEFAULT_JUSTIFIED_TEXT,
+    val keepScreenOn: Boolean = NovelReaderSettings.DEFAULT_KEEP_SCREEN_ON,
+    val showImmersiveStatusBar: Boolean = NovelReaderSettings.DEFAULT_SHOW_IMMERSIVE_STATUS_BAR,
     val isBookmarked: Boolean = false,
     val markerPage: Int? = null,
     val markerUpdating: Boolean = false,
@@ -99,6 +119,8 @@ data class NovelState internal constructor(
         NovelTranslationPresentation.Idle,
     val translatedTitle: String = "",
     val translatedCaption: String = "",
+    val prevNovel: SeriesNovel? = null,
+    val nextNovel: SeriesNovel? = null,
     val prevNovelId: Long? = null,
     val nextNovelId: Long? = null,
     val restoreProgress: NovelReadingProgress? = null,
@@ -106,6 +128,20 @@ data class NovelState internal constructor(
     val isTranslated: Boolean = false,
     val isShowingOriginalText: Boolean = false,
 ) {
+    val readerSettings: NovelReaderSettings
+        get() = NovelReaderSettings(
+            fontSize = fontSize,
+            lineSpacingSp = lineSpacingSp,
+            stickToBottomDuringTranslation = stickToBottomDuringTranslation,
+            theme = theme,
+            lastLightTheme = lastLightTheme,
+            boldText = boldText,
+            firstLineIndent = firstLineIndent,
+            justifiedText = justifiedText,
+            keepScreenOn = keepScreenOn,
+            showImmersiveStatusBar = showImmersiveStatusBar,
+        )
+
     val isTranslationRequestRunning: Boolean
         get() = translationPresentation is NovelTranslationPresentation.Waiting ||
             translationPresentation is NovelTranslationPresentation.Streaming
@@ -124,6 +160,13 @@ private fun initialNovelState(): NovelState {
         fontSize = settings.fontSize,
         lineSpacingSp = settings.lineSpacingSp,
         stickToBottomDuringTranslation = settings.stickToBottomDuringTranslation,
+        theme = settings.theme,
+        lastLightTheme = settings.lastLightTheme,
+        boldText = settings.boldText,
+        firstLineIndent = settings.firstLineIndent,
+        justifiedText = settings.justifiedText,
+        keepScreenOn = settings.keepScreenOn,
+        showImmersiveStatusBar = settings.showImmersiveStatusBar,
     )
 }
 
@@ -153,10 +196,14 @@ sealed class NovelIntent : ViewIntent {
     data class ToggleMarker(val page: Int) : NovelIntent()
     data class UpdateFontSize(val size: Int) : NovelIntent()
     data class UpdateLineSpacing(val spacing: Int) : NovelIntent()
-    data class UpdateStickToBottomDuringTranslation(val enabled: Boolean) : NovelIntent()
+    data class UpdateReaderSettings(val settings: NovelReaderSettings) : NovelIntent()
+    data object ResetTypographySettings : NovelIntent()
+    data class ToggleDayNightTheme(val appDarkTheme: Boolean) : NovelIntent()
     data object ToggleBottomSheet : NovelIntent()
     data object ShareNovel : NovelIntent()
     data object ExportToTxt : NovelIntent()
+    data class SaveUploadedImage(val imageUrl: String) : NovelIntent()
+    data object PreloadNextChapter : NovelIntent()
     data class NavigateToChapter(val novelId: Long) : NovelIntent()
     /** @param fallbackLanguageTag 当前界面语言标签，由 UI 从 LocalLocale 读取；Android 优先使用该值，其余平台在未显式设置应用语言时回退使用 */
     data class TranslateNovel(
@@ -180,6 +227,8 @@ class NovelViewModel(
     private val translationCoordinator: NovelTranslationCoordinator,
     private val readLaterRepository: NovelReadLaterRepository,
     private val browsingHistoryRepository: BrowsingHistoryRepository,
+    private val storyBibleRepository: NovelStoryBibleRepository,
+    private val imageSaveService: NovelImageSaveService,
 ) : BaseMviViewModel<NovelState, NovelIntent>(
     initialState = initialNovelState()
 ), KoinComponent {
@@ -190,6 +239,8 @@ class NovelViewModel(
     internal var streamingTranslationNovelId: Long? = null
     internal var translationListAnchor: NovelTranslationListAnchor? = null
     private var progressWriteJob: Job? = null
+    private var preloadJob: Job? = null
+    private var preloadingNovelId: Long? = null
     private var sourceNovelText: String = ""
     private var translatedNovelText: String = ""
     private val initialNovelId = novelId
@@ -206,26 +257,58 @@ class NovelViewModel(
     internal val streamingSlices: StateFlow<List<NovelStreamingSlice>> = _streamingSlices.asStateFlow()
 
     init {
+        observeGlobalReaderSettings()
         dispatch(NovelIntent.LoadNovelDetail(novelId))
+    }
+
+    override fun onCleared() {
+        cancelPreload()
+        super.onCleared()
+    }
+
+    private fun observeGlobalReaderSettings() {
+        launchUI {
+            SettingRepository.userPreferenceFlow
+                .map { it.novelReaderSettings.normalized() }
+                .distinctUntilChanged()
+                .collect { settings ->
+                    if (uiState.value.readerSettings != settings) {
+                        applyReaderSettingsToState(settings, persist = false)
+                    }
+                }
+        }
     }
 
     override suspend fun handleIntent(intent: NovelIntent) {
         when (intent) {
             is NovelIntent.LoadNovelDetail -> {
                 cancelTranslationObservation()
+                cancelPreload()
                 loadNovelDetail(intent.novelId)
             }
             is NovelIntent.ToggleBookmark -> toggleBookmark()
             is NovelIntent.ToggleMarker -> toggleMarker(intent.page)
-            is NovelIntent.UpdateFontSize -> updateFontSize(intent.size)
-            is NovelIntent.UpdateLineSpacing -> updateLineSpacing(intent.spacing)
-            is NovelIntent.UpdateStickToBottomDuringTranslation ->
-                updateStickToBottomDuringTranslation(intent.enabled)
+            is NovelIntent.UpdateFontSize -> updateReaderSettings(
+                uiState.value.readerSettings.copy(fontSize = intent.size)
+            )
+            is NovelIntent.UpdateLineSpacing -> updateReaderSettings(
+                uiState.value.readerSettings.copy(lineSpacingSp = intent.spacing)
+            )
+            is NovelIntent.UpdateReaderSettings -> updateReaderSettings(intent.settings)
+            is NovelIntent.ResetTypographySettings -> updateReaderSettings(
+                uiState.value.readerSettings.resetTypography()
+            )
+            is NovelIntent.ToggleDayNightTheme -> updateReaderSettings(
+                uiState.value.readerSettings.toggleDayNight(intent.appDarkTheme)
+            )
             is NovelIntent.ToggleBottomSheet -> toggleBottomSheet()
             is NovelIntent.ShareNovel -> shareNovel()
             is NovelIntent.ExportToTxt -> exportToTxt()
+            is NovelIntent.SaveUploadedImage -> saveUploadedImage(intent.imageUrl)
+            is NovelIntent.PreloadNextChapter -> preloadNextChapterIfNeeded()
             is NovelIntent.NavigateToChapter -> {
                 cancelTranslationObservation()
+                cancelPreload()
                 addHistory()
                 loadNovelDetail(intent.novelId)
             }
@@ -248,6 +331,11 @@ class NovelViewModel(
         streamingTranslationNovelId = null
         translationListAnchor = null
         _streamingSlices.value = emptyList()
+        val cached = NovelChapterPreloadCache.get(novelId)
+        if (cached != null) {
+            applyLoadedNovel(cached.novel, cached.novelTextResp)
+            return
+        }
         updateState {
             copy(
                 loading = true,
@@ -280,52 +368,98 @@ class NovelViewModel(
         ) {
             val response = PixivRepository.getNovelDetail(novelId)
             val novel = response.novel
-
             val novelHtml = PixivRepository.getNovelContent(novelId)
             val novelText = NovelContentParser.extract(novelHtml)
-            val text = novelText?.text.orEmpty()
-            sourceNovelText = text
-            translatedNovelText = ""
-            val spans = NovelSpanParser.buildSpans(text, novelText).toImmutableList()
-            val paragraphs = spans.toProgressParagraphs()
+            applyLoadedNovel(novel, novelText)
+        }
+    }
 
-            updateState {
-                copy(
-                    loading = false,
-                    novel = novel,
-                    novelTextResp = novelText,
-                    novelText = text,
-                    paragraphs = paragraphs,
-                    paragraphSpans = spans,
-                    isBookmarked = novel.isBookmarked,
-                    markerPage = novelText?.marker?.page?.takeIf { it > 0 },
-                    prevNovelId = novelText?.seriesNavigation?.prevNovel?.id,
-                    nextNovelId = novelText?.seriesNavigation?.nextNovel?.id,
-                    isTranslated = false,
-                    isShowingOriginalText = false,
-                    translationPresentation = NovelTranslationPresentation.Idle,
-                    translatedTitle = "",
-                    translatedCaption = "",
-                )
-            }
+    private fun applyLoadedNovel(novel: Novel, novelText: NovelTextResp?) {
+        val text = novelText?.text.orEmpty()
+        sourceNovelText = text
+        translatedNovelText = ""
+        val spans = NovelSpanParser.buildSpans(text, novelText).toImmutableList()
+        val paragraphs = spans.toProgressParagraphs()
+        val prevNovel = novelText?.seriesNavigation?.prevNovel
+        val nextNovel = novelText?.seriesNavigation?.nextNovel
 
-            val initialMarkerPage = initialMarkerPageForNovel(
-                initialNovelId = initialNovelId,
-                loadedNovelId = novel.id,
-                requestedMarkerPage = markerPageToRestore,
+        updateState {
+            copy(
+                loading = false,
+                novel = novel,
+                novelTextResp = novelText,
+                novelText = text,
+                paragraphs = paragraphs,
+                paragraphSpans = spans,
+                isBookmarked = novel.isBookmarked,
+                markerPage = novelText?.marker?.page?.takeIf { it > 0 },
+                prevNovel = prevNovel,
+                nextNovel = nextNovel,
+                prevNovelId = prevNovel?.takeIf { it.viewable }?.id,
+                nextNovelId = nextNovel?.takeIf { it.viewable }?.id,
+                isTranslated = false,
+                isShowingOriginalText = false,
+                translationPresentation = NovelTranslationPresentation.Idle,
+                translatedTitle = "",
+                translatedCaption = "",
             )
-            markerPageToRestore = null
-            if (initialMarkerPage != null) {
-                requestMarkerRestoreProgress(
-                    novelId = novel.id,
-                    markerPage = initialMarkerPage,
-                    spans = spans,
-                    paragraphs = paragraphs,
-                )
-            } else {
-                requestRestoreProgress(novelId = novel.id, paragraphs = paragraphs)
+        }
+
+        val initialMarkerPage = initialMarkerPageForNovel(
+            initialNovelId = initialNovelId,
+            loadedNovelId = novel.id,
+            requestedMarkerPage = markerPageToRestore,
+        )
+        markerPageToRestore = null
+        if (initialMarkerPage != null) {
+            requestMarkerRestoreProgress(
+                novelId = novel.id,
+                markerPage = initialMarkerPage,
+                spans = spans,
+                paragraphs = paragraphs,
+            )
+        } else {
+            requestRestoreProgress(novelId = novel.id, paragraphs = paragraphs)
+        }
+    }
+
+    private fun preloadNextChapterIfNeeded() {
+        val nextId = uiState.value.nextNovelId ?: return
+        val activeUserId = AccountStore.activeUserId
+        if (NovelChapterPreloadCache.contains(nextId, activeUserId)) return
+        if (preloadingNovelId == nextId && preloadJob?.isActive == true) return
+        cancelPreload()
+        preloadingNovelId = nextId
+        preloadJob = launchIO(
+            onError = { error ->
+                if (error !is CancellationException) {
+                    Logger.d(tag = "NovelPreload") { "Preload next chapter $nextId skipped: ${error.message}" }
+                }
+            }
+        ) {
+            try {
+                val detail = PixivRepository.getNovelDetail(nextId)
+                val html = PixivRepository.getNovelContent(nextId)
+                val textResp = NovelContentParser.extract(html)
+                if (AccountStore.activeUserId == activeUserId) {
+                    NovelChapterPreloadCache.put(
+                        novelId = nextId,
+                        chapter = PreloadedNovelChapter(detail.novel, textResp),
+                        userId = activeUserId,
+                    )
+                }
+            } finally {
+                if (preloadingNovelId == nextId) {
+                    preloadingNovelId = null
+                }
             }
         }
+    }
+
+    private fun cancelPreload() {
+        preloadJob?.cancel()
+        preloadJob = null
+        preloadingNovelId = null
     }
 
     private fun toggleBookmark() {
@@ -423,48 +557,44 @@ class NovelViewModel(
         }
     }
 
-    private fun updateFontSize(size: Int) {
-        val normalizedSize = size.coerceIn(
-            NovelReaderSettings.MIN_FONT_SIZE,
-            NovelReaderSettings.MAX_FONT_SIZE,
-        )
-        if (normalizedSize == uiState.value.fontSize) return
-        updateState { copy(fontSize = normalizedSize) }
-        persistNovelReaderSettings()
-        val state = uiState.value
-        if (!shouldTrackNovelReadingProgress(state)) return
-        val currentNovelId = state.novel?.id ?: return
-        requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
+    private fun updateReaderSettings(rawSettings: NovelReaderSettings) {
+        applyReaderSettingsToState(rawSettings.normalized(), persist = true)
     }
 
-    private fun updateLineSpacing(spacing: Int) {
-        val normalizedSpacing = spacing.coerceIn(
-            NovelReaderSettings.MIN_LINE_SPACING_SP,
-            NovelReaderSettings.MAX_LINE_SPACING_SP,
-        )
-        if (normalizedSpacing == uiState.value.lineSpacingSp) return
-        updateState { copy(lineSpacingSp = normalizedSpacing) }
-        persistNovelReaderSettings()
-        val state = uiState.value
-        if (!shouldTrackNovelReadingProgress(state)) return
-        val currentNovelId = state.novel?.id ?: return
-        requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
-    }
-
-    private fun updateStickToBottomDuringTranslation(enabled: Boolean) {
-        if (enabled == uiState.value.stickToBottomDuringTranslation) return
-        updateState { copy(stickToBottomDuringTranslation = enabled) }
-        persistNovelReaderSettings()
-    }
-
-    private fun persistNovelReaderSettings() {
-        SettingRepository.setNovelReaderSettings(
-            NovelReaderSettings(
-                fontSize = uiState.value.fontSize,
-                lineSpacingSp = uiState.value.lineSpacingSp,
-                stickToBottomDuringTranslation = uiState.value.stickToBottomDuringTranslation,
+    private fun applyReaderSettingsToState(
+        normalized: NovelReaderSettings,
+        persist: Boolean,
+    ) {
+        val previous = uiState.value.readerSettings
+        if (normalized == previous) return
+        val layoutMetricsChanged = previous.fontSize != normalized.fontSize ||
+            previous.lineSpacingSp != normalized.lineSpacingSp ||
+            previous.boldText != normalized.boldText ||
+            previous.firstLineIndent != normalized.firstLineIndent ||
+            previous.justifiedText != normalized.justifiedText
+        updateState {
+            copy(
+                fontSize = normalized.fontSize,
+                lineSpacingSp = normalized.lineSpacingSp,
+                stickToBottomDuringTranslation = normalized.stickToBottomDuringTranslation,
+                theme = normalized.theme,
+                lastLightTheme = normalized.lastLightTheme,
+                boldText = normalized.boldText,
+                firstLineIndent = normalized.firstLineIndent,
+                justifiedText = normalized.justifiedText,
+                keepScreenOn = normalized.keepScreenOn,
+                showImmersiveStatusBar = normalized.showImmersiveStatusBar,
             )
-        )
+        }
+        if (persist) {
+            SettingRepository.setNovelReaderSettings(normalized)
+        }
+        if (layoutMetricsChanged) {
+            val state = uiState.value
+            if (!shouldTrackNovelReadingProgress(state)) return
+            val currentNovelId = state.novel?.id ?: return
+            requestRestoreProgress(novelId = currentNovelId, paragraphs = state.paragraphs)
+        }
     }
 
     private fun toggleBottomSheet() {
@@ -492,6 +622,72 @@ class NovelViewModel(
                     file.writeString(text)
                 }
             }
+        }
+    }
+
+    private fun saveUploadedImage(imageUrl: String) {
+        val (fileName, extension) = extractNovelImageFileNameAndExtension(imageUrl)
+        launchUI {
+            val file = selectSaveFile(
+                suggestedName = fileName,
+                defaultExtension = extension,
+                failureMessage = RStrings.export_failed,
+            )
+            if (file != null) {
+                withIOContext {
+                    imageSaveService.saveImageToFile(imageUrl, file)
+                }
+            }
+        }
+    }
+
+    fun observeStoryBible(
+        novel: Novel,
+        fallbackLanguageTag: String,
+    ): Flow<NovelStoryBible?> {
+        val scopeKey = novelStoryBibleScopeKey(novel.id, novel.series.id)
+        val targetLanguage = displayedTranslationKey?.targetLanguage
+            ?: resolveTargetLanguageTag(fallbackLanguageTag)
+        return storyBibleRepository.observe(scopeKey, targetLanguage)
+    }
+
+    fun upsertStoryBibleTerm(
+        novel: Novel,
+        fallbackLanguageTag: String,
+        source: String,
+        target: String,
+        category: String,
+    ) {
+        val scopeKey = novelStoryBibleScopeKey(novel.id, novel.series.id)
+        val targetLanguage = displayedTranslationKey?.targetLanguage
+            ?: resolveTargetLanguageTag(fallbackLanguageTag)
+        launchIO {
+            storyBibleRepository.upsertTerm(scopeKey, targetLanguage, source, target, category)
+        }
+    }
+
+    fun deleteStoryBibleTerm(
+        novel: Novel,
+        fallbackLanguageTag: String,
+        source: String,
+    ) {
+        val scopeKey = novelStoryBibleScopeKey(novel.id, novel.series.id)
+        val targetLanguage = displayedTranslationKey?.targetLanguage
+            ?: resolveTargetLanguageTag(fallbackLanguageTag)
+        launchIO {
+            storyBibleRepository.deleteTerm(scopeKey, targetLanguage, source)
+        }
+    }
+
+    fun clearStoryBible(
+        novel: Novel,
+        fallbackLanguageTag: String,
+    ) {
+        val scopeKey = novelStoryBibleScopeKey(novel.id, novel.series.id)
+        val targetLanguage = displayedTranslationKey?.targetLanguage
+            ?: resolveTargetLanguageTag(fallbackLanguageTag)
+        launchIO {
+            storyBibleRepository.clear(scopeKey, targetLanguage)
         }
     }
 
@@ -537,6 +733,7 @@ class NovelViewModel(
             configFingerprint = buildNovelAiConfigFingerprint(config),
             origin = NovelTranslationOrigin.READER,
             forceRefresh = forceRefresh,
+            storyBibleScopeKey = novelStoryBibleScopeKey(novel.id, novel.series.id),
         )
     }
 

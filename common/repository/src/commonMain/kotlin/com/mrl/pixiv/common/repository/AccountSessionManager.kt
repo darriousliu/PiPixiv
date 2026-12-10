@@ -114,6 +114,7 @@ class AccountSessionManager(
         BookmarkState.clear()
         FollowState.clear()
         IllustCacheRepo.clear()
+        NovelChapterPreloadCache.clear()
 
         val session = AccountStore.current
         if (session == null || !session.hasUsableCredentials()) {

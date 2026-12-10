@@ -94,27 +94,40 @@ class NovelScrollbarTest {
     }
 
     @Test
-    fun allMetadataVariantsMatchTheReaderItemIndices() {
+    fun listModelVariantsMatchTheReaderItemIndicesWithoutHardcodedMetadataOffsets() {
         val spans = listOf(NovelSpanData.Text("正文"), NovelSpanData.NewPage)
-        listOf(false, true).forEach { hasSeries ->
-            listOf("", "简介").forEach { caption ->
-                val content = novelScrollContent(spans, hasSeries, caption)
-                val start = paragraphStartItemIndex(hasSeries, caption.isNotEmpty())
-                assertEquals(start + spans.size + 1, content.size)
-                assertEquals(2.0, content.position(start + 1, 0.0) - content.position(start, 0.0))
-            }
+        listOf(false, true).forEach { hasChapterFooter ->
+            val model = NovelReaderListModel(
+                paragraphCount = spans.size,
+                hasChapterFooter = hasChapterFooter,
+            )
+            val content = novelScrollContent(model, spans)
+            assertEquals(1, model.paragraphStartIndex)
+            assertEquals(model.totalItemCount, content.size)
+            assertEquals(null, model.listIndexToParagraph(0))
+            assertEquals(0, model.listIndexToParagraph(model.paragraphStartIndex))
+            assertEquals(
+                2.0,
+                content.position(model.paragraphStartIndex + 1, 0.0) -
+                    content.position(model.paragraphStartIndex, 0.0),
+            )
         }
     }
 
     @Test
     fun emptyTextAndImagesRemainReachable() {
-        val content = novelScrollContent(
-            spans = listOf(NovelSpanData.Text(""), NovelSpanData.UploadedImage("image"), NovelSpanData.NewPage),
-            hasSeriesTitle = false,
-            caption = "",
+        val spans = listOf(
+            NovelSpanData.Text(""),
+            NovelSpanData.UploadedImage("image"),
+            NovelSpanData.NewPage,
         )
-        assertTrue(content.position(9, 0.0) > content.position(8, 0.0))
-        assertTrue(content.position(10, 0.0) > content.position(9, 0.0))
+        val model = NovelReaderListModel(
+            paragraphCount = spans.size,
+            hasChapterFooter = false,
+        )
+        val content = novelScrollContent(model, spans)
+        assertTrue(content.position(model.paragraphStartIndex + 1, 0.0) > content.position(model.paragraphStartIndex, 0.0))
+        assertTrue(content.position(model.paragraphStartIndex + 2, 0.0) > content.position(model.paragraphStartIndex + 1, 0.0))
     }
 
     @Test

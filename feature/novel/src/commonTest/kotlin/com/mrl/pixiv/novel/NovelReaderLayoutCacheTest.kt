@@ -27,6 +27,14 @@ class NovelReaderLayoutCacheTest {
     }
 
     @Test
+    fun `typography style toggles invalidate paragraph layouts`() {
+        val base = state.paragraphLayoutCacheKey()
+        assertNotEquals(base, state.copy(boldText = true).paragraphLayoutCacheKey())
+        assertNotEquals(base, state.copy(firstLineIndent = true).paragraphLayoutCacheKey())
+        assertNotEquals(base, state.copy(justifiedText = true).paragraphLayoutCacheKey())
+    }
+
+    @Test
     fun `reader chrome changes retain paragraph layouts`() {
         assertEquals(
             state.paragraphLayoutCacheKey(),

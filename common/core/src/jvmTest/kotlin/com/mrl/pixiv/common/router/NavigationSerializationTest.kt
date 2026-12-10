@@ -102,6 +102,7 @@ class NavigationSerializationTest {
             Destination.PrivacySetting,
             Destination.FileNameFormat,
             Destination.AiTranslationSetting,
+            Destination.NovelReaderSetting,
             Destination.History,
             Destination.Reading,
             Destination.NovelReadLater,

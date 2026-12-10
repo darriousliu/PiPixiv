@@ -146,7 +146,7 @@ object AppDatabaseBackup {
         }
     }
 
-    private suspend fun Transactor.validateBackup(expectedTables: List<BackupTable>) {
+    private suspend fun PooledConnection.validateBackup(expectedTables: List<BackupTable>) {
         val tables = usePrepared("PRAGMA backup.table_list") { statement ->
             buildSet {
                 while (statement.step()) {
@@ -165,6 +165,29 @@ object AppDatabaseBackup {
             executeSQL(
                 "INSERT OR REPLACE INTO main.${table.name} (${table.columns}) " +
                     "SELECT ${table.columns} FROM backup.${table.name}",
+            )
+        }
+        // 旧版 V4 备份不含 novel_story_bible，存在且列结构匹配时再按更新时间合并恢复。
+        val hasStoryBible = try {
+            validateBackup(listOf(storyBibleTable))
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+        if (hasStoryBible) {
+            executeSQL(
+                """
+                INSERT OR REPLACE INTO main.${storyBibleTable.name} (${storyBibleTable.columns})
+                SELECT ${storyBibleTable.columns} FROM backup.${storyBibleTable.name}
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM main.${storyBibleTable.name} AS current
+                    WHERE current.scopeKey = backup.${storyBibleTable.name}.scopeKey
+                        AND current.targetLanguage = backup.${storyBibleTable.name}.targetLanguage
+                        AND current.updatedAtMillis > backup.${storyBibleTable.name}.updatedAtMillis
+                )
+                """.trimIndent(),
             )
         }
     }
@@ -251,6 +274,11 @@ object AppDatabaseBackup {
         BackupTable("block_user", "userId, name"),
         BackupTable("block_tag", "tag, isRegex"),
         BackupTable("block_comment", "commentId, commentJson"),
+    )
+
+    private val storyBibleTable = BackupTable(
+        "novel_story_bible",
+        "scopeKey, targetLanguage, glossaryJson, summaryTail, updatedAtMillis",
     )
 
     private val translationTable = BackupTable(

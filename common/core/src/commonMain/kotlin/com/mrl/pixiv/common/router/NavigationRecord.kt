@@ -113,6 +113,7 @@ val Destination.paneSpec: DestinationPaneSpec
         Destination.PrivacySetting,
         Destination.FileNameFormat,
         Destination.AiTranslationSetting,
+        Destination.NovelReaderSetting,
         Destination.BlockIllust,
         Destination.BlockNovel,
         Destination.BlockUser,

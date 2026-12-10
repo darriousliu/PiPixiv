@@ -17,17 +17,6 @@ internal fun NovelState.withLatestReadingProgress(
     progress: NovelReadingProgress?,
 ): NovelState = if (novel?.id == novelId) copy(restoreProgress = progress) else this
 
-internal fun paragraphStartItemIndex(
-    hasSeriesTitle: Boolean,
-    hasCaption: Boolean
-): Int {
-    // cover + title + author + stats + create_date + tags + comments + divider
-    var itemCountBeforeParagraphs = 8
-    if (hasSeriesTitle) itemCountBeforeParagraphs += 1
-    if (hasCaption) itemCountBeforeParagraphs += 1
-    return itemCountBeforeParagraphs
-}
-
 internal data class ParagraphLayoutCacheKey(
     val novelId: Long?,
     val paragraphs: List<String>,
@@ -36,6 +25,9 @@ internal data class ParagraphLayoutCacheKey(
     val contentWidthPx: Int,
     val density: Float,
     val fontScale: Float,
+    val boldText: Boolean = false,
+    val firstLineIndent: Boolean = false,
+    val justifiedText: Boolean = false,
 )
 
 internal fun NovelState.paragraphLayoutCacheKey(
@@ -51,30 +43,32 @@ internal fun NovelState.paragraphLayoutCacheKey(
         contentWidthPx = contentWidthPx,
         density = density,
         fontScale = fontScale,
+        boldText = boldText,
+        firstLineIndent = firstLineIndent,
+        justifiedText = justifiedText,
     )
 
 internal fun buildVisibleReadingProgress(
     listState: LazyListState,
-    paragraphStartIndex: Int,
-    paragraphCount: Int,
+    listModel: NovelReaderListModel,
     paragraphLayouts: Map<Int, TextLayoutResult>,
     paragraphs: List<String>
 ): NovelReadingProgress? {
-    if (paragraphCount <= 0) return null
+    if (listModel.paragraphCount <= 0) return null
     val layoutInfo = listState.layoutInfo
     val firstVisibleItem = layoutInfo.visibleItemsInfo.firstOrNull() ?: return null
-    val contentRange = paragraphStartIndex until (paragraphStartIndex + paragraphCount)
-    if (firstVisibleItem.index !in contentRange) {
+    if (!listModel.isParagraphListIndex(firstVisibleItem.index)) {
         return null
     }
 
     val textVisibleItem = layoutInfo.visibleItemsInfo.firstOrNull { itemInfo ->
-        val paragraphIndex = itemInfo.index - paragraphStartIndex
-        paragraphIndex in 0 until paragraphCount && paragraphLayouts[paragraphIndex] != null
+        val paragraphIndex = listModel.listIndexToParagraph(itemInfo.index)
+        paragraphIndex != null && paragraphLayouts[paragraphIndex] != null
     } ?: return null
 
-    val paragraphIndex =
-        (textVisibleItem.index - paragraphStartIndex).coerceIn(0, paragraphCount - 1)
+    val paragraphIndex = listModel.listIndexToParagraph(textVisibleItem.index)
+        ?.coerceIn(0, listModel.paragraphCount - 1)
+        ?: return null
     val paragraphLayout = paragraphLayouts[paragraphIndex] ?: return null
 
     // 计算视口顶部相对于段落的Y坐标
@@ -116,13 +110,12 @@ internal fun buildCumulativeParagraphLengths(paragraphs: List<String>): LongArra
 
 internal fun buildBottomReadingProgressFraction(
     listState: LazyListState,
-    paragraphStartIndex: Int,
-    paragraphCount: Int,
+    listModel: NovelReaderListModel,
     paragraphLayouts: Map<Int, TextLayoutResult>,
     paragraphs: List<String>,
     cumulativeParagraphLengths: LongArray,
 ): Float {
-    if (paragraphCount <= 0 || paragraphs.isEmpty() || cumulativeParagraphLengths.size < 2) {
+    if (listModel.paragraphCount <= 0 || paragraphs.isEmpty() || cumulativeParagraphLengths.size < 2) {
         return 0f
     }
 
@@ -131,7 +124,8 @@ internal fun buildBottomReadingProgressFraction(
     val visibleItems = layoutInfo.visibleItemsInfo
     if (visibleItems.isEmpty()) return 0f
 
-    val paragraphEndIndex = paragraphStartIndex + paragraphCount - 1
+    val paragraphStartIndex = listModel.paragraphStartIndex
+    val paragraphEndIndex = listModel.paragraphEndExclusiveIndex - 1
     val viewportBottom = layoutInfo.viewportEndOffset
     val bottomParagraphItem = visibleItems.lastOrNull { itemInfo ->
         itemInfo.index in paragraphStartIndex..paragraphEndIndex &&
@@ -143,7 +137,7 @@ internal fun buildBottomReadingProgressFraction(
     }
 
     val paragraphIndex = (bottomParagraphItem.index - paragraphStartIndex)
-        .coerceIn(0, paragraphCount - 1)
+        .coerceIn(0, listModel.paragraphCount - 1)
     val paragraphLength = paragraphs[paragraphIndex].length
     val bottomYInParagraph = viewportBottom - bottomParagraphItem.offset
     val charIndex = when {

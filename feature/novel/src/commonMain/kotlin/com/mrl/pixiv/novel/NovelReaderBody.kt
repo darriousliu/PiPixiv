@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -45,9 +49,12 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -58,6 +65,7 @@ import com.mrl.pixiv.strings.ai_translation_in_progress
 import com.mrl.pixiv.strings.ai_translation_interrupted_cached
 import com.mrl.pixiv.strings.ai_translation_interrupted_translated
 import com.mrl.pixiv.strings.ai_translation_resume
+import com.mrl.pixiv.strings.novel_save_embedded_image
 import com.mrl.pixiv.strings.page_index
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -70,6 +78,24 @@ internal val novelReaderParagraphHorizontalPadding = 16.dp
 internal fun novelReaderLineHeight(fontSize: Int, lineSpacingSp: Int): TextUnit =
     (fontSize * NOVEL_READER_LINE_HEIGHT_RATIO + lineSpacingSp)
         .coerceAtLeast(fontSize.toFloat()).sp
+
+/** 判断一行文本是否需要首行缩进：自动跳过空白行、已有全角/半角缩进及常见对话引号开头。 */
+internal fun shouldIndentNovelLine(line: String): Boolean {
+    if (line.isBlank()) return false
+    val first = line[0]
+    return first != '\u3000' &&
+        first != ' ' &&
+        first != '\t' &&
+        first != '「' &&
+        first != '『' &&
+        first != '“' &&
+        first != '”' &&
+        first != '"' &&
+        first != '（' &&
+        first != '(' &&
+        first != '《' &&
+        first != '【'
+}
 
 @Composable
 internal fun NovelTranslationStatus(
@@ -139,12 +165,18 @@ internal data class NovelParagraphStyleConfig(
     val chapterTopSlopPx: Float,
     val linkColor: Color,
     val imageWidthFraction: Float,
+    val boldText: Boolean = false,
+    val firstLineIndent: Boolean = false,
+    val justifiedText: Boolean = false,
 )
 
 @Composable
 internal fun rememberNovelParagraphStyleConfig(
     fontSize: Int,
     lineSpacingSp: Int,
+    boldText: Boolean = false,
+    firstLineIndent: Boolean = false,
+    justifiedText: Boolean = false,
 ): NovelParagraphStyleConfig {
     val density = LocalDensity.current
     val baseBody = MaterialTheme.typography.bodyLarge
@@ -154,15 +186,22 @@ internal fun rememberNovelParagraphStyleConfig(
     return remember(
         fontSize,
         lineSpacingSp,
+        boldText,
+        firstLineIndent,
+        justifiedText,
         density,
         baseBody,
         linkColor,
         contentColor,
         isWidthAtLeastMedium,
     ) {
+        // 粗体正文使用 Medium，使 [b:] 粗体强调与章节标题仍可清晰区分。
+        val bodyWeight = if (boldText) FontWeight.Medium else baseBody.fontWeight
         val bodyStyle = baseBody.copy(
             fontSize = fontSize.sp,
             lineHeight = novelReaderLineHeight(fontSize, lineSpacingSp),
+            fontWeight = bodyWeight,
+            textAlign = if (justifiedText) TextAlign.Justify else TextAlign.Start,
         )
         val chapterFontSize = (fontSize * NovelParagraphKind.Chapter.fontScale).roundToInt()
         val chapterStyle = baseBody.copy(
@@ -200,6 +239,9 @@ internal fun rememberNovelParagraphStyleConfig(
                 chapterTopSlopPx = chapterFontSize.sp.toPx() * ANNOTATION_FONT_SCALE,
                 linkColor = linkColor,
                 imageWidthFraction = if (isWidthAtLeastMedium) 0.75f else 1f,
+                boldText = boldText,
+                firstLineIndent = firstLineIndent,
+                justifiedText = justifiedText,
             )
         }
     }
@@ -221,6 +263,7 @@ internal fun NovelParagraph(
     styleConfig: NovelParagraphStyleConfig? = null,
     selectable: Boolean = true,
     revealState: NovelSpanRevealState? = null,
+    onSaveUploadedImage: ((String) -> Unit)? = null,
 ) {
     val resolvedStyleConfig = styleConfig ?: rememberNovelParagraphStyleConfig(fontSize, lineSpacingSp)
     val paragraphModifier = modifier
@@ -232,11 +275,21 @@ internal fun NovelParagraph(
 
     val image = when (span) {
         is NovelSpanData.PixivImage -> span.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
-            NovelParagraphImageData(url, span.token) { onPixivImageClick(span.illustId) }
+            NovelParagraphImageData(
+                url = url,
+                contentDescription = span.token,
+                onClick = { onPixivImageClick(span.illustId) },
+                onSaveClick = null,
+            )
         }
 
         is NovelSpanData.UploadedImage ->
-            NovelParagraphImageData(span.url, span.url) { onUploadedImageClick(span.previewUrl) }
+            NovelParagraphImageData(
+                url = span.url,
+                contentDescription = span.url,
+                onClick = { onUploadedImageClick(span.previewUrl) },
+                onSaveClick = onSaveUploadedImage?.let { save -> { save(span.previewUrl) } },
+            )
 
         else -> null
     }
@@ -343,13 +396,28 @@ private fun NovelTextParagraph(
         NovelParagraphKind.Chapter -> styleConfig.chapterStyle
     }
     val linkColor = styleConfig.linkColor
+    val applyFirstLineIndent = kind == NovelParagraphKind.Body && styleConfig.firstLineIndent
+    val emphasisBoldWeight = if (kind == NovelParagraphKind.Body && styleConfig.boldText) {
+        FontWeight.ExtraBold
+    } else {
+        FontWeight.Bold
+    }
     val pageLabels = if (marks.isEmpty()) {
         emptyMap()
     } else {
         marks.filterIsInstance<NovelTextMark.PageJump>()
             .associate { it.page to stringResource(RStrings.page_index, it.page) }
     }
-    val richText = remember(value, marks, linkColor, pageLabels, onLinkClick, onPageJump) {
+    val richText = remember(
+        value,
+        marks,
+        linkColor,
+        pageLabels,
+        onLinkClick,
+        onPageJump,
+        applyFirstLineIndent,
+        emphasisBoldWeight,
+    ) {
         buildNovelRichText(
             value = value,
             marks = marks,
@@ -357,6 +425,8 @@ private fun NovelTextParagraph(
             pageLabels = pageLabels,
             onLinkClick = onLinkClick,
             onPageJump = onPageJump,
+            firstLineIndent = applyFirstLineIndent,
+            boldMarkWeight = emphasisBoldWeight,
         )
     }
     val layoutHolder = remember { NovelTextLayoutHolder() }
@@ -452,6 +522,7 @@ private class NovelParagraphImageData(
     val url: String,
     val contentDescription: String,
     val onClick: () -> Unit,
+    val onSaveClick: (() -> Unit)?,
 )
 
 @Composable
@@ -492,6 +563,24 @@ private fun NovelParagraphImage(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else if (image.onSaveClick != null) {
+            // 浮在图片角落的快捷保存按钮沿用中性容器底色，不抢占画面。
+            FilledTonalIconButton(
+                onClick = image.onSaveClick,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = stringResource(RStrings.novel_save_embedded_image),
+                )
+            }
         }
     }
 }
@@ -502,27 +591,37 @@ private const val ANNOTATION_FONT_SCALE = 0.5f
 // 汉字字形顶部到基线的距离约为字号的 0.88 倍，注音和傍点画在这之上。
 private const val GLYPH_ASCENT_RATIO = 0.88f
 
+private val FirstLineIndentParagraphStyle = ParagraphStyle(
+    textIndent = TextIndent(firstLine = 2.em),
+)
+
+private val PlainParagraphStyle = ParagraphStyle(
+    textIndent = TextIndent.None,
+)
+
 /** [annotations] 只有注音和傍点，位置已换算到 [text] 上。 */
-private class NovelRichText(
+internal class NovelRichText(
     val text: AnnotatedString,
     val annotations: List<NovelTextMark>,
     val displayOffset: (Int) -> Int,
 )
 
-private fun buildNovelRichText(
+internal fun buildNovelRichText(
     value: String,
     marks: List<NovelTextMark>,
     linkColor: Color,
     pageLabels: Map<Int, String>,
     onLinkClick: (String) -> Unit,
     onPageJump: (Int) -> Unit,
+    firstLineIndent: Boolean = false,
+    boldMarkWeight: FontWeight = FontWeight.Bold,
 ): NovelRichText {
     // 页码跳转在段落文字里只占页码，显示时换成「第 N 页」，后面标记的位置随之后移。
     val jumps = marks.filterIsInstance<NovelTextMark.PageJump>().sortedBy { it.start }
     fun labelOf(jump: NovelTextMark.PageJump): String =
         pageLabels[jump.page] ?: value.substring(jump.start, jump.end)
 
-    fun displayOffset(offset: Int): Int {
+    fun jumpDisplayOffset(offset: Int): Int {
         var shift = 0
         for (jump in jumps) {
             if (jump.end > offset) break
@@ -531,9 +630,7 @@ private fun buildNovelRichText(
         return offset + shift
     }
 
-    val linkStyle = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
-    val annotations = mutableListOf<NovelTextMark>()
-    val text = buildAnnotatedString {
+    val expandedText = buildString(value.length + jumps.size * 4) {
         var cursor = 0
         jumps.forEach { jump ->
             append(value, cursor, jump.start)
@@ -541,12 +638,89 @@ private fun buildNovelRichText(
             cursor = jump.end
         }
         append(value, cursor, value.length)
+    }
+
+    // 开启首行缩进时，在替换 [jump:N] 后的显示文本上划分 ParagraphStyle：
+    // Compose 的 ParagraphStyle 边界本身会强制换段，因此仅在「后接非空行」的换行处切分并省略该单个 '\n'，
+    // 连续空行、行首空行与行尾换行均保留原始 '\n'，避免产生多余空行或合并连续空行，
+    // 同时维护精确的显示位置偏移映射，保证注音、傍点、链接和流式揭示位置零错位。
+    val omittedNewlines = ArrayList<Int>()
+    val paragraphRanges = ArrayList<Triple<Int, Int, Boolean>>()
+    val renderedText = if (!firstLineIndent) {
+        expandedText
+    } else {
+        buildString(expandedText.length) {
+            var segmentStart = 0
+            var segmentIndent = shouldIndentNovelLine(
+                expandedText.substring(
+                    0,
+                    expandedText.indexOf('\n').let { if (it == -1) expandedText.length else it },
+                )
+            )
+            var cursor = 0
+            val totalLength = expandedText.length
+            while (cursor <= totalLength) {
+                val nlIndex = expandedText.indexOf('\n', cursor)
+                if (nlIndex == -1) {
+                    append(expandedText, cursor, totalLength)
+                    paragraphRanges.add(Triple(segmentStart, length, segmentIndent))
+                    break
+                }
+                append(expandedText, cursor, nlIndex)
+                val nextLineStart = nlIndex + 1
+                val nextNl = expandedText.indexOf('\n', nextLineStart)
+                val nextLineEnd = if (nextNl == -1) totalLength else nextNl
+                if (nextLineEnd > nextLineStart) {
+                    // 下一行非空：在此处结束当前段落并省略这个 '\n'，由 ParagraphStyle 边界承接换行。
+                    paragraphRanges.add(Triple(segmentStart, length, segmentIndent))
+                    omittedNewlines.add(nlIndex)
+                    segmentStart = length
+                    segmentIndent = shouldIndentNovelLine(
+                        expandedText.substring(nextLineStart, nextLineEnd),
+                    )
+                } else {
+                    // 下一行为空行或位于文末：保留该 '\n' 以精确保持空行数。
+                    append('\n')
+                }
+                cursor = nextLineStart
+            }
+        }
+    }
+
+    fun displayOffset(rawOffset: Int): Int {
+        val afterJump = jumpDisplayOffset(rawOffset)
+        if (omittedNewlines.isEmpty()) return afterJump
+        // 二分统计 afterJump 之前被省略的换行符个数。
+        var low = 0
+        var high = omittedNewlines.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (omittedNewlines[mid] < afterJump) low = mid + 1 else high = mid
+        }
+        return (afterJump - low).coerceIn(0, renderedText.length)
+    }
+
+    val linkStyle = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+    val annotations = mutableListOf<NovelTextMark>()
+    val text = buildAnnotatedString {
+        append(renderedText)
+
+        if (firstLineIndent && paragraphRanges.isNotEmpty()) {
+            paragraphRanges.forEach { (start, end, indent) ->
+                addStyle(
+                    style = if (indent) FirstLineIndentParagraphStyle else PlainParagraphStyle,
+                    start = start,
+                    end = end,
+                )
+            }
+        }
 
         marks.forEach { mark ->
             val start = displayOffset(mark.start)
             val end = displayOffset(mark.end)
+            if (start > end) return@forEach
             when (mark) {
-                is NovelTextMark.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, end)
+                is NovelTextMark.Bold -> addStyle(SpanStyle(fontWeight = boldMarkWeight), start, end)
                 is NovelTextMark.Italic -> addStyle(SpanStyle(fontStyle = FontStyle.Italic), start, end)
                 is NovelTextMark.Link -> {
                     addStyle(linkStyle, start, end)

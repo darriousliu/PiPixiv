@@ -103,6 +103,7 @@ import com.mrl.pixiv.setting.SettingScreen
 import com.mrl.pixiv.setting.about.AboutScreen
 import com.mrl.pixiv.setting.account.AccountManagementScreen
 import com.mrl.pixiv.setting.ai.AiTranslationSettingScreen
+import com.mrl.pixiv.setting.novel.NovelReaderSettingScreen
 import com.mrl.pixiv.setting.appdata.AppDataScreen
 import com.mrl.pixiv.setting.appearance.AppearanceSettingScreen
 import com.mrl.pixiv.setting.applog.AppLogScreen
@@ -284,6 +285,10 @@ fun Navigation3MainGraph(
 
         entry<Destination.AiTranslationSetting> {
             AiTranslationSettingScreen()
+        }
+
+        entry<Destination.NovelReaderSetting> {
+            NovelReaderSettingScreen()
         }
 
         // 历史记录

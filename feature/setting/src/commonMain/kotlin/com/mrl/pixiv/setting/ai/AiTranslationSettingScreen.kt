@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -110,6 +113,12 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
+import com.mrl.pixiv.strings.novel_story_bible_auto_extract
+import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
+import com.mrl.pixiv.strings.novel_story_bible_sequential
+import com.mrl.pixiv.strings.novel_story_bible_sequential_desc
+import com.mrl.pixiv.strings.novel_translation_stick_to_bottom
+import com.mrl.pixiv.strings.novel_translation_stick_to_bottom_desc
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -128,6 +137,12 @@ fun AiTranslationSettingScreen(
 
     AiTranslationSettingContent(
         currentConfig = userPreference.aiTranslationConfig,
+        stickToBottomDuringTranslation = userPreference.novelReaderSettings.stickToBottomDuringTranslation,
+        onStickToBottomDuringTranslationChange = { enabled ->
+            SettingRepository.setNovelReaderSettings(
+                userPreference.novelReaderSettings.copy(stickToBottomDuringTranslation = enabled)
+            )
+        },
         onBack = navigationManager::popBackStack,
         onSave = { config, requestLocalAccess ->
             SettingRepository.setAiTranslationConfig(config)
@@ -147,6 +162,8 @@ private enum class AiTranslationField {
 @Composable
 internal fun AiTranslationSettingContent(
     currentConfig: AiTranslationConfig,
+    stickToBottomDuringTranslation: Boolean,
+    onStickToBottomDuringTranslationChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onSave: (AiTranslationConfig, Boolean) -> Unit,
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
@@ -292,6 +309,33 @@ internal fun AiTranslationSettingContent(
                             onCheckedChange = { save(currentConfig.copy(responseApi = it)) },
                         )
                     }
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.novel_story_bible_auto_extract),
+                        icon = Icons.Rounded.AutoAwesome,
+                        checked = currentConfig.enableStoryBibleExtraction,
+                        onCheckedChange = { save(currentConfig.copy(enableStoryBibleExtraction = it)) },
+                        supportingText = stringResource(RStrings.novel_story_bible_auto_extract_desc),
+                    )
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.novel_story_bible_sequential),
+                        icon = Icons.AutoMirrored.Rounded.ViewList,
+                        checked = currentConfig.sequentialCoherenceMode,
+                        onCheckedChange = { save(currentConfig.copy(sequentialCoherenceMode = it)) },
+                        supportingText = stringResource(RStrings.novel_story_bible_sequential_desc),
+                    )
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.novel_translation_stick_to_bottom),
+                        icon = Icons.Rounded.VerticalAlignBottom,
+                        checked = stickToBottomDuringTranslation,
+                        onCheckedChange = onStickToBottomDuringTranslationChange,
+                        supportingText = stringResource(RStrings.novel_translation_stick_to_bottom_desc),
+                    )
                 }
                 item {
                     SettingRow(

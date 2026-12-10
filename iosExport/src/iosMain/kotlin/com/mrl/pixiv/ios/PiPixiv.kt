@@ -28,7 +28,11 @@ object PiPixiv {
 
     fun makeMainViewController(
         onStatusBarVisibilityChange: (Boolean) -> Unit,
-    ): UIViewController = MainViewController(onStatusBarVisibilityChange)
+        onStatusBarStyleChange: (Int) -> Unit = {},
+    ): UIViewController = MainViewController(
+        onStatusBarVisibilityChange = onStatusBarVisibilityChange,
+        onStatusBarStyleChange = onStatusBarStyleChange,
+    )
 
     fun handleBackgroundDownloadEvents(identifier: String, onFinished: () -> Unit) {
         IosBackgroundDownloads.handleEvents(identifier, onFinished)
