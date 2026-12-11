@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.mrl.pixiv.buildsrc.CopyApk
+import com.mrl.pixiv.buildsrc.configureCrashlyticsMappingUpload
 import com.mrl.pixiv.buildsrc.registerFossDependencyCheck
 import io.sentry.android.gradle.extensions.SentryPluginExtension
 import org.gradle.internal.extensions.stdlib.capitalized
@@ -8,6 +9,10 @@ plugins {
     id("pixiv.android.application")
 //    alias(libs.plugins.baselineprofile)
 }
+
+val uploadMappingFiles = providers.gradleProperty("uploadMappingFiles")
+    .map(String::toBooleanStrict)
+    .getOrElse(true)
 
 if (project.findProperty("applyFirebasePlugins") == "true") {
     pluginManager.apply(libs.plugins.sentry.android.get().pluginId)
@@ -68,6 +73,7 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("release")
+            configureCrashlyticsMappingUpload(uploadMappingFiles)
         }
         debug {
             isMinifyEnabled = false
@@ -163,8 +169,8 @@ if (pluginManager.hasPlugin(libs.plugins.sentry.android.get().pluginId)) {
         projectName.set("pipixiv")
         authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
         url = null
-        includeProguardMapping.set(true)
-        autoUploadProguardMapping.set(true)
+        includeProguardMapping.set(uploadMappingFiles)
+        autoUploadProguardMapping.set(uploadMappingFiles)
         uploadNativeSymbols.set(false)
         includeNativeSources.set(false)
         includeSourceContext.set(false)

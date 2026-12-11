@@ -58,8 +58,6 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           sed -i -e '/firebase/d' -e '/google.services/d' {.,app}/build.gradle.kts
           sed -i '/foojay/d' settings.gradle.kts
@@ -117,10 +115,9 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
-          ./gradlew assembleRelease -PapplyFirebasePlugins=true -Pdebug=false --stacktrace
+          ./gradlew assembleRelease -PapplyFirebasePlugins=true -Pdebug=false -PuploadMappingFiles=false --stacktrace
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v7
@@ -150,26 +147,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
           cache-cleanup: on-success
 
-      - name: Setup Sentry CLI
-        run: python .github/scripts/setup-sentry-cli.py
-
       - name: Build Linux Distributions and Verify Desktop Tests
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-linux-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7
@@ -252,28 +233,11 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
           cache-cleanup: on-success
 
-      - name: Setup Sentry CLI
-        if: ${{ inputs.windowsArtifactRunId == '' }}
-        run: python .github/scripts/setup-sentry-cli.py
-
       - name: Build Windows Distribution and Verify Desktop Tests
         if: ${{ inputs.windowsArtifactRunId == '' }}
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && inputs.windowsArtifactRunId == '' && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-windows-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+        run: ./gradlew :desktopApp:packageReleaseMsi :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Download Windows MSI for startup verification
         if: ${{ inputs.windowsArtifactRunId != '' }}
@@ -332,26 +296,10 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
           cache-cleanup: on-success
 
-      - name: Setup Sentry CLI
-        run: python .github/scripts/setup-sentry-cli.py
-
       - name: Build MacOS Distribution
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseDmg :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-macos-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+        run: ./gradlew :desktopApp:packageReleaseDmg -Pdebug=false
 
       - name: Upload MacOS Artifacts
         uses: actions/upload-artifact@v7
@@ -397,27 +345,10 @@ jobs:
         working-directory: iosApp
         run: xcodebuild -resolvePackageDependencies -project PiPixiv.xcodeproj -scheme PiPixiv
 
-      - name: Setup Sentry CLI
-        run: python3 .github/scripts/setup-sentry-cli.py
-
       - name: Build iOS IPA
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: ./gradlew :composeApp:buildReleaseIpa -Pdebug=false
-
-      - name: Upload iOS dSYMs to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: |
-          dsym_dir="composeApp/build/archives/release/PiPixiv.xcarchive/dSYMs"
-          test -d "$dsym_dir"
-          find "$dsym_dir" -maxdepth 1 -name '*.dSYM' | grep -q .
-          "$SENTRY_CLI_EXECUTABLE" debug-files upload \
-            --org "$SENTRY_ORG" \
-            --project "$SENTRY_PROJECT" \
-            "$dsym_dir"
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v7
