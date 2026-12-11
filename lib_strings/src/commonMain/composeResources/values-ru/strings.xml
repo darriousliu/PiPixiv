@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">Рекомендуемые модели</string>
     <string name="ai_translation_config_required">Сначала завершите настройку AI-перевода в настройках</string>
     <string name="ai_translation_failed">Ошибка перевода: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Перевод был заблокирован или отклонён политикой безопасности модели</string>
+    <string name="ai_translation_error_output_truncated">Вывод превысил лимит модели. Увеличьте лимит вывода или смените модель в настройках</string>
     <string name="ai_translation_success">Перевод завершен</string>
     <string name="ai_translation_in_progress">Выполняется перевод с помощью ИИ…</string>
     <string name="ai_translation_interrupted_translated">Переведено: %1$d/%2$d</string>

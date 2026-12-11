@@ -1,6 +1,8 @@
 package com.mrl.pixiv.common.repository
 
 import co.touchlab.kermit.Logger
+import com.mrl.pixiv.common.ai.AiContentFilteredException
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -51,9 +53,16 @@ sealed interface NovelTranslationTaskState {
         val draftChunks: Int,
         val totalChunks: Int,
         val errorMessage: String? = null,
+        val failureKind: NovelTranslationFailureKind? = null,
     ) : NovelTranslationTaskState
 
     data class Completed(val fromCache: Boolean) : NovelTranslationTaskState
+}
+
+/** 翻译失败的可区分业务分类，便于界面给出明确操作提示与后续离线降级接入。 */
+enum class NovelTranslationFailureKind {
+    CONTENT_FILTERED,
+    OUTPUT_TRUNCATED,
 }
 
 enum class NovelTranslationInterruptReason {
@@ -552,6 +561,11 @@ class NovelTranslationCoordinator internal constructor(
                         } else {
                             null
                         },
+                        failureKind = if (reason == NovelTranslationInterruptReason.FAILED) {
+                            error.toNovelTranslationFailureKind()
+                        } else {
+                            null
+                        },
                     )
                     publishResult(task, interrupted)
                 }
@@ -621,6 +635,19 @@ class NovelTranslationCoordinator internal constructor(
                 translatedText = text,
             ),
         )
+    }
+
+    private fun Throwable.toNovelTranslationFailureKind(): NovelTranslationFailureKind? {
+        var current: Throwable? = this
+        val visited = mutableSetOf<Throwable>()
+        while (current != null && visited.add(current)) {
+            when (current) {
+                is AiContentFilteredException -> return NovelTranslationFailureKind.CONTENT_FILTERED
+                is AiOutputTruncatedException -> return NovelTranslationFailureKind.OUTPUT_TRUNCATED
+            }
+            current = current.cause
+        }
+        return null
     }
 
     private fun NovelTranslationRequest.sourceHash(): String =

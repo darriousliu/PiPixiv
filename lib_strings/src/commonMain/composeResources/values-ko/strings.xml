@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">추천 모델</string>
     <string name="ai_translation_config_required">먼저 설정에서 AI 번역 구성을 완료해 주세요</string>
     <string name="ai_translation_failed">번역 실패: %1$s</string>
+    <string name="ai_translation_error_content_filtered">모델의 안전 정책에 의해 번역이 차단되거나 거부되었습니다</string>
+    <string name="ai_translation_error_output_truncated">출력이 모델의 한도를 초과했습니다. 설정에서 출력 한도를 늘리거나 다른 모델로 변경하세요</string>
     <string name="ai_translation_success">번역 완료</string>
     <string name="ai_translation_in_progress">AI 번역 중…</string>
     <string name="ai_translation_interrupted_translated">번역됨 %1$d/%2$d</string>

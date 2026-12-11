@@ -28,6 +28,7 @@ import com.mrl.pixiv.common.repository.NovelStoryBible
 import com.mrl.pixiv.common.repository.NovelStoryBibleRepository
 import com.mrl.pixiv.common.repository.NovelTranslationCache
 import com.mrl.pixiv.common.repository.NovelTranslationCoordinator
+import com.mrl.pixiv.common.repository.NovelTranslationFailureKind
 import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import com.mrl.pixiv.common.repository.NovelTranslationOrigin
 import com.mrl.pixiv.common.repository.NovelTranslationRepository
@@ -57,6 +58,8 @@ import com.mrl.pixiv.common.viewmodel.ViewIntent
 import com.mrl.pixiv.strings.ai_translation_cache_hit
 import com.mrl.pixiv.strings.ai_translation_config_required
 import com.mrl.pixiv.strings.ai_translation_deleted
+import com.mrl.pixiv.strings.ai_translation_error_content_filtered
+import com.mrl.pixiv.strings.ai_translation_error_output_truncated
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.ai_translation_success
 import com.mrl.pixiv.strings.export_failed
@@ -831,7 +834,19 @@ class NovelViewModel(
 
                 is NovelTranslationTaskState.Interrupted -> {
                     if (terminal.reason == NovelTranslationInterruptReason.FAILED) {
-                        ToastUtil.safeShortToast(RStrings.ai_translation_failed, terminal.errorMessage.orEmpty())
+                        when (terminal.failureKind) {
+                            NovelTranslationFailureKind.CONTENT_FILTERED ->
+                                ToastUtil.safeShortToast(RStrings.ai_translation_error_content_filtered)
+
+                            NovelTranslationFailureKind.OUTPUT_TRUNCATED ->
+                                ToastUtil.safeShortToast(RStrings.ai_translation_error_output_truncated)
+
+                            null ->
+                                ToastUtil.safeShortToast(
+                                    RStrings.ai_translation_failed,
+                                    terminal.errorMessage.orEmpty(),
+                                )
+                        }
                     }
                     showInterruptedTranslation(
                         request = request,
