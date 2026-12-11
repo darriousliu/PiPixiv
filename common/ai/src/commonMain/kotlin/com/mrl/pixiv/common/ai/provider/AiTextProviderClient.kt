@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.ai.provider
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.AiTokenUsage
@@ -19,6 +20,9 @@ sealed interface AiTextStreamEvent {
     data class Completed(
         val text: String,
         val usage: AiTokenUsage? = null,
+        val finishReason: AiFinishReason = AiFinishReason.STOP,
+        val rawFinishReason: String? = null,
+        val refusalText: String? = null,
     ) : AiTextStreamEvent
 }
 
@@ -29,7 +33,17 @@ interface AiTextProviderClient {
 
     fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
         val response = generateText(request)
-        emit(AiTextStreamEvent.Delta(response.text))
-        emit(AiTextStreamEvent.Completed(response.text, response.usage))
+        if (response.text.isNotEmpty()) {
+            emit(AiTextStreamEvent.Delta(response.text))
+        }
+        emit(
+            AiTextStreamEvent.Completed(
+                text = response.text,
+                usage = response.usage,
+                finishReason = response.finishReason,
+                rawFinishReason = response.rawFinishReason,
+                refusalText = response.refusalText,
+            )
+        )
     }
 }

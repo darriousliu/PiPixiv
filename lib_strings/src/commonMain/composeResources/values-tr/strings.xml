@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">Önerilen Modeller</string>
     <string name="ai_translation_config_required">Lütfen önce AI çeviri ayarlarını tamamla.</string>
     <string name="ai_translation_failed">Çeviri başarısız: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Çeviri, modelin güvenlik politikası tarafından engellendi veya reddedildi</string>
+    <string name="ai_translation_error_output_truncated">Çıktı modelin sınırını aştı. Ayarlar'dan çıktı sınırını artırın veya başka bir modele geçin</string>
     <string name="ai_translation_success">Çevirme işlemi başarılı</string>
     <string name="ai_translation_in_progress">Yapay zekâ çevirisi sürüyor…</string>
     <string name="ai_translation_interrupted_translated">Çevrilen: %1$d/%2$d</string>

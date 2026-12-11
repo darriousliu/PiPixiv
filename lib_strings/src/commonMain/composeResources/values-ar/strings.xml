@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">النماذج المقترحة</string>
     <string name="ai_translation_config_required">يرجى إكمال إعدادات الترجمة بالذكاء الاصطناعي أولاً</string>
     <string name="ai_translation_failed">فشلت الترجمة: %1$s</string>
+    <string name="ai_translation_error_content_filtered">تم حظر الترجمة أو رفضها بموجب سياسة الأمان الخاصة بالنموذج</string>
+    <string name="ai_translation_error_output_truncated">تجاوز الإخراج حد النموذج. يرجى زيادة حد الإخراج أو التبديل إلى نموذج آخر من الإعدادات</string>
     <string name="ai_translation_success">اكتملت الترجمة</string>
     <string name="ai_translation_in_progress">جارٍ الترجمة بالذكاء الاصطناعي…</string>
     <string name="ai_translation_interrupted_translated">تمت الترجمة: %1$d/%2$d</string>
