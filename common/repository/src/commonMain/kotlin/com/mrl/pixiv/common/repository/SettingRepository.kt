@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AccountPreference
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
@@ -177,6 +178,14 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun setAiTranslationConfig(config: AiTranslationConfig) = update {
         it.copy(aiTranslationConfig = config)
+    }
+
+    fun setMangaTranslationSettings(settings: MangaTranslationSettings) = update {
+        it.copy(
+            mangaTranslationSettings = settings.copy(
+                prefetchPageCount = settings.safePrefetchPageCount,
+            )
+        )
     }
 
     fun setBrowsingSettings(settings: BrowsingSettings) {

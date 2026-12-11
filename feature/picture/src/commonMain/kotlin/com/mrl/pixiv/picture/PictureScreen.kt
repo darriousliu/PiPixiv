@@ -50,9 +50,11 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -61,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -69,9 +72,12 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
@@ -91,21 +97,40 @@ import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
+import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
+import com.mrl.pixiv.common.compose.ui.manga.MangaPageStatusPill
+import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
+import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
+import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
+import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
+import com.mrl.pixiv.common.compose.ui.manga.mangaTranslationErrorText
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
+import com.mrl.pixiv.common.data.manga.MangaDisplayHint
+import com.mrl.pixiv.common.data.manga.MangaReadingDirection
+import com.mrl.pixiv.common.data.manga.resolveInitialMangaReadingDirection
 import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
+import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.repository.manga.ComicBubbleSurfaceAnalyzer
+import com.mrl.pixiv.common.repository.manga.MangaPageTaskKey
+import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
+import com.mrl.pixiv.common.repository.manga.MangaPageWorkContext
+import com.mrl.pixiv.common.repository.manga.MangaTranslationCoordinator
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isPrivateBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
 import com.mrl.pixiv.common.router.CommentType
+import com.mrl.pixiv.common.router.Destination
+import com.mrl.pixiv.common.router.ImagePreviewContext
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.PictureCoverSource
 import com.mrl.pixiv.common.router.PictureImageKey
@@ -113,6 +138,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
+import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.util.conditionally
 import com.mrl.pixiv.common.util.copyToClipboard
@@ -131,6 +157,7 @@ import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.hide_illust
 import com.mrl.pixiv.strings.illust_hidden
+import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.related_artworks
 import com.mrl.pixiv.strings.save_as
 import com.mrl.pixiv.strings.share
@@ -143,6 +170,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.koin.mp.KoinPlatform
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -248,9 +276,31 @@ internal fun PictureScreen(
     val isBarVisible by remember { computedStateOf { lazyListState.firstVisibleItemIndex <= illust.pageCount } }
 
     val isBookmarked = illust.isBookmark
-    val browsingSettings by requireUserPreferenceFlow.collectAsStateWithLifecycle {
-        browsingSettings
+    val userPreference by requireUserPreferenceFlow.collectAsStateWithLifecycle { this }
+    val browsingSettings = userPreference.browsingSettings
+    val aiConfig = userPreference.aiTranslationConfig
+    val mangaSettings = userPreference.mangaTranslationSettings
+    val mangaTargetLanguage = resolveNovelTranslationTargetLanguage(
+        appLanguage = userPreference.appLanguage,
+        currentLocaleTag = LocalLocale.current.toLanguageTag(),
+    )
+    val mangaCoordinator = remember {
+        runCatching { KoinPlatform.getKoin().getOrNull<MangaTranslationCoordinator>() }.getOrNull()
     }
+    val mangaStates = if (mangaCoordinator != null) {
+        mangaCoordinator.pageStates.collectAsState().value
+    } else {
+        emptyMap()
+    }
+    var mangaViewMode by rememberSaveable(illust.id) { mutableStateOf(MangaViewMode.OVERLAY) }
+    var mangaReadingDirection by rememberSaveable(illust.id, illust.illustBookStyle) {
+        mutableStateOf(resolveInitialMangaReadingDirection(illust.illustBookStyle))
+    }
+    var mangaListPageIndex by rememberSaveable(illust.id) { mutableStateOf<Int?>(null) }
+    var showMangaOptionsSheet by rememberSaveable(illust.id) { mutableStateOf(false) }
+    var dismissedLongStripPage by remember(illust.id) { mutableStateOf<Int?>(null) }
+    val peekedMangaBlocks = remember(illust.id) { mutableStateMapOf<Int, Set<Int>>() }
+    var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
     var arePreviewControlsVisible by remember { mutableStateOf(true) }
     var previewControlsInteractionVersion by remember { mutableIntStateOf(0) }
     val onBookmarkClick = { restrict: Restrict, tags: List<String>? ->
@@ -366,16 +416,110 @@ internal fun PictureScreen(
             }
             if (!browsingSettings.tapImageToOpenFullResolutionPreview) return@openOriginalPreview
             val selectedUrl = getOriginalUrl(index) ?: return@openOriginalPreview
-            val imageUrls = (0 until illust.pageCount.coerceAtLeast(1))
-                .mapNotNull(getOriginalUrl)
+            val indexedUrls = (0 until illust.pageCount.coerceAtLeast(1))
+                .mapNotNull { pageIdx -> getOriginalUrl(pageIdx)?.let { pageIdx to it } }
+            val imageUrls = indexedUrls.map { it.second }
             if (imageUrls.isNotEmpty()) {
                 navigationManager.navigateToImagePreviewScreen(
                     imageUrls = imageUrls,
                     initialIndex = imageUrls.indexOf(selectedUrl).coerceAtLeast(0),
                     sharedImage = sharedImage,
+                    context = ImagePreviewContext(
+                        illustId = illust.id,
+                        title = illust.title,
+                        tags = illust.tags.orEmpty().map { it.name },
+                        illustBookStyle = illust.illustBookStyle,
+                        pageIndices = indexedUrls.map { it.first },
+                    ),
                 )
             }
         }
+    val pageOriginalUrlsByIndex = remember(illust.id, illust.pageCount, illust.metaPages, illust.metaSinglePage) {
+        (0 until illust.pageCount.coerceAtLeast(1))
+            .mapNotNull { idx -> getOriginalUrl(idx)?.let { idx to it } }
+            .toMap()
+    }
+    val mangaWorkContext = remember(illust.id, illust.title, illust.tags) {
+        MangaPageWorkContext(
+            illustId = illust.id,
+            title = illust.title,
+            tags = illust.tags.orEmpty().map { it.name },
+        )
+    }
+    val currentMangaKey = MangaPageTaskKey(illust.id, currPage, mangaTargetLanguage)
+    val currentMangaState = mangaStates[currentMangaKey] ?: MangaPageTranslationState.Idle
+    val currentMangaTranslated = currentMangaState as? MangaPageTranslationState.Translated
+
+    LaunchedEffect(illust.id, illust.type, pageOriginalUrlsByIndex, mangaTargetLanguage, aiConfig, mangaCoordinator) {
+        if (illust.type != Type.Ugoira && mangaCoordinator != null && pageOriginalUrlsByIndex.isNotEmpty()) {
+            mangaCoordinator.preloadCachedPages(
+                illustId = illust.id,
+                pageImageUrls = pageOriginalUrlsByIndex,
+                targetLanguage = mangaTargetLanguage,
+                config = aiConfig,
+            )
+        }
+    }
+
+    LaunchedEffect(
+        showMangaOptionsSheet,
+        currPage,
+        mangaSettings.safePrefetchPageCount,
+        mangaStates,
+        mangaTargetLanguage,
+        aiConfig,
+    ) {
+        if (showMangaOptionsSheet && mangaCoordinator != null && pageOriginalUrlsByIndex.size > 1) {
+            estimatedPrefetchRequests = mangaCoordinator.estimatePrefetchPlan(
+                illustId = illust.id,
+                pageImageUrls = pageOriginalUrlsByIndex,
+                currentPageIndex = currPage,
+                prefetchCount = mangaSettings.safePrefetchPageCount,
+                targetLanguage = mangaTargetLanguage,
+                config = aiConfig,
+            ).estimatedRequestCount
+        }
+    }
+
+    LaunchedEffect(currentMangaState, currPage) {
+        if (currentMangaState is MangaPageTranslationState.Translated &&
+            !currentMangaState.fromCache &&
+            currentMangaState.payload.displayHint == MangaDisplayHint.LIST_PANEL
+        ) {
+            mangaViewMode = MangaViewMode.LIST
+            mangaListPageIndex = currPage
+        }
+    }
+
+    val currentMangaFailure = currentMangaState as? MangaPageTranslationState.Failed
+    val currentMangaFailureText = currentMangaFailure?.let { mangaTranslationErrorText(it.kind, it.message) }
+    LaunchedEffect(currentMangaFailure, currentMangaFailureText) {
+        if (currentMangaFailure != null && !currentMangaFailureText.isNullOrBlank()) {
+            ToastUtil.safeShortToast(currentMangaFailureText)
+        }
+    }
+
+    fun triggerTranslatePage(
+        pageIndex: Int,
+        forceRefresh: Boolean = false,
+        allowLongStripListOnly: Boolean = false,
+    ) {
+        val coordinator = mangaCoordinator ?: return
+        val imageUrl = getOriginalUrl(pageIndex) ?: getPreviewUrl(pageIndex) ?: return
+        dismissedLongStripPage = null
+        coordinator.translatePage(
+            illustId = illust.id,
+            pageIndex = pageIndex,
+            imageUrl = imageUrl,
+            fallbackCacheUrl = getPreviewUrl(pageIndex),
+            targetLanguage = mangaTargetLanguage,
+            config = aiConfig,
+            readingDirection = mangaReadingDirection,
+            workContext = mangaWorkContext,
+            forceRefresh = forceRefresh,
+            allowLongStripListOnly = allowLongStripListOnly,
+        )
+    }
     // Mobile keeps FileKit's Compose ActivityResult integration; desktop borrows
     // a native Tao parent for the lifetime of each file dialog.
     var pendingMobileSaveAsUrl by remember { mutableStateOf<String?>(null) }
@@ -436,6 +580,16 @@ internal fun PictureScreen(
                 }
             },
             modifier = Modifier.navigationBarsPadding(),
+            canTranslate = illust.type != Type.Ugoira && mangaCoordinator != null,
+            isTranslating = currentMangaState is MangaPageTranslationState.Translating,
+            hasTranslation = currentMangaTranslated != null,
+            onTranslate = throttleClick {
+                when (currentMangaState) {
+                    is MangaPageTranslationState.Translating -> Unit
+                    is MangaPageTranslationState.Translated -> showMangaOptionsSheet = true
+                    else -> triggerTranslatePage(currPage)
+                }
+            },
         )
     }
     fun saveAsImage(url: String) {
@@ -481,6 +635,19 @@ internal fun PictureScreen(
                         .placeholderMemoryCacheKey(thumbnail)
                         .build()
                 }
+                val pageMangaKey = MangaPageTaskKey(illust.id, index, mangaTargetLanguage)
+                val pageMangaState = mangaStates[pageMangaKey]
+                val pageTranslated = pageMangaState as? MangaPageTranslationState.Translated
+                val pageOrderedBlocks = remember(pageTranslated?.payload?.blocks, mangaReadingDirection) {
+                    pageTranslated?.let {
+                        ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload.blocks, mangaReadingDirection)
+                    }.orEmpty()
+                }
+                val showPageOverlay = pageTranslated != null &&
+                    pageTranslated.payload.displayHint == MangaDisplayHint.OVERLAY &&
+                    mangaViewMode == MangaViewMode.OVERLAY
+                val pagePeeked = peekedMangaBlocks[index].orEmpty()
+                var renderedImageSize by remember(illust.id, index) { mutableStateOf(IntSize.Zero) }
                 Box {
                     AsyncImage(
                         model = request,
@@ -488,6 +655,7 @@ internal fun PictureScreen(
                         modifier = Modifier
                             .navigationSharedImage(sharedImage)
                             .fillMaxWidth()
+                            .onSizeChanged { renderedImageSize = it }
                             .conditionally(source != null && illust.width > 0 && illust.height > 0) {
                                 aspectRatio(illust.width.toFloat() / illust.height)
                             }
@@ -505,6 +673,55 @@ internal fun PictureScreen(
                         placeholder = placeholder,
                         error = errorImage,
                     )
+                    if (showPageOverlay && renderedImageSize.width > 0 && renderedImageSize.height > 0) {
+                        MangaTranslationOverlay(
+                            blocks = pageOrderedBlocks,
+                            displayRectProvider = {
+                                Rect(
+                                    0f,
+                                    0f,
+                                    renderedImageSize.width.toFloat(),
+                                    renderedImageSize.height.toFloat(),
+                                )
+                            },
+                            peekedBlockIds = pagePeeked,
+                            onBubbleTap = { blockId ->
+                                peekedMangaBlocks[index] = if (blockId in pagePeeked) {
+                                    pagePeeked - blockId
+                                } else {
+                                    pagePeeked + blockId
+                                }
+                            },
+                            onOutsideTap = { openOriginalPreview(index, sharedImage) },
+                            onLongPress = { dispatch(PictureAction.GetPictureInfo(index)) },
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                    when {
+                        pageMangaState is MangaPageTranslationState.Translating -> {
+                            MangaPageStatusPill(
+                                isTranslating = true,
+                                label = "",
+                                onClick = {},
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp),
+                            )
+                        }
+
+                        pageTranslated != null &&
+                            (pageTranslated.payload.displayHint == MangaDisplayHint.LIST_PANEL ||
+                                mangaViewMode == MangaViewMode.LIST) -> {
+                            MangaPageStatusPill(
+                                isTranslating = false,
+                                label = stringResource(RStrings.manga_view_list),
+                                onClick = { mangaListPageIndex = index },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp),
+                            )
+                        }
+                    }
                     if (platform.isDesktop()) {
                         ImageContextMenuDropdown(
                             expanded = contextMenuImageIndex == index,
@@ -827,6 +1044,86 @@ internal fun PictureScreen(
                 } else {
                     BookmarkState.deleteBookmarkIllust(illust.id)
                 }
+            },
+        )
+    }
+
+    val activeListPage = mangaListPageIndex
+    if (activeListPage != null) {
+        val listKey = MangaPageTaskKey(illust.id, activeListPage, mangaTargetLanguage)
+        val listTranslated = mangaStates[listKey] as? MangaPageTranslationState.Translated
+        if (listTranslated != null) {
+            val orderedBlocks = remember(listTranslated.payload.blocks, mangaReadingDirection) {
+                ComicBubbleSurfaceAnalyzer.reorderBlocks(listTranslated.payload.blocks, mangaReadingDirection)
+            }
+            ModalBottomSheet(onDismissRequest = { mangaListPageIndex = null }) {
+                MangaTranslationListContent(
+                    payload = listTranslated.payload,
+                    orderedBlocks = orderedBlocks,
+                    readingDirection = mangaReadingDirection,
+                    onToggleReadingDirection = {
+                        mangaReadingDirection = if (mangaReadingDirection == MangaReadingDirection.RTL) {
+                            MangaReadingDirection.LTR
+                        } else {
+                            MangaReadingDirection.RTL
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    if (showMangaOptionsSheet) {
+        ModalBottomSheet(onDismissRequest = { showMangaOptionsSheet = false }) {
+            MangaTranslationOptionsContent(
+                viewMode = mangaViewMode,
+                overlayAvailable = currentMangaTranslated?.payload?.displayHint == MangaDisplayHint.OVERLAY,
+                readingDirection = mangaReadingDirection,
+                settings = mangaSettings,
+                estimatedPrefetchRequests = estimatedPrefetchRequests,
+                canRetranslate = currentMangaState !is MangaPageTranslationState.Translating,
+                onSelectViewMode = { selected ->
+                    mangaViewMode = selected
+                    if (selected == MangaViewMode.LIST && currentMangaTranslated != null) {
+                        showMangaOptionsSheet = false
+                        mangaListPageIndex = currPage
+                    }
+                },
+                onSelectReadingDirection = { direction ->
+                    mangaReadingDirection = direction
+                },
+                onTogglePrefetch = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(prefetchEnabled = enabled)
+                    )
+                },
+                onChangePrefetchCount = { count ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(prefetchPageCount = count)
+                    )
+                },
+                onRetranslate = {
+                    showMangaOptionsSheet = false
+                    triggerTranslatePage(currPage, forceRefresh = true)
+                },
+                showPrefetchControls = illust.pageCount > 1,
+                onOpenAiSettings = {
+                    showMangaOptionsSheet = false
+                    navigationManager.navigate(Destination.AiTranslationSetting)
+                },
+            )
+        }
+    }
+
+    if (currentMangaState is MangaPageTranslationState.LongStripConfirmation &&
+        dismissedLongStripPage != currPage
+    ) {
+        MangaLongStripDialog(
+            onConfirmListOnly = {
+                triggerTranslatePage(currPage, forceRefresh = false, allowLongStripListOnly = true)
+            },
+            onDismiss = {
+                dismissedLongStripPage = currPage
             },
         )
     }

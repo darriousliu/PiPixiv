@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">Mangayı çevir</string>
+    <string name="manga_translate_page">Bu sayfayı çevir</string>
+    <string name="manga_translating">Sayfa çevriliyor…</string>
+    <string name="manga_retranslate">Yeniden çevir</string>
+    <string name="manga_view_overlay">Katman</string>
+    <string name="manga_view_list">Metin listesi</string>
+    <string name="manga_view_original">Orijinal</string>
+    <string name="manga_reading_direction">Okuma yönü</string>
+    <string name="manga_direction_rtl">Sağdan sola (Manga)</string>
+    <string name="manga_direction_ltr">Soldan sağa</string>
+    <string name="manga_peek_hint">Orijinali görmek için konuşma balonuna dokunun</string>
+    <string name="manga_no_text_detected">Okunabilir metin algılanmadı</string>
+    <string name="manga_list_panel_title">Manga çevirileri (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">Modelin koordinat doğruluğu yetersiz; okuma sırasına göre metin listesine geçildi</string>
+    <string name="manga_fallback_coords_anomaly">Sayfa koordinatları doğrulanamadı; okuma sırasına göre metin listesine geçildi</string>
+    <string name="manga_fallback_long_strip">Uzun dikey çizgi roman okuma sırasına göre metin listesinde gösteriliyor</string>
+    <string name="manga_long_strip_prompt_title">Uzun dikey çizgi roman algılandı</string>
+    <string name="manga_long_strip_prompt_body">Bu sayfa çok uzun olduğu için küçültüldüğünde metin bulanıklaşabilir. Yapay zekâ maliyetini katlamamak için otomatik bölme yapılmıyor. Tek istekle liste modunda çevrilsin mi?</string>
+    <string name="manga_long_strip_confirm_list">Liste olarak çevir</string>
+    <string name="manga_error_vision_unsupported">Mevcut model görsel girişini desteklemiyor. Yapay zekâ çeviri ayarlarından görsel destekli bir modele geçin</string>
+    <string name="manga_prefetch_title">Sonraki sayfaları önceden çevir</string>
+    <string name="manga_prefetch_desc">Sayfa çevirirken önbellekte olmayan sonraki sayfaları otomatik çevirir (yapay zekâ kotası kullanır)</string>
+    <string name="manga_prefetch_count_label">Ön çeviri sayfası: %1$d</string>
+    <string name="manga_prefetch_estimate">Önbellek hariç tahmini istek sayısı: %1$d</string>
+    <string name="manga_translation_settings_title">Manga çeviri seçenekleri</string>
+    <string name="manga_go_to_ai_settings">Yapay zekâ çeviri ayarlarını aç</string>
+    <string name="manga_original_text_label">Orijinal</string>
+</resources>

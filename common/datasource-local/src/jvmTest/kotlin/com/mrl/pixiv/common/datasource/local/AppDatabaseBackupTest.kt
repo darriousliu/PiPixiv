@@ -4,6 +4,7 @@ import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
@@ -65,6 +66,42 @@ class AppDatabaseBackupTest {
                     updatedAtMillis = 100,
                 )
             )
+            sourceGlobal.mangaPageTranslationDao().upsert(
+                MangaPageTranslationEntity(
+                    illustId = 999L,
+                    pageIndex = 0,
+                    targetLanguage = "zh-CN",
+                    engineTier = "ONLINE_AI",
+                    mode = "VLM",
+                    provider = "OPENAI",
+                    model = "test",
+                    configFingerprint = "config",
+                    imageRevision = "2026/01/01/00/00/00",
+                    sourceImageWidth = 1000,
+                    sourceImageHeight = 1400,
+                    blocksJson = """{"version":1,"blocks":[]}""",
+                    updatedAtMillis = 100L,
+                    lastAccessedAtMillis = 100L,
+                )
+            )
+            targetGlobal.mangaPageTranslationDao().upsert(
+                MangaPageTranslationEntity(
+                    illustId = 888L,
+                    pageIndex = 0,
+                    targetLanguage = "zh-CN",
+                    engineTier = "ONLINE_AI",
+                    mode = "VLM",
+                    provider = "OPENAI",
+                    model = "local-model",
+                    configFingerprint = "config",
+                    imageRevision = "2026/02/02/00/00/00",
+                    sourceImageWidth = 1000,
+                    sourceImageHeight = 1400,
+                    blocksJson = """{"version":1,"blocks":[]}""",
+                    updatedAtMillis = 200L,
+                    lastAccessedAtMillis = 200L,
+                )
+            )
             sourceGlobal.aiUsageDao().recordUsage(
                 provider = "OPENAI",
                 model = "source-model",
@@ -117,6 +154,7 @@ class AppDatabaseBackupTest {
                     WHERE type = 'table' AND name IN (
                         'browsing_history_novel',
                         'novel_translation_chunk',
+                        'manga_page_translation',
                         'ai_usage_stats',
                         'ai_usage_meta'
                     )
@@ -162,9 +200,14 @@ class AppDatabaseBackupTest {
             )
             assertEquals(translation.copy(novelId = 85), targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(85, "en"))
             assertEquals(newerTranslation, targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(20, "en"))
-            // 本机 AI 用量统计不随备份导出，也不被导入覆盖。
+            // 本机 AI 用量统计与漫画译文缓存均不随备份导出，也不被导入覆盖。
             assertNull(targetGlobal.aiUsageDao().getModelStat("OPENAI", "source-model"))
             assertEquals(280L, targetGlobal.aiUsageDao().getModelStat("CLAUDE", "local-model")?.totalTokens)
+            assertNull(targetGlobal.mangaPageTranslationDao().get(999L, 0, "zh-CN", "ONLINE_AI"))
+            assertEquals(
+                "local-model",
+                targetGlobal.mangaPageTranslationDao().get(888L, 0, "zh-CN", "ONLINE_AI")?.model,
+            )
         } finally {
             sourceGlobal.close()
             sourceAccount.close()

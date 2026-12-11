@@ -213,6 +213,7 @@ class NavigationManager(
         imageUrls: List<String>,
         initialIndex: Int,
         sharedImage: PictureImageKey? = null,
+        context: ImagePreviewContext? = null,
     ) {
         if (imageUrls.isEmpty()) return
         navigate(
@@ -220,6 +221,7 @@ class NavigationManager(
                 imageUrls = imageUrls,
                 initialIndex = initialIndex.coerceIn(0, imageUrls.lastIndex),
                 sharedImage = sharedImage,
+                context = context,
             )
         )
     }

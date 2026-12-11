@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">翻譯漫畫</string>
+    <string name="manga_translate_page">翻譯本頁</string>
+    <string name="manga_translating">正在翻譯漫畫…</string>
+    <string name="manga_retranslate">重新翻譯</string>
+    <string name="manga_view_overlay">疊加層</string>
+    <string name="manga_view_list">譯文列表</string>
+    <string name="manga_view_original">原圖</string>
+    <string name="manga_reading_direction">閱讀方向</string>
+    <string name="manga_direction_rtl">從右到左（日漫）</string>
+    <string name="manga_direction_ltr">從左到右</string>
+    <string name="manga_peek_hint">輕點氣泡可偷看原圖</string>
+    <string name="manga_no_text_detected">未檢測到可翻譯文字</string>
+    <string name="manga_list_panel_title">漫畫譯文（%1$d 處）</string>
+    <string name="manga_fallback_probe_unreliable">當前模型座標定位精度不足，已自動切換為閱讀順序譯文列表</string>
+    <string name="manga_fallback_coords_anomaly">本頁座標自檢異常，已自動切換為閱讀順序譯文列表</string>
+    <string name="manga_fallback_long_strip">長條漫畫已按閱讀順序顯示為譯文列表</string>
+    <string name="manga_long_strip_prompt_title">檢測到超長條漫畫</string>
+    <string name="manga_long_strip_prompt_body">該頁高寬比過大，直接縮放會導致文字模糊；為避免成倍增加 AI 費用，暫不自動分片，是否改用單次請求的譯文列表模式？</string>
+    <string name="manga_long_strip_confirm_list">單次列表翻譯</string>
+    <string name="manga_error_vision_unsupported">當前模型不支援圖片輸入，請在 AI 翻譯設定中切換支援視覺的模型</string>
+    <string name="manga_prefetch_title">翻頁自動預譯</string>
+    <string name="manga_prefetch_desc">翻頁時自動預譯後續未快取頁（會消耗 AI 額度）</string>
+    <string name="manga_prefetch_count_label">預譯頁數：%1$d 頁</string>
+    <string name="manga_prefetch_estimate">扣除已快取頁後，預計發起 %1$d 次請求</string>
+    <string name="manga_translation_settings_title">漫畫翻譯選項</string>
+    <string name="manga_go_to_ai_settings">前往 AI 翻譯設定</string>
+    <string name="manga_original_text_label">原文</string>
+</resources>

@@ -220,11 +220,14 @@ fun Navigation3MainGraph(
                         fadeOut(DefaultFloatAnimationSpec)
             },
         ) {
+            val navigationManager = currentNavigationManager()
             ImagePreviewScreen(
                 imageUrls = it.imageUrls,
                 initialIndex = it.initialIndex,
+                onBack = navigationManager::popBackStack,
                 sharedImage = it.sharedImage,
-                onBack = currentNavigationManager()::popBackStack,
+                previewContext = it.context,
+                onOpenAiSettings = { navigationManager.navigate(Destination.AiTranslationSetting) },
             )
         }
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">मांगा अनुवाद</string>
+    <string name="manga_translate_page">इस पृष्ठ का अनुवाद करें</string>
+    <string name="manga_translating">पृष्ठ का अनुवाद हो रहा है…</string>
+    <string name="manga_retranslate">फिर से अनुवाद करें</string>
+    <string name="manga_view_overlay">ओवरले</string>
+    <string name="manga_view_list">पाठ सूची</string>
+    <string name="manga_view_original">मूल छवि</string>
+    <string name="manga_reading_direction">पढ़ने की दिशा</string>
+    <string name="manga_direction_rtl">दाएँ से बाएँ (मांगा)</string>
+    <string name="manga_direction_ltr">बाएँ से दाएँ</string>
+    <string name="manga_peek_hint">मूल देखने के लिए बबल पर टैप करें</string>
+    <string name="manga_no_text_detected">कोई पठनीय पाठ नहीं मिला</string>
+    <string name="manga_list_panel_title">मांगा अनुवाद (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">मॉडल की स्थान सटीकता पर्याप्त नहीं है; पढ़ने के क्रम की पाठ सूची में स्विच किया गया</string>
+    <string name="manga_fallback_coords_anomaly">पृष्ठ निर्देशांक सत्यापन विफल रहा; पढ़ने के क्रम की पाठ सूची में स्विच किया गया</string>
+    <string name="manga_fallback_long_strip">लंबी कॉमिक पट्टी को पढ़ने के क्रम की पाठ सूची में दिखाया जा रहा है</string>
+    <string name="manga_long_strip_prompt_title">लंबा लंबवत पृष्ठ मिला</string>
+    <string name="manga_long_strip_prompt_body">यह पृष्ठ बहुत लंबा है और छोटा करने पर पाठ धुंधला हो सकता है। AI लागत बढ़ने से रोकने के लिए स्वचालित विभाजन नहीं किया जाता। क्या एक ही अनुरोध में सूची मोड से अनुवाद करें?</string>
+    <string name="manga_long_strip_confirm_list">सूची के रूप में अनुवाद करें</string>
+    <string name="manga_error_vision_unsupported">वर्तमान मॉडल छवि इनपुट का समर्थन नहीं करता है। कृपया AI अनुवाद सेटिंग्स में विज़न समर्थित मॉडल चुनें</string>
+    <string name="manga_prefetch_title">अगले पृष्ठ पहले से अनुवाद करें</string>
+    <string name="manga_prefetch_desc">पृष्ठ पलटते समय आगामी बिना कैश वाले पृष्ठों का स्वचालित अनुवाद करें (AI कोटा उपयोग होता है)</string>
+    <string name="manga_prefetch_count_label">पूर्व-अनुवाद पृष्ठ: %1$d</string>
+    <string name="manga_prefetch_estimate">कैश किए गए पृष्ठ छोड़कर अनुमानित अनुरोध: %1$d</string>
+    <string name="manga_translation_settings_title">मांगा अनुवाद विकल्प</string>
+    <string name="manga_go_to_ai_settings">AI अनुवाद सेटिंग्स खोलें</string>
+    <string name="manga_original_text_label">मूल</string>
+</resources>

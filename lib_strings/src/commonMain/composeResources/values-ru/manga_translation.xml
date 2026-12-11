@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">Перевести мангу</string>
+    <string name="manga_translate_page">Перевести страницу</string>
+    <string name="manga_translating">Перевод страницы…</string>
+    <string name="manga_retranslate">Перевести заново</string>
+    <string name="manga_view_overlay">Наложение</string>
+    <string name="manga_view_list">Список текста</string>
+    <string name="manga_view_original">Оригинал</string>
+    <string name="manga_reading_direction">Направление чтения</string>
+    <string name="manga_direction_rtl">Справа налево (манга)</string>
+    <string name="manga_direction_ltr">Слева направо</string>
+    <string name="manga_peek_hint">Нажмите на облачко, чтобы увидеть оригинал</string>
+    <string name="manga_no_text_detected">Читаемый текст не обнаружен</string>
+    <string name="manga_list_panel_title">Перевод манги (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">Точность координат модели недостаточна; включён список текста в порядке чтения</string>
+    <string name="manga_fallback_coords_anomaly">Координаты страницы не прошли проверку; включён список текста в порядке чтения</string>
+    <string name="manga_fallback_long_strip">Длинная вертикальная страница показана списком в порядке чтения</string>
+    <string name="manga_long_strip_prompt_title">Обнаружена длинная вертикальная страница</string>
+    <string name="manga_long_strip_prompt_body">Страница слишком вытянута по вертикали, при уменьшении текст станет нечётким. Чтобы не умножать расход ИИ, автонарезка отключена. Перевести списком за один запрос?</string>
+    <string name="manga_long_strip_confirm_list">Перевести списком</string>
+    <string name="manga_error_vision_unsupported">Текущая модель не поддерживает изображения. Выберите модель с поддержкой зрения в настройках ИИ-перевода</string>
+    <string name="manga_prefetch_title">Предперевод следующих страниц</string>
+    <string name="manga_prefetch_desc">Автоматически переводит следующие некэшированные страницы при перелистывании (расходует квоту ИИ)</string>
+    <string name="manga_prefetch_count_label">Страниц для предперевода: %1$d</string>
+    <string name="manga_prefetch_estimate">Ожидается запросов без учёта кэша: %1$d</string>
+    <string name="manga_translation_settings_title">Параметры перевода манги</string>
+    <string name="manga_go_to_ai_settings">Открыть настройки ИИ-перевода</string>
+    <string name="manga_original_text_label">Оригинал</string>
+</resources>

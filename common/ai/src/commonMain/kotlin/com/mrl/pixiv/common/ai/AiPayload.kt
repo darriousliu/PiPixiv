@@ -9,9 +9,18 @@ enum class AiMessageRole {
     ASSISTANT,
 }
 
+/** 随消息一同发送的多模态图片片段（Base64 编码）。 */
+data class AiImageInput(
+    val base64Data: String,
+    val mimeType: String = "image/jpeg",
+    /** OpenAI 兼容接口可选图片细节级别（如 "high"、"auto"）。 */
+    val detail: String? = null,
+)
+
 data class AiTextMessage(
     val role: AiMessageRole,
     val content: String,
+    val images: List<AiImageInput> = emptyList(),
 )
 
 data class AiTextRequest(

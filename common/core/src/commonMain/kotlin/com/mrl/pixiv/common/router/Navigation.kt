@@ -62,6 +62,7 @@ sealed class Destination : NavKey {
         val imageUrls: List<String>,
         val initialIndex: Int,
         val sharedImage: PictureImageKey? = null,
+        val context: ImagePreviewContext? = null,
     ) : Destination()
 
     @Serializable
@@ -252,6 +253,18 @@ data class PictureImageKey(
 data class PictureCoverSource(
     val key: PictureImageKey,
     val thumbnailUrl: String,
+)
+
+/** 供全屏看图页识别当前作品上下文以启用漫画翻译（头像等非作品预览传 null）。 */
+@Serializable
+@Stable
+data class ImagePreviewContext(
+    val illustId: Long,
+    val title: String = "",
+    val tags: List<String> = emptyList(),
+    val illustBookStyle: Int = 0,
+    /** 与 `Destination.ImagePreview.imageUrls` 一一对应的作品页码列表，空时默认 `0..lastIndex`。 */
+    val pageIndices: List<Int> = emptyList(),
 )
 
 /**

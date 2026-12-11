@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">Traducir manga</string>
+    <string name="manga_translate_page">Traducir página</string>
+    <string name="manga_translating">Traduciendo página…</string>
+    <string name="manga_retranslate">Volver a traducir</string>
+    <string name="manga_view_overlay">Superposición</string>
+    <string name="manga_view_list">Lista de texto</string>
+    <string name="manga_view_original">Original</string>
+    <string name="manga_reading_direction">Dirección de lectura</string>
+    <string name="manga_direction_rtl">De derecha a izquierda (Manga)</string>
+    <string name="manga_direction_ltr">De izquierda a derecha</string>
+    <string name="manga_peek_hint">Toca un globo para ver el original</string>
+    <string name="manga_no_text_detected">No se detectó texto legible</string>
+    <string name="manga_list_panel_title">Traducciones del manga (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">La precisión de coordenadas del modelo es insuficiente; se cambió a la lista en orden de lectura</string>
+    <string name="manga_fallback_coords_anomaly">Error al verificar las coordenadas de la página; se cambió a la lista en orden de lectura</string>
+    <string name="manga_fallback_long_strip">Cómic vertical mostrado como lista en orden de lectura</string>
+    <string name="manga_long_strip_prompt_title">Cómic vertical largo detectado</string>
+    <string name="manga_long_strip_prompt_body">Esta página es muy alta y reducirla puede volver borroso el texto. No se divide automáticamente para evitar multiplicar el coste de IA. ¿Traducir en modo lista con una sola solicitud?</string>
+    <string name="manga_long_strip_confirm_list">Traducir como lista</string>
+    <string name="manga_error_vision_unsupported">El modelo actual no admite imágenes. Cambia a un modelo con visión en los ajustes de traducción con IA</string>
+    <string name="manga_prefetch_title">Pretraducir páginas siguientes</string>
+    <string name="manga_prefetch_desc">Traduce automáticamente las próximas páginas sin caché al avanzar (consume cuota de IA)</string>
+    <string name="manga_prefetch_count_label">Páginas a pretraducir: %1$d</string>
+    <string name="manga_prefetch_estimate">Solicitudes sin caché estimadas: %1$d</string>
+    <string name="manga_translation_settings_title">Opciones de traducción de manga</string>
+    <string name="manga_go_to_ai_settings">Abrir ajustes de traducción con IA</string>
+    <string name="manga_original_text_label">Original</string>
+</resources>

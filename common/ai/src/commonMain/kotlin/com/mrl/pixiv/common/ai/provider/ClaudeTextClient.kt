@@ -133,7 +133,35 @@ class ClaudeTextClient(
                     add(
                         buildJsonObject {
                             put("role", message.role.toClaudeRole())
-                            put("content", message.content)
+                            if (message.images.isEmpty()) {
+                                put("content", message.content)
+                            } else {
+                                putJsonArray("content") {
+                                    message.images.forEach { image ->
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "image")
+                                                put(
+                                                    "source",
+                                                    buildJsonObject {
+                                                        put("type", "base64")
+                                                        put("media_type", image.mimeType)
+                                                        put("data", image.base64Data)
+                                                    }
+                                                )
+                                            }
+                                        )
+                                    }
+                                    if (message.content.isNotEmpty()) {
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "text")
+                                                put("text", message.content)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     )
                 }

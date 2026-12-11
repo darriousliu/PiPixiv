@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">Manga übersetzen</string>
+    <string name="manga_translate_page">Seite übersetzen</string>
+    <string name="manga_translating">Seite wird übersetzt…</string>
+    <string name="manga_retranslate">Erneut übersetzen</string>
+    <string name="manga_view_overlay">Überlagerung</string>
+    <string name="manga_view_list">Textliste</string>
+    <string name="manga_view_original">Original</string>
+    <string name="manga_reading_direction">Leserichtung</string>
+    <string name="manga_direction_rtl">Rechts nach links (Manga)</string>
+    <string name="manga_direction_ltr">Links nach rechts</string>
+    <string name="manga_peek_hint">Sprechblase antippen, um das Original zu sehen</string>
+    <string name="manga_no_text_detected">Kein lesbarer Text erkannt</string>
+    <string name="manga_list_panel_title">Manga-Übersetzungen (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">Die Koordinatengenauigkeit des Modells ist unzureichend; Anzeige als Textliste in Lesereihenfolge</string>
+    <string name="manga_fallback_coords_anomaly">Seitenkoordinaten konnten nicht verifiziert werden; Anzeige als Textliste in Lesereihenfolge</string>
+    <string name="manga_fallback_long_strip">Langstreifen-Comic wird als Textliste in Lesereihenfolge angezeigt</string>
+    <string name="manga_long_strip_prompt_title">Langer Comic-Streifen erkannt</string>
+    <string name="manga_long_strip_prompt_body">Diese Seite ist sehr hoch, wodurch Text beim Verkleinern unscharf werden kann. Um höhere KI-Kosten zu vermeiden, wird nicht automatisch geteilt. Stattdessen mit einer einzelnen Anfrage als Textliste übersetzen?</string>
+    <string name="manga_long_strip_confirm_list">Als Liste übersetzen</string>
+    <string name="manga_error_vision_unsupported">Das aktuelle Modell unterstützt keine Bildeingabe. Wechsle in den KI-Übersetzungseinstellungen zu einem Vision-Modell</string>
+    <string name="manga_prefetch_title">Nächste Seiten vorab übersetzen</string>
+    <string name="manga_prefetch_desc">Übersetzt beim Blättern automatisch kommende, nicht zwischengespeicherte Seiten (verbraucht KI-Kontingent)</string>
+    <string name="manga_prefetch_count_label">Vorabseiten: %1$d</string>
+    <string name="manga_prefetch_estimate">Geschätzte Anfragen ohne Cache: %1$d</string>
+    <string name="manga_translation_settings_title">Manga-Übersetzungsoptionen</string>
+    <string name="manga_go_to_ai_settings">KI-Übersetzungseinstellungen öffnen</string>
+    <string name="manga_original_text_label">Original</string>
+</resources>

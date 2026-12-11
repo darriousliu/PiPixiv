@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">만화 번역</string>
+    <string name="manga_translate_page">이 페이지 번역</string>
+    <string name="manga_translating">만화 번역 중…</string>
+    <string name="manga_retranslate">다시 번역</string>
+    <string name="manga_view_overlay">오버레이</string>
+    <string name="manga_view_list">번역 목록</string>
+    <string name="manga_view_original">원본</string>
+    <string name="manga_reading_direction">읽기 방향</string>
+    <string name="manga_direction_rtl">오른쪽에서 왼쪽(만화)</string>
+    <string name="manga_direction_ltr">왼쪽에서 오른쪽</string>
+    <string name="manga_peek_hint">말풍선을 탭하면 원본을 볼 수 있습니다</string>
+    <string name="manga_no_text_detected">번역할 텍스트를 찾지 못했습니다</string>
+    <string name="manga_list_panel_title">만화 번역 (%1$d개)</string>
+    <string name="manga_fallback_probe_unreliable">현재 모델의 좌표 정확도가 부족하여 읽기 순서 번역 목록으로 전환했습니다</string>
+    <string name="manga_fallback_coords_anomaly">좌표 검증에 실패하여 읽기 순서 번역 목록으로 전환했습니다</string>
+    <string name="manga_fallback_long_strip">세로로 긴 만화는 읽기 순서 번역 목록으로 표시됩니다</string>
+    <string name="manga_long_strip_prompt_title">긴 세로 만화 감지됨</string>
+    <string name="manga_long_strip_prompt_body">이 페이지는 세로 비율이 매우 커서 축소 시 글자가 흐려질 수 있습니다. AI 비용이 배로 늘어나는 것을 막기 위해 자동 분할하지 않습니다. 단일 요청 목록 모드로 번역할까요?</string>
+    <string name="manga_long_strip_confirm_list">목록으로 번역</string>
+    <string name="manga_error_vision_unsupported">현재 모델은 이미지 입력을 지원하지 않습니다. AI 번역 설정에서 비전 지원 모델로 변경하세요</string>
+    <string name="manga_prefetch_title">다음 페이지 미리 번역</string>
+    <string name="manga_prefetch_desc">페이지를 넘길 때 캐시되지 않은 다음 페이지를 자동으로 번역합니다(AI 할당량 소모)</string>
+    <string name="manga_prefetch_count_label">미리 번역 페이지 수: %1$d페이지</string>
+    <string name="manga_prefetch_estimate">캐시된 페이지 제외 예상 요청 수: %1$d회</string>
+    <string name="manga_translation_settings_title">만화 번역 옵션</string>
+    <string name="manga_go_to_ai_settings">AI 번역 설정 열기</string>
+    <string name="manga_original_text_label">원문</string>
+</resources>

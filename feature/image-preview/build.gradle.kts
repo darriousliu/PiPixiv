@@ -11,8 +11,11 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":lib_strings"))
             implementation(project(":common:core"))
+            implementation(project(":common:data"))
             implementation(project(":common:icons"))
+            implementation(project(":common:repository"))
             implementation(project(":common:ui"))
+            implementation(libs.koin.compose)
 
             // Coil3
             implementation(project.dependencies.platform(libs.coil3.bom))

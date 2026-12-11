@@ -3,6 +3,7 @@ package com.mrl.pixiv.common.datasource.local
 import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
@@ -13,6 +14,7 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
@@ -245,4 +247,50 @@ internal class StartupBlockContentDao(private val provider: GlobalDatabaseProvid
     override suspend fun getAllComments() = dao().getAllComments()
 
     override fun observeComments() = flow { emitAll(dao().observeComments()) }
+}
+
+internal class StartupMangaPageTranslationDao(
+    private val provider: GlobalDatabaseProvider,
+) : MangaPageTranslationDao {
+    private suspend fun dao() = provider.awaitOpen().mangaPageTranslationDao()
+
+    override suspend fun upsert(entity: MangaPageTranslationEntity) = dao().upsert(entity)
+
+    override suspend fun get(
+        illustId: Long,
+        pageIndex: Int,
+        targetLanguage: String,
+        engineTier: String,
+    ) = dao().get(illustId, pageIndex, targetLanguage, engineTier)
+
+    override suspend fun getForIllust(
+        illustId: Long,
+        targetLanguage: String,
+        engineTier: String,
+    ) = dao().getForIllust(illustId, targetLanguage, engineTier)
+
+    override suspend fun touchLastAccessed(
+        illustId: Long,
+        pageIndex: Int,
+        targetLanguage: String,
+        engineTier: String,
+        lastAccessedAtMillis: Long,
+    ) = dao().touchLastAccessed(illustId, pageIndex, targetLanguage, engineTier, lastAccessedAtMillis)
+
+    override suspend fun deletePage(
+        illustId: Long,
+        pageIndex: Int,
+        targetLanguage: String,
+        engineTier: String,
+    ) = dao().deletePage(illustId, pageIndex, targetLanguage, engineTier)
+
+    override suspend fun deleteIllust(illustId: Long) = dao().deleteIllust(illustId)
+
+    override suspend fun deleteExpiredBefore(cutoffMillis: Long) = dao().deleteExpiredBefore(cutoffMillis)
+
+    override suspend fun pruneToLimit(maxEntries: Int) = dao().pruneToLimit(maxEntries)
+
+    override suspend fun deleteAll() = dao().deleteAll()
+
+    override fun observeStorageSummary() = flow { emitAll(dao().observeStorageSummary()) }
 }

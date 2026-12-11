@@ -115,8 +115,33 @@ class Room2DatabaseCompatibilityTest {
                     150L,
                     database.aiUsageDao().getModelStat("OPENAI", "gpt-6-luna")?.totalTokens,
                 )
+                val mangaDao = database.mangaPageTranslationDao()
+                val mangaPage = com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity(
+                    illustId = 500L,
+                    pageIndex = 0,
+                    targetLanguage = "zh-CN",
+                    engineTier = "ONLINE_AI",
+                    mode = "VLM",
+                    provider = "OPENAI",
+                    model = "gpt-6-luna",
+                    configFingerprint = "fp",
+                    imageRevision = "2026/05/01/12/00/00",
+                    sourceImageWidth = 1000,
+                    sourceImageHeight = 1400,
+                    blocksJson = """{"version":1,"blocks":[]}""",
+                    updatedAtMillis = 400L,
+                    lastAccessedAtMillis = 400L,
+                )
+                mangaDao.upsert(mangaPage)
+                mangaDao.upsert(mangaPage.copy(pageIndex = 1, lastAccessedAtMillis = 500L))
+                mangaDao.upsert(mangaPage.copy(pageIndex = 2, lastAccessedAtMillis = 600L))
+                mangaDao.touchLastAccessed(500L, 0, "zh-CN", "ONLINE_AI", 700L)
+                mangaDao.pruneToLimit(2)
+                assertNotNull(mangaDao.get(500L, 0, "zh-CN", "ONLINE_AI"))
+                assertNull(mangaDao.get(500L, 1, "zh-CN", "ONLINE_AI"))
+                assertNotNull(mangaDao.get(500L, 2, "zh-CN", "ONLINE_AI"))
             }
-            assertDatabaseVersion(file, 13L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 
@@ -162,7 +187,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 13L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 

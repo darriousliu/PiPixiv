@@ -1,0 +1,217 @@
+package com.mrl.pixiv.common.util
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import java.io.ByteArrayOutputStream
+
+actual object DefaultPlatformImageCodec : PlatformImageCodec {
+    override fun readDimensions(imageBytes: ByteArray): ImageDimensions? {
+        if (imageBytes.isEmpty()) return null
+        val options = BitmapFactory.Options().apply {
+            inJustDecodeBounds = true
+        }
+        BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+        return ImageDimensions(options.outWidth, options.outHeight)
+    }
+
+    override fun prepareForVlm(
+        imageBytes: ByteArray,
+        maxLongSide: Int,
+        jpegQuality: Int,
+        somBoxes: List<SomAnnotationBox>,
+    ): EncodedVlmImage {
+        val original = requireNotNull(readDimensions(imageBytes)) {
+            "Unable to decode image bounds."
+        }
+        val decoded = decodeDownsampledBitmap(imageBytes, original, maxLongSide)
+        var working = decoded
+        try {
+            if (somBoxes.isNotEmpty()) {
+                val mutable = if (working.isMutable && working.config == Bitmap.Config.ARGB_8888) {
+                    working
+                } else {
+                    working.copy(Bitmap.Config.ARGB_8888, true).also {
+                        if (working !== it) working.recycle()
+                        working = it
+                    }
+                }
+                drawSomBoxes(mutable, somBoxes)
+            }
+            val output = ByteArrayOutputStream()
+            val quality = jpegQuality.coerceIn(40, 100)
+            check(working.compress(Bitmap.CompressFormat.JPEG, quality, output)) {
+                "Failed to compress VLM JPEG image."
+            }
+            val bytes = output.toByteArray()
+            return EncodedVlmImage(
+                jpegBytes = bytes,
+                base64 = bytes.encodeBase64String(),
+                encodedWidth = working.width,
+                encodedHeight = working.height,
+                originalWidth = original.width,
+                originalHeight = original.height,
+            )
+        } finally {
+            if (!working.isRecycled) working.recycle()
+        }
+    }
+
+    override fun decodeDownsampledRgba(
+        imageBytes: ByteArray,
+        maxLongSide: Int,
+    ): RgbaImage {
+        val original = requireNotNull(readDimensions(imageBytes)) {
+            "Unable to decode image bounds."
+        }
+        val bitmap = decodeDownsampledBitmap(imageBytes, original, maxLongSide)
+        try {
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            return RgbaImage(width = width, height = height, argbPixels = pixels)
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
+    }
+
+    override fun createProbeImageJpeg(): ByteArray {
+        val bitmap = Bitmap.createBitmap(
+            ProbeGlyphStrokes.PROBE_WIDTH,
+            ProbeGlyphStrokes.PROBE_HEIGHT,
+            Bitmap.Config.ARGB_8888,
+        )
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
+
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                style = Paint.Style.STROKE
+                strokeWidth = 7f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val boxW = (ProbeGlyphStrokes.BOX_RIGHT - ProbeGlyphStrokes.BOX_LEFT).toFloat()
+            val boxH = (ProbeGlyphStrokes.BOX_BOTTOM - ProbeGlyphStrokes.BOX_TOP).toFloat()
+            val cellW = boxW / ProbeGlyphStrokes.targetDigits.size
+            ProbeGlyphStrokes.targetDigits.forEachIndexed { digitIndex, polylines ->
+                val originX = ProbeGlyphStrokes.BOX_LEFT + digitIndex * cellW
+                val originY = ProbeGlyphStrokes.BOX_TOP.toFloat()
+                polylines.forEach { polyline ->
+                    if (polyline.size < 2) return@forEach
+                    val path = Path()
+                    polyline.forEachIndexed { idx, (nx, ny) ->
+                        val px = originX + nx * cellW
+                        val py = originY + ny * boxH
+                        if (idx == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                    }
+                    canvas.drawPath(path, strokePaint)
+                }
+            }
+
+            val out = ByteArrayOutputStream()
+            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)) {
+                "Failed to encode vision probe JPEG."
+            }
+            return out.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    override fun encodePng(image: RgbaImage): ByteArray {
+        val bitmap = Bitmap.createBitmap(
+            image.argbPixels,
+            image.width,
+            image.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        try {
+            val out = ByteArrayOutputStream()
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                "Failed to encode PNG image."
+            }
+            return out.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun decodeDownsampledBitmap(
+        imageBytes: ByteArray,
+        original: ImageDimensions,
+        maxLongSide: Int,
+    ): Bitmap {
+        val target = computeScaledDimensions(original.width, original.height, maxLongSide)
+        var inSampleSize = 1
+        while (original.width / (inSampleSize * 2) >= target.width &&
+            original.height / (inSampleSize * 2) >= target.height
+        ) {
+            inSampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply {
+            this.inSampleSize = inSampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val sampled = requireNotNull(
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
+        ) { "Unable to decode bitmap." }
+        if (sampled.width == target.width && sampled.height == target.height) {
+            return sampled
+        }
+        val scaled = Bitmap.createScaledBitmap(sampled, target.width, target.height, true)
+        if (scaled !== sampled) {
+            sampled.recycle()
+        }
+        return scaled
+    }
+
+    private fun drawSomBoxes(bitmap: Bitmap, somBoxes: List<SomAnnotationBox>) {
+        val canvas = Canvas(bitmap)
+        val w = bitmap.width.toFloat()
+        val h = bitmap.height.toFloat()
+        val strokeWidth = (minOf(w, h) * 0.004f).coerceIn(2f, 5f)
+        val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(220, 38, 38)
+            style = Paint.Style.STROKE
+            this.strokeWidth = strokeWidth
+        }
+        val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(220, 38, 38)
+            style = Paint.Style.FILL
+        }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = (minOf(w, h) * 0.024f).coerceIn(14f, 28f)
+            isFakeBoldText = true
+        }
+        somBoxes.forEach { box ->
+            val rect = RectF(
+                box.left.coerceIn(0f, 1f) * w,
+                box.top.coerceIn(0f, 1f) * h,
+                box.right.coerceIn(0f, 1f) * w,
+                box.bottom.coerceIn(0f, 1f) * h,
+            )
+            if (rect.width() <= 1f || rect.height() <= 1f) return@forEach
+            canvas.drawRect(rect, boxPaint)
+            val label = box.id.toString()
+            val labelW = textPaint.measureText(label) + 12f
+            val labelH = textPaint.textSize + 8f
+            val badgeRect = RectF(
+                rect.left.coerceIn(0f, (w - labelW).coerceAtLeast(0f)),
+                (rect.top - labelH).coerceAtLeast(0f),
+                (rect.left + labelW).coerceAtMost(w),
+                (rect.top - labelH).coerceAtLeast(0f) + labelH,
+            )
+            canvas.drawRect(badgeRect, badgePaint)
+            canvas.drawText(label, badgeRect.left + 6f, badgeRect.bottom - 6f, textPaint)
+        }
+    }
+}

@@ -213,7 +213,36 @@ class OpenAiTextClient(
                     add(
                         buildJsonObject {
                             put("role", message.role.toOpenAiRole())
-                            put("content", message.content)
+                            if (message.images.isEmpty()) {
+                                put("content", message.content)
+                            } else {
+                                putJsonArray("content") {
+                                    if (message.content.isNotEmpty()) {
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "text")
+                                                put("text", message.content)
+                                            }
+                                        )
+                                    }
+                                    message.images.forEach { image ->
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "image_url")
+                                                put(
+                                                    "image_url",
+                                                    buildJsonObject {
+                                                        put("url", "data:${image.mimeType};base64,${image.base64Data}")
+                                                        image.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                                                            put("detail", detail)
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     )
                 }
@@ -234,12 +263,25 @@ class OpenAiTextClient(
                                 put(
                                     "content",
                                     buildJsonArray {
-                                        add(
-                                            buildJsonObject {
-                                                put("type", "input_text")
-                                                put("text", message.content)
-                                            }
-                                        )
+                                        if (message.content.isNotEmpty() || message.images.isEmpty()) {
+                                            add(
+                                                buildJsonObject {
+                                                    put("type", "input_text")
+                                                    put("text", message.content)
+                                                }
+                                            )
+                                        }
+                                        message.images.forEach { image ->
+                                            add(
+                                                buildJsonObject {
+                                                    put("type", "input_image")
+                                                    put("image_url", "data:${image.mimeType};base64,${image.base64Data}")
+                                                    image.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                                                        put("detail", detail)
+                                                    }
+                                                }
+                                            )
+                                        }
                                     }
                                 )
                             }

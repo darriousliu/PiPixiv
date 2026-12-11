@@ -147,7 +147,22 @@ class GeminiTextClient(
                             put(
                                 "parts",
                                 buildJsonArray {
-                                    add(buildJsonObject { put("text", message.content) })
+                                    message.images.forEach { image ->
+                                        add(
+                                            buildJsonObject {
+                                                put(
+                                                    "inline_data",
+                                                    buildJsonObject {
+                                                        put("mime_type", image.mimeType)
+                                                        put("data", image.base64Data)
+                                                    }
+                                                )
+                                            }
+                                        )
+                                    }
+                                    if (message.content.isNotEmpty() || message.images.isEmpty()) {
+                                        add(buildJsonObject { put("text", message.content) })
+                                    }
                                 }
                             )
                         }
