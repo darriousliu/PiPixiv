@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.ai.provider
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextMessage
 import com.mrl.pixiv.common.ai.AiTextRequest
@@ -87,7 +88,11 @@ class ClaudeAndGeminiStreamParserTest {
                 AiTextStreamEvent.Reasoning,
                 AiTextStreamEvent.Delta("第一句"),
                 AiTextStreamEvent.Delta("第二句"),
-                AiTextStreamEvent.Completed("第一句第二句"),
+                AiTextStreamEvent.Completed(
+                    text = "第一句第二句",
+                    finishReason = AiFinishReason.STOP,
+                    rawFinishReason = "STOP",
+                ),
             ),
             events,
         )
@@ -133,6 +138,8 @@ class ClaudeAndGeminiStreamParserTest {
                     totalTokens = 212,
                     cachedInputTokens = 50,
                 ),
+                finishReason = AiFinishReason.STOP,
+                rawFinishReason = "end_turn",
             ),
             claudeEvents.last(),
         )
@@ -156,8 +163,69 @@ class ClaudeAndGeminiStreamParserTest {
                     cachedInputTokens = 25,
                     reasoningTokens = 12,
                 ),
+                finishReason = AiFinishReason.STOP,
+                rawFinishReason = "STOP",
             ),
             geminiEvents.last(),
         )
+    }
+
+    @Test
+    fun parsesClaudeRefusalAndLengthStopReasons() = runTest {
+        val refusalEvents = claudeStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"message_start","message":{"id":"msg_refuse","usage":{"input_tokens":50}}}""")
+                emit("""{"type":"message_delta","delta":{"stop_reason":"refusal"},"usage":{"output_tokens":0}}""")
+                emit("""{"type":"message_stop"}""")
+            }
+        ).toList()
+
+        val refusal = refusalEvents.single() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, refusal.finishReason)
+        assertEquals("refusal", refusal.rawFinishReason)
+        assertEquals("", refusal.text)
+
+        val maxTokensEvents = claudeStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"半截"}}""")
+                emit("""{"type":"message_delta","delta":{"stop_reason":"max_tokens"},"usage":{"output_tokens":100}}""")
+                emit("""{"type":"message_stop"}""")
+            }
+        ).toList()
+
+        val truncated = maxTokensEvents.last() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.LENGTH, truncated.finishReason)
+        assertEquals("max_tokens", truncated.rawFinishReason)
+        assertEquals(AiFinishReason.LENGTH, mapClaudeFinishReason("model_context_window_exceeded"))
+    }
+
+    @Test
+    fun parsesGeminiSafetyRecitationPromptBlockAndMaxTokens() = runTest {
+        val promptBlocked = geminiStreamEvents(
+            dataFrames = flow {
+                emit("""{"promptFeedback":{"blockReason":"SAFETY"},"usageMetadata":{"promptTokenCount":40,"totalTokenCount":40}}""")
+            }
+        ).toList()
+
+        val blockedCompleted = promptBlocked.single() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, blockedCompleted.finishReason)
+        assertEquals("promptFeedback:SAFETY", blockedCompleted.rawFinishReason)
+        assertEquals("", blockedCompleted.text)
+
+        val recitationEvents = geminiStreamEvents(
+            dataFrames = flow {
+                emit("""{"candidates":[{"content":{"parts":[{"text":"开头"}]},"finishReason":"FINISH_REASON_UNSPECIFIED"}]}""")
+                emit("""{"candidates":[{"content":{"parts":[]},"finishReason":"RECITATION"}]}""")
+            }
+        ).toList()
+
+        val recitationCompleted = recitationEvents.last() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, recitationCompleted.finishReason)
+        assertEquals("RECITATION", recitationCompleted.rawFinishReason)
+
+        listOf("SAFETY", "RECITATION", "BLOCKLIST", "SPII", "PROHIBITED_CONTENT").forEach { reason ->
+            assertEquals(AiFinishReason.REFUSAL, mapGeminiFinishReason(reason))
+        }
+        assertEquals(AiFinishReason.LENGTH, mapGeminiFinishReason("MAX_TOKENS"))
     }
 }

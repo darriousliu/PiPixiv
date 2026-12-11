@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">Modelos recomendados</string>
     <string name="ai_translation_config_required">Conclua primeiro a configuração de tradução por IA nas configurações</string>
     <string name="ai_translation_failed">Falha na tradução: %1$s</string>
+    <string name="ai_translation_error_content_filtered">A tradução foi bloqueada ou recusada pela política de segurança do modelo</string>
+    <string name="ai_translation_error_output_truncated">A saída excedeu o limite do modelo. Aumente o limite de saída ou troque de modelo nas Configurações</string>
     <string name="ai_translation_success">Tradução concluída</string>
     <string name="ai_translation_in_progress">Tradução por IA em andamento…</string>
     <string name="ai_translation_interrupted_translated">Traduzido: %1$d/%2$d</string>

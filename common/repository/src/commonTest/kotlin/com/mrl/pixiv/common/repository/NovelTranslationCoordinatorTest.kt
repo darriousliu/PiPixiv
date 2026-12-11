@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
@@ -508,6 +509,46 @@ class NovelTranslationCoordinatorTest {
         timeSource += 600.seconds
         tracker.onReasoning(0)
         assertTrue(tracker.progressChars.value in 51..100)
+    }
+
+    @Test
+    fun coordinatorClassifiesContentFilteredAndOutputTruncatedFailures() = runTest {
+        val refusalFixture = fixture { request ->
+            flow {
+                if (request.chunkIndex == 0) {
+                    emit(AiTextStreamEvent.Completed("第一块译文"))
+                } else {
+                    emit(
+                        AiTextStreamEvent.Completed(
+                            text = "半截",
+                            finishReason = AiFinishReason.REFUSAL,
+                            rawFinishReason = "content_filter",
+                        )
+                    )
+                }
+            }
+        }
+        val refusalState = refusalFixture.coordinator.start(translationRequest(chunkCount = 2))
+        advanceUntilIdle()
+        val refusalInterrupted = assertIs<NovelTranslationTaskState.Interrupted>(refusalState.value)
+        assertEquals(NovelTranslationInterruptReason.FAILED, refusalInterrupted.reason)
+        assertEquals(NovelTranslationFailureKind.CONTENT_FILTERED, refusalInterrupted.failureKind)
+        assertEquals(1, refusalInterrupted.prefixChunks)
+
+        val truncatedFixture = fixture {
+            flowOf(
+                AiTextStreamEvent.Completed(
+                    text = "截断",
+                    finishReason = AiFinishReason.LENGTH,
+                    rawFinishReason = "max_tokens",
+                )
+            )
+        }
+        val truncatedState = truncatedFixture.coordinator.start(translationRequest(chunkCount = 1))
+        advanceUntilIdle()
+        val truncatedInterrupted = assertIs<NovelTranslationTaskState.Interrupted>(truncatedState.value)
+        assertEquals(NovelTranslationInterruptReason.FAILED, truncatedInterrupted.reason)
+        assertEquals(NovelTranslationFailureKind.OUTPUT_TRUNCATED, truncatedInterrupted.failureKind)
     }
 
     private fun TestScope.fixture(

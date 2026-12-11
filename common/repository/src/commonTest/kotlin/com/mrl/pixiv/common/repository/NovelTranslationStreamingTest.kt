@@ -1,6 +1,17 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.ai.AI_REFUSAL_MARKER
+import com.mrl.pixiv.common.ai.AiContentFilteredException
+import com.mrl.pixiv.common.ai.AiFinishReason
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
+import com.mrl.pixiv.common.ai.AiTextRequest
+import com.mrl.pixiv.common.ai.AiTextResponse
+import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
+import com.mrl.pixiv.common.ai.provider.AiTextStreamEvent
 import com.mrl.pixiv.common.data.setting.AiProvider
+import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -362,5 +373,160 @@ class NovelTranslationStreamingTest {
         assertEquals("繁体中文", toNovelTranslationDisplayLanguage("zh-Hant-HK"))
         assertEquals("English", toNovelTranslationDisplayLanguage("en-US"))
         assertEquals("Türkçe", toNovelTranslationDisplayLanguage("tr"))
+    }
+
+    @Test
+    fun refusalAndSoftRefusalFailImmediatelyWithoutSavingDraftOrRetrying() = runTest {
+        var attempts = 0
+        val completedChunks = mutableListOf<String>()
+        val client = object : AiTextProviderClient {
+            override val provider: AiProvider = AiProvider.OPENAI
+
+            override suspend fun generateText(request: AiTextRequest): AiTextResponse =
+                AiTextResponse(text = AI_REFUSAL_MARKER)
+
+            override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
+                attempts++
+                if (attempts == 1) {
+                    emit(AiTextStreamEvent.Delta("前半段"))
+                    emit(
+                        AiTextStreamEvent.Completed(
+                            text = "前半段",
+                            finishReason = AiFinishReason.REFUSAL,
+                            rawFinishReason = "content_filter",
+                        )
+                    )
+                } else {
+                    emit(AiTextStreamEvent.Delta(AI_REFUSAL_MARKER))
+                    emit(AiTextStreamEvent.Completed(text = AI_REFUSAL_MARKER))
+                }
+            }
+        }
+        val service = NovelAiTranslationService(
+            clientFor = { client },
+            translationLimiter = NovelTranslationLimiter(),
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key",
+            model = "gpt-5",
+        )
+
+        val hardRefusal = assertFailsWith<AiContentFilteredException> {
+            service.translateStreaming(
+                text = "原文段落一\n原文段落二",
+                targetLanguageTag = "zh-CN",
+                config = config,
+                onChunkCompleted = { _, text -> completedChunks += text },
+            ).toList()
+        }
+        assertEquals("content_filter", hardRefusal.rawReason)
+        assertEquals(1, attempts)
+        assertTrue(completedChunks.isEmpty())
+
+        val softRefusal = assertFailsWith<AiContentFilteredException> {
+            service.translateStreaming(
+                text = "原文段落一\n原文段落二",
+                targetLanguageTag = "zh-CN",
+                config = config,
+                onChunkCompleted = { _, text -> completedChunks += text },
+            ).toList()
+        }
+        assertEquals("soft_refusal_marker", softRefusal.rawReason)
+        assertEquals(2, attempts)
+        assertTrue(completedChunks.isEmpty())
+
+        // 元数据返回软拒答标记时也应识别为内容拦截，而非普通 JSON 解析错误。
+        assertFailsWith<AiContentFilteredException> {
+            service.translateMetadata(
+                title = "原标题",
+                caption = "原简介",
+                targetLanguageTag = "zh-CN",
+                config = config,
+            )
+        }
+    }
+
+    @Test
+    fun lengthTruncationSplitsChunkInHalfOnceAndFailsWithoutLoopIfHalfStillTruncates() = runTest {
+        val prompts = mutableListOf<String>()
+        val client = object : AiTextProviderClient {
+            override val provider: AiProvider = AiProvider.OPENAI
+
+            override suspend fun generateText(request: AiTextRequest): AiTextResponse =
+                AiTextResponse("""{"title":"标题","caption":""}""")
+
+            override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
+                val content = request.messages.last().content
+                prompts += content
+                val sourcePart = content.substringAfter("原文：\n")
+                if (sourcePart.contains("第一段") && sourcePart.contains("第二段")) {
+                    emit(AiTextStreamEvent.Delta("被截断的半截"))
+                    emit(
+                        AiTextStreamEvent.Completed(
+                            text = "被截断的半截",
+                            finishReason = AiFinishReason.LENGTH,
+                            rawFinishReason = "length",
+                        )
+                    )
+                } else if (sourcePart.contains("第一段")) {
+                    emit(AiTextStreamEvent.Delta("译文一"))
+                    emit(AiTextStreamEvent.Completed(text = "译文一"))
+                } else {
+                    emit(AiTextStreamEvent.Delta("译文二"))
+                    emit(AiTextStreamEvent.Completed(text = "译文二"))
+                }
+            }
+        }
+        val service = NovelAiTranslationService(
+            clientFor = { client },
+            translationLimiter = NovelTranslationLimiter(),
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key",
+            model = "gpt-5",
+        )
+        val savedChunks = mutableListOf<Pair<Int, String>>()
+
+        val finalProgress = service.translateStreaming(
+            text = "第一段内容\n第二段内容",
+            targetLanguageTag = "zh-CN",
+            config = config,
+            onChunkCompleted = { idx, text -> savedChunks += idx to text },
+        ).last()
+
+        assertEquals("译文一\n译文二", finalProgress.text)
+        assertTrue(finalProgress.isComplete)
+        assertEquals(3, prompts.size)
+        assertEquals(listOf(0 to "译文一\n译文二"), savedChunks)
+
+        // 若拆分后的子块仍然触及长度上限，不再继续递归拆分或普通重试，直接抛出 AiOutputTruncatedException。
+        var persistentLengthCalls = 0
+        val alwaysTruncatedClient = object : AiTextProviderClient {
+            override val provider: AiProvider = AiProvider.OPENAI
+            override suspend fun generateText(request: AiTextRequest): AiTextResponse =
+                AiTextResponse(text = "", finishReason = AiFinishReason.LENGTH, rawFinishReason = "max_tokens")
+
+            override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
+                persistentLengthCalls++
+                emit(AiTextStreamEvent.Completed(text = "半截", finishReason = AiFinishReason.LENGTH, rawFinishReason = "max_tokens"))
+            }
+        }
+        val failingService = NovelAiTranslationService(
+            clientFor = { alwaysTruncatedClient },
+            translationLimiter = NovelTranslationLimiter(),
+        )
+        assertFailsWith<AiOutputTruncatedException> {
+            failingService.translateStreaming(
+                text = "第一段内容\n第二段内容",
+                targetLanguageTag = "zh-CN",
+                config = config,
+            ).toList()
+        }
+        // 1 次整块 + 1 次前半子块即终止，不递归拆半也不触发瞬时重试。
+        assertEquals(2, persistentLengthCalls)
     }
 }

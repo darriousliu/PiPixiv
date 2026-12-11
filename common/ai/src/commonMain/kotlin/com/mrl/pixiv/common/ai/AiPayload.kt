@@ -47,9 +47,27 @@ data class AiTokenUsage(
         get() = if (totalTokens > 0L) totalTokens else (inputTokens + outputTokens)
 }
 
+/** AI 单次生成的结构化结束原因。 */
+enum class AiFinishReason {
+    /** 正常结束（含命中停止词）。 */
+    STOP,
+
+    /** 触及输出长度或上下文窗口上限而截断。 */
+    LENGTH,
+
+    /** 触发内容审查、版权/背诵拦截或模型显式拒绝。 */
+    REFUSAL,
+
+    /** 未知或供应商自定义结束原因。 */
+    OTHER,
+}
+
 data class AiTextResponse(
     val text: String,
     val usage: AiTokenUsage? = null,
+    val finishReason: AiFinishReason = AiFinishReason.STOP,
+    val rawFinishReason: String? = null,
+    val refusalText: String? = null,
 )
 
 data class AiImageRequest(

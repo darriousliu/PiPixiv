@@ -323,6 +323,8 @@
     <string name="ai_model_suggestions">Suggested Models</string>
     <string name="ai_translation_config_required">Please complete AI translation settings first.</string>
     <string name="ai_translation_failed">Translation failed: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Translation was blocked or refused by the model's safety policy</string>
+    <string name="ai_translation_error_output_truncated">Output exceeded the model's limit. Increase the output limit or switch to another model in Settings</string>
     <string name="ai_translation_success">Translation completed</string>
     <string name="ai_translation_in_progress">AI translation in progress…</string>
     <string name="ai_translation_interrupted_translated">Translated %1$d/%2$d</string>

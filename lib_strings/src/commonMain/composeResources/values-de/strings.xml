@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">Empfohlene Modelle</string>
     <string name="ai_translation_config_required">Bitte schließen Sie zuerst die AI-Übersetzungseinstellungen in den Einstellungen ab</string>
     <string name="ai_translation_failed">Übersetzung fehlgeschlagen: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Die Übersetzung wurde durch die Sicherheitsrichtlinie des Modells blockiert oder abgelehnt</string>
+    <string name="ai_translation_error_output_truncated">Die Ausgabe hat das Limit des Modells überschritten. Erhöhen Sie das Ausgabelimit oder wechseln Sie das Modell in den Einstellungen</string>
     <string name="ai_translation_success">Übersetzung abgeschlossen</string>
     <string name="ai_translation_in_progress">KI-Übersetzung läuft…</string>
     <string name="ai_translation_interrupted_translated">Übersetzt: %1$d/%2$d</string>

@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">推薦模型</string>
     <string name="ai_translation_config_required">請先在設定中完成 AI 翻譯配置</string>
     <string name="ai_translation_failed">翻譯失敗: %1$s</string>
+    <string name="ai_translation_error_content_filtered">翻譯被模型安全策略攔截或拒絕</string>
+    <string name="ai_translation_error_output_truncated">輸出超過模型單次上限，可在設定中調大輸出上限或更換模型</string>
     <string name="ai_translation_success">翻譯完成</string>
     <string name="ai_translation_in_progress">AI 翻譯中…</string>
     <string name="ai_translation_interrupted_translated">已翻譯 %1$d/%2$d</string>

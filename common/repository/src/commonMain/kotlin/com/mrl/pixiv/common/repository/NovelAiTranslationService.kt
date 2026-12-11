@@ -1,8 +1,14 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.ai.AI_REFUSAL_MARKER
+import com.mrl.pixiv.common.ai.AiContentFilteredException
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
+import com.mrl.pixiv.common.ai.AiSoftRefusalDetector
 import com.mrl.pixiv.common.ai.AiTextMessage
 import com.mrl.pixiv.common.ai.AiTextRequest
+import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
 import com.mrl.pixiv.common.ai.provider.AiTextStreamEvent
 import com.mrl.pixiv.common.ai.provider.ClaudeTextClient
@@ -91,10 +97,32 @@ class NovelAiTranslationService internal constructor(
             config = config,
         )
         val sourceChars = (title.length + caption.length).toLong()
+        val metadataSource = "$title\n$caption"
         val translated = flow {
             val text = translationLimiter.withPermit(config.maxConcurrentRequests) {
+                var usageRecorded = false
                 try {
                     val response = clientFor(config.provider).generateText(request)
+                    validateNonStreamingResponse(
+                        response = response,
+                        sourceText = metadataSource,
+                        targetLanguageTag = targetLanguageTag,
+                        checkSoftRefusal = true,
+                        onRejected = {
+                            usageRecorded = true
+                            withContext(NonCancellable) {
+                                usageRecorder?.recordCall(
+                                    provider = config.provider,
+                                    model = config.model,
+                                    success = false,
+                                    usage = response.usage,
+                                    sourceChars = sourceChars,
+                                    outputChars = response.text.length.toLong(),
+                                )
+                            }
+                        },
+                    )
+                    usageRecorded = true
                     withContext(NonCancellable) {
                         usageRecorder?.recordCall(
                             provider = config.provider,
@@ -109,15 +137,17 @@ class NovelAiTranslationService internal constructor(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Throwable) {
-                    withContext(NonCancellable) {
-                        usageRecorder?.recordCall(
-                            provider = config.provider,
-                            model = config.model,
-                            success = false,
-                            usage = null,
-                            sourceChars = sourceChars,
-                            outputChars = 0L,
-                        )
+                    if (!usageRecorded) {
+                        withContext(NonCancellable) {
+                            usageRecorder?.recordCall(
+                                provider = config.provider,
+                                model = config.model,
+                                success = false,
+                                usage = null,
+                                sourceChars = sourceChars,
+                                outputChars = 0L,
+                            )
+                        }
                     }
                     throw error
                 }
@@ -177,26 +207,30 @@ class NovelAiTranslationService internal constructor(
                     )
                     continue
                 }
-                val request = buildRequest(
-                    config = config,
-                    model = modelName,
-                    targetLanguageTag = targetLanguageTag,
-                    chunk = chunks[index],
-                    chunkIndex = index + 1,
-                    totalChunks = chunks.size,
-                    maxParagraphCount = chunkPlan.maxParagraphCount,
-                    storyBibleContext = storyBibleContext,
-                    previousTranslatedTail = previousTail,
-                )
+                val chunkText = chunks[index]
                 val chunkBuffer = StringBuilder()
                 val needsSeparator = committedPrefix.isNotEmpty()
                 var completedText: String? = null
                 generateTextStream(
                     client = client,
-                    request = request,
+                    chunkText = chunkText,
+                    targetLanguageTag = targetLanguageTag,
+                    initialPreviousTail = previousTail,
+                    requestBuilder = { textPart, tail ->
+                        buildRequest(
+                            config = config,
+                            model = modelName,
+                            targetLanguageTag = targetLanguageTag,
+                            chunk = textPart,
+                            chunkIndex = index + 1,
+                            totalChunks = chunks.size,
+                            maxParagraphCount = chunkPlan.maxParagraphCount,
+                            storyBibleContext = storyBibleContext,
+                            previousTranslatedTail = tail,
+                        )
+                    },
                     maxConcurrentRequests = 1,
                     index = index,
-                    sourceChars = chunks[index].length.toLong(),
                     onPermitAcquired = {},
                     onChunkCompleted = onChunkCompleted,
                     progress = progress,
@@ -261,23 +295,27 @@ class NovelAiTranslationService internal constructor(
                     progress?.onDraftHit(index)
                     emit(ChunkStreamEvent.Completed(draft))
                 }
-                val request = buildRequest(
-                    config = config,
-                    model = modelName,
-                    targetLanguageTag = targetLanguageTag,
-                    chunk = chunks[index],
-                    chunkIndex = index + 1,
-                    totalChunks = chunks.size,
-                    maxParagraphCount = chunkPlan.maxParagraphCount,
-                    storyBibleContext = storyBibleContext,
-                    previousTranslatedTail = null,
-                )
+                val chunkText = chunks[index]
                 return generateTextStream(
                     client = client,
-                    request = request,
+                    chunkText = chunkText,
+                    targetLanguageTag = targetLanguageTag,
+                    initialPreviousTail = null,
+                    requestBuilder = { textPart, tail ->
+                        buildRequest(
+                            config = config,
+                            model = modelName,
+                            targetLanguageTag = targetLanguageTag,
+                            chunk = textPart,
+                            chunkIndex = index + 1,
+                            totalChunks = chunks.size,
+                            maxParagraphCount = chunkPlan.maxParagraphCount,
+                            storyBibleContext = storyBibleContext,
+                            previousTranslatedTail = tail,
+                        )
+                    },
                     maxConcurrentRequests = config.maxConcurrentRequests,
                     index = index,
-                    sourceChars = chunks[index].length.toLong(),
                     onPermitAcquired = onPermitAcquired,
                     onChunkCompleted = onChunkCompleted,
                     progress = progress,
@@ -325,8 +363,29 @@ class NovelAiTranslationService internal constructor(
             generationTimeoutMillis = config.generationTimeoutSeconds.toLong() * MILLIS_PER_SECOND,
         )
         val raw = translationLimiter.withPermit(config.maxConcurrentRequests) {
+            var usageRecorded = false
             try {
                 val response = clientFor(config.provider).generateText(request)
+                validateNonStreamingResponse(
+                    response = response,
+                    sourceText = sourceExcerpt,
+                    targetLanguageTag = targetLanguageTag,
+                    checkSoftRefusal = false,
+                    onRejected = {
+                        usageRecorded = true
+                        withContext(NonCancellable) {
+                            usageRecorder?.recordCall(
+                                provider = config.provider,
+                                model = config.model,
+                                success = false,
+                                usage = response.usage,
+                                sourceChars = sourceExcerpt.length.toLong(),
+                                outputChars = response.text.length.toLong(),
+                            )
+                        }
+                    },
+                )
+                usageRecorded = true
                 withContext(NonCancellable) {
                     usageRecorder?.recordCall(
                         provider = config.provider,
@@ -341,15 +400,17 @@ class NovelAiTranslationService internal constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                withContext(NonCancellable) {
-                    usageRecorder?.recordCall(
-                        provider = config.provider,
-                        model = config.model,
-                        success = false,
-                        usage = null,
-                        sourceChars = sourceExcerpt.length.toLong(),
-                        outputChars = 0L,
-                    )
+                if (!usageRecorded) {
+                    withContext(NonCancellable) {
+                        usageRecorder?.recordCall(
+                            provider = config.provider,
+                            model = config.model,
+                            success = false,
+                            usage = null,
+                            sourceChars = sourceExcerpt.length.toLong(),
+                            outputChars = 0L,
+                        )
+                    }
                 }
                 throw error
             }
@@ -425,18 +486,130 @@ class NovelAiTranslationService internal constructor(
 
     private fun generateTextStream(
         client: AiTextProviderClient,
-        request: AiTextRequest,
+        chunkText: String,
+        targetLanguageTag: String,
+        initialPreviousTail: String?,
+        requestBuilder: (chunkText: String, previousTranslatedTail: String?) -> AiTextRequest,
         maxConcurrentRequests: Int,
         index: Int,
-        sourceChars: Long,
         onPermitAcquired: () -> Unit,
         onChunkCompleted: suspend (Int, String) -> Unit,
         progress: NovelTranslationProgressTracker?,
     ): Flow<ChunkStreamEvent> = flow {
+        var permitNotified = false
+        val notifyPermitOnce = {
+            if (!permitNotified) {
+                permitNotified = true
+                onPermitAcquired()
+            }
+        }
+
+        val finalText = try {
+            var fullResult: String? = null
+            streamSingleChunkRequest(
+                client = client,
+                request = requestBuilder(chunkText, initialPreviousTail),
+                sourceChunkText = chunkText,
+                targetLanguageTag = targetLanguageTag,
+                maxConcurrentRequests = maxConcurrentRequests,
+                index = index,
+                onPermitAcquired = notifyPermitOnce,
+                progress = progress,
+                onRetryReset = {
+                    progress?.onReset(index)
+                    emit(ChunkStreamEvent.Reset)
+                },
+            ).collect { event ->
+                when (event) {
+                    is ChunkStreamEvent.Completed -> fullResult = event.text
+                    is ChunkStreamEvent.Delta, ChunkStreamEvent.Reset -> emit(event)
+                }
+            }
+            checkNotNull(fullResult) { "AI stream ended before a completion event." }
+        } catch (truncated: AiOutputTruncatedException) {
+            // 触发输出长度上限时自动按段落对半拆分并重试一次（单块最多拆一次）。
+            val halves = splitChunkInHalf(chunkText) ?: throw truncated
+            progress?.onReset(index)
+            emit(ChunkStreamEvent.Reset)
+
+            var firstResult: String? = null
+            streamSingleChunkRequest(
+                client = client,
+                request = requestBuilder(halves.first, initialPreviousTail),
+                sourceChunkText = halves.first,
+                targetLanguageTag = targetLanguageTag,
+                maxConcurrentRequests = maxConcurrentRequests,
+                index = index,
+                onPermitAcquired = notifyPermitOnce,
+                progress = progress,
+                onRetryReset = {
+                    progress?.onReset(index)
+                    emit(ChunkStreamEvent.Reset)
+                },
+            ).collect { event ->
+                when (event) {
+                    is ChunkStreamEvent.Completed -> firstResult = event.text
+                    is ChunkStreamEvent.Delta, ChunkStreamEvent.Reset -> emit(event)
+                }
+            }
+            val committedFirst = checkNotNull(firstResult) { "AI stream ended before a completion event." }
+            if (halves.separator.isNotEmpty()) {
+                progress?.onDelta(index, halves.separator.length)
+                emit(ChunkStreamEvent.Delta(halves.separator))
+            }
+
+            val secondPrefix = committedFirst + halves.separator
+            var secondResult: String? = null
+            streamSingleChunkRequest(
+                client = client,
+                request = requestBuilder(halves.second, committedFirst.takeLast(SEQUENTIAL_TAIL_CHARS)),
+                sourceChunkText = halves.second,
+                targetLanguageTag = targetLanguageTag,
+                maxConcurrentRequests = maxConcurrentRequests,
+                index = index,
+                onPermitAcquired = notifyPermitOnce,
+                progress = progress,
+                onRetryReset = {
+                    // 后半段瞬时重试时保留前半段已译内容，避免界面闪烁回退到空白。
+                    progress?.onReset(index)
+                    progress?.onDelta(index, secondPrefix.length)
+                    emit(ChunkStreamEvent.Reset)
+                    if (secondPrefix.isNotEmpty()) {
+                        emit(ChunkStreamEvent.Delta(secondPrefix))
+                    }
+                },
+            ).collect { event ->
+                when (event) {
+                    is ChunkStreamEvent.Completed -> secondResult = event.text
+                    is ChunkStreamEvent.Delta, ChunkStreamEvent.Reset -> emit(event)
+                }
+            }
+            val committedSecond = checkNotNull(secondResult) { "AI stream ended before a completion event." }
+            secondPrefix + committedSecond
+        }
+
+        onChunkCompleted(index, finalText)
+        progress?.onCompleted(index)
+        emit(ChunkStreamEvent.Completed(finalText))
+    }
+
+    private fun streamSingleChunkRequest(
+        client: AiTextProviderClient,
+        request: AiTextRequest,
+        sourceChunkText: String,
+        targetLanguageTag: String,
+        maxConcurrentRequests: Int,
+        index: Int,
+        onPermitAcquired: () -> Unit,
+        progress: NovelTranslationProgressTracker?,
+        onRetryReset: suspend FlowCollector<ChunkStreamEvent>.() -> Unit,
+    ): Flow<ChunkStreamEvent> = flow {
+        val sourceChars = sourceChunkText.length.toLong()
         var completed = false
         flow {
             translationLimiter.withPermit(maxConcurrentRequests) {
                 onPermitAcquired()
+                var usageRecorded = false
                 try {
                     client.generateTextStream(request).collect { event ->
                         when (event) {
@@ -444,11 +617,36 @@ class NovelAiTranslationService internal constructor(
                                 progress?.onDelta(index, event.text.length)
                                 emit(ChunkStreamEvent.Delta(event.text))
                             }
+
                             AiTextStreamEvent.Reasoning -> progress?.onReasoning(index)
                             is AiTextStreamEvent.Completed -> {
                                 check(!completed) { "AI emitted more than one completion event." }
+                                val rejection = detectCompletionRejection(
+                                    finishReason = event.finishReason,
+                                    rawFinishReason = event.rawFinishReason,
+                                    text = event.text,
+                                    refusalText = event.refusalText,
+                                    sourceText = sourceChunkText,
+                                    targetLanguageTag = targetLanguageTag,
+                                    checkSoftRefusal = true,
+                                )
+                                if (rejection != null) {
+                                    usageRecorded = true
+                                    withContext(NonCancellable) {
+                                        usageRecorder?.recordCall(
+                                            provider = request.provider,
+                                            model = request.model,
+                                            success = false,
+                                            usage = event.usage,
+                                            sourceChars = sourceChars,
+                                            outputChars = event.text.length.toLong(),
+                                        )
+                                    }
+                                    throw rejection
+                                }
                                 require(event.text.isNotBlank()) { "AI returned empty translation." }
                                 completed = true
+                                usageRecorded = true
                                 withContext(NonCancellable) {
                                     usageRecorder?.recordCall(
                                         provider = request.provider,
@@ -467,7 +665,7 @@ class NovelAiTranslationService internal constructor(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Throwable) {
-                    if (!completed) {
+                    if (!completed && !usageRecorded) {
                         withContext(NonCancellable) {
                             usageRecorder?.recordCall(
                                 provider = request.provider,
@@ -484,16 +682,68 @@ class NovelAiTranslationService internal constructor(
             }
         }.retryWhen { error, attempt ->
             !completed && retryTranslation(error, attempt) {
-                progress?.onReset(index)
-                emit(ChunkStreamEvent.Reset)
+                onRetryReset()
             }
-        }.collect { event ->
-            if (event is ChunkStreamEvent.Completed) {
-                onChunkCompleted(index, event.text)
-                progress?.onCompleted(index)
-            }
-            emit(event)
+        }.collect { emit(it) }
+    }
+
+    private suspend fun validateNonStreamingResponse(
+        response: AiTextResponse,
+        sourceText: String,
+        targetLanguageTag: String,
+        checkSoftRefusal: Boolean,
+        onRejected: suspend () -> Unit,
+    ) {
+        val rejection = detectCompletionRejection(
+            finishReason = response.finishReason,
+            rawFinishReason = response.rawFinishReason,
+            text = response.text,
+            refusalText = response.refusalText,
+            sourceText = sourceText,
+            targetLanguageTag = targetLanguageTag,
+            checkSoftRefusal = checkSoftRefusal,
+        )
+        if (rejection != null) {
+            onRejected()
+            throw rejection
         }
+    }
+
+    private fun detectCompletionRejection(
+        finishReason: AiFinishReason,
+        rawFinishReason: String?,
+        text: String,
+        refusalText: String?,
+        sourceText: String,
+        targetLanguageTag: String,
+        checkSoftRefusal: Boolean,
+    ): Throwable? {
+        when (finishReason) {
+            AiFinishReason.REFUSAL -> return AiContentFilteredException(
+                rawReason = rawFinishReason,
+                refusalText = refusalText ?: text.takeIf { it.isNotBlank() },
+            )
+
+            AiFinishReason.LENGTH -> return AiOutputTruncatedException(
+                rawReason = rawFinishReason,
+            )
+
+            AiFinishReason.STOP, AiFinishReason.OTHER -> Unit
+        }
+        if (checkSoftRefusal && text.isNotBlank()) {
+            val softRefusal = AiSoftRefusalDetector.detectSoftRefusal(
+                sourceText = sourceText,
+                translatedText = text,
+                targetLanguageTag = targetLanguageTag,
+            )
+            if (softRefusal != null) {
+                return AiContentFilteredException(
+                    rawReason = softRefusal.reason,
+                    refusalText = text,
+                )
+            }
+        }
+        return null
     }
 
     private fun buildPrompt(
@@ -526,7 +776,8 @@ class NovelAiTranslationService internal constructor(
             2. 必须尽量保持原有段落与换行结构。
             3. 必须保留原文中的特殊标记、URL、数字和符号格式（例如 [newpage]、[chapter]、#、@、链接）。
             4. 人名和专有名词保持前后一致。
-            5. 对对话、拟声词和语气词进行自然本地化，但不要改写剧情。$contextSection
+            5. 对对话、拟声词和语气词进行自然本地化，但不要改写剧情。
+            6. 若因安全或内容政策无法翻译，请仅输出 $AI_REFUSAL_MARKER，不要输出任何解释或道歉。$contextSection
 
             原文：
             $chunk
@@ -687,6 +938,7 @@ internal fun buildNovelMetadataTranslationPrompt(
         3. "title" 必须为非空译文；原简介为空时 "caption" 可以为空字符串。
         4. 必须完整保留简介中的 HTML 标签、属性和结构。
         5. 必须原样保留所有 URL、数字和特殊符号。
+        6. 若因安全或内容政策无法翻译，请仅输出 $AI_REFUSAL_MARKER，不要输出任何解释或道歉。
 
         输入 JSON：
         $input
@@ -785,6 +1037,87 @@ private data class ChunkPlan(
     val chunks: List<String>,
     val maxParagraphCount: Int,
 )
+
+/** 输出触及上限时对单个分块按段落/句界对半拆分后的结果。 */
+internal data class SplitChunkHalves(
+    val first: String,
+    val second: String,
+    val separator: String,
+)
+
+private const val MIN_SPLITTABLE_SINGLE_LINE_CHARS = 40
+private val SENTENCE_SPLIT_DELIMITERS = setOf('。', '！', '？', '」', '』', '.', '!', '?')
+
+/**
+ * 将触发长度上限的分块尽量在靠近中点的段落边界对半拆分；
+ * 若单段无换行且长度足够，则退化到中点附近的句末标点或安全字符边界拆分。
+ */
+internal fun splitChunkInHalf(chunk: String): SplitChunkHalves? {
+    if (chunk.length < 2) return null
+    val midpoint = chunk.length / 2
+
+    var bestNewline = -1
+    var bestDistance = Int.MAX_VALUE
+    for (i in chunk.indices) {
+        if (chunk[i] == '\n') {
+            val distance = kotlin.math.abs(i - midpoint)
+            if (distance < bestDistance &&
+                chunk.substring(0, i).isNotBlank() &&
+                chunk.substring(i + 1).isNotBlank()
+            ) {
+                bestDistance = distance
+                bestNewline = i
+            }
+        }
+    }
+    if (bestNewline > 0) {
+        return SplitChunkHalves(
+            first = chunk.substring(0, bestNewline),
+            second = chunk.substring(bestNewline + 1),
+            separator = "\n",
+        )
+    }
+
+    if (chunk.length < MIN_SPLITTABLE_SINGLE_LINE_CHARS) return null
+
+    val rangeStart = chunk.length / 4
+    val rangeEnd = (chunk.length * 3) / 4
+    var bestSentenceEnd = -1
+    var bestSentenceDistance = Int.MAX_VALUE
+    for (i in rangeStart until rangeEnd) {
+        if (chunk[i] in SENTENCE_SPLIT_DELIMITERS) {
+            val splitIndex = i + 1
+            val distance = kotlin.math.abs(splitIndex - midpoint)
+            if (distance < bestSentenceDistance &&
+                chunk.substring(0, splitIndex).isNotBlank() &&
+                chunk.substring(splitIndex).isNotBlank()
+            ) {
+                bestSentenceDistance = distance
+                bestSentenceEnd = splitIndex
+            }
+        }
+    }
+    if (bestSentenceEnd > 0) {
+        return SplitChunkHalves(
+            first = chunk.substring(0, bestSentenceEnd),
+            second = chunk.substring(bestSentenceEnd),
+            separator = "",
+        )
+    }
+
+    var safeMid = midpoint
+    if (safeMid in 1 until chunk.length &&
+        chunk[safeMid - 1].isHighSurrogate() &&
+        chunk[safeMid].isLowSurrogate()
+    ) {
+        safeMid++
+    }
+    if (safeMid <= 0 || safeMid >= chunk.length) return null
+    val first = chunk.substring(0, safeMid)
+    val second = chunk.substring(safeMid)
+    if (first.isBlank() || second.isBlank()) return null
+    return SplitChunkHalves(first = first, second = second, separator = "")
+}
 
 internal sealed interface ChunkStreamEvent {
     data class Delta(val text: String) : ChunkStreamEvent

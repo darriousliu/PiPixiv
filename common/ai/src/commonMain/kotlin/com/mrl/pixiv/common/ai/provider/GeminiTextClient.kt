@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.ai.provider
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
@@ -57,13 +58,36 @@ class GeminiTextClient(
             }
 
             val payload = response.toJsonObject(providerName = provider.name)
-            val text = extractGeminiCandidateText(firstGeminiCandidate(payload).parts()).trim()
-
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
-            }
             val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
-            AiTextResponse(text = text, usage = usage)
+            val promptBlockReason = extractGeminiPromptBlockReason(payload)
+            if (promptBlockReason != null) {
+                return@withClient AiTextResponse(
+                    text = "",
+                    usage = usage,
+                    finishReason = AiFinishReason.REFUSAL,
+                    rawFinishReason = "promptFeedback:$promptBlockReason",
+                )
+            }
+
+            val candidate = firstGeminiCandidate(payload)
+            val text = extractGeminiCandidateText(candidate.parts()).trim()
+            val rawFinishReason = candidate?.get("finishReason")
+                ?.takeUnless { it is JsonNull }
+                .stringOrNull()
+                ?.takeUnless { it.equals("FINISH_REASON_UNSPECIFIED", ignoreCase = true) }
+            val finishReason = mapGeminiFinishReason(rawFinishReason)
+
+            if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+                require(text.isNotBlank()) {
+                    "AI returned empty text response."
+                }
+            }
+            AiTextResponse(
+                text = text,
+                usage = usage,
+                finishReason = finishReason,
+                rawFinishReason = rawFinishReason,
+            )
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
@@ -169,6 +193,8 @@ internal data class GeminiStreamFrame(
     val error: String? = null,
     val reasoning: Boolean = false,
     val usage: AiTokenUsage? = null,
+    val finishReason: AiFinishReason? = null,
+    val rawFinishReason: String? = null,
 )
 
 internal fun geminiStreamEvents(
@@ -194,11 +220,21 @@ internal fun geminiStreamEvents(
         }
         if (frame.completed) {
             val text = accumulated.toString().trim()
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
+            val finishReason = frame.finishReason ?: AiFinishReason.STOP
+            if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+                require(text.isNotBlank()) {
+                    "AI returned empty text response."
+                }
             }
             completed = true
-            emit(AiTextStreamEvent.Completed(text = text, usage = latestUsage))
+            emit(
+                AiTextStreamEvent.Completed(
+                    text = text,
+                    usage = latestUsage,
+                    finishReason = finishReason,
+                    rawFinishReason = frame.rawFinishReason,
+                )
+            )
         }
         completed
     }
@@ -226,19 +262,64 @@ internal fun parseGeminiStreamFrame(data: String): GeminiStreamFrame {
     }
 
     val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
+    val promptBlockReason = extractGeminiPromptBlockReason(payload)
+    if (promptBlockReason != null) {
+        return GeminiStreamFrame(
+            completed = true,
+            usage = usage,
+            finishReason = AiFinishReason.REFUSAL,
+            rawFinishReason = "promptFeedback:$promptBlockReason",
+        )
+    }
     val candidate = firstGeminiCandidate(payload) ?: return GeminiStreamFrame(usage = usage)
     val parts = candidate.parts()
-    val finishReason = candidate["finishReason"]
+    val rawFinishReason = candidate["finishReason"]
+        ?.takeUnless { it is JsonNull }
+        .stringOrNull()
+        ?.takeUnless { it.equals("FINISH_REASON_UNSPECIFIED", ignoreCase = true) }
+    val isCompleted = rawFinishReason != null
     return GeminiStreamFrame(
         delta = extractGeminiCandidateText(parts),
-        completed = finishReason != null && finishReason !is JsonNull,
+        completed = isCompleted,
         reasoning = parts?.any { part ->
             val obj = part.jsonObjectOrNull()
             obj?.isThought() == true && !obj["text"].stringOrNull().isNullOrEmpty()
         } == true,
         usage = usage,
+        finishReason = rawFinishReason?.let(::mapGeminiFinishReason),
+        rawFinishReason = rawFinishReason,
     )
 }
+
+/** 提取 Gemini 请求级拦截原因（promptFeedback.blockReason）；未拦截时返回 null。 */
+internal fun extractGeminiPromptBlockReason(payload: JsonObject): String? {
+    val reason = payload["promptFeedback"]?.jsonObjectOrNull()?.get("blockReason").stringOrNull()?.trim()
+    if (reason.isNullOrEmpty()) return null
+    if (reason.equals("BLOCK_REASON_UNSPECIFIED", ignoreCase = true) ||
+        reason.equals("BLOCKED_REASON_UNSPECIFIED", ignoreCase = true)
+    ) {
+        return null
+    }
+    return reason
+}
+
+/** 将 Gemini candidate.finishReason 映射为结构化结束原因，含 RECITATION / SPII / BLOCKLIST 等上游拦截。 */
+internal fun mapGeminiFinishReason(rawReason: String?): AiFinishReason =
+    when (rawReason?.trim()?.uppercase()) {
+        null, "", "STOP" -> AiFinishReason.STOP
+        "MAX_TOKENS" -> AiFinishReason.LENGTH
+        "SAFETY",
+        "RECITATION",
+        "BLOCKLIST",
+        "PROHIBITED_CONTENT",
+        "SPII",
+        "IMAGE_SAFETY",
+        "IMAGE_PROHIBITED_CONTENT",
+        "IMAGE_RECITATION",
+        -> AiFinishReason.REFUSAL
+
+        else -> AiFinishReason.OTHER
+    }
 
 /** 解析 Gemini usageMetadata；将 thoughtsTokenCount 归入输出与推理细分，与 OpenAI 口径一致。 */
 internal fun parseGeminiUsage(usageObj: JsonObject?): AiTokenUsage? {

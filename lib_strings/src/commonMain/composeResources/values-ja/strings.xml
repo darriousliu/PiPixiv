@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">推奨モデル</string>
     <string name="ai_translation_config_required">先に設定でAI翻訳の設定を完了してください</string>
     <string name="ai_translation_failed">翻訳失敗: %1$s</string>
+    <string name="ai_translation_error_content_filtered">モデルの安全ポリシーにより翻訳がブロックまたは拒否されました</string>
+    <string name="ai_translation_error_output_truncated">出力がモデルの上限を超えました。設定で出力上限を引き上げるか、別のモデルに変更してください</string>
     <string name="ai_translation_success">翻訳完了</string>
     <string name="ai_translation_in_progress">AI翻訳中…</string>
     <string name="ai_translation_interrupted_translated">翻訳済み%1$d/%2$d</string>

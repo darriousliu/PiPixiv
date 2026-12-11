@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.ai.provider
 
 import com.mrl.pixiv.common.ai.TestNetworkFeature
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextMessage
 import com.mrl.pixiv.common.ai.AiTextRequest
@@ -167,6 +168,8 @@ class OpenAiStreamParserTest {
                     cachedInputTokens = 30,
                     reasoningTokens = 10,
                 ),
+                finishReason = AiFinishReason.STOP,
+                rawFinishReason = "stop",
             ),
             chatEvents.last(),
         )
@@ -209,6 +212,103 @@ class OpenAiStreamParserTest {
             trailingUsageTimeoutMillis = 500L,
         ).toList()
 
-        assertEquals(AiTextStreamEvent.Completed(text = "ok", usage = null), events.last())
+        assertEquals(
+            AiTextStreamEvent.Completed(
+                text = "ok",
+                usage = null,
+                finishReason = AiFinishReason.STOP,
+                rawFinishReason = "stop",
+            ),
+            events.last(),
+        )
+    }
+
+    @Test
+    fun parsesChatCompletionsRefusalContentFilterAndLength() = runTest {
+        val filteredEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"choices":[{"delta":{"content":"半截译文"},"finish_reason":null}]}""")
+                emit("""{"choices":[{"delta":{},"finish_reason":"content_filter"}]}""")
+                emit("""{"choices":[],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}""")
+            },
+            apiType = OpenAiApiType.CHAT_COMPLETIONS,
+            waitForUsageAfterFinish = true,
+        ).toList()
+
+        val filteredCompleted = filteredEvents.last() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, filteredCompleted.finishReason)
+        assertEquals("content_filter", filteredCompleted.rawFinishReason)
+        assertEquals(15L, filteredCompleted.usage?.totalTokens)
+
+        val refusalDeltaEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"choices":[{"delta":{"refusal":"I cannot translate this."},"finish_reason":null}]}""")
+                emit("""{"choices":[{"delta":{},"finish_reason":"stop"}]}""")
+            },
+            apiType = OpenAiApiType.CHAT_COMPLETIONS,
+        ).toList()
+
+        assertTrue(refusalDeltaEvents.none { it is AiTextStreamEvent.Delta })
+        val refusalCompleted = refusalDeltaEvents.single() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, refusalCompleted.finishReason)
+        assertEquals("refusal", refusalCompleted.rawFinishReason)
+        assertEquals("", refusalCompleted.text)
+        assertEquals("I cannot translate this.", refusalCompleted.refusalText)
+
+        val lengthEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"choices":[{"delta":{"content":"截断"},"finish_reason":"length"}]}""")
+            },
+            apiType = OpenAiApiType.CHAT_COMPLETIONS,
+        ).toList()
+        val lengthCompleted = lengthEvents.last() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.LENGTH, lengthCompleted.finishReason)
+        assertEquals("length", lengthCompleted.rawFinishReason)
+    }
+
+    @Test
+    fun parsesResponsesIncompleteAndRefusalEvents() = runTest {
+        val lengthEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"response.output_text.delta","delta":"半截"}""")
+                emit(
+                    """{"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"usage":{"input_tokens":50,"output_tokens":100,"total_tokens":150}}}"""
+                )
+            },
+            apiType = OpenAiApiType.RESPONSES,
+        ).toList()
+
+        val lengthCompleted = lengthEvents.last() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.LENGTH, lengthCompleted.finishReason)
+        assertEquals("max_output_tokens", lengthCompleted.rawFinishReason)
+        assertEquals(150L, lengthCompleted.usage?.totalTokens)
+
+        val contentFilterEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit(
+                    """{"type":"response.incomplete","response":{"status":"incomplete","incomplete_details":{"reason":"content_filter"}}}"""
+                )
+            },
+            apiType = OpenAiApiType.RESPONSES,
+        ).toList()
+
+        val filterCompleted = contentFilterEvents.single() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, filterCompleted.finishReason)
+        assertEquals("content_filter", filterCompleted.rawFinishReason)
+
+        val refusalEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"response.refusal.delta","delta":"Sorry, "}""")
+                emit("""{"type":"response.refusal.done","refusal":"Sorry, I cannot assist."}""")
+                emit("""{"type":"response.completed","response":{"status":"completed"}}""")
+            },
+            apiType = OpenAiApiType.RESPONSES,
+        ).toList()
+
+        assertTrue(refusalEvents.none { it is AiTextStreamEvent.Delta })
+        val refusalCompleted = refusalEvents.single() as AiTextStreamEvent.Completed
+        assertEquals(AiFinishReason.REFUSAL, refusalCompleted.finishReason)
+        assertEquals("refusal", refusalCompleted.rawFinishReason)
+        assertEquals("Sorry, I cannot assist.", refusalCompleted.refusalText)
     }
 }

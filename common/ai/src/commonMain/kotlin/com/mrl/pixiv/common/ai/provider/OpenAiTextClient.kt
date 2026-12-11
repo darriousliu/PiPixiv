@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.ai.provider
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiHttpStatusException
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextRequest
@@ -85,16 +86,24 @@ class OpenAiTextClient(
             }
 
             val payload = response.toJsonObject(providerName = provider.name)
-            val text = when (apiType) {
-                OpenAiApiType.CHAT_COMPLETIONS -> parseChatCompletionsText(payload)
-                OpenAiApiType.RESPONSES -> parseResponsesText(payload)
-            }.trim()
+            val parsed = when (apiType) {
+                OpenAiApiType.CHAT_COMPLETIONS -> parseChatCompletionsResult(payload)
+                OpenAiApiType.RESPONSES -> parseResponsesResult(payload)
+            }
             val usage = parseOpenAiUsage(payload["usage"]?.jsonObjectOrNull())
 
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
+            if (parsed.finishReason != AiFinishReason.REFUSAL && parsed.finishReason != AiFinishReason.LENGTH) {
+                require(parsed.text.isNotBlank()) {
+                    "AI returned empty text response."
+                }
             }
-            AiTextResponse(text = text, usage = usage)
+            AiTextResponse(
+                text = parsed.text,
+                usage = usage,
+                finishReason = parsed.finishReason,
+                rawFinishReason = parsed.rawFinishReason,
+                refusalText = parsed.refusalText,
+            )
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
@@ -270,14 +279,60 @@ class OpenAiTextClient(
         return JsonObject(entries)
     }
 
-    private fun parseChatCompletionsText(payload: JsonObject): String {
-        val message = payload["choices"]?.jsonArrayOrNull()
+    private fun parseChatCompletionsResult(payload: JsonObject): ParsedOpenAiTextResult {
+        val choice = payload["choices"]?.jsonArrayOrNull()
             ?.firstOrNull()
             ?.jsonObjectOrNull()
-            ?.get("message")
-            ?.jsonObjectOrNull()
-            ?: return ""
-        return extractOpenAiMessageContent(message["content"])
+        val message = choice?.get("message")?.jsonObjectOrNull()
+        val text = extractOpenAiMessageContent(message?.get("content")).trim()
+        val refusal = message?.get("refusal").stringOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+        val rawReason = choice?.get("finish_reason").takeUnless { it is JsonNull }.stringOrNull()
+        val finishReason = mapOpenAiFinishReason(rawReason, hasRefusal = refusal != null)
+        val resolvedRawReason = resolveOpenAiRawFinishReason(rawReason, finishReason)
+        return ParsedOpenAiTextResult(
+            text = text,
+            finishReason = finishReason,
+            rawFinishReason = resolvedRawReason,
+            refusalText = refusal,
+        )
+    }
+
+    private fun parseResponsesResult(payload: JsonObject): ParsedOpenAiTextResult {
+        val status = payload["status"].stringOrNull()
+        if (status == "failed") {
+            val message = payload["error"]?.jsonObjectOrNull()?.get("message").stringOrNull()
+                ?: "OpenAI response failed."
+            throw IllegalStateException(message)
+        }
+        val text = parseResponsesText(payload).trim()
+        val refusal = parseResponsesRefusal(payload)?.trim()?.takeIf { it.isNotEmpty() }
+        val incompleteReason = payload["incomplete_details"]?.jsonObjectOrNull()?.get("reason").stringOrNull()
+        if (status == "incomplete" || incompleteReason != null) {
+            val mapped = mapOpenAiIncompleteReason(incompleteReason, hasRefusal = refusal != null)
+                ?: throw IllegalStateException(
+                    "OpenAI response incomplete (${incompleteReason ?: "unknown"})."
+                )
+            return ParsedOpenAiTextResult(
+                text = text,
+                finishReason = mapped,
+                rawFinishReason = incompleteReason ?: if (refusal != null) "refusal" else "incomplete",
+                refusalText = refusal,
+            )
+        }
+        if (refusal != null) {
+            return ParsedOpenAiTextResult(
+                text = text,
+                finishReason = AiFinishReason.REFUSAL,
+                rawFinishReason = "refusal",
+                refusalText = refusal,
+            )
+        }
+        return ParsedOpenAiTextResult(
+            text = text,
+            finishReason = AiFinishReason.STOP,
+            rawFinishReason = status,
+            refusalText = null,
+        )
     }
 
     private fun parseResponsesText(payload: JsonObject): String {
@@ -291,6 +346,7 @@ class OpenAiTextClient(
                     "message" -> item["content"]?.jsonArrayOrNull()
                         ?.joinToString(separator = "") { contentPart ->
                             val part = contentPart.jsonObjectOrNull() ?: return@joinToString ""
+                            if (part["type"].stringOrNull() == "refusal") return@joinToString ""
                             part["text"].stringOrNull()
                                 ?: part["value"].stringOrNull()
                                 ?: ""
@@ -321,13 +377,24 @@ class OpenAiTextClient(
     }
 }
 
+private data class ParsedOpenAiTextResult(
+    val text: String,
+    val finishReason: AiFinishReason,
+    val rawFinishReason: String?,
+    val refusalText: String?,
+)
+
 internal data class OpenAiStreamFrame(
     val delta: String = "",
+    val refusalDelta: String = "",
+    val refusalFinal: String? = null,
     val completed: Boolean = false,
     val done: Boolean = false,
     val error: String? = null,
     val reasoning: Boolean = false,
     val usage: AiTokenUsage? = null,
+    val finishReason: AiFinishReason? = null,
+    val rawFinishReason: String? = null,
 )
 
 private const val TRAILING_USAGE_TIMEOUT_MILLIS = 2_000L
@@ -340,17 +407,52 @@ internal fun openAiStreamEvents(
     trailingUsageTimeoutMillis: Long = TRAILING_USAGE_TIMEOUT_MILLIS,
 ): Flow<AiTextStreamEvent> = flow {
     val accumulated = StringBuilder()
+    val refusalAccumulated = StringBuilder()
     var latestUsage: AiTokenUsage? = null
+    var latestFinishReason: AiFinishReason? = null
+    var latestRawFinishReason: String? = null
     var finishSeen = false
     var completed = false
 
+    fun acceptFrameMetadata(frame: OpenAiStreamFrame) {
+        frame.usage?.let { latestUsage = it }
+        if (frame.refusalDelta.isNotEmpty()) {
+            refusalAccumulated.append(frame.refusalDelta)
+        }
+        frame.refusalFinal?.takeIf { it.isNotBlank() }?.let { finalRefusal ->
+            refusalAccumulated.clear()
+            refusalAccumulated.append(finalRefusal)
+        }
+        if (frame.finishReason != null) {
+            latestFinishReason = frame.finishReason
+            latestRawFinishReason = frame.rawFinishReason
+        }
+    }
+
     suspend fun emitCompleted() {
         val text = accumulated.toString().trim()
-        require(text.isNotBlank()) {
-            "AI returned empty text response."
+        val refusalText = refusalAccumulated.toString().trim().takeIf { it.isNotEmpty() }
+        val finishReason = when {
+            latestFinishReason == AiFinishReason.REFUSAL || refusalText != null -> AiFinishReason.REFUSAL
+            latestFinishReason == AiFinishReason.LENGTH -> AiFinishReason.LENGTH
+            else -> latestFinishReason ?: AiFinishReason.STOP
+        }
+        val rawFinishReason = resolveOpenAiRawFinishReason(latestRawFinishReason, finishReason)
+        if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+            require(text.isNotBlank()) {
+                "AI returned empty text response."
+            }
         }
         completed = true
-        emit(AiTextStreamEvent.Completed(text = text, usage = latestUsage))
+        emit(
+            AiTextStreamEvent.Completed(
+                text = text,
+                usage = latestUsage,
+                finishReason = finishReason,
+                rawFinishReason = rawFinishReason,
+                refusalText = refusalText,
+            )
+        )
     }
 
     if (!waitForUsageAfterFinish) {
@@ -359,7 +461,7 @@ internal fun openAiStreamEvents(
             frame.error?.let { error ->
                 throw IllegalStateException(error)
             }
-            frame.usage?.let { latestUsage = it }
+            acceptFrameMetadata(frame)
             if (frame.reasoning) {
                 emit(AiTextStreamEvent.Reasoning)
             }
@@ -394,7 +496,7 @@ internal fun openAiStreamEvents(
                     frame.error?.let { error ->
                         throw IllegalStateException(error)
                     }
-                    frame.usage?.let { latestUsage = it }
+                    acceptFrameMetadata(frame)
                     if (frame.reasoning) {
                         emit(AiTextStreamEvent.Reasoning)
                     }
@@ -453,13 +555,24 @@ internal fun parseOpenAiStreamFrame(
             val choice = payload["choices"]?.jsonArrayOrNull()?.firstOrNull()?.jsonObjectOrNull()
                 ?: return OpenAiStreamFrame(usage = usage)
             val delta = choice["delta"]?.jsonObjectOrNull()
-            val finishReason = choice["finish_reason"]
+            val refusalDelta = delta?.get("refusal").stringOrNull().orEmpty()
+            val finishReasonElement = choice["finish_reason"]
+            val hasFinishReason = finishReasonElement != null && finishReasonElement !is JsonNull
+            val rawFinishReason = if (hasFinishReason) finishReasonElement.stringOrNull() else null
+            val mappedFinishReason = if (hasFinishReason) {
+                mapOpenAiFinishReason(rawFinishReason, hasRefusal = refusalDelta.isNotEmpty())
+            } else {
+                null
+            }
             OpenAiStreamFrame(
                 delta = extractOpenAiStreamContent(delta?.get("content")),
-                completed = finishReason != null && finishReason !is JsonNull,
+                refusalDelta = refusalDelta,
+                completed = hasFinishReason,
                 reasoning = !delta?.get("reasoning_content").stringOrNull().isNullOrEmpty() ||
                     !delta?.get("reasoning").stringOrNull().isNullOrEmpty(),
                 usage = usage,
+                finishReason = mappedFinishReason,
+                rawFinishReason = rawFinishReason,
             )
         }
 
@@ -468,17 +581,87 @@ internal fun parseOpenAiStreamFrame(
                 delta = payload["delta"].stringOrNull().orEmpty()
             )
 
+            "response.refusal.delta" -> OpenAiStreamFrame(
+                refusalDelta = payload["delta"].stringOrNull().orEmpty()
+            )
+
+            "response.refusal.done" -> OpenAiStreamFrame(
+                refusalFinal = payload["refusal"].stringOrNull()?.takeIf { it.isNotBlank() }
+            )
+
             "response.reasoning_summary_text.delta", "response.reasoning_text.delta" ->
                 OpenAiStreamFrame(reasoning = true)
 
-            "response.completed" -> OpenAiStreamFrame(
-                completed = true,
-                usage = parseOpenAiUsage(
-                    payload["response"]?.jsonObjectOrNull()?.get("usage")?.jsonObjectOrNull()
+            "response.completed" -> {
+                val responseObj = payload["response"]?.jsonObjectOrNull()
+                val usage = parseOpenAiUsage(
+                    responseObj?.get("usage")?.jsonObjectOrNull()
                         ?: payload["usage"]?.jsonObjectOrNull()
-                ),
-            )
-            "response.failed", "response.incomplete", "error" -> OpenAiStreamFrame(
+                )
+                val responseRefusal = responseObj?.let(::parseResponsesRefusal)?.trim()?.takeIf { it.isNotEmpty() }
+                val status = responseObj?.get("status").stringOrNull()
+                val incompleteReason = responseObj?.get("incomplete_details")?.jsonObjectOrNull()?.get("reason").stringOrNull()
+                if (status == "incomplete" || incompleteReason != null) {
+                    val mapped = mapOpenAiIncompleteReason(incompleteReason, hasRefusal = responseRefusal != null)
+                    if (mapped != null) {
+                        OpenAiStreamFrame(
+                            completed = true,
+                            usage = usage,
+                            finishReason = mapped,
+                            rawFinishReason = incompleteReason ?: if (responseRefusal != null) "refusal" else "incomplete",
+                            refusalFinal = responseRefusal,
+                        )
+                    } else {
+                        OpenAiStreamFrame(
+                            error = "OpenAI streaming response incomplete (${incompleteReason ?: "unknown"})."
+                        )
+                    }
+                } else if (responseRefusal != null) {
+                    OpenAiStreamFrame(
+                        completed = true,
+                        usage = usage,
+                        finishReason = AiFinishReason.REFUSAL,
+                        rawFinishReason = "refusal",
+                        refusalFinal = responseRefusal,
+                    )
+                } else {
+                    OpenAiStreamFrame(
+                        completed = true,
+                        usage = usage,
+                        finishReason = AiFinishReason.STOP,
+                        rawFinishReason = status,
+                    )
+                }
+            }
+
+            "response.incomplete" -> {
+                val responseObj = payload["response"]?.jsonObjectOrNull()
+                val usage = parseOpenAiUsage(
+                    responseObj?.get("usage")?.jsonObjectOrNull()
+                        ?: payload["usage"]?.jsonObjectOrNull()
+                )
+                val responseRefusal = responseObj?.let(::parseResponsesRefusal)?.trim()?.takeIf { it.isNotEmpty() }
+                val incompleteReason = responseObj?.get("incomplete_details")?.jsonObjectOrNull()?.get("reason").stringOrNull()
+                    ?: payload["incomplete_details"]?.jsonObjectOrNull()?.get("reason").stringOrNull()
+                val mapped = mapOpenAiIncompleteReason(incompleteReason, hasRefusal = responseRefusal != null)
+                if (mapped != null) {
+                    OpenAiStreamFrame(
+                        completed = true,
+                        usage = usage,
+                        finishReason = mapped,
+                        rawFinishReason = incompleteReason ?: if (responseRefusal != null) "refusal" else "incomplete",
+                        refusalFinal = responseRefusal,
+                    )
+                } else {
+                    OpenAiStreamFrame(
+                        error = payload["message"].stringOrNull()
+                            ?: responseObj?.get("error")?.jsonObjectOrNull()?.get("message").stringOrNull()
+                            ?: "OpenAI streaming response incomplete (${incompleteReason ?: "unknown"})."
+                    )
+                }
+            }
+
+            "response.failed", "error" -> OpenAiStreamFrame(
                 error = payload["message"].stringOrNull()
                     ?: payload["response"]?.jsonObjectOrNull()
                         ?.get("error")?.jsonObjectOrNull()
@@ -489,6 +672,73 @@ internal fun parseOpenAiStreamFrame(
             else -> OpenAiStreamFrame()
         }
     }
+}
+
+/** 从 OpenAI Responses API 的 output 数组中提取拒答文本。 */
+internal fun parseResponsesRefusal(payload: JsonObject): String? {
+    val refusal = payload["output"]?.jsonArrayOrNull()
+        ?.joinToString(separator = "") { outputItem ->
+            val item = outputItem.jsonObjectOrNull() ?: return@joinToString ""
+            when (item["type"].stringOrNull()) {
+                "message" -> item["content"]?.jsonArrayOrNull()
+                    ?.joinToString(separator = "") { contentPart ->
+                        val part = contentPart.jsonObjectOrNull() ?: return@joinToString ""
+                        if (part["type"].stringOrNull() != "refusal") return@joinToString ""
+                        part["refusal"].stringOrNull()
+                            ?: part["text"].stringOrNull()
+                            ?: ""
+                    }
+                    .orEmpty()
+
+                "refusal" -> item["refusal"].stringOrNull()
+                    ?: item["text"].stringOrNull()
+                    ?: ""
+
+                else -> ""
+            }
+        }
+        ?.trim()
+    return refusal?.takeIf { it.isNotEmpty() }
+}
+
+/** 将 OpenAI Chat Completions / 兼容代理的 finish_reason 映射为结构化结束原因。 */
+internal fun mapOpenAiFinishReason(
+    rawReason: String?,
+    hasRefusal: Boolean = false,
+): AiFinishReason {
+    if (hasRefusal) return AiFinishReason.REFUSAL
+    return when (rawReason?.trim()?.lowercase()) {
+        "content_filter", "refusal" -> AiFinishReason.REFUSAL
+        "length", "max_tokens", "max_output_tokens" -> AiFinishReason.LENGTH
+        null, "", "stop", "end_turn", "stop_sequence", "eos" -> AiFinishReason.STOP
+        else -> AiFinishReason.OTHER
+    }
+}
+
+/** 将 OpenAI Responses API 的 incomplete_details.reason 映射为可处理的结束原因；未知原因返回 null。 */
+internal fun mapOpenAiIncompleteReason(
+    rawReason: String?,
+    hasRefusal: Boolean = false,
+): AiFinishReason? {
+    if (hasRefusal) return AiFinishReason.REFUSAL
+    return when (rawReason?.trim()?.lowercase()) {
+        "max_output_tokens", "length", "max_tokens" -> AiFinishReason.LENGTH
+        "content_filter", "refusal" -> AiFinishReason.REFUSAL
+        else -> null
+    }
+}
+
+private fun resolveOpenAiRawFinishReason(
+    rawReason: String?,
+    finishReason: AiFinishReason,
+): String? {
+    if (finishReason == AiFinishReason.REFUSAL) {
+        val normalized = rawReason?.trim()?.lowercase()
+        if (normalized.isNullOrEmpty() || normalized == "stop" || normalized == "completed") {
+            return "refusal"
+        }
+    }
+    return rawReason
 }
 
 /** 解析 OpenAI Chat Completions 与 Responses API 的 usage 对象。 */

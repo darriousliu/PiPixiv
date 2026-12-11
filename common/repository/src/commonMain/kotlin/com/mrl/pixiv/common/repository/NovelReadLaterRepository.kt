@@ -1,6 +1,8 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiHttpStatusException
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessGate
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessState
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
@@ -767,6 +769,9 @@ internal fun Throwable.isTransientQueueFailure(): Boolean {
     var current: Throwable? = this
     val visited = mutableSetOf<Throwable>()
     while (current != null && visited.add(current)) {
+        if (current is AiContentFilteredException || current is AiOutputTruncatedException) {
+            return false
+        }
         if (current is IOException) return true
         val status = when (current) {
             is AiHttpStatusException -> current.statusCode

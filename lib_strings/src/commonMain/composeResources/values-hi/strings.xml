@@ -322,6 +322,8 @@
     <string name="ai_model_suggestions">सुझाए गए मॉडल</string>
     <string name="ai_translation_config_required">कृपया पहले सेटिंग्स में AI अनुवाद कॉन्फ़िगरेशन पूरा करें</string>
     <string name="ai_translation_failed">अनुवाद विफल: %1$s</string>
+    <string name="ai_translation_error_content_filtered">मॉडल की सुरक्षा नीति के कारण अनुवाद अवरुद्ध या अस्वीकार कर दिया गया</string>
+    <string name="ai_translation_error_output_truncated">आउटपुट मॉडल की सीमा से अधिक हो गया। सेटिंग्स में आउटपुट सीमा बढ़ाएँ या कोई अन्य मॉडल चुनें</string>
     <string name="ai_translation_success">अनुवाद पूरा हुआ</string>
     <string name="ai_translation_in_progress">AI अनुवाद जारी है…</string>
     <string name="ai_translation_interrupted_translated">अनुवादित %1$d/%2$d</string>
