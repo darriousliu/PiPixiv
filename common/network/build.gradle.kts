@@ -22,11 +22,18 @@ kotlin {
             "iosArm64" to "aarch64-apple-ios",
             "iosSimulatorArm64" to "aarch64-apple-ios-sim",
         )
+        val appleSdks = mapOf(
+            "iosArm64" to "iphoneos",
+            "iosSimulatorArm64" to "iphonesimulator",
+        )
         val rustDir = layout.projectDirectory.dir("rust")
         val cargoHomeBin = File(System.getProperty("user.home"), ".cargo/bin")
         val cargo = providers.environmentVariable("CARGO").orNull
             ?: cargoHomeBin.resolve("cargo").takeIf(File::canExecute)?.absolutePath
             ?: "cargo"
+        val rustc = File(cargo).parentFile?.resolve("rustc")?.takeIf(File::canExecute)?.absolutePath
+            ?: cargoHomeBin.resolve("rustc").takeIf(File::canExecute)?.absolutePath
+            ?: "rustc"
         val cargoPath = listOf(
             cargoHomeBin.absolutePath,
             "/opt/homebrew/bin",
@@ -49,6 +56,7 @@ kotlin {
 
         targets.withType<KotlinNativeTarget>().matching { it.name in rustTargets }.configureEach {
             val rustTarget = rustTargets.getValue(name)
+            val appleSdk = appleSdks.getValue(name)
             val archiveDir = cargoTargetDir.map { it.dir("$rustTarget/release") }
             val archive = archiveDir.map { it.file("libpixiv_ech.a") }
             val buildRust = tasks.register<Exec>("buildRust${name.replaceFirstChar { it.uppercaseChar() }}") {
@@ -70,7 +78,26 @@ kotlin {
                 inputs.files(listOf("Cargo.toml", "Cargo.lock", "rust-toolchain.toml").map(rustDir::file))
                     .withPathSensitivity(PathSensitivity.RELATIVE)
                 inputs.property("rustTarget", rustTarget)
+                inputs.property("hostOsArch", System.getProperty("os.arch"))
+                inputs.property("iphoneosDeploymentTarget", "18.0")
+                inputs.property(
+                    "rustcVersion",
+                    providers.exec {
+                        workingDir(rustDir.asFile)
+                        commandLine(rustc, "--version")
+                        environment("PATH", cargoPath)
+                    }.standardOutput.asText.map(String::trim),
+                )
+                inputs.property(
+                    "appleSdkBuildVersion",
+                    providers.exec {
+                        commandLine("xcrun", "--sdk", appleSdk, "--show-sdk-build-version")
+                        environment.remove("SDKROOT")
+                    }.standardOutput.asText.map(String::trim),
+                )
                 outputs.file(archive)
+                // 将静态库纳入 Gradle 构建缓存，源码与工具链未变时直接复用，跳过完整的 Rust/AWS-LC 重编。
+                outputs.cacheIf { true }
             }
 
             val interop = compilations.getByName("main").cinterops.create("pixivEch") {

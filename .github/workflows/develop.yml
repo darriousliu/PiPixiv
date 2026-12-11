@@ -14,6 +14,10 @@ on:
         type: string
         default: ""
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.windowsArtifactRunId != '' && 'windows-verify' || 'build' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 jobs:
   android-foss:
     if: ${{ inputs.windowsArtifactRunId == '' }}
@@ -27,15 +31,20 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-37.2'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Decode Keystore
         env:
@@ -75,15 +84,20 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-37.2'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Decode Keystore
         env:
@@ -127,24 +141,25 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Setup Sentry CLI
         run: python .github/scripts/setup-sentry-cli.py
 
-      - name: Build Linux Distributions
+      - name: Build Linux Distributions and Verify Desktop Tests
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Verify Linux desktop runtime and MMKV tests
-        run: ./gradlew :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -PcomposePreview=true
+        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -227,28 +242,28 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         if: ${{ inputs.windowsArtifactRunId == '' }}
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Setup Sentry CLI
         if: ${{ inputs.windowsArtifactRunId == '' }}
         run: python .github/scripts/setup-sentry-cli.py
 
-      - name: Build Windows Distribution
+      - name: Build Windows Distribution and Verify Desktop Tests
         if: ${{ inputs.windowsArtifactRunId == '' }}
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Verify Windows desktop runtime and MMKV tests
-        if: ${{ inputs.windowsArtifactRunId == '' }}
-        run: ./gradlew :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -PcomposePreview=true
+        run: ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && inputs.windowsArtifactRunId == '' && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -308,10 +323,14 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Setup Sentry CLI
         run: python .github/scripts/setup-sentry-cli.py
@@ -365,10 +384,14 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
+          cache-jdk: true
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Resolve SwiftPM Dependencies
         working-directory: iosApp
