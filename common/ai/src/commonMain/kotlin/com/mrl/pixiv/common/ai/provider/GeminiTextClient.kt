@@ -3,11 +3,13 @@ package com.mrl.pixiv.common.ai.provider
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
+import com.mrl.pixiv.common.ai.AiTokenUsage
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.internal.aiJson
 import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
+import com.mrl.pixiv.common.ai.internal.longOrNull
 import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
@@ -60,7 +62,8 @@ class GeminiTextClient(
             require(text.isNotBlank()) {
                 "AI returned empty text response."
             }
-            AiTextResponse(text = text)
+            val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
+            AiTextResponse(text = text, usage = usage)
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
@@ -165,12 +168,14 @@ internal data class GeminiStreamFrame(
     val completed: Boolean = false,
     val error: String? = null,
     val reasoning: Boolean = false,
+    val usage: AiTokenUsage? = null,
 )
 
 internal fun geminiStreamEvents(
     dataFrames: Flow<String>,
 ): Flow<AiTextStreamEvent> = flow {
     val accumulated = StringBuilder()
+    var latestUsage: AiTokenUsage? = null
     var completed = false
 
     dataFrames.firstOrNull { data ->
@@ -179,6 +184,7 @@ internal fun geminiStreamEvents(
         frame.error?.let { error ->
             throw IllegalStateException(error)
         }
+        frame.usage?.let { latestUsage = it }
         if (frame.reasoning) {
             emit(AiTextStreamEvent.Reasoning)
         }
@@ -192,7 +198,7 @@ internal fun geminiStreamEvents(
                 "AI returned empty text response."
             }
             completed = true
-            emit(AiTextStreamEvent.Completed(text))
+            emit(AiTextStreamEvent.Completed(text = text, usage = latestUsage))
         }
         completed
     }
@@ -202,7 +208,7 @@ internal fun geminiStreamEvents(
         check(text.isNotBlank()) {
             "AI stream ended before a completion event."
         }
-        emit(AiTextStreamEvent.Completed(text))
+        emit(AiTextStreamEvent.Completed(text = text, usage = latestUsage))
     }
 }
 
@@ -219,7 +225,8 @@ internal fun parseGeminiStreamFrame(data: String): GeminiStreamFrame {
         )
     }
 
-    val candidate = firstGeminiCandidate(payload) ?: return GeminiStreamFrame()
+    val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
+    val candidate = firstGeminiCandidate(payload) ?: return GeminiStreamFrame(usage = usage)
     val parts = candidate.parts()
     val finishReason = candidate["finishReason"]
     return GeminiStreamFrame(
@@ -229,7 +236,28 @@ internal fun parseGeminiStreamFrame(data: String): GeminiStreamFrame {
             val obj = part.jsonObjectOrNull()
             obj?.isThought() == true && !obj["text"].stringOrNull().isNullOrEmpty()
         } == true,
+        usage = usage,
     )
+}
+
+/** 解析 Gemini usageMetadata；将 thoughtsTokenCount 归入输出与推理细分，与 OpenAI 口径一致。 */
+internal fun parseGeminiUsage(usageObj: JsonObject?): AiTokenUsage? {
+    if (usageObj == null) return null
+    val inputTokens = usageObj["promptTokenCount"].longOrNull() ?: 0L
+    val candidatesTokens = usageObj["candidatesTokenCount"].longOrNull() ?: 0L
+    val thoughtsTokens = usageObj["thoughtsTokenCount"].longOrNull() ?: 0L
+    val outputTokens = candidatesTokens + thoughtsTokens
+    val cachedInputTokens = usageObj["cachedContentTokenCount"].longOrNull() ?: 0L
+    val totalTokens = usageObj["totalTokenCount"].longOrNull()
+        ?: (inputTokens + outputTokens)
+    val usage = AiTokenUsage(
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = totalTokens,
+        cachedInputTokens = cachedInputTokens,
+        reasoningTokens = thoughtsTokens,
+    )
+    return usage.takeIf { it.hasAnyTokens }
 }
 
 private fun firstGeminiCandidate(payload: JsonObject): JsonObject? =

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">डेटा और उपयोग</string>
+    <string name="ai_translation_data_title">अनुवाद डेटा और उपयोग</string>
+    <string name="ai_translation_data_entry_empty">स्थानीय अनुवाद संग्रहण, AI उपयोग आँकड़े और सफ़ाई विकल्प देखें</string>
+    <string name="ai_translation_data_entry_summary">%1$d अनुवाद · %2$s · %3$s टोकन</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d अनुवाद · %2$s · %3$d अनुरोध</string>
+    <string name="ai_translation_data_storage_entry_empty">कोई स्थानीय अनुवाद कैश नहीं</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d अनुवाद · लगभग %2$s</string>
+
+    <string name="ai_data_local_section">स्थानीय अनुवाद डेटा</string>
+    <string name="ai_data_cached_translations_label">सहेजे गए अनुवाद</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">लगभग %1$s · %2$s अक्षर</string>
+    <string name="ai_data_cached_translations_detail_multilang">लगभग %1$s · %2$d भाषाएँ · %3$s अक्षर</string>
+    <string name="ai_data_drafts_label">अधूरे ड्राफ़्ट</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d खंड · लगभग %2$s</string>
+    <string name="ai_data_drafts_empty">कोई अधूरा ड्राफ़्ट नहीं</string>
+    <string name="ai_data_story_bibles_label">शब्दावली</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d शब्द · लगभग %2$s</string>
+    <string name="ai_data_story_bibles_empty">अभी कोई शब्दावली नहीं</string>
+    <string name="ai_data_read_later_label">बाद में पढ़ें कतार</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">लंबित %1$d · तैयार %2$d · विफल %3$d</string>
+    <string name="ai_data_read_later_idle">कतार निष्क्रिय</string>
+
+    <string name="ai_data_usage_section">AI उपयोग आँकड़े</string>
+    <string name="ai_data_total_tokens_label">कुल टोकन</string>
+    <string name="ai_data_stats_since">%1$s से</string>
+    <string name="ai_data_stats_not_recorded">अभी कोई रिकॉर्ड नहीं</string>
+    <string name="ai_data_tokens_unreported">प्रदाता ने टोकन नहीं लौटाए</string>
+    <string name="ai_data_input_tokens_label">इनपुट</string>
+    <string name="ai_data_output_tokens_label">आउटपुट</string>
+    <string name="ai_data_cached_tokens_label">कैश</string>
+    <string name="ai_data_reasoning_tokens_label">तर्क</string>
+    <string name="ai_data_requests_label">अनुरोध</string>
+    <string name="ai_data_requests_value">%1$s (सफल %2$s / विफल %3$s)</string>
+    <string name="ai_data_completed_novels_label">पूर्ण उपन्यास</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">अक्षर</string>
+    <string name="ai_data_processed_chars_value">मूल %1$s / अनुवाद %2$s</string>
+    <string name="ai_data_model_breakdown_section">मॉडल के अनुसार उपयोग</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s अनुरोध · %3$s अक्षर</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s अनुरोध (विफल %3$s)</string>
+    <string name="ai_data_model_tokens_subline">इन %1$s / आउट %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">टोकन डेटा नहीं</string>
+    <string name="ai_data_usage_footnote">इस संस्करण से आगे इस डिवाइस पर किए गए AI अनुवाद और शब्दावली निष्कर्षण अनुरोधों की गणना करता है। टोकन संख्या प्रदाता प्रतिक्रिया पर आधारित है और केवल इस डिवाइस पर रहती है (बैकअप में शामिल नहीं)।</string>
+
+    <string name="ai_data_management_section">प्रबंधन और रीसेट</string>
+    <string name="ai_data_clear_drafts">अधूरे ड्राफ़्ट साफ़ करें</string>
+    <string name="ai_data_clear_drafts_desc">पूर्ण अनुवाद रखते हुए अधूरे खंड हटाएँ</string>
+    <string name="ai_data_clear_drafts_confirm_title">सभी अधूरे ड्राफ़्ट साफ़ करें?</string>
+    <string name="ai_data_clear_drafts_confirm_message">%1$d उपन्यासों के %2$d ड्राफ़्ट खंड (लगभग %3$s) हटाए जाएँगे। पूर्ण अनुवाद, शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">%1$d ड्राफ़्ट खंड हटाने से पहले सक्रिय अनुवाद कार्य रोक दिए जाएँगे। पूर्ण अनुवाद, शब्दावली और आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_clear_drafts_done">सभी अधूरे ड्राफ़्ट साफ़ किए गए</string>
+    <string name="ai_data_clear_story_bibles">सभी शब्दावली साफ़ करें</string>
+    <string name="ai_data_clear_story_bibles_desc">सभी उपन्यास और श्रृंखला शब्दावली शब्द व सारांश हटाएँ</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">सभी शब्दावली साफ़ करें?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">%1$d शब्दावलियाँ (%2$d शब्द, मैन्युअल संपादन सहित) स्थायी रूप से हटाई जाएँगी। सहेजे गए अनुवाद और AI आँकड़े प्रभावित नहीं होंगे।</string>
+    <string name="ai_data_clear_story_bibles_done">सभी शब्दावली साफ़ की गईं</string>
+    <string name="ai_data_reset_stats">AI उपयोग आँकड़े रीसेट करें</string>
+    <string name="ai_data_reset_stats_desc">संचित टोकन, अनुरोध संख्या और मॉडल विवरण शून्य करें</string>
+    <string name="ai_data_reset_stats_confirm_title">AI उपयोग आँकड़े रीसेट करें?</string>
+    <string name="ai_data_reset_stats_confirm_message">इस डिवाइस पर दर्ज कुल टोकन, अनुरोध, संसाधित अक्षर और मॉडल विवरण शून्य हो जाएँगे। सहेजे गए अनुवाद और शब्दावली नहीं हटाए जाएँगे।</string>
+    <string name="ai_data_reset_stats_confirm_button">रीसेट करें</string>
+    <string name="ai_data_reset_stats_done">AI उपयोग आँकड़े रीसेट किए गए</string>
+    <string name="ai_data_delete_all_translations">सभी अनुवाद हटाएँ</string>
+    <string name="ai_data_delete_all_translations_desc">सभी स्थानीय सहेजे गए अनुवाद और अधूरे ड्राफ़्ट हटाएँ (शब्दावली और आँकड़े रहेंगे)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">सभी स्थानीय अनुवाद हटाएँ?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">%1$d सहेजे गए अनुवाद और %2$d ड्राफ़्ट खंड (लगभग %3$s) स्थायी रूप से हटाए जाएँगे। बाद में पढ़ें के तैयार आइटम स्वचालित पुनर्अनुवाद के बिना सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">सक्रिय कार्य रोके जाएँगे और पृष्ठभूमि कतार विराम होगी, फिर %1$d सहेजे गए अनुवाद और %2$d ड्राफ़्ट खंड (लगभग %3$s) स्थायी रूप से हटाए जाएँगे। तैयार आइटम सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_delete_all_translations_confirm_button">सभी हटाएँ</string>
+    <string name="ai_data_delete_all_translations_done">सभी स्थानीय अनुवाद हटा दिए गए</string>
+</resources>

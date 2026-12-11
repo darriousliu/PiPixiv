@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Données et utilisation</string>
+    <string name="ai_translation_data_title">Données de traduction et utilisation</string>
+    <string name="ai_translation_data_entry_empty">Consulter le stockage local, les statistiques IA et les options de nettoyage</string>
+    <string name="ai_translation_data_entry_summary">%1$d traductions · %2$s · %3$s jetons</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d traductions · %2$s · %3$d requêtes</string>
+    <string name="ai_translation_data_storage_entry_empty">Aucun cache de traduction local</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d traductions · env. %2$s</string>
+
+    <string name="ai_data_local_section">Données de traduction locales</string>
+    <string name="ai_data_cached_translations_label">Traductions enregistrées</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">env. %1$s · %2$s car.</string>
+    <string name="ai_data_cached_translations_detail_multilang">env. %1$s · %2$d langues · %3$s car.</string>
+    <string name="ai_data_drafts_label">Brouillons</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d segments · env. %2$s</string>
+    <string name="ai_data_drafts_empty">Aucun brouillon inachevé</string>
+    <string name="ai_data_story_bibles_label">Glossaires</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d termes · env. %2$s</string>
+    <string name="ai_data_story_bibles_empty">Aucun glossaire</string>
+    <string name="ai_data_read_later_label">File À lire plus tard</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">En attente %1$d · Prêt %2$d · Échec %3$d</string>
+    <string name="ai_data_read_later_idle">File inactive</string>
+
+    <string name="ai_data_usage_section">Statistiques d\'utilisation IA</string>
+    <string name="ai_data_total_tokens_label">Total de jetons</string>
+    <string name="ai_data_stats_since">Depuis le %1$s</string>
+    <string name="ai_data_stats_not_recorded">Aucune donnée</string>
+    <string name="ai_data_tokens_unreported">Jetons non renvoyés par le fournisseur</string>
+    <string name="ai_data_input_tokens_label">Entrée</string>
+    <string name="ai_data_output_tokens_label">Sortie</string>
+    <string name="ai_data_cached_tokens_label">En cache</string>
+    <string name="ai_data_reasoning_tokens_label">Raisonnement</string>
+    <string name="ai_data_requests_label">Requêtes</string>
+    <string name="ai_data_requests_value">%1$s (%2$s réussies / %3$s échouées)</string>
+    <string name="ai_data_completed_novels_label">Romans traduits</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Caractères</string>
+    <string name="ai_data_processed_chars_value">Source %1$s / Sortie %2$s</string>
+    <string name="ai_data_model_breakdown_section">Répartition par modèle</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s requêtes · %3$s car.</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s requêtes (%3$s échecs)</string>
+    <string name="ai_data_model_tokens_subline">Ent. %1$s / Sort. %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Jetons absents</string>
+    <string name="ai_data_usage_footnote">Enregistre uniquement les appels de traduction et d\'extraction de glossaire effectués sur cet appareil à partir de cette version. Les jetons proviennent du fournisseur et restent stockés localement (exclus des sauvegardes).</string>
+
+    <string name="ai_data_management_section">Gestion et réinitialisation</string>
+    <string name="ai_data_clear_drafts">Effacer les brouillons inachevés</string>
+    <string name="ai_data_clear_drafts_desc">Supprimer les segments partiels tout en conservant les traductions terminées</string>
+    <string name="ai_data_clear_drafts_confirm_title">Effacer tous les brouillons inachevés ?</string>
+    <string name="ai_data_clear_drafts_confirm_message">Cela supprimera %2$d segments de brouillon pour %1$d romans (env. %3$s). Les traductions terminées, glossaires et statistiques IA seront conservés.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">Les tâches de traduction actives seront arrêtées avant de supprimer %1$d segments de brouillon. Les traductions terminées, glossaires et statistiques seront conservés.</string>
+    <string name="ai_data_clear_drafts_done">Tous les brouillons inachevés ont été effacés</string>
+    <string name="ai_data_clear_story_bibles">Vider tous les glossaires</string>
+    <string name="ai_data_clear_story_bibles_desc">Supprimer tous les termes et résumés des romans et séries</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Vider tous les glossaires ?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">Cela supprimera définitivement %1$d glossaires (%2$d termes, y compris vos modifications manuelles). Les traductions enregistrées et les statistiques IA resteront intactes.</string>
+    <string name="ai_data_clear_story_bibles_done">Tous les glossaires ont été vidés</string>
+    <string name="ai_data_reset_stats">Réinitialiser les statistiques IA</string>
+    <string name="ai_data_reset_stats_desc">Remettre à zéro les jetons, requêtes et détails par modèle</string>
+    <string name="ai_data_reset_stats_confirm_title">Réinitialiser les statistiques IA ?</string>
+    <string name="ai_data_reset_stats_confirm_message">Cela remettra à zéro les jetons cumulés, requêtes, caractères traités et statistiques par modèle sur cet appareil. Les traductions enregistrées et glossaires ne seront pas supprimés.</string>
+    <string name="ai_data_reset_stats_confirm_button">Réinitialiser</string>
+    <string name="ai_data_reset_stats_done">Statistiques d\'utilisation IA réinitialisées</string>
+    <string name="ai_data_delete_all_translations">Tout supprimer (traductions)</string>
+    <string name="ai_data_delete_all_translations_desc">Supprimer toutes les traductions locales et brouillons (conserve glossaires et statistiques)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Supprimer toutes les traductions locales ?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">Cela supprimera définitivement %1$d traductions enregistrées et %2$d segments de brouillon (env. %3$s). Les éléments prêts de « À lire plus tard » repasseront à « Enregistré » sans retraduction automatique. Les glossaires et statistiques IA seront conservés.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Les tâches actives seront arrêtées et la file mise en pause avant de supprimer définitivement %1$d traductions enregistrées et %2$d segments de brouillon (env. %3$s). Les éléments prêts repasseront à « Enregistré ». Les glossaires et statistiques IA seront conservés.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Tout supprimer</string>
+    <string name="ai_data_delete_all_translations_done">Toutes les traductions locales ont été supprimées</string>
+</resources>

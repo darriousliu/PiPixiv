@@ -5,6 +5,7 @@ import com.mrl.pixiv.common.ai.TestNetworkFeature
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextMessage
 import com.mrl.pixiv.common.ai.AiTextRequest
+import com.mrl.pixiv.common.ai.AiTokenUsage
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.model.OpenAiApiType
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -135,5 +136,79 @@ class OpenAiStreamParserTest {
 
         assertTrue(body.getValue("stream").jsonPrimitive.boolean)
         assertEquals("0.25", body.getValue("temperature").jsonPrimitive.content)
+        assertEquals(
+            true,
+            body["stream_options"]?.let { it.toString().contains("\"include_usage\":true") },
+        )
+    }
+
+    @Test
+    fun capturesTrailingChatCompletionsUsageAndResponsesUsage() = runTest {
+        val chatEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"choices":[{"delta":{"content":"你好"},"finish_reason":null}]}""")
+                emit("""{"choices":[{"delta":{},"finish_reason":"stop"}]}""")
+                emit(
+                    """{"choices":[],"usage":{"prompt_tokens":120,"completion_tokens":45,"total_tokens":165,"prompt_tokens_details":{"cached_tokens":30},"completion_tokens_details":{"reasoning_tokens":10}}}"""
+                )
+                awaitCancellation()
+            },
+            apiType = OpenAiApiType.CHAT_COMPLETIONS,
+            waitForUsageAfterFinish = true,
+        ).toList()
+
+        assertEquals(
+            AiTextStreamEvent.Completed(
+                text = "你好",
+                usage = AiTokenUsage(
+                    inputTokens = 120,
+                    outputTokens = 45,
+                    totalTokens = 165,
+                    cachedInputTokens = 30,
+                    reasoningTokens = 10,
+                ),
+            ),
+            chatEvents.last(),
+        )
+
+        val responsesEvents = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"type":"response.output_text.delta","delta":"Hello"}""")
+                emit(
+                    """{"type":"response.completed","response":{"id":"resp_1","usage":{"input_tokens":80,"output_tokens":20,"total_tokens":100,"input_tokens_details":{"cached_tokens":16},"output_tokens_details":{"reasoning_tokens":4}}}}"""
+                )
+            },
+            apiType = OpenAiApiType.RESPONSES,
+        ).toList()
+
+        assertEquals(
+            AiTextStreamEvent.Completed(
+                text = "Hello",
+                usage = AiTokenUsage(
+                    inputTokens = 80,
+                    outputTokens = 20,
+                    totalTokens = 100,
+                    cachedInputTokens = 16,
+                    reasoningTokens = 4,
+                ),
+            ),
+            responsesEvents.last(),
+        )
+    }
+
+    @Test
+    fun completesAfterGraceTimeoutWhenTrailingUsageNeverArrives() = runTest {
+        val events = openAiStreamEvents(
+            dataFrames = flow {
+                emit("""{"choices":[{"delta":{"content":"ok"},"finish_reason":null}]}""")
+                emit("""{"choices":[{"delta":{},"finish_reason":"stop"}]}""")
+                awaitCancellation()
+            },
+            apiType = OpenAiApiType.CHAT_COMPLETIONS,
+            waitForUsageAfterFinish = true,
+            trailingUsageTimeoutMillis = 500L,
+        ).toList()
+
+        assertEquals(AiTextStreamEvent.Completed(text = "ok", usage = null), events.last())
     }
 }

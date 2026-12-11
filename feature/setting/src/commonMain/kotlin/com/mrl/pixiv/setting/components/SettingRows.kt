@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SegmentedListItem
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -31,7 +33,9 @@ import com.mrl.pixiv.common.compose.ui.ListTrailingDropdownMenu
 internal fun SettingSectionTitle(title: String) {
     Text(
         text = title,
-        modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
+        modifier = Modifier
+            .padding(start = 16.dp, top = 20.dp, bottom = 8.dp)
+            .semantics { heading() },
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
     )
@@ -45,11 +49,12 @@ internal fun SettingRow(
     onClick: (() -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    colors: ListItemColors = settingSegmentColors(),
 ) {
     val headline: @Composable () -> Unit = { Text(title) }
     val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
     val shapes = settingSegmentShapes()
-    val colors = settingSegmentColors()
     if (onClick == null) {
         SegmentedListItem(
             modifier = modifier,
@@ -65,6 +70,7 @@ internal fun SettingRow(
         SegmentedListItem(
             onClick = onClick,
             modifier = modifier,
+            enabled = enabled,
             leadingContent = leading,
             trailingContent = trailingContent,
             supportingContent = supportingContent,

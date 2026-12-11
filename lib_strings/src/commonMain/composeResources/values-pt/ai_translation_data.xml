@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Dados e uso</string>
+    <string name="ai_translation_data_title">Dados de tradução e uso</string>
+    <string name="ai_translation_data_entry_empty">Ver armazenamento local, estatísticas de IA e opções de limpeza</string>
+    <string name="ai_translation_data_entry_summary">%1$d traduções · %2$s · %3$s tokens</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d traduções · %2$s · %3$d solicitações</string>
+    <string name="ai_translation_data_storage_entry_empty">Sem cache local de traduções</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d traduções · cerca de %2$s</string>
+
+    <string name="ai_data_local_section">Dados locais de tradução</string>
+    <string name="ai_data_cached_translations_label">Traduções salvas</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">cerca de %1$s · %2$s caract.</string>
+    <string name="ai_data_cached_translations_detail_multilang">cerca de %1$s · %2$d idiomas · %3$s caract.</string>
+    <string name="ai_data_drafts_label">Rascunhos</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d trechos · cerca de %2$s</string>
+    <string name="ai_data_drafts_empty">Sem rascunhos pendentes</string>
+    <string name="ai_data_story_bibles_label">Glossários</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d termos · cerca de %2$s</string>
+    <string name="ai_data_story_bibles_empty">Ainda sem glossários</string>
+    <string name="ai_data_read_later_label">Fila de Ler mais tarde</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Pendentes %1$d · Prontos %2$d · Falhas %3$d</string>
+    <string name="ai_data_read_later_idle">Fila inativa</string>
+
+    <string name="ai_data_usage_section">Estatísticas de uso de IA</string>
+    <string name="ai_data_total_tokens_label">Total de tokens</string>
+    <string name="ai_data_stats_since">Desde %1$s</string>
+    <string name="ai_data_stats_not_recorded">Sem registros</string>
+    <string name="ai_data_tokens_unreported">Provedor não informou tokens</string>
+    <string name="ai_data_input_tokens_label">Entrada</string>
+    <string name="ai_data_output_tokens_label">Saída</string>
+    <string name="ai_data_cached_tokens_label">Em cache</string>
+    <string name="ai_data_reasoning_tokens_label">Raciocínio</string>
+    <string name="ai_data_requests_label">Solicitações</string>
+    <string name="ai_data_requests_value">%1$s (%2$s OK / %3$s falhas)</string>
+    <string name="ai_data_completed_novels_label">Novels traduzidas</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Caracteres</string>
+    <string name="ai_data_processed_chars_value">Origem %1$s / Saída %2$s</string>
+    <string name="ai_data_model_breakdown_section">Uso por modelo</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s solicitações · %3$s caract.</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s solicitações (%3$s falhas)</string>
+    <string name="ai_data_model_tokens_subline">Ent. %1$s / Saí. %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Sem dados de tokens</string>
+    <string name="ai_data_usage_footnote">Contabiliza apenas chamadas de tradução e extração de glossário feitas neste dispositivo a partir desta versão. Os tokens refletem a resposta do provedor e permanecem apenas localmente (fora dos backups).</string>
+
+    <string name="ai_data_management_section">Gerenciamento e redefinição</string>
+    <string name="ai_data_clear_drafts">Limpar rascunhos inacabados</string>
+    <string name="ai_data_clear_drafts_desc">Remover trechos parciais mantendo as traduções concluídas</string>
+    <string name="ai_data_clear_drafts_confirm_title">Limpar todos os rascunhos inacabados?</string>
+    <string name="ai_data_clear_drafts_confirm_message">Serão removidos %2$d trechos de rascunho de %1$d novels (cerca de %3$s). Traduções concluídas, glossários e estatísticas de IA serão mantidos.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">As tarefas ativas serão interrompidas antes de remover %1$d trechos de rascunho. Traduções concluídas, glossários e estatísticas serão mantidos.</string>
+    <string name="ai_data_clear_drafts_done">Rascunhos inacabados limpos</string>
+    <string name="ai_data_clear_story_bibles">Limpar todos os glossários</string>
+    <string name="ai_data_clear_story_bibles_desc">Excluir todos os termos e resumos de novels e séries</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Limpar todos os glossários?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">Serão excluídos permanentemente %1$d glossários (%2$d termos, incluindo edições manuais). Traduções salvas e estatísticas de IA não serão afetadas.</string>
+    <string name="ai_data_clear_story_bibles_done">Todos os glossários foram limpos</string>
+    <string name="ai_data_reset_stats">Redefinir estatísticas de IA</string>
+    <string name="ai_data_reset_stats_desc">Zerar tokens acumulados, solicitações e detalhes por modelo</string>
+    <string name="ai_data_reset_stats_confirm_title">Redefinir estatísticas de IA?</string>
+    <string name="ai_data_reset_stats_confirm_message">Isso zerará tokens acumulados, solicitações, caracteres processados e estatísticas por modelo neste dispositivo. Traduções salvas e glossários não serão excluídos.</string>
+    <string name="ai_data_reset_stats_confirm_button">Redefinir</string>
+    <string name="ai_data_reset_stats_done">Estatísticas de IA redefinidas</string>
+    <string name="ai_data_delete_all_translations">Excluir todas as traduções</string>
+    <string name="ai_data_delete_all_translations_desc">Excluir todas as traduções locais e rascunhos (mantém glossários e estatísticas)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Excluir todas as traduções locais?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">Serão excluídas permanentemente %1$d traduções salvas e %2$d trechos de rascunho (cerca de %3$s). Itens prontos em Ler mais tarde voltarão para Salvo sem retradução automática. Glossários e estatísticas de IA serão mantidos.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">As tarefas ativas serão interrompidas e a fila pausada antes de excluir permanentemente %1$d traduções salvas e %2$d trechos de rascunho (cerca de %3$s). Itens prontos voltarão para Salvo. Glossários e estatísticas de IA serão mantidos.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Excluir tudo</string>
+    <string name="ai_data_delete_all_translations_done">Todas as traduções locais foram excluídas</string>
+</resources>

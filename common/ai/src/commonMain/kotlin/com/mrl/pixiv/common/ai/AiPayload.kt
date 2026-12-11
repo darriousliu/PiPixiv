@@ -26,8 +26,30 @@ data class AiTextRequest(
     val generationTimeoutMillis: Long = AI_GENERATION_TIMEOUT_MILLIS,
 )
 
+/** 单次 AI 请求返回的 Token 用量明细；未返回的字段为 0。 */
+data class AiTokenUsage(
+    val inputTokens: Long = 0L,
+    val outputTokens: Long = 0L,
+    val totalTokens: Long = 0L,
+    val cachedInputTokens: Long = 0L,
+    val reasoningTokens: Long = 0L,
+) {
+    /** 是否至少包含一项大于 0 的有效 Token 字段。 */
+    val hasAnyTokens: Boolean
+        get() = inputTokens > 0L ||
+            outputTokens > 0L ||
+            totalTokens > 0L ||
+            cachedInputTokens > 0L ||
+            reasoningTokens > 0L
+
+    /** 优先使用接口返回的总 Token 数，缺省时按输入与输出之和回退。 */
+    val resolvedTotalTokens: Long
+        get() = if (totalTokens > 0L) totalTokens else (inputTokens + outputTokens)
+}
+
 data class AiTextResponse(
     val text: String,
+    val usage: AiTokenUsage? = null,
 )
 
 data class AiImageRequest(

@@ -143,10 +143,13 @@ internal fun <T> SettingChoiceGroupRow(
     }
 }
 
-/** 分段设置卡片的配色：容器统一为 surfaceContainer，其余沿用默认映射。 */
+/** 分段设置卡片的配色：容器统一为 surfaceContainer，禁用态也保持卡片轮廓，仅弱化前景。 */
 @Composable
 internal fun settingSegmentColors(): ListItemColors =
-    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+    ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )
 
 /** 取当前分段行的形状，组外按单行处理。 */
 @Composable

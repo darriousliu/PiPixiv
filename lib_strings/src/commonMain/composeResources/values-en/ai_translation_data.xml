@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Data &amp; usage</string>
+    <string name="ai_translation_data_title">Translation data &amp; usage</string>
+    <string name="ai_translation_data_entry_empty">View local translation storage, AI usage stats, and cleanup tools</string>
+    <string name="ai_translation_data_entry_summary">%1$d translations · %2$s · %3$s tokens</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d translations · %2$s · %3$d requests</string>
+    <string name="ai_translation_data_storage_entry_empty">No local translation cache</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d translations · ~%2$s</string>
+
+    <string name="ai_data_local_section">Local translation data</string>
+    <string name="ai_data_cached_translations_label">Saved translations</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">~%1$s · %2$s chars</string>
+    <string name="ai_data_cached_translations_detail_multilang">~%1$s · %2$d langs · %3$s chars</string>
+    <string name="ai_data_drafts_label">Resume drafts</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d chunks · ~%2$s</string>
+    <string name="ai_data_drafts_empty">No unfinished drafts</string>
+    <string name="ai_data_story_bibles_label">Glossaries</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d terms · ~%2$s</string>
+    <string name="ai_data_story_bibles_empty">No glossaries yet</string>
+    <string name="ai_data_read_later_label">Read-later queue</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Pending %1$d · Ready %2$d · Failed %3$d</string>
+    <string name="ai_data_read_later_idle">Queue idle</string>
+
+    <string name="ai_data_usage_section">AI usage statistics</string>
+    <string name="ai_data_total_tokens_label">Total tokens</string>
+    <string name="ai_data_stats_since">Since %1$s</string>
+    <string name="ai_data_stats_not_recorded">No records yet</string>
+    <string name="ai_data_tokens_unreported">Tokens not reported by provider</string>
+    <string name="ai_data_input_tokens_label">Input</string>
+    <string name="ai_data_output_tokens_label">Output</string>
+    <string name="ai_data_cached_tokens_label">Cached</string>
+    <string name="ai_data_reasoning_tokens_label">Reasoning</string>
+    <string name="ai_data_requests_label">Requests</string>
+    <string name="ai_data_requests_value">%1$s (%2$s ok / %3$s failed)</string>
+    <string name="ai_data_completed_novels_label">Completed novels</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Characters</string>
+    <string name="ai_data_processed_chars_value">Source %1$s / Output %2$s</string>
+    <string name="ai_data_model_breakdown_section">Usage by model</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s requests · %3$s chars</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s requests (%3$s failed)</string>
+    <string name="ai_data_model_tokens_subline">In %1$s / Out %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">No token data</string>
+    <string name="ai_data_usage_footnote">Tracks AI translation and glossary extraction requests made on this device from this version onward. Token counts reflect provider responses and stay on this device (excluded from backups).</string>
+
+    <string name="ai_data_management_section">Manage &amp; reset</string>
+    <string name="ai_data_clear_drafts">Clear unfinished drafts</string>
+    <string name="ai_data_clear_drafts_desc">Remove leftover partial chunks while keeping completed translations</string>
+    <string name="ai_data_clear_drafts_confirm_title">Clear all unfinished drafts?</string>
+    <string name="ai_data_clear_drafts_confirm_message">This will clear %2$d draft chunks across %1$d novels (~%3$s). Completed translations, glossaries, and AI usage stats will be kept.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">Active translation tasks will be stopped before clearing %1$d draft chunks. Completed translations, glossaries, and usage stats will be kept.</string>
+    <string name="ai_data_clear_drafts_done">All unfinished drafts cleared</string>
+    <string name="ai_data_clear_story_bibles">Clear all glossaries</string>
+    <string name="ai_data_clear_story_bibles_desc">Delete all novel and series glossary terms and story summaries</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Clear all glossaries?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">This will permanently delete %1$d glossaries (%2$d terms, including manually edited entries). Saved translations and AI usage stats will not be affected.</string>
+    <string name="ai_data_clear_story_bibles_done">All glossaries cleared</string>
+    <string name="ai_data_reset_stats">Reset AI usage statistics</string>
+    <string name="ai_data_reset_stats_desc">Zero out cumulative tokens, request counts, and per-model breakdown</string>
+    <string name="ai_data_reset_stats_confirm_title">Reset AI usage statistics?</string>
+    <string name="ai_data_reset_stats_confirm_message">This will clear cumulative token counts, requests, processed characters, and per-model stats on this device and restart the tracking period. Saved translations and glossaries will not be deleted.</string>
+    <string name="ai_data_reset_stats_confirm_button">Reset stats</string>
+    <string name="ai_data_reset_stats_done">AI usage statistics reset</string>
+    <string name="ai_data_delete_all_translations">Delete all translations</string>
+    <string name="ai_data_delete_all_translations_desc">Delete all local saved translations and unfinished drafts (keeps glossaries &amp; stats)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Delete all local translations?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">This will permanently delete %1$d saved translations and %2$d draft chunks (~%3$s). Ready read-later items will revert to saved without auto-retranslating. Glossaries and AI usage stats will be kept.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Active translation tasks will be stopped and the background queue paused before permanently deleting %1$d saved translations and %2$d draft chunks (~%3$s). Ready read-later items will revert to saved. Glossaries and AI usage stats will be kept.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Delete all</string>
+    <string name="ai_data_delete_all_translations_done">All local translations deleted</string>
+</resources>

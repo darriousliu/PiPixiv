@@ -7,10 +7,13 @@ import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageStatsEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockCommentEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockIllustEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
@@ -27,13 +30,15 @@ import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
         NovelTranslationEntity::class,
         NovelTranslationChunkEntity::class,
         NovelStoryBibleEntity::class,
+        AiUsageStatsEntity::class,
+        AiUsageMetaEntity::class,
         BlockIllustEntity::class,
         BlockNovelEntity::class,
         BlockTagEntity::class,
         BlockCommentEntity::class,
         BlockUserEntity::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 @ConstructedBy(PixivDatabaseConstructor::class)
@@ -41,6 +46,7 @@ abstract class PixivDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao
     abstract fun novelTranslationDao(): NovelTranslationDao
     abstract fun novelStoryBibleDao(): NovelStoryBibleDao
+    abstract fun aiUsageDao(): AiUsageDao
     abstract fun blockContentDao(): BlockContentDao
 
     companion object {
@@ -370,6 +376,42 @@ abstract class PixivDatabase : RoomDatabase() {
                         summaryTail TEXT NOT NULL,
                         updatedAtMillis INTEGER NOT NULL,
                         PRIMARY KEY(scopeKey, targetLanguage)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_usage_stats (
+                        provider TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        requestCount INTEGER NOT NULL,
+                        successCount INTEGER NOT NULL,
+                        failureCount INTEGER NOT NULL,
+                        inputTokens INTEGER NOT NULL,
+                        outputTokens INTEGER NOT NULL,
+                        totalTokens INTEGER NOT NULL,
+                        cachedInputTokens INTEGER NOT NULL,
+                        reasoningTokens INTEGER NOT NULL,
+                        usageReportedCount INTEGER NOT NULL,
+                        sourceChars INTEGER NOT NULL,
+                        outputChars INTEGER NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(provider, model)
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_usage_meta (
+                        id INTEGER NOT NULL,
+                        statsSinceMillis INTEGER NOT NULL,
+                        completedNovelsCount INTEGER NOT NULL,
+                        PRIMARY KEY(id)
                     )
                     """.trimIndent()
                 )

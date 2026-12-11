@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Datos y uso</string>
+    <string name="ai_translation_data_title">Datos de traducción y uso</string>
+    <string name="ai_translation_data_entry_empty">Ver almacenamiento local, estadísticas de IA y opciones de limpieza</string>
+    <string name="ai_translation_data_entry_summary">%1$d traducciones · %2$s · %3$s tokens</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d traducciones · %2$s · %3$d solicitudes</string>
+    <string name="ai_translation_data_storage_entry_empty">Sin caché local de traducciones</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d traducciones · aprox. %2$s</string>
+
+    <string name="ai_data_local_section">Datos locales de traducción</string>
+    <string name="ai_data_cached_translations_label">Traducciones guardadas</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">aprox. %1$s · %2$s caract.</string>
+    <string name="ai_data_cached_translations_detail_multilang">aprox. %1$s · %2$d idiomas · %3$s caract.</string>
+    <string name="ai_data_drafts_label">Borradores</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d fragmentos · aprox. %2$s</string>
+    <string name="ai_data_drafts_empty">Sin borradores pendientes</string>
+    <string name="ai_data_story_bibles_label">Glosarios</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d términos · aprox. %2$s</string>
+    <string name="ai_data_story_bibles_empty">Sin glosarios aún</string>
+    <string name="ai_data_read_later_label">Cola de Leer más tarde</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Pendientes %1$d · Listos %2$d · Error %3$d</string>
+    <string name="ai_data_read_later_idle">Cola inactiva</string>
+
+    <string name="ai_data_usage_section">Estadísticas de uso de IA</string>
+    <string name="ai_data_total_tokens_label">Tokens totales</string>
+    <string name="ai_data_stats_since">Desde %1$s</string>
+    <string name="ai_data_stats_not_recorded">Sin registros aún</string>
+    <string name="ai_data_tokens_unreported">El proveedor no devolvió tokens</string>
+    <string name="ai_data_input_tokens_label">Entrada</string>
+    <string name="ai_data_output_tokens_label">Salida</string>
+    <string name="ai_data_cached_tokens_label">En caché</string>
+    <string name="ai_data_reasoning_tokens_label">Razonamiento</string>
+    <string name="ai_data_requests_label">Solicitudes</string>
+    <string name="ai_data_requests_value">%1$s (%2$s bien / %3$s fallidas)</string>
+    <string name="ai_data_completed_novels_label">Novelas traducidas</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Caracteres</string>
+    <string name="ai_data_processed_chars_value">Origen %1$s / Salida %2$s</string>
+    <string name="ai_data_model_breakdown_section">Uso por modelo</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s solicitudes · %3$s caract.</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s solicitudes (%3$s fallidas)</string>
+    <string name="ai_data_model_tokens_subline">Ent. %1$s / Sal. %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Sin datos de tokens</string>
+    <string name="ai_data_usage_footnote">Registra las llamadas de traducción y extracción de glosarios en este dispositivo desde esta versión. Los tokens dependen de la respuesta del proveedor y se guardan solo localmente (excluidos de copias de seguridad).</string>
+
+    <string name="ai_data_management_section">Gestión y restablecimiento</string>
+    <string name="ai_data_clear_drafts">Limpiar borradores incompletos</string>
+    <string name="ai_data_clear_drafts_desc">Eliminar fragmentos parciales conservando las traducciones completadas</string>
+    <string name="ai_data_clear_drafts_confirm_title">¿Limpiar todos los borradores incompletos?</string>
+    <string name="ai_data_clear_drafts_confirm_message">Se eliminarán %2$d fragmentos de borrador de %1$d novelas (aprox. %3$s). Las traducciones completadas, glosarios y estadísticas de IA se conservarán.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">Se detendrán las tareas activas antes de eliminar %1$d fragmentos de borrador. Las traducciones completadas, glosarios y estadísticas se conservarán.</string>
+    <string name="ai_data_clear_drafts_done">Borradores incompletos eliminados</string>
+    <string name="ai_data_clear_story_bibles">Vaciar todos los glosarios</string>
+    <string name="ai_data_clear_story_bibles_desc">Eliminar todos los términos y resúmenes de novelas y series</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">¿Vaciar todos los glosarios?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">Se eliminarán permanentemente %1$d glosarios (%2$d términos, incluidas las ediciones manuales). Las traducciones guardadas y estadísticas de IA no se verán afectadas.</string>
+    <string name="ai_data_clear_story_bibles_done">Todos los glosarios han sido vaciados</string>
+    <string name="ai_data_reset_stats">Restablecer estadísticas de IA</string>
+    <string name="ai_data_reset_stats_desc">Poner a cero los tokens, solicitudes y desglose por modelo</string>
+    <string name="ai_data_reset_stats_confirm_title">¿Restablecer estadísticas de IA?</string>
+    <string name="ai_data_reset_stats_confirm_message">Se pondrán a cero los tokens acumulados, solicitudes, caracteres procesados y estadísticas por modelo en este dispositivo. Las traducciones guardadas y glosarios no se eliminarán.</string>
+    <string name="ai_data_reset_stats_confirm_button">Restablecer</string>
+    <string name="ai_data_reset_stats_done">Estadísticas de IA restablecidas</string>
+    <string name="ai_data_delete_all_translations">Eliminar todas las traducciones</string>
+    <string name="ai_data_delete_all_translations_desc">Eliminar todas las traducciones locales y borradores (conserva glosarios y estadísticas)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">¿Eliminar todas las traducciones locales?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">Se eliminarán permanentemente %1$d traducciones guardadas y %2$d fragmentos de borrador (aprox. %3$s). Los elementos listos de Leer más tarde volverán a Guardado sin retraducirse automáticamente. Los glosarios y estadísticas de IA se conservarán.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Se detendrán las tareas activas y se pausará la cola en segundo plano antes de eliminar permanentemente %1$d traducciones guardadas y %2$d fragmentos de borrador (aprox. %3$s). Los elementos listos volverán a Guardado. Los glosarios y estadísticas de IA se conservarán.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Eliminar todo</string>
+    <string name="ai_data_delete_all_translations_done">Todas las traducciones locales eliminadas</string>
+</resources>

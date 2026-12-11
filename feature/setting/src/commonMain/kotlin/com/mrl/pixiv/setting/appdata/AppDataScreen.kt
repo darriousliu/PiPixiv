@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -19,14 +20,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
+import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.strings.ai_translation_data_storage_entry_empty
+import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary
+import com.mrl.pixiv.strings.ai_translation_data_title
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.clear_cache
@@ -59,6 +65,7 @@ fun AppDataScreen(
     val state = viewModel.asState()
     val hasPendingRecovery by viewModel.hasPendingRecovery.collectAsStateWithLifecycle()
     val historyImportRequest by viewModel.historyImportRequest.collectAsStateWithLifecycle()
+    val translationDataSnapshot by viewModel.translationDataSnapshot.collectAsStateWithLifecycle()
 
     val exportLauncher = rememberFileSaverLauncher(
         dialogSettings = FileKitDialogSettings.createDefault()
@@ -83,8 +90,10 @@ fun AppDataScreen(
         },
         onImport = { importLauncher.launch() },
         onClearCache = viewModel::clearCache,
+        onOpenTranslationData = navigationManager::navigateToAiTranslationDataScreen,
         onBack = navigationManager::popBackStack,
         modifier = modifier,
+        translationDataSnapshot = translationDataSnapshot,
         onRecover = if (hasPendingRecovery) {
             { navigationManager.navigate(Destination.DataRecovery()) }
         } else {
@@ -137,8 +146,10 @@ internal fun AppDataContent(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onClearCache: () -> Unit,
+    onOpenTranslationData: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    translationDataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
     onRecover: (() -> Unit)? = null,
     migrationContent: @Composable () -> Unit = {},
 ) {
@@ -182,6 +193,23 @@ internal fun AppDataContent(
                         title = stringResource(RStrings.clear_cache, cacheSize),
                         icon = Icons.Rounded.Delete,
                         onClick = rememberThrottleClick(onClick = onClearCache),
+                    )
+                }
+                item {
+                    val translationSummary = if (translationDataSnapshot.translations.translationCount > 0) {
+                        stringResource(
+                            RStrings.ai_translation_data_storage_entry_summary,
+                            translationDataSnapshot.translations.translationCount,
+                            translationDataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                        )
+                    } else {
+                        stringResource(RStrings.ai_translation_data_storage_entry_empty)
+                    }
+                    SettingRow(
+                        title = stringResource(RStrings.ai_translation_data_title),
+                        icon = Icons.Rounded.Translate,
+                        onClick = rememberThrottleClick(onClick = onOpenTranslationData),
+                        supportingContent = { Text(translationSummary) },
                     )
                 }
             }

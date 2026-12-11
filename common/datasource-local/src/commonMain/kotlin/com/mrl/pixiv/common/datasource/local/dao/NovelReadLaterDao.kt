@@ -201,6 +201,22 @@ interface NovelReadLaterDao {
 
     @Query(
         """
+        UPDATE novel_read_later
+        SET state = 'SAVED',
+            sourceMd5 = '',
+            attemptToken = '',
+            lastError = NULL,
+            updatedAtMillis = :updatedAtMillis
+        WHERE userId = :userId AND state = 'READY'
+        """
+    )
+    suspend fun downgradeReadyToSaved(
+        userId: Long,
+        updatedAtMillis: Long,
+    ): Int
+
+    @Query(
+        """
         DELETE FROM novel_read_later
         WHERE userId = :userId AND novelId = :novelId AND targetLanguage = :targetLanguage
         """

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">البيانات والاستخدام</string>
+    <string name="ai_translation_data_title">بيانات الترجمة والاستخدام</string>
+    <string name="ai_translation_data_entry_empty">عرض تخزين الترجمات المحلية وإحصائيات الذكاء الاصطناعي وخيارات التنظيف</string>
+    <string name="ai_translation_data_entry_summary">%1$d ترجمة · %2$s · %3$s رمز</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d ترجمة · %2$s · %3$d طلب</string>
+    <string name="ai_translation_data_storage_entry_empty">لا يوجد تخزين مؤقت محلي للترجمات</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d ترجمة · حوالي %2$s</string>
+
+    <string name="ai_data_local_section">بيانات الترجمة المحلية</string>
+    <string name="ai_data_cached_translations_label">الترجمات المحفوظة</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">حوالي %1$s · %2$s حرف</string>
+    <string name="ai_data_cached_translations_detail_multilang">حوالي %1$s · %2$d لغة · %3$s حرف</string>
+    <string name="ai_data_drafts_label">مسودات الاستئناف</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d جزء · حوالي %2$s</string>
+    <string name="ai_data_drafts_empty">لا توجد مسودات غير مكتملة</string>
+    <string name="ai_data_story_bibles_label">قواميس المصطلحات</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d مصطلح · حوالي %2$s</string>
+    <string name="ai_data_story_bibles_empty">لا توجد قواميس بعد</string>
+    <string name="ai_data_read_later_label">قائمة القراءة لاحقاً</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">قيد الانتظار %1$d · جاهز %2$d · فشل %3$d</string>
+    <string name="ai_data_read_later_idle">القائمة خاملة</string>
+
+    <string name="ai_data_usage_section">إحصائيات استخدام الذكاء الاصطناعي</string>
+    <string name="ai_data_total_tokens_label">إجمالي الرموز</string>
+    <string name="ai_data_stats_since">منذ %1$s</string>
+    <string name="ai_data_stats_not_recorded">لا توجد سجلات بعد</string>
+    <string name="ai_data_tokens_unreported">لم يُرجع المزوّد عدد الرموز</string>
+    <string name="ai_data_input_tokens_label">الإدخال</string>
+    <string name="ai_data_output_tokens_label">الإخراج</string>
+    <string name="ai_data_cached_tokens_label">ذاكرة التخزين</string>
+    <string name="ai_data_reasoning_tokens_label">الاستدلال</string>
+    <string name="ai_data_requests_label">الطلبات</string>
+    <string name="ai_data_requests_value">%1$s (نجاح %2$s / فشل %3$s)</string>
+    <string name="ai_data_completed_novels_label">الروايات المترجمة</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">الأحرف المعالجة</string>
+    <string name="ai_data_processed_chars_value">الأصل %1$s / الترجمة %2$s</string>
+    <string name="ai_data_model_breakdown_section">الاستخدام حسب النموذج</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s طلب · %3$s حرف</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s طلب (فشل %3$s)</string>
+    <string name="ai_data_model_tokens_subline">دخول %1$s / خروج %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">لا توجد بيانات رموز</string>
+    <string name="ai_data_usage_footnote">يتتبع طلبات الترجمة واستخراج المصطلحات على هذا الجهاز بدءاً من هذا الإصدار فقط. تعتمد أعداد الرموز على استجابة المزوّد وتبقى محلياً دون تضمينها في النسخ الاحتياطي.</string>
+
+    <string name="ai_data_management_section">الإدارة وإعادة التعيين</string>
+    <string name="ai_data_clear_drafts">مسح المسودات غير المكتملة</string>
+    <string name="ai_data_clear_drafts_desc">حذف الأجزاء المتبقية مع الاحتفاظ بالترجمات المكتملة</string>
+    <string name="ai_data_clear_drafts_confirm_title">مسح جميع المسودات غير المكتملة؟</string>
+    <string name="ai_data_clear_drafts_confirm_message">سيتم مسح %2$d جزء مسودة عبر %1$d رواية (حوالي %3$s). ستبقى الترجمات المكتملة والقواميس وإحصائيات الاستخدام محفوظة.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">سيتم إيقاف مهام الترجمة الجارية قبل مسح %1$d جزء مسودة. ستبقى الترجمات المكتملة والقواميس والإحصائيات محفوظة.</string>
+    <string name="ai_data_clear_drafts_done">تم مسح جميع المسودات غير المكتملة</string>
+    <string name="ai_data_clear_story_bibles">مسح جميع القواميس</string>
+    <string name="ai_data_clear_story_bibles_desc">حذف جميع مصطلحات وملخصات الروايات والسلاسل</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">مسح جميع القواميس؟</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">سيتم حذف %1$d قاموس (%2$d مصطلح، بما فيها التعديلات اليدوية) نهائياً. لن تتأثر الترجمات المحفوظة أو إحصائيات الاستخدام.</string>
+    <string name="ai_data_clear_story_bibles_done">تم مسح جميع القواميس</string>
+    <string name="ai_data_reset_stats">إعادة تعيين إحصائيات الذكاء الاصطناعي</string>
+    <string name="ai_data_reset_stats_desc">تصفير الرموز المتراكمة والطلبات وتفاصيل النماذج</string>
+    <string name="ai_data_reset_stats_confirm_title">إعادة تعيين إحصائيات الذكاء الاصطناعي؟</string>
+    <string name="ai_data_reset_stats_confirm_message">سيتم تصفير الرموز المتراكمة والطلبات والأحرف المعالجة وتفاصيل النماذج على هذا الجهاز وإعادة بدء فترة الإحصاء. لن تُحذف الترجمات المحفوظة أو القواميس.</string>
+    <string name="ai_data_reset_stats_confirm_button">إعادة التعيين</string>
+    <string name="ai_data_reset_stats_done">تمت إعادة تعيين إحصائيات الذكاء الاصطناعي</string>
+    <string name="ai_data_delete_all_translations">حذف جميع الترجمات</string>
+    <string name="ai_data_delete_all_translations_desc">حذف جميع الترجمات المحلية والمسودات (مع الإبقاء على القواميس والإحصائيات)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">حذف جميع الترجمات المحلية؟</string>
+    <string name="ai_data_delete_all_translations_confirm_message">سيتم حذف %1$d ترجمة محفوظة و%2$d جزء مسودة (حوالي %3$s) نهائياً. ستعود العناصر الجاهزة في القراءة لاحقاً إلى حالة محفوظ دون إعادة ترجمة تلقائية. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">سيتم إيقاف المهام الجارية وإيقاف القائمة الخلفية مؤقتاً قبل حذف %1$d ترجمة محفوظة و%2$d جزء مسودة (حوالي %3$s) نهائياً. ستعود العناصر الجاهزة إلى حالة محفوظ. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">حذف الكل</string>
+    <string name="ai_data_delete_all_translations_done">تم حذف جميع الترجمات المحلية</string>
+</resources>

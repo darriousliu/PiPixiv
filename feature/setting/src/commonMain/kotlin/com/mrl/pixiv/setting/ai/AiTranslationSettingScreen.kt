@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
@@ -54,10 +55,13 @@ import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.icons.rounded.History
 import com.mrl.pixiv.common.icons.rounded.NetworkCheck
 import com.mrl.pixiv.common.icons.rounded.Storage
+import com.mrl.pixiv.common.repository.AiTranslationDataRepository
+import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -69,6 +73,7 @@ import com.mrl.pixiv.setting.components.maskSecret
 import com.mrl.pixiv.strings.ai_advanced_group
 import com.mrl.pixiv.strings.ai_api_key
 import com.mrl.pixiv.strings.ai_connection_group
+import com.mrl.pixiv.strings.ai_data_and_usage_group
 import com.mrl.pixiv.strings.ai_endpoint
 import com.mrl.pixiv.strings.ai_endpoint_credentials_not_allowed
 import com.mrl.pixiv.strings.ai_endpoint_invalid
@@ -108,6 +113,10 @@ import com.mrl.pixiv.strings.ai_refresh_models
 import com.mrl.pixiv.strings.ai_request_group
 import com.mrl.pixiv.strings.ai_timeout_unit_seconds
 import com.mrl.pixiv.strings.ai_timeout_value_seconds
+import com.mrl.pixiv.strings.ai_translation_data_entry_empty
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary_no_tokens
+import com.mrl.pixiv.strings.ai_translation_data_title
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
@@ -132,8 +141,12 @@ fun AiTranslationSettingScreen(
     modifier: Modifier = Modifier,
     navigationManager: NavigationManager = currentNavigationManager(),
     modelCatalogService: AiModelCatalogService = koinInject(),
+    translationDataRepository: AiTranslationDataRepository = koinInject(),
 ) {
     val userPreference by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle()
+    val dataSnapshot by translationDataRepository.observeSnapshot().collectAsStateWithLifecycle(
+        initialValue = AiTranslationDataSnapshot(),
+    )
 
     AiTranslationSettingContent(
         currentConfig = userPreference.aiTranslationConfig,
@@ -151,7 +164,9 @@ fun AiTranslationSettingScreen(
             }
         },
         fetchModels = modelCatalogService::fetchModels,
+        onOpenTranslationData = navigationManager::navigateToAiTranslationDataScreen,
         modifier = modifier,
+        dataSnapshot = dataSnapshot,
     )
 }
 
@@ -167,7 +182,9 @@ internal fun AiTranslationSettingContent(
     onBack: () -> Unit,
     onSave: (AiTranslationConfig, Boolean) -> Unit,
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
+    onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
+    dataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
 ) {
     var editing by rememberSaveable { mutableStateOf<AiTranslationField?>(null) }
     var pendingProvider by rememberSaveable { mutableStateOf<AiProvider?>(null) }
@@ -354,6 +371,35 @@ internal fun AiTranslationSettingContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
+                    )
+                }
+            }
+
+            SettingGroup(title = stringResource(RStrings.ai_data_and_usage_group)) {
+                item {
+                    val hasSummary = dataSnapshot.translations.translationCount > 0 ||
+                        dataSnapshot.usage.totalRequests > 0L
+                    val summaryText = when {
+                        !hasSummary -> stringResource(RStrings.ai_translation_data_entry_empty)
+                        dataSnapshot.usage.hasReportedTokens -> stringResource(
+                            RStrings.ai_translation_data_entry_summary,
+                            dataSnapshot.translations.translationCount,
+                            dataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                            formatCompactCount(dataSnapshot.usage.totalTokens),
+                        )
+
+                        else -> stringResource(
+                            RStrings.ai_translation_data_entry_summary_no_tokens,
+                            dataSnapshot.translations.translationCount,
+                            dataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                            dataSnapshot.usage.totalRequests,
+                        )
+                    }
+                    SettingRow(
+                        title = stringResource(RStrings.ai_translation_data_title),
+                        icon = Icons.Rounded.Equalizer,
+                        onClick = onOpenTranslationData,
+                        supportingContent = { Text(summaryText) },
                     )
                 }
             }

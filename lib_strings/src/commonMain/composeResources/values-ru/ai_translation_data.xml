@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Данные и расход</string>
+    <string name="ai_translation_data_title">Данные переводов и расход</string>
+    <string name="ai_translation_data_entry_empty">Хранилище переводов, статистика ИИ и очистка</string>
+    <string name="ai_translation_data_entry_summary">%1$d перев. · %2$s · %3$s токенов</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d перев. · %2$s · %3$d запросов</string>
+    <string name="ai_translation_data_storage_entry_empty">Локального кэша переводов нет</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d перев. · около %2$s</string>
+
+    <string name="ai_data_local_section">Локальные данные переводов</string>
+    <string name="ai_data_cached_translations_label">Сохранённые переводы</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">около %1$s · %2$s симв.</string>
+    <string name="ai_data_cached_translations_detail_multilang">около %1$s · %2$d яз. · %3$s симв.</string>
+    <string name="ai_data_drafts_label">Черновики</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d фрагм. · около %2$s</string>
+    <string name="ai_data_drafts_empty">Нет незавершённых черновиков</string>
+    <string name="ai_data_story_bibles_label">Глоссарии</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d терм. · около %2$s</string>
+    <string name="ai_data_story_bibles_empty">Глоссариев пока нет</string>
+    <string name="ai_data_read_later_label">Очередь «Читать позже»</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Ожидание %1$d · Готово %2$d · Ошибки %3$d</string>
+    <string name="ai_data_read_later_idle">Очередь пуста</string>
+
+    <string name="ai_data_usage_section">Статистика использования ИИ</string>
+    <string name="ai_data_total_tokens_label">Всего токенов</string>
+    <string name="ai_data_stats_since">С %1$s</string>
+    <string name="ai_data_stats_not_recorded">Нет записей</string>
+    <string name="ai_data_tokens_unreported">Провайдер не вернул токены</string>
+    <string name="ai_data_input_tokens_label">Вход</string>
+    <string name="ai_data_output_tokens_label">Выход</string>
+    <string name="ai_data_cached_tokens_label">Из кэша</string>
+    <string name="ai_data_reasoning_tokens_label">Рассуждение</string>
+    <string name="ai_data_requests_label">Запросы</string>
+    <string name="ai_data_requests_value">%1$s (успешно %2$s / ошибок %3$s)</string>
+    <string name="ai_data_completed_novels_label">Завершено новелл</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Символы</string>
+    <string name="ai_data_processed_chars_value">Оригинал %1$s / Перевод %2$s</string>
+    <string name="ai_data_model_breakdown_section">Расход по моделям</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s запросов · %3$s симв.</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s запросов (ошибок %3$s)</string>
+    <string name="ai_data_model_tokens_subline">Вх. %1$s / Вых. %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Нет данных о токенах</string>
+    <string name="ai_data_usage_footnote">Учитываются только запросы перевода и извлечения глоссариев на этом устройстве начиная с данной версии. Данные о токенах берутся из ответов сервера, хранятся локально и не включаются в резервные копии.</string>
+
+    <string name="ai_data_management_section">Управление и сброс</string>
+    <string name="ai_data_clear_drafts">Очистить незавершённые черновики</string>
+    <string name="ai_data_clear_drafts_desc">Удалить оставшиеся частичные фрагменты, сохранив готовые переводы</string>
+    <string name="ai_data_clear_drafts_confirm_title">Очистить все незавершённые черновики?</string>
+    <string name="ai_data_clear_drafts_confirm_message">Будет удалено %2$d фрагментов черновиков из %1$d новелл (около %3$s). Готовые переводы, глоссарии и статистика ИИ сохранятся.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">Активные задачи перевода будут остановлены перед очисткой %1$d фрагментов черновиков. Готовые переводы, глоссарии и статистика сохранятся.</string>
+    <string name="ai_data_clear_drafts_done">Незавершённые черновики очищены</string>
+    <string name="ai_data_clear_story_bibles">Очистить все глоссарии</string>
+    <string name="ai_data_clear_story_bibles_desc">Удалить все термины и краткие пересказы новелл и серий</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Очистить все глоссарии?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">Будет безвозвратно удалено %1$d глоссариев (%2$d терминов, включая ручные правки). Сохранённые переводы и статистика ИИ не пострадают.</string>
+    <string name="ai_data_clear_story_bibles_done">Все глоссарии очищены</string>
+    <string name="ai_data_reset_stats">Сбросить статистику ИИ</string>
+    <string name="ai_data_reset_stats_desc">Обнулить счётчики токенов, запросов и статистику по моделям</string>
+    <string name="ai_data_reset_stats_confirm_title">Сбросить статистику ИИ?</string>
+    <string name="ai_data_reset_stats_confirm_message">Все накопленные токены, запросы, обработанные символы и статистика по моделям на этом устройстве будут обнулены. Сохранённые переводы и глоссарии останутся на месте.</string>
+    <string name="ai_data_reset_stats_confirm_button">Сбросить</string>
+    <string name="ai_data_reset_stats_done">Статистика ИИ сброшена</string>
+    <string name="ai_data_delete_all_translations">Удалить все переводы</string>
+    <string name="ai_data_delete_all_translations_desc">Удалить все локальные переводы и черновики (глоссарии и статистика сохранятся)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Удалить все локальные переводы?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">Будет безвозвратно удалено %1$d сохранённых переводов и %2$d фрагментов черновиков (около %3$s). Готовые записи в «Читать позже» вернутся в статус «Сохранено» без автоматического повторного перевода. Глоссарии и статистика ИИ сохранятся.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Активные задачи будут остановлены, а фоновая очередь приостановлена перед безвозвратным удалением %1$d сохранённых переводов и %2$d фрагментов черновиков (около %3$s). Готовые записи вернутся в статус «Сохранено». Глоссарии и статистика ИИ сохранятся.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Удалить всё</string>
+    <string name="ai_data_delete_all_translations_done">Все локальные переводы удалены</string>
+</resources>

@@ -201,6 +201,17 @@ class NovelReadLaterRepository(
         taskOwnershipMutex.withLock { block() }
     }
 
+    /** 将当前账号稍后读队列中所有「已就绪」条目回退为「已保存」，防止清空本地译文后仍误标已译好或自动重译。 */
+    suspend fun downgradeAllReadyToSaved() {
+        taskOwnershipMutex.withLock {
+            val account = databases.current.value ?: return@withLock
+            account.db.novelReadLaterDao().downgradeReadyToSaved(
+                userId = account.userId,
+                updatedAtMillis = currentTimeMillis(),
+            )
+        }
+    }
+
     suspend fun cancelAccountWork(userId: Long) {
         val job = taskOwnershipMutex.withLock {
             check(databases.current.value?.userId != userId) { "The account queue is still active." }

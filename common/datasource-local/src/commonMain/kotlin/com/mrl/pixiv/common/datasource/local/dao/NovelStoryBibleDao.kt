@@ -35,4 +35,10 @@ interface NovelStoryBibleDao {
         scopeKey: String,
         targetLanguage: String,
     )
+
+    @Query("SELECT * FROM novel_story_bible ORDER BY updatedAtMillis DESC")
+    fun observeAll(): Flow<List<NovelStoryBibleEntity>>
+
+    @Query("DELETE FROM novel_story_bible")
+    suspend fun deleteAll()
 }

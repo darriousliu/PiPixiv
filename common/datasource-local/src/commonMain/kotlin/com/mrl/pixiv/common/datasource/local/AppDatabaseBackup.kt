@@ -44,6 +44,9 @@ object AppDatabaseBackup {
             snapshot.execSQL("PRAGMA secure_delete = ON")
             accountTables.forEach { snapshot.execSQL("DROP TABLE IF EXISTS ${it.name}") }
             snapshot.execSQL("DROP TABLE IF EXISTS novel_translation_chunk")
+            // 本机 AI 用量统计仅保留在当前设备，不纳入备份导出。
+            snapshot.execSQL("DROP TABLE IF EXISTS ai_usage_stats")
+            snapshot.execSQL("DROP TABLE IF EXISTS ai_usage_meta")
         }
 
         timing.measure(DatabaseBackupStep.ExportAccountSnapshot) {

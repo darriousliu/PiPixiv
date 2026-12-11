@@ -82,6 +82,20 @@ class Room2DatabaseCompatibilityTest {
                         updatedAtMillis = 300L,
                     )
                 )
+                database.aiUsageDao().recordUsage(
+                    provider = "OPENAI",
+                    model = "gpt-6-luna",
+                    success = true,
+                    inputTokens = 100L,
+                    outputTokens = 50L,
+                    totalTokens = 150L,
+                    cachedInputTokens = 10L,
+                    reasoningTokens = 5L,
+                    usageReported = true,
+                    sourceChars = 200L,
+                    outputChars = 180L,
+                    nowMillis = 400L,
+                )
             }
             withRoomDatabase(file) { database ->
                 assertEquals(
@@ -97,8 +111,12 @@ class Room2DatabaseCompatibilityTest {
                     "前文摘要",
                     database.novelStoryBibleDao().get("series:10", "zh-CN")?.summaryTail,
                 )
+                assertEquals(
+                    150L,
+                    database.aiUsageDao().getModelStat("OPENAI", "gpt-6-luna")?.totalTokens,
+                )
             }
-            assertDatabaseVersion(file, 12L)
+            assertDatabaseVersion(file, 13L)
         }
     }
 
@@ -144,7 +162,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 12L)
+            assertDatabaseVersion(file, 13L)
         }
     }
 

@@ -106,6 +106,7 @@ class NovelTranslationCoordinator internal constructor(
     private val translationRepository: NovelTranslationRepository,
     dispatcher: CoroutineDispatcher,
     private val storyBibleRepository: NovelStoryBibleRepository? = null,
+    private val aiUsageRepository: AiUsageRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
@@ -157,7 +158,8 @@ class NovelTranslationCoordinator internal constructor(
         translationService: NovelAiTranslationService,
         translationRepository: NovelTranslationRepository,
         storyBibleRepository: NovelStoryBibleRepository? = null,
-    ) : this(translationService, translationRepository, Dispatchers.IO, storyBibleRepository)
+        aiUsageRepository: AiUsageRepository? = null,
+    ) : this(translationService, translationRepository, Dispatchers.IO, storyBibleRepository, aiUsageRepository)
 
     suspend fun start(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> =
         operationMutex.withLock {
@@ -267,6 +269,52 @@ class NovelTranslationCoordinator internal constructor(
             old?.job?.join()
             synchronized(taskLock) { tasks.remove(key) }
             translationRepository.deleteTranslation(key.novelId, key.targetLanguage)
+        }
+    }
+
+    /** 停止全部进行中的翻译任务并等待收尾，再清空本地全部已完成译文与断点草稿。 */
+    suspend fun deleteAllTranslations() {
+        operationMutex.withLock {
+            val jobs = synchronized(taskLock) {
+                val activeJobs = tasks.values.map { task ->
+                    task.interrupt(NovelTranslationInterruptReason.STOPPED)
+                    task.job
+                }
+                _queuePaused.value = true
+                activeJobs
+            }
+            jobs.forEach { it.cancel() }
+            jobs.forEach { it.join() }
+            synchronized(taskLock) {
+                tasks.clear()
+                publishActiveTasks()
+            }
+            draftCleanup.join()
+            translationRepository.deleteAllTranslationsAndChunks()
+        }
+    }
+
+    /** 清理全部未完成的断点续译草稿；如有进行中任务会先停止并等待退出，无任务时不暂停队列。 */
+    suspend fun clearAllChunkDrafts() {
+        operationMutex.withLock {
+            val runningJobs = synchronized(taskLock) {
+                val active = tasks.values.filter { it.state.value is NovelTranslationTaskState.Running }
+                if (active.isNotEmpty()) {
+                    _queuePaused.value = true
+                }
+                active.map { task ->
+                    task.interrupt(NovelTranslationInterruptReason.STOPPED)
+                    task.job
+                }
+            }
+            runningJobs.forEach { it.cancel() }
+            runningJobs.forEach { it.join() }
+            synchronized(taskLock) {
+                tasks.entries.removeAll { it.value.state.value !is NovelTranslationTaskState.Running }
+                publishActiveTasks()
+            }
+            draftCleanup.join()
+            translationRepository.deleteAllChunkDrafts()
         }
     }
 
@@ -441,6 +489,7 @@ class NovelTranslationCoordinator internal constructor(
                                 sourceMd5 = sourceMd5,
                                 translatedText = translated,
                             )
+                            aiUsageRepository?.recordCompletedNovelTranslation()
                             bodySaved = true
                             translatedBodyForStoryBible = translated
                         }
@@ -635,8 +684,10 @@ fun provideNovelTranslationCoordinator(
     translationService: NovelAiTranslationService,
     translationRepository: NovelTranslationRepository,
     storyBibleRepository: NovelStoryBibleRepository,
+    aiUsageRepository: AiUsageRepository,
 ): NovelTranslationCoordinator = NovelTranslationCoordinator(
     translationService = translationService,
     translationRepository = translationRepository,
     storyBibleRepository = storyBibleRepository,
+    aiUsageRepository = aiUsageRepository,
 )

@@ -23,6 +23,10 @@ fun currentLocalHourMinute(): String {
 fun convertUtcStringToLocalDate(utcString: String): String =
     Instant.parse(utcString).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
 
+/** 将毫秒时间戳格式化为当前本地时区的 YYYY-MM-DD 日期文本。 */
+fun formatLocalDate(epochMillis: Long): String =
+    Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+
 fun convertUtcStringToLocalDateTime(utcString: String): String {
     val currentTimeZone = TimeZone.currentSystemDefault()
     val instant = Instant.parse(utcString)

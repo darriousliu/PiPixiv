@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">데이터 및 사용량</string>
+    <string name="ai_translation_data_title">번역 데이터 및 사용량</string>
+    <string name="ai_translation_data_entry_empty">로컬 번역 저장소, AI 사용량 통계 및 정리 옵션 보기</string>
+    <string name="ai_translation_data_entry_summary">번역 %1$d편 · %2$s · %3$s 토큰</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">번역 %1$d편 · %2$s · 요청 %3$d회</string>
+    <string name="ai_translation_data_storage_entry_empty">저장된 로컬 번역 캐시 없음</string>
+    <string name="ai_translation_data_storage_entry_summary">번역 %1$d편 · 약 %2$s</string>
+
+    <string name="ai_data_local_section">로컬 번역 데이터</string>
+    <string name="ai_data_cached_translations_label">저장된 번역</string>
+    <string name="ai_data_cached_translations_value">%1$d편</string>
+    <string name="ai_data_cached_translations_detail">약 %1$s · %2$s자</string>
+    <string name="ai_data_cached_translations_detail_multilang">약 %1$s · %2$d개 언어 · %3$s자</string>
+    <string name="ai_data_drafts_label">이어하기 임시 저장</string>
+    <string name="ai_data_drafts_value">%1$d편</string>
+    <string name="ai_data_drafts_detail">청크 %1$d개 · 약 %2$s</string>
+    <string name="ai_data_drafts_empty">미완료 임시 저장 없음</string>
+    <string name="ai_data_story_bibles_label">용어집</string>
+    <string name="ai_data_story_bibles_value">%1$d개</string>
+    <string name="ai_data_story_bibles_detail">용어 %1$d개 · 약 %2$s</string>
+    <string name="ai_data_story_bibles_empty">용어집 없음</string>
+    <string name="ai_data_read_later_label">나중에 읽기 대기열</string>
+    <string name="ai_data_read_later_value">%1$d개</string>
+    <string name="ai_data_read_later_detail">대기 %1$d · 완료 %2$d · 실패 %3$d</string>
+    <string name="ai_data_read_later_idle">대기열 비어 있음</string>
+
+    <string name="ai_data_usage_section">AI 사용량 통계</string>
+    <string name="ai_data_total_tokens_label">누적 토큰</string>
+    <string name="ai_data_stats_since">%1$s부터</string>
+    <string name="ai_data_stats_not_recorded">기록 없음</string>
+    <string name="ai_data_tokens_unreported">공급자가 토큰 정보를 반환하지 않음</string>
+    <string name="ai_data_input_tokens_label">입력</string>
+    <string name="ai_data_output_tokens_label">출력</string>
+    <string name="ai_data_cached_tokens_label">캐시 적중</string>
+    <string name="ai_data_reasoning_tokens_label">추론</string>
+    <string name="ai_data_requests_label">요청 수</string>
+    <string name="ai_data_requests_value">%1$s (성공 %2$s / 실패 %3$s)</string>
+    <string name="ai_data_completed_novels_label">번역 완료</string>
+    <string name="ai_data_completed_novels_value">%1$s편</string>
+    <string name="ai_data_processed_chars_label">처리 글자 수</string>
+    <string name="ai_data_processed_chars_value">원문 %1$s / 번역 %2$s</string>
+    <string name="ai_data_model_breakdown_section">모델별 사용량</string>
+    <string name="ai_data_model_row_subtitle">%1$s · 요청 %2$s회 · %3$s자</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · 요청 %2$s회 (실패 %3$s)</string>
+    <string name="ai_data_model_tokens_subline">입력 %1$s / 출력 %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">토큰 정보 없음</string>
+    <string name="ai_data_usage_footnote">이 버전 이후 현재 기기에서 수행된 AI 번역 및 용어 추출 요청만 집계됩니다. 토큰 수는 공급자 응답 기준이며 이 기기에만 보관되고 백업에 포함되지 않습니다.</string>
+
+    <string name="ai_data_management_section">데이터 관리 및 초기화</string>
+    <string name="ai_data_clear_drafts">미완료 임시 저장 정리</string>
+    <string name="ai_data_clear_drafts_desc">중단된 부분 청크만 정리하고 완료된 번역은 유지합니다</string>
+    <string name="ai_data_clear_drafts_confirm_title">미완료 임시 저장을 모두 정리할까요?</string>
+    <string name="ai_data_clear_drafts_confirm_message">%1$d편의 소설에 남은 %2$d개의 임시 청크(약 %3$s)를 정리합니다. 완료된 번역, 용어집 및 AI 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">진행 중인 번역 작업을 먼저 중지한 뒤 %1$d개의 임시 청크를 정리합니다. 완료된 번역, 용어집 및 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_clear_drafts_done">미완료 임시 저장을 모두 정리했습니다</string>
+    <string name="ai_data_clear_story_bibles">모든 용어집 비우기</string>
+    <string name="ai_data_clear_story_bibles_desc">모든 작품 및 시리즈의 용어와 줄거리 요약을 삭제합니다</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">모든 용어집을 비울까요?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">%1$d개의 용어집(총 %2$d개 용어, 직접 편집한 항목 포함)을 영구 삭제합니다. 저장된 번역과 AI 사용량 통계에는 영향이 없습니다.</string>
+    <string name="ai_data_clear_story_bibles_done">모든 용어집을 비웠습니다</string>
+    <string name="ai_data_reset_stats">AI 사용량 통계 초기화</string>
+    <string name="ai_data_reset_stats_desc">누적 토큰, 요청 수 및 모델별 내역을 초기화합니다</string>
+    <string name="ai_data_reset_stats_confirm_title">AI 사용량 통계를 초기화할까요?</string>
+    <string name="ai_data_reset_stats_confirm_message">이 기기에 기록된 누적 토큰, 요청 수, 처리 글자 수 및 모델별 사용량을 초기화하고 집계 시작 시각을 재설정합니다. 저장된 번역과 용어집은 삭제되지 않습니다.</string>
+    <string name="ai_data_reset_stats_confirm_button">통계 초기화</string>
+    <string name="ai_data_reset_stats_done">AI 사용량 통계를 초기화했습니다</string>
+    <string name="ai_data_delete_all_translations">모든 번역 일괄 삭제</string>
+    <string name="ai_data_delete_all_translations_desc">저장된 로컬 번역과 미완료 임시 저장을 모두 삭제합니다 (용어집·통계 유지)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">로컬 번역을 모두 삭제할까요?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">저장된 번역 %1$d편과 임시 청크 %2$d개(약 %3$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아가며 자동 재번역되지 않습니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">진행 중인 번역 작업을 중지하고 백그라운드 대기열을 일시 중지한 뒤 저장된 번역 %1$d편과 임시 청크 %2$d개(약 %3$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아갑니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">모두 삭제</string>
+    <string name="ai_data_delete_all_translations_done">모든 로컬 번역을 삭제했습니다</string>
+</resources>

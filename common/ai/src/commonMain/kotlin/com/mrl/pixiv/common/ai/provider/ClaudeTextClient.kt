@@ -3,11 +3,13 @@ package com.mrl.pixiv.common.ai.provider
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
+import com.mrl.pixiv.common.ai.AiTokenUsage
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.internal.aiJson
 import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
+import com.mrl.pixiv.common.ai.internal.longOrNull
 import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
@@ -65,7 +67,8 @@ class ClaudeTextClient(
             require(text.isNotBlank()) {
                 "AI returned empty text response."
             }
-            AiTextResponse(text = text)
+            val usage = parseClaudeUsage(payload["usage"]?.jsonObjectOrNull())
+            AiTextResponse(text = text, usage = usage)
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
@@ -163,12 +166,14 @@ internal data class ClaudeStreamFrame(
     val completed: Boolean = false,
     val error: String? = null,
     val reasoning: Boolean = false,
+    val usage: AiTokenUsage? = null,
 )
 
 internal fun claudeStreamEvents(
     dataFrames: Flow<String>,
 ): Flow<AiTextStreamEvent> = flow {
     val accumulated = StringBuilder()
+    var mergedUsage: AiTokenUsage? = null
     var completed = false
 
     dataFrames.firstOrNull { data ->
@@ -176,6 +181,9 @@ internal fun claudeStreamEvents(
         val frame = parseClaudeStreamFrame(data)
         frame.error?.let { error ->
             throw IllegalStateException(error)
+        }
+        frame.usage?.let { usage ->
+            mergedUsage = mergeClaudeUsage(mergedUsage, usage)
         }
         if (frame.reasoning) {
             emit(AiTextStreamEvent.Reasoning)
@@ -190,7 +198,7 @@ internal fun claudeStreamEvents(
                 "AI returned empty text response."
             }
             completed = true
-            emit(AiTextStreamEvent.Completed(text))
+            emit(AiTextStreamEvent.Completed(text = text, usage = mergedUsage))
         }
         completed
     }
@@ -200,7 +208,7 @@ internal fun claudeStreamEvents(
         check(text.isNotBlank()) {
             "AI stream ended before a completion event."
         }
-        emit(AiTextStreamEvent.Completed(text))
+        emit(AiTextStreamEvent.Completed(text = text, usage = mergedUsage))
     }
 }
 
@@ -212,6 +220,14 @@ internal fun parseClaudeStreamFrame(data: String): ClaudeStreamFrame {
     } ?: return ClaudeStreamFrame(error = "Invalid Claude streaming event.")
 
     return when (payload["type"].stringOrNull()) {
+        "message_start" -> ClaudeStreamFrame(
+            usage = parseClaudeUsage(payload["message"]?.jsonObjectOrNull()?.get("usage")?.jsonObjectOrNull()),
+        )
+
+        "message_delta" -> ClaudeStreamFrame(
+            usage = parseClaudeUsage(payload["usage"]?.jsonObjectOrNull()),
+        )
+
         "content_block_start" -> {
             val block = payload["content_block"]?.jsonObjectOrNull()
             val text = if (block?.get("type").stringOrNull() == "text") {
@@ -249,6 +265,37 @@ internal fun parseClaudeStreamFrame(data: String): ClaudeStreamFrame {
             ClaudeStreamFrame()
         }
     }
+}
+
+/** 解析 Claude Messages API 的 usage 字段，并将缓存读写计入总输入以与 OpenAI/Gemini 口径一致。 */
+internal fun parseClaudeUsage(usageObj: JsonObject?): AiTokenUsage? {
+    if (usageObj == null) return null
+    val baseInput = usageObj["input_tokens"].longOrNull() ?: 0L
+    val cacheCreation = usageObj["cache_creation_input_tokens"].longOrNull() ?: 0L
+    val cacheRead = usageObj["cache_read_input_tokens"].longOrNull() ?: 0L
+    val inputTokens = baseInput + cacheCreation + cacheRead
+    val outputTokens = usageObj["output_tokens"].longOrNull() ?: 0L
+    val usage = AiTokenUsage(
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = inputTokens + outputTokens,
+        cachedInputTokens = cacheRead,
+    )
+    return usage.takeIf { it.hasAnyTokens }
+}
+
+/** 合并 Claude 流式 message_start（输入用量）与 message_delta（最终累计输出用量）。 */
+private fun mergeClaudeUsage(previous: AiTokenUsage?, next: AiTokenUsage): AiTokenUsage {
+    if (previous == null) return next
+    val inputTokens = if (next.inputTokens > 0L) next.inputTokens else previous.inputTokens
+    val outputTokens = if (next.outputTokens > 0L) next.outputTokens else previous.outputTokens
+    val cachedInputTokens = if (next.cachedInputTokens > 0L) next.cachedInputTokens else previous.cachedInputTokens
+    return AiTokenUsage(
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = inputTokens + outputTokens,
+        cachedInputTokens = cachedInputTokens,
+    )
 }
 
 private fun AiMessageRole.toClaudeRole(): String = when (this) {

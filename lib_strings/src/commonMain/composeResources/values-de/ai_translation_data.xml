@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Daten &amp; Nutzung</string>
+    <string name="ai_translation_data_title">Übersetzungsdaten &amp; Nutzung</string>
+    <string name="ai_translation_data_entry_empty">Lokalen Übersetzungsspeicher, KI-Nutzung und Bereinigung anzeigen</string>
+    <string name="ai_translation_data_entry_summary">%1$d Übersetzungen · %2$s · %3$s Tokens</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d Übersetzungen · %2$s · %3$d Anfragen</string>
+    <string name="ai_translation_data_storage_entry_empty">Kein lokaler Übersetzungs-Cache</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d Übersetzungen · ca. %2$s</string>
+
+    <string name="ai_data_local_section">Lokale Übersetzungsdaten</string>
+    <string name="ai_data_cached_translations_label">Gespeicherte Übersetzungen</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">ca. %1$s · %2$s Zeichen</string>
+    <string name="ai_data_cached_translations_detail_multilang">ca. %1$s · %2$d Sprachen · %3$s Zeichen</string>
+    <string name="ai_data_drafts_label">Entwürfe</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d Abschnitte · ca. %2$s</string>
+    <string name="ai_data_drafts_empty">Keine unvollständigen Entwürfe</string>
+    <string name="ai_data_story_bibles_label">Glossare</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d Begriffe · ca. %2$s</string>
+    <string name="ai_data_story_bibles_empty">Noch keine Glossare</string>
+    <string name="ai_data_read_later_label">Später-lesen-Warteschlange</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Ausstehend %1$d · Bereit %2$d · Fehler %3$d</string>
+    <string name="ai_data_read_later_idle">Warteschlange inaktiv</string>
+
+    <string name="ai_data_usage_section">KI-Nutzungsstatistik</string>
+    <string name="ai_data_total_tokens_label">Gesamt-Tokens</string>
+    <string name="ai_data_stats_since">Seit %1$s</string>
+    <string name="ai_data_stats_not_recorded">Noch keine Einträge</string>
+    <string name="ai_data_tokens_unreported">Anbieter meldet keine Tokens</string>
+    <string name="ai_data_input_tokens_label">Eingabe</string>
+    <string name="ai_data_output_tokens_label">Ausgabe</string>
+    <string name="ai_data_cached_tokens_label">Zwischengespeichert</string>
+    <string name="ai_data_reasoning_tokens_label">Reasoning</string>
+    <string name="ai_data_requests_label">Anfragen</string>
+    <string name="ai_data_requests_value">%1$s (%2$s OK / %3$s fehlgeschlagen)</string>
+    <string name="ai_data_completed_novels_label">Abgeschlossene Romane</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Zeichen</string>
+    <string name="ai_data_processed_chars_value">Quelle %1$s / Ausgabe %2$s</string>
+    <string name="ai_data_model_breakdown_section">Nutzung nach Modell</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s Anfragen · %3$s Zeichen</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s Anfragen (%3$s fehlgeschlagen)</string>
+    <string name="ai_data_model_tokens_subline">Ein %1$s / Aus %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Keine Tokendaten</string>
+    <string name="ai_data_usage_footnote">Erfasst KI-Übersetzungs- und Glossar-Anfragen ab dieser Version auf diesem Gerät. Token-Zahlen stammen aus Anbieterantworten, bleiben lokal und werden nicht gesichert.</string>
+
+    <string name="ai_data_management_section">Verwalten &amp; Zurücksetzen</string>
+    <string name="ai_data_clear_drafts">Unvollständige Entwürfe löschen</string>
+    <string name="ai_data_clear_drafts_desc">Verbleibende Teilabschnitte entfernen und fertige Übersetzungen behalten</string>
+    <string name="ai_data_clear_drafts_confirm_title">Alle unvollständigen Entwürfe löschen?</string>
+    <string name="ai_data_clear_drafts_confirm_message">Es werden %2$d Entwurfsabschnitte aus %1$d Romanen (ca. %3$s) gelöscht. Fertige Übersetzungen, Glossare und KI-Statistiken bleiben erhalten.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">Laufende Übersetzungsaufgaben werden zuerst gestoppt, bevor %1$d Entwurfsabschnitte gelöscht werden. Fertige Übersetzungen, Glossare und Statistiken bleiben erhalten.</string>
+    <string name="ai_data_clear_drafts_done">Alle unvollständigen Entwürfe gelöscht</string>
+    <string name="ai_data_clear_story_bibles">Alle Glossare leeren</string>
+    <string name="ai_data_clear_story_bibles_desc">Alle Roman- und Serienglossare sowie Zusammenfassungen löschen</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Alle Glossare leeren?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">Es werden %1$d Glossare (%2$d Begriffe, inkl. manuell bearbeiteter Einträge) dauerhaft gelöscht. Gespeicherte Übersetzungen und KI-Statistiken bleiben unberührt.</string>
+    <string name="ai_data_clear_story_bibles_done">Alle Glossare geleert</string>
+    <string name="ai_data_reset_stats">KI-Nutzungsstatistik zurücksetzen</string>
+    <string name="ai_data_reset_stats_desc">Gesamt-Tokens, Anfragen und Modellübersicht auf Null setzen</string>
+    <string name="ai_data_reset_stats_confirm_title">KI-Nutzungsstatistik zurücksetzen?</string>
+    <string name="ai_data_reset_stats_confirm_message">Gesammelte Tokens, Anfragen, Zeichenzahlen und Modellstatistiken auf diesem Gerät werden zurückgesetzt. Gespeicherte Übersetzungen und Glossare werden nicht gelöscht.</string>
+    <string name="ai_data_reset_stats_confirm_button">Zurücksetzen</string>
+    <string name="ai_data_reset_stats_done">KI-Nutzungsstatistik zurückgesetzt</string>
+    <string name="ai_data_delete_all_translations">Alle Übersetzungen löschen</string>
+    <string name="ai_data_delete_all_translations_desc">Alle lokal gespeicherten Übersetzungen und Entwürfe löschen (Glossare &amp; Statistik bleiben)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Alle lokalen Übersetzungen löschen?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">Es werden %1$d gespeicherte Übersetzungen und %2$d Entwurfsabschnitte (ca. %3$s) dauerhaft gelöscht. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Laufende Aufgaben werden gestoppt und die Warteschlange pausiert, bevor %1$d gespeicherte Übersetzungen und %2$d Entwurfsabschnitte (ca. %3$s) dauerhaft gelöscht werden. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Alle löschen</string>
+    <string name="ai_data_delete_all_translations_done">Alle lokalen Übersetzungen gelöscht</string>
+</resources>

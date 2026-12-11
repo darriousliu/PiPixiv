@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">データと使用量</string>
+    <string name="ai_translation_data_title">翻訳データと使用量</string>
+    <string name="ai_translation_data_entry_empty">ローカル翻訳の保存状況、AI使用量、削除オプションを確認</string>
+    <string name="ai_translation_data_entry_summary">翻訳%1$d件 · %2$s · %3$sトークン</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">翻訳%1$d件 · %2$s · リクエスト%3$d回</string>
+    <string name="ai_translation_data_storage_entry_empty">ローカル翻訳キャッシュはありません</string>
+    <string name="ai_translation_data_storage_entry_summary">翻訳%1$d件 · 約%2$s</string>
+
+    <string name="ai_data_local_section">ローカル翻訳データ</string>
+    <string name="ai_data_cached_translations_label">保存済み翻訳</string>
+    <string name="ai_data_cached_translations_value">%1$d件</string>
+    <string name="ai_data_cached_translations_detail">約%1$s · %2$s文字</string>
+    <string name="ai_data_cached_translations_detail_multilang">約%1$s · %2$d言語 · %3$s文字</string>
+    <string name="ai_data_drafts_label">再開用下書き</string>
+    <string name="ai_data_drafts_value">%1$d件</string>
+    <string name="ai_data_drafts_detail">%1$dチャンク · 約%2$s</string>
+    <string name="ai_data_drafts_empty">未完了の下書きなし</string>
+    <string name="ai_data_story_bibles_label">用語集</string>
+    <string name="ai_data_story_bibles_value">%1$d件</string>
+    <string name="ai_data_story_bibles_detail">%1$d語 · 約%2$s</string>
+    <string name="ai_data_story_bibles_empty">用語集はありません</string>
+    <string name="ai_data_read_later_label">後で読むキュー</string>
+    <string name="ai_data_read_later_value">%1$d件</string>
+    <string name="ai_data_read_later_detail">待機%1$d · 完了%2$d · 失敗%3$d</string>
+    <string name="ai_data_read_later_idle">キュー待機なし</string>
+
+    <string name="ai_data_usage_section">AI使用量統計</string>
+    <string name="ai_data_total_tokens_label">累計トークン</string>
+    <string name="ai_data_stats_since">%1$sから</string>
+    <string name="ai_data_stats_not_recorded">記録なし</string>
+    <string name="ai_data_tokens_unreported">トークン未返却</string>
+    <string name="ai_data_input_tokens_label">入力</string>
+    <string name="ai_data_output_tokens_label">出力</string>
+    <string name="ai_data_cached_tokens_label">キャッシュ</string>
+    <string name="ai_data_reasoning_tokens_label">推論</string>
+    <string name="ai_data_requests_label">リクエスト数</string>
+    <string name="ai_data_requests_value">%1$s（成功%2$s / 失敗%3$s）</string>
+    <string name="ai_data_completed_novels_label">翻訳完了</string>
+    <string name="ai_data_completed_novels_value">%1$s作品</string>
+    <string name="ai_data_processed_chars_label">処理文字数</string>
+    <string name="ai_data_processed_chars_value">原文%1$s / 訳文%2$s</string>
+    <string name="ai_data_model_breakdown_section">モデル別内訳</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s回 · %3$s文字</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s回（失敗%3$s）</string>
+    <string name="ai_data_model_tokens_subline">入%1$s / 出%2$s</string>
+    <string name="ai_data_model_tokens_not_returned">トークン未返却</string>
+    <string name="ai_data_usage_footnote">このバージョン以降にこの端末で行われたAI翻訳・用語抽出のリクエストのみ集計します。トークン数はAPI応答に基づき、端末内のみに保存されバックアップには含まれません。</string>
+
+    <string name="ai_data_management_section">データ管理とリセット</string>
+    <string name="ai_data_clear_drafts">未完了の下書きを削除</string>
+    <string name="ai_data_clear_drafts_desc">中断した途中チャンクのみ削除し、完了済み翻訳は保持します</string>
+    <string name="ai_data_clear_drafts_confirm_title">未完了の下書きをすべて削除しますか？</string>
+    <string name="ai_data_clear_drafts_confirm_message">%1$d作品に残っている%2$d個の下書きチャンク（約%3$s）を削除します。完了済みの翻訳、用語集、AI使用量統計は保持されます。</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">実行中の翻訳タスクを停止してから、%1$d個の下書きチャンクを削除します。完了済みの翻訳、用語集、使用量統計は保持されます。</string>
+    <string name="ai_data_clear_drafts_done">未完了の下書きを削除しました</string>
+    <string name="ai_data_clear_story_bibles">用語集をすべて削除</string>
+    <string name="ai_data_clear_story_bibles_desc">作品・シリーズの用語とあらすじ要約をすべて削除します</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">すべての用語集を削除しますか？</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">%1$d件の用語集（合計%2$d語、手動編集分を含む）を完全に削除します。保存済みの翻訳とAI使用量統計には影響しません。</string>
+    <string name="ai_data_clear_story_bibles_done">すべての用語集を削除しました</string>
+    <string name="ai_data_reset_stats">AI使用量統計をリセット</string>
+    <string name="ai_data_reset_stats_desc">累計トークン、リクエスト数、モデル別内訳をゼロにします</string>
+    <string name="ai_data_reset_stats_confirm_title">AI使用量統計をリセットしますか？</string>
+    <string name="ai_data_reset_stats_confirm_message">この端末に記録された累計トークン、リクエスト数、処理文字数、モデル別内訳をリセットし、集計開始日を更新します。保存済みの翻訳と用語集は削除されません。</string>
+    <string name="ai_data_reset_stats_confirm_button">統計をリセット</string>
+    <string name="ai_data_reset_stats_done">AI使用量統計をリセットしました</string>
+    <string name="ai_data_delete_all_translations">すべての翻訳を一括削除</string>
+    <string name="ai_data_delete_all_translations_desc">保存済みの翻訳と未完了の下書きをすべて削除（用語集と統計は保持）</string>
+    <string name="ai_data_delete_all_translations_confirm_title">ローカルの翻訳をすべて削除しますか？</string>
+    <string name="ai_data_delete_all_translations_confirm_message">保存済みの翻訳%1$d件と下書きチャンク%2$d個（約%3$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻り、自動再翻訳は行われません。用語集とAI使用量統計は保持されます。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">実行中の翻訳タスクを停止しバックグラウンドキューを一時停止したうえで、保存済みの翻訳%1$d件と下書きチャンク%2$d個（約%3$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻ります。用語集とAI使用量統計は保持されます。</string>
+    <string name="ai_data_delete_all_translations_confirm_button">すべて削除</string>
+    <string name="ai_data_delete_all_translations_done">すべてのローカル翻訳を削除しました</string>
+</resources>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">資料與用量</string>
+    <string name="ai_translation_data_title">翻譯資料與用量</string>
+    <string name="ai_translation_data_entry_empty">檢視本機譯文儲存、AI 用量統計與清理選項</string>
+    <string name="ai_translation_data_entry_summary">%1$d 篇譯文 · %2$s · %3$s Token</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d 篇譯文 · %2$s · %3$d 次請求</string>
+    <string name="ai_translation_data_storage_entry_empty">尚無本機譯文快取</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d 篇譯文 · 約 %2$s</string>
+
+    <string name="ai_data_local_section">本機翻譯資料</string>
+    <string name="ai_data_cached_translations_label">已儲存譯文</string>
+    <string name="ai_data_cached_translations_value">%1$d 篇</string>
+    <string name="ai_data_cached_translations_detail">約 %1$s · %2$s 字</string>
+    <string name="ai_data_cached_translations_detail_multilang">約 %1$s · %2$d 種語言 · %3$s 字</string>
+    <string name="ai_data_drafts_label">斷點草稿</string>
+    <string name="ai_data_drafts_value">%1$d 篇</string>
+    <string name="ai_data_drafts_detail">%1$d 個分片 · 約 %2$s</string>
+    <string name="ai_data_drafts_empty">無未完成草稿</string>
+    <string name="ai_data_story_bibles_label">術語表</string>
+    <string name="ai_data_story_bibles_value">%1$d 份</string>
+    <string name="ai_data_story_bibles_detail">%1$d 條術語 · 約 %2$s</string>
+    <string name="ai_data_story_bibles_empty">尚無術語表</string>
+    <string name="ai_data_read_later_label">稍後閱讀佇列</string>
+    <string name="ai_data_read_later_value">%1$d 項</string>
+    <string name="ai_data_read_later_detail">待譯 %1$d · 就緒 %2$d · 失敗 %3$d</string>
+    <string name="ai_data_read_later_idle">佇列閒置</string>
+
+    <string name="ai_data_usage_section">AI 用量統計</string>
+    <string name="ai_data_total_tokens_label">累計 Token</string>
+    <string name="ai_data_stats_since">自 %1$s 起</string>
+    <string name="ai_data_stats_not_recorded">尚無紀錄</string>
+    <string name="ai_data_tokens_unreported">伺服器未回傳 Token</string>
+    <string name="ai_data_input_tokens_label">輸入</string>
+    <string name="ai_data_output_tokens_label">輸出</string>
+    <string name="ai_data_cached_tokens_label">快取命中</string>
+    <string name="ai_data_reasoning_tokens_label">推理思考</string>
+    <string name="ai_data_requests_label">請求次數</string>
+    <string name="ai_data_requests_value">%1$s（成功 %2$s / 失敗 %3$s）</string>
+    <string name="ai_data_completed_novels_label">完成翻譯</string>
+    <string name="ai_data_completed_novels_value">%1$s 篇</string>
+    <string name="ai_data_processed_chars_label">處理字數</string>
+    <string name="ai_data_processed_chars_value">原文 %1$s / 譯文 %2$s</string>
+    <string name="ai_data_model_breakdown_section">依模型分佈</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s 次請求 · %3$s 字</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s 次請求（失敗 %3$s）</string>
+    <string name="ai_data_model_tokens_subline">入 %1$s / 出 %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">未回傳 Token</string>
+    <string name="ai_data_usage_footnote">僅統計目前裝置自本版本起產生的 AI 翻譯與術語提煉呼叫，Token 數量以伺服器實際回傳為準，僅本機保留且不隨備份同步。</string>
+
+    <string name="ai_data_management_section">資料管理與重設</string>
+    <string name="ai_data_clear_drafts">清理未完成草稿</string>
+    <string name="ai_data_clear_drafts_desc">僅清理中斷殘留的分片草稿，保留已完成譯文</string>
+    <string name="ai_data_clear_drafts_confirm_title">清理所有未完成草稿？</string>
+    <string name="ai_data_clear_drafts_confirm_message">將清理 %1$d 篇小說殘留的 %2$d 個草稿分片（約 %3$s）。已完成的譯文、術語表與 AI 用量統計會保留。</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">目前有進行中的翻譯任務，清理前會先停止這些任務，並清除 %1$d 個草稿分片。已完成譯文、術語表與統計會保留。</string>
+    <string name="ai_data_clear_drafts_done">已清理全部未完成草稿</string>
+    <string name="ai_data_clear_story_bibles">清空所有術語表</string>
+    <string name="ai_data_clear_story_bibles_desc">刪除全部作品與系列的術語詞條及前文摘要</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">清空所有術語表？</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">將永久刪除 %1$d 份術語表（共 %2$d 條術語，包含手動編輯的內容）。本機已儲存的譯文與 AI 用量統計不會受影響。</string>
+    <string name="ai_data_clear_story_bibles_done">已清空全部術語表</string>
+    <string name="ai_data_reset_stats">重設 AI 用量統計</string>
+    <string name="ai_data_reset_stats_desc">歸零累計 Token、請求數與模型用量分佈</string>
+    <string name="ai_data_reset_stats_confirm_title">重設 AI 用量統計？</string>
+    <string name="ai_data_reset_stats_confirm_message">將歸零目前裝置記錄的累計 Token、請求次數、處理字數與各模型用量分佈，並重新計算統計起始時間。本機已儲存的譯文與術語表不會被刪除。</string>
+    <string name="ai_data_reset_stats_confirm_button">重設統計</string>
+    <string name="ai_data_reset_stats_done">已重設 AI 用量統計</string>
+    <string name="ai_data_delete_all_translations">一鍵刪除所有譯文</string>
+    <string name="ai_data_delete_all_translations_desc">刪除本機全部已儲存譯文與未完成草稿（保留術語表與統計）</string>
+    <string name="ai_data_delete_all_translations_confirm_title">刪除所有本機譯文？</string>
+    <string name="ai_data_delete_all_translations_confirm_message">將永久刪除本機 %1$d 篇已儲存譯文與 %2$d 個草稿分片（約 %3$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」，不會自動重譯；術語表與 AI 用量統計將保留。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">目前有進行中的翻譯任務，刪除前會先停止所有任務並暫停背景佇列，隨後永久刪除 %1$d 篇已儲存譯文與 %2$d 個草稿分片（約 %3$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」；術語表與 AI 用量統計將保留。</string>
+    <string name="ai_data_delete_all_translations_confirm_button">刪除全部譯文</string>
+    <string name="ai_data_delete_all_translations_done">已刪除全部本機譯文</string>
+</resources>

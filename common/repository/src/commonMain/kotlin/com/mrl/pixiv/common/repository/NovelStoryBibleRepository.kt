@@ -29,6 +29,15 @@ data class NovelStoryBible(
     val updatedAtMillis: Long,
 )
 
+/** 本地术语表存储统计快照。 */
+data class NovelStoryBibleSummary(
+    val scopeCount: Int = 0,
+    val seriesScopeCount: Int = 0,
+    val novelScopeCount: Int = 0,
+    val termCount: Int = 0,
+    val approxBytes: Long = 0L,
+)
+
 /** AI 自动提炼返回的增量术语与摘要。 */
 data class ExtractedStoryBible(
     val terms: List<StoryBibleTerm>,
@@ -229,6 +238,41 @@ class NovelStoryBibleRepository(
     suspend fun clear(scopeKey: String, targetLanguage: String) {
         writeMutex.withLock {
             dao.delete(scopeKey, targetLanguage)
+        }
+    }
+
+    /** 实时观察本地所有术语表的作用域数量、总词条数与估算字节大小。 */
+    fun observeSummary(): Flow<NovelStoryBibleSummary> = dao.observeAll().map { entities ->
+        var seriesCount = 0
+        var novelCount = 0
+        var terms = 0
+        var bytes = 0L
+        entities.forEach { entity ->
+            if (entity.scopeKey.startsWith("series:")) {
+                seriesCount += 1
+            } else {
+                novelCount += 1
+            }
+            val parsed = runCatching {
+                storyBibleJson.decodeFromString<List<StoryBibleTerm>>(entity.glossaryJson)
+            }.getOrDefault(emptyList())
+            terms += parsed.size
+            bytes += entity.glossaryJson.encodeToByteArray().size.toLong() +
+                entity.summaryTail.encodeToByteArray().size.toLong()
+        }
+        NovelStoryBibleSummary(
+            scopeCount = entities.size,
+            seriesScopeCount = seriesCount,
+            novelScopeCount = novelCount,
+            termCount = terms,
+            approxBytes = bytes,
+        )
+    }
+
+    /** 清空本地全部作品与系列的术语表数据。 */
+    suspend fun clearAll() {
+        writeMutex.withLock {
+            dao.deleteAll()
         }
     }
 

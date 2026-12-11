@@ -65,6 +65,34 @@ class AppDatabaseBackupTest {
                     updatedAtMillis = 100,
                 )
             )
+            sourceGlobal.aiUsageDao().recordUsage(
+                provider = "OPENAI",
+                model = "source-model",
+                success = true,
+                inputTokens = 100,
+                outputTokens = 50,
+                totalTokens = 150,
+                cachedInputTokens = 0,
+                reasoningTokens = 0,
+                usageReported = true,
+                sourceChars = 120,
+                outputChars = 100,
+                nowMillis = 100,
+            )
+            targetGlobal.aiUsageDao().recordUsage(
+                provider = "CLAUDE",
+                model = "local-model",
+                success = true,
+                inputTokens = 200,
+                outputTokens = 80,
+                totalTokens = 280,
+                cachedInputTokens = 20,
+                reasoningTokens = 0,
+                usageReported = true,
+                sourceChars = 240,
+                outputChars = 200,
+                nowMillis = 200,
+            )
             val newerTranslation = translation.copy(translatedText = "new", updatedAtMillis = 200)
             targetGlobal.novelTranslationDao().upsert(newerTranslation)
             targetGlobal.useWriterConnection {
@@ -86,7 +114,12 @@ class AppDatabaseBackupTest {
                 snapshot.prepare(
                     """
                     SELECT 1 FROM sqlite_master
-                    WHERE type = 'table' AND name IN ('browsing_history_novel', 'novel_translation_chunk')
+                    WHERE type = 'table' AND name IN (
+                        'browsing_history_novel',
+                        'novel_translation_chunk',
+                        'ai_usage_stats',
+                        'ai_usage_meta'
+                    )
                     """.trimIndent()
                 ).use { statement ->
                     assertFalse(statement.step())
@@ -129,6 +162,9 @@ class AppDatabaseBackupTest {
             )
             assertEquals(translation.copy(novelId = 85), targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(85, "en"))
             assertEquals(newerTranslation, targetGlobal.novelTranslationDao().getByNovelIdAndLanguage(20, "en"))
+            // 本机 AI 用量统计不随备份导出，也不被导入覆盖。
+            assertNull(targetGlobal.aiUsageDao().getModelStat("OPENAI", "source-model"))
+            assertEquals(280L, targetGlobal.aiUsageDao().getModelStat("CLAUDE", "local-model")?.totalTokens)
         } finally {
             sourceGlobal.close()
             sourceAccount.close()

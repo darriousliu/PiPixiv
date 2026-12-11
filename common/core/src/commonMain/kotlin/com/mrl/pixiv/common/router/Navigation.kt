@@ -111,6 +111,9 @@ sealed class Destination : NavKey {
     data object AiTranslationSetting : Destination()
 
     @Serializable
+    data object AiTranslationData : Destination()
+
+    @Serializable
     data object NovelReaderSetting : Destination()
 
     @Serializable

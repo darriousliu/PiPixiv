@@ -102,6 +102,7 @@ import com.mrl.pixiv.setting.SearchSettingScreen
 import com.mrl.pixiv.setting.SettingScreen
 import com.mrl.pixiv.setting.about.AboutScreen
 import com.mrl.pixiv.setting.account.AccountManagementScreen
+import com.mrl.pixiv.setting.ai.AiTranslationDataScreen
 import com.mrl.pixiv.setting.ai.AiTranslationSettingScreen
 import com.mrl.pixiv.setting.novel.NovelReaderSettingScreen
 import com.mrl.pixiv.setting.appdata.AppDataScreen
@@ -285,6 +286,10 @@ fun Navigation3MainGraph(
 
         entry<Destination.AiTranslationSetting> {
             AiTranslationSettingScreen()
+        }
+
+        entry<Destination.AiTranslationData> {
+            AiTranslationDataScreen()
         }
 
         entry<Destination.NovelReaderSetting> {

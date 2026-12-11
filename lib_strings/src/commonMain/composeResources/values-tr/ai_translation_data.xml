@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_data_and_usage_group">Veri ve kullanım</string>
+    <string name="ai_translation_data_title">Çeviri verileri ve kullanım</string>
+    <string name="ai_translation_data_entry_empty">Yerel çeviri depolama alanını, yapay zeka kullanımını ve temizleme seçeneklerini görüntüle</string>
+    <string name="ai_translation_data_entry_summary">%1$d çeviri · %2$s · %3$s token</string>
+    <string name="ai_translation_data_entry_summary_no_tokens">%1$d çeviri · %2$s · %3$d istek</string>
+    <string name="ai_translation_data_storage_entry_empty">Yerel çeviri önbelleği yok</string>
+    <string name="ai_translation_data_storage_entry_summary">%1$d çeviri · yakl. %2$s</string>
+
+    <string name="ai_data_local_section">Yerel çeviri verileri</string>
+    <string name="ai_data_cached_translations_label">Kayıtlı çeviriler</string>
+    <string name="ai_data_cached_translations_value">%1$d</string>
+    <string name="ai_data_cached_translations_detail">yakl. %1$s · %2$s kar.</string>
+    <string name="ai_data_cached_translations_detail_multilang">yakl. %1$s · %2$d dil · %3$s kar.</string>
+    <string name="ai_data_drafts_label">Taslaklar</string>
+    <string name="ai_data_drafts_value">%1$d</string>
+    <string name="ai_data_drafts_detail">%1$d parça · yakl. %2$s</string>
+    <string name="ai_data_drafts_empty">Tamamlanmamış taslak yok</string>
+    <string name="ai_data_story_bibles_label">Sözlükler</string>
+    <string name="ai_data_story_bibles_value">%1$d</string>
+    <string name="ai_data_story_bibles_detail">%1$d terim · yakl. %2$s</string>
+    <string name="ai_data_story_bibles_empty">Henüz sözlük yok</string>
+    <string name="ai_data_read_later_label">Sonra oku kuyruğu</string>
+    <string name="ai_data_read_later_value">%1$d</string>
+    <string name="ai_data_read_later_detail">Bekleyen %1$d · Hazır %2$d · Hata %3$d</string>
+    <string name="ai_data_read_later_idle">Kuyruk boşta</string>
+
+    <string name="ai_data_usage_section">Yapay zeka kullanım istatistikleri</string>
+    <string name="ai_data_total_tokens_label">Toplam token</string>
+    <string name="ai_data_stats_since">%1$s tarihinden beri</string>
+    <string name="ai_data_stats_not_recorded">Henüz kayıt yok</string>
+    <string name="ai_data_tokens_unreported">Sağlayıcı token bildirmedi</string>
+    <string name="ai_data_input_tokens_label">Girdi</string>
+    <string name="ai_data_output_tokens_label">Çıktı</string>
+    <string name="ai_data_cached_tokens_label">Önbellek</string>
+    <string name="ai_data_reasoning_tokens_label">Akıl yürütme</string>
+    <string name="ai_data_requests_label">İstekler</string>
+    <string name="ai_data_requests_value">%1$s (%2$s başarılı / %3$s başarısız)</string>
+    <string name="ai_data_completed_novels_label">Tamamlanan roman</string>
+    <string name="ai_data_completed_novels_value">%1$s</string>
+    <string name="ai_data_processed_chars_label">Karakterler</string>
+    <string name="ai_data_processed_chars_value">Kaynak %1$s / Çıktı %2$s</string>
+    <string name="ai_data_model_breakdown_section">Modele göre dağılım</string>
+    <string name="ai_data_model_row_subtitle">%1$s · %2$s istek · %3$s kar.</string>
+    <string name="ai_data_model_row_subtitle_with_failures">%1$s · %2$s istek (%3$s başarısız)</string>
+    <string name="ai_data_model_tokens_subline">Gir. %1$s / Çık. %2$s</string>
+    <string name="ai_data_model_tokens_not_returned">Token verisi yok</string>
+    <string name="ai_data_usage_footnote">Bu sürümden itibaren bu cihazda yapılan yapay zeka çeviri ve sözlük çıkarma isteklerini sayar. Token sayıları sağlayıcı yanıtına dayanır ve yalnızca bu cihazda saklanır (yedeklere dahil edilmez).</string>
+
+    <string name="ai_data_management_section">Yönetim ve sıfırlama</string>
+    <string name="ai_data_clear_drafts">Tamamlanmamış taslakları temizle</string>
+    <string name="ai_data_clear_drafts_desc">Tamamlanmış çevirileri koruyarak yarım kalan parçaları sil</string>
+    <string name="ai_data_clear_drafts_confirm_title">Tüm tamamlanmamış taslaklar temizlensin mi?</string>
+    <string name="ai_data_clear_drafts_confirm_message">%1$d romandaki %2$d taslak parçası (yakl. %3$s) silinecek. Tamamlanmış çeviriler, sözlükler ve kullanım istatistikleri korunacak.</string>
+    <string name="ai_data_clear_drafts_confirm_message_active">%1$d taslak parçası temizlenmeden önce etkin çeviri görevleri durdurulacak. Tamamlanmış çeviriler, sözlükler ve istatistikler korunacak.</string>
+    <string name="ai_data_clear_drafts_done">Tamamlanmamış taslaklar temizlendi</string>
+    <string name="ai_data_clear_story_bibles">Tüm sözlükleri temizle</string>
+    <string name="ai_data_clear_story_bibles_desc">Tüm roman ve seri sözlük terimleri ile özetlerini sil</string>
+    <string name="ai_data_clear_story_bibles_confirm_title">Tüm sözlükler temizlensin mi?</string>
+    <string name="ai_data_clear_story_bibles_confirm_message">%1$d sözlük (elle düzenlenenler dahil %2$d terim) kalıcı olarak silinecek. Kayıtlı çeviriler ve kullanım istatistikleri etkilenmeyecek.</string>
+    <string name="ai_data_clear_story_bibles_done">Tüm sözlükler temizlendi</string>
+    <string name="ai_data_reset_stats">Yapay zeka istatistiklerini sıfırla</string>
+    <string name="ai_data_reset_stats_desc">Toplam token, istek sayısı ve model dağılımını sıfırla</string>
+    <string name="ai_data_reset_stats_confirm_title">Yapay zeka istatistikleri sıfırlansın mı?</string>
+    <string name="ai_data_reset_stats_confirm_message">Bu cihazdaki birikmiş token, istek, işlenen karakter ve model istatistikleri sıfırlanacak ve ölçüm başlangıcı yenilenecek. Kayıtlı çeviriler ve sözlükler silinmeyecek.</string>
+    <string name="ai_data_reset_stats_confirm_button">Sıfırla</string>
+    <string name="ai_data_reset_stats_done">Yapay zeka istatistikleri sıfırlandı</string>
+    <string name="ai_data_delete_all_translations">Tüm çevirileri sil</string>
+    <string name="ai_data_delete_all_translations_desc">Tüm yerel çevirileri ve taslakları sil (sözlükler ve istatistikler korunur)</string>
+    <string name="ai_data_delete_all_translations_confirm_title">Tüm yerel çeviriler silinsin mi?</string>
+    <string name="ai_data_delete_all_translations_confirm_message">%1$d kayıtlı çeviri ve %2$d taslak parçası (yakl. %3$s) kalıcı olarak silinecek. Sonra oku listesindeki hazır öğeler otomatik yeniden çevrilmeden Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active">Etkin görevler durdurulup arka plan kuyruğu duraklatıldıktan sonra %1$d kayıtlı çeviri ve %2$d taslak parçası (yakl. %3$s) kalıcı olarak silinecek. Hazır öğeler Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
+    <string name="ai_data_delete_all_translations_confirm_button">Tümünü sil</string>
+    <string name="ai_data_delete_all_translations_done">Tüm yerel çeviriler silindi</string>
+</resources>

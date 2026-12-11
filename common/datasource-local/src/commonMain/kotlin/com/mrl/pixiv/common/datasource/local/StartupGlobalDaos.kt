@@ -1,9 +1,12 @@
 package com.mrl.pixiv.common.datasource.local
 
+import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageStatsEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockCommentEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockIllustEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
@@ -62,6 +65,14 @@ internal class StartupNovelTranslationDao(private val provider: GlobalDatabasePr
     override suspend fun deleteByNovelIdAndLanguage(novelId: Long, targetLanguage: String) =
         dao().deleteByNovelIdAndLanguage(novelId, targetLanguage)
 
+    override fun observeTranslationStorageSummary() = flow { emitAll(dao().observeTranslationStorageSummary()) }
+
+    override fun observeChunkStorageSummary() = flow { emitAll(dao().observeChunkStorageSummary()) }
+
+    override suspend fun deleteAllTranslations() = dao().deleteAllTranslations()
+
+    override suspend fun deleteAllChunks() = dao().deleteAllChunks()
+
     override suspend fun getChunks(novelId: Long, targetLanguage: String) =
         dao().getChunks(novelId, targetLanguage)
 
@@ -78,6 +89,8 @@ internal class StartupNovelTranslationDao(private val provider: GlobalDatabasePr
 
     override suspend fun deleteWithChunks(novelId: Long, targetLanguage: String) =
         dao().deleteWithChunks(novelId, targetLanguage)
+
+    override suspend fun deleteAllTranslationsAndChunks() = dao().deleteAllTranslationsAndChunks()
 }
 
 internal class StartupNovelStoryBibleDao(private val provider: GlobalDatabaseProvider) : NovelStoryBibleDao {
@@ -93,6 +106,61 @@ internal class StartupNovelStoryBibleDao(private val provider: GlobalDatabasePro
 
     override suspend fun delete(scopeKey: String, targetLanguage: String) =
         dao().delete(scopeKey, targetLanguage)
+
+    override fun observeAll() = flow { emitAll(dao().observeAll()) }
+
+    override suspend fun deleteAll() = dao().deleteAll()
+}
+
+internal class StartupAiUsageDao(private val provider: GlobalDatabaseProvider) : AiUsageDao {
+    private suspend fun dao() = provider.awaitOpen().aiUsageDao()
+
+    override fun observeModelStats() = flow { emitAll(dao().observeModelStats()) }
+
+    override fun observeMeta() = flow { emitAll(dao().observeMeta()) }
+
+    override suspend fun getModelStat(provider: String, model: String) = dao().getModelStat(provider, model)
+
+    override suspend fun upsertModelStat(entity: AiUsageStatsEntity) = dao().upsertModelStat(entity)
+
+    override suspend fun getMeta() = dao().getMeta()
+
+    override suspend fun upsertMeta(entity: AiUsageMetaEntity) = dao().upsertMeta(entity)
+
+    override suspend fun deleteAllModelStats() = dao().deleteAllModelStats()
+
+    override suspend fun recordUsage(
+        provider: String,
+        model: String,
+        success: Boolean,
+        inputTokens: Long,
+        outputTokens: Long,
+        totalTokens: Long,
+        cachedInputTokens: Long,
+        reasoningTokens: Long,
+        usageReported: Boolean,
+        sourceChars: Long,
+        outputChars: Long,
+        nowMillis: Long,
+    ) = dao().recordUsage(
+        provider = provider,
+        model = model,
+        success = success,
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = totalTokens,
+        cachedInputTokens = cachedInputTokens,
+        reasoningTokens = reasoningTokens,
+        usageReported = usageReported,
+        sourceChars = sourceChars,
+        outputChars = outputChars,
+        nowMillis = nowMillis,
+    )
+
+    override suspend fun recordCompletedNovelTranslation(nowMillis: Long) =
+        dao().recordCompletedNovelTranslation(nowMillis)
+
+    override suspend fun resetAll(nowMillis: Long) = dao().resetAll(nowMillis)
 }
 
 internal class StartupBlockContentDao(private val provider: GlobalDatabaseProvider) : BlockContentDao {
