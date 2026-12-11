@@ -54,9 +54,9 @@ struct ComposeView: UIViewControllerRepresentable {
                     }
                 }
             },
-            onStatusBarStyleChange: { styleCode in
+            onStatusBarStyleChange: { [weak host] styleCode in
                 DispatchQueue.main.async {
-                    host.updateStatusBarStyle(code: styleCode.int32Value)
+                    host?.updateStatusBarStyle(code: styleCode)
                 }
             }
         )
