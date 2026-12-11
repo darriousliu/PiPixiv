@@ -204,17 +204,15 @@ internal fun IllustFrame(
     sharedImage: PictureImageKey? = null,
     shouldShowTip: Boolean = false,
 ) {
-    val bookmark: @Composable (Modifier) -> Unit = { anchor ->
-        if (!isBlocked) {
-            BookmarkTooltipBox(shouldShowTip, modifier = anchor) {
-                IllustBookmarkButton(
-                    isBookmarked = isBookmarked,
-                    isPrivate = isPrivate,
-                    onImage = !showLabel,
-                    onClick = throttleClick(onClick = onBookmarkClick),
-                    onLongClick = onBookmarkLongClick,
-                )
-            }
+    val bookmarkButton: @Composable () -> Unit = {
+        BookmarkTooltipBox(shouldShowTip = shouldShowTip) {
+            IllustBookmarkButton(
+                isBookmarked = isBookmarked,
+                isPrivate = isPrivate,
+                onImage = !showLabel,
+                onClick = throttleClick(onClick = onBookmarkClick),
+                onLongClick = onBookmarkLongClick,
+            )
         }
     }
     val cover: @Composable (Modifier) -> Unit = { coverModifier ->
@@ -227,7 +225,12 @@ internal fun IllustFrame(
             isBlocked = isBlocked,
             modifier = coverModifier,
         ) {
-            if (!showLabel) bookmark(Modifier.align(Alignment.BottomEnd))
+            if (!showLabel) {
+                // 保持封面角标槽位节点常驻，避免屏蔽状态切换或网格复用时从封面 Box 动态卸载直接子节点。
+                Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                    if (!isBlocked) bookmarkButton()
+                }
+            }
         }
     }
 
@@ -240,7 +243,9 @@ internal fun IllustFrame(
         ) {
             Column(modifier = Modifier.throttleClick(onClick = onOpen)) {
                 cover(Modifier)
-                IllustLabel(illust = illust, rank = rank) { bookmark(Modifier) }
+                IllustLabel(illust = illust, rank = rank) {
+                    if (!isBlocked) bookmarkButton()
+                }
             }
         }
     } else {
@@ -407,10 +412,25 @@ private fun BookmarkTooltipBox(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // 仅在真正需要展示首次引导提示时挂载 TooltipBox，避免网格中所有卡片都创建 Tooltip 状态与锚点节点。
+    val needsTooltip = remember(shouldShowTip) {
+        shouldShowTip && !SettingRepository.userPreferenceFlow.value.hasShowBookmarkTip
+    }
+    if (!needsTooltip) {
+        if (modifier === Modifier) {
+            content()
+        } else {
+            Box(modifier = modifier) {
+                content()
+            }
+        }
+        return
+    }
+
     val tooltipState = rememberTooltipState(isPersistent = true)
 
-    LaunchedEffect(shouldShowTip) {
-        if (shouldShowTip && !SettingRepository.userPreferenceFlow.value.hasShowBookmarkTip) {
+    LaunchedEffect(Unit) {
+        if (!SettingRepository.userPreferenceFlow.value.hasShowBookmarkTip) {
             SettingRepository.setHasShowBookmarkTip(true)
             launch { tooltipState.show() }
             delay(3000.milliseconds)

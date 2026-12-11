@@ -47,6 +47,10 @@ kotlin {
             implementation(libs.kotlinx.ktor.client.mock)
         }
 
+        jvmTest.dependencies {
+            implementation(libs.compose.jetbrains.ui.test)
+        }
+
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
             // WorkManager
