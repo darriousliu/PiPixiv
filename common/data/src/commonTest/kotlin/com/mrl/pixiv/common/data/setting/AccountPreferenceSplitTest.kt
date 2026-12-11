@@ -47,6 +47,7 @@ class AccountPreferenceSplitTest {
             novelReaderSettings = NovelReaderSettings(fontSize = 22),
             useLiquidGlassNavigation = false,
             appApiProxyHost = "api.example.invalid",
+            desktopUiScale = 1.25f,
             appearance = AppearanceSettings(
                 themeColor = ThemeColor.CUSTOM.name,
                 customColor = 0xFF207585,
@@ -60,5 +61,21 @@ class AccountPreferenceSplitTest {
 
         assertEquals(preference.appearance, preference.toDevicePreference().appearance)
         assertEquals(preference, preference.toDevicePreference().toUserPreference(preference.toAccountPreference()))
+    }
+
+    @Test
+    fun desktopUiScaleNormalizationAndLegacyDefaultsStayInBounds() {
+        assertEquals(DESKTOP_UI_SCALE_DEFAULT, json.decodeFromString<UserPreference>("{}").desktopUiScale)
+        assertEquals(DESKTOP_UI_SCALE_DEFAULT, normalizeDesktopUiScale(Float.NaN))
+        assertEquals(DESKTOP_UI_SCALE_DEFAULT, normalizeDesktopUiScale(Float.POSITIVE_INFINITY))
+        assertEquals(DESKTOP_UI_SCALE_MIN, normalizeDesktopUiScale(0.5f))
+        assertEquals(DESKTOP_UI_SCALE_MAX, normalizeDesktopUiScale(2.5f))
+        assertEquals(1.25f, normalizeDesktopUiScale(1.254f))
+        assertEquals(1.10f, stepUpDesktopUiScale(1.0f))
+        assertEquals(1.25f, stepUpDesktopUiScale(1.15f))
+        assertEquals(DESKTOP_UI_SCALE_MAX, stepUpDesktopUiScale(DESKTOP_UI_SCALE_MAX))
+        assertEquals(0.90f, stepDownDesktopUiScale(1.0f))
+        assertEquals(1.10f, stepDownDesktopUiScale(1.15f))
+        assertEquals(DESKTOP_UI_SCALE_MIN, stepDownDesktopUiScale(DESKTOP_UI_SCALE_MIN))
     }
 }

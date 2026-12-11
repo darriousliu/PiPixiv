@@ -32,6 +32,7 @@ data class DevicePreference(
     val novelReaderSettings: NovelReaderSettings = NovelReaderSettings(),
     val useLiquidGlassNavigation: Boolean = true,
     val appApiProxyHost: String = "",
+    val desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
     val appearance: AppearanceSettings = AppearanceSettings(),
 )
 
@@ -64,6 +65,7 @@ fun UserPreference.toDevicePreference() = DevicePreference(
     novelReaderSettings = novelReaderSettings,
     useLiquidGlassNavigation = useLiquidGlassNavigation,
     appApiProxyHost = appApiProxyHost,
+    desktopUiScale = desktopUiScale,
     appearance = appearance,
 )
 
@@ -97,5 +99,6 @@ fun DevicePreference.toUserPreference(account: AccountPreference) = UserPreferen
     novelReaderSettings = novelReaderSettings,
     useLiquidGlassNavigation = useLiquidGlassNavigation,
     appApiProxyHost = appApiProxyHost,
+    desktopUiScale = desktopUiScale,
     appearance = appearance,
 )

@@ -32,6 +32,7 @@ data class UserPreference(
     val novelReaderSettings: NovelReaderSettings = NovelReaderSettings(),
     val useLiquidGlassNavigation: Boolean = true,
     val appApiProxyHost: String = "",
+    val desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
     val appearance: AppearanceSettings = AppearanceSettings(),
 ) {
     companion object {

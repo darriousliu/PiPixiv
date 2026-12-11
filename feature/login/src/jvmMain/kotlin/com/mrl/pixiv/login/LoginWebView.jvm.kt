@@ -8,10 +8,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
+import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
+import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.platform
 import dev.nucleusframework.webview.web.ActualWebView
+import dev.nucleusframework.webview.web.LoadingState
 import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebView
 import dev.nucleusframework.webview.web.WebViewError
@@ -19,6 +24,9 @@ import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.defaultWebViewFactory
+import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
+import dev.nucleusframework.webview.web.macos.MacOsWebKitNativeWebView
+import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
 import kotlinx.coroutines.CancellationException
 
 /** 工厂创建失败时返回的占位实例，不持有原生句柄，避免库内继续触发平台原生调用。 */
@@ -45,6 +53,35 @@ internal fun createLoginNativeWebView(
 // 桌面端 WebView 不上报细分加载错误码，仅按主框架标记判断。
 internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean = isFromMainFrame
 
+/** 将桌面端整体 UI 缩放倍率同步到已创建的原生 WebView 实例。 */
+internal fun applyDesktopWebViewZoomLevel(
+    nativeWebView: NativeWebView?,
+    zoomLevel: Double,
+    onMacOsZoom: (MacOsWebKitNativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
+    onWindowsZoom: (WindowsWebView2NativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
+    onLinuxZoom: (LinuxWebKitNativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
+) {
+    if (nativeWebView == null || nativeWebView is FailedLoginNativeWebView) return
+    val normalizedZoom = normalizeDesktopUiScale(zoomLevel.toFloat()).toDouble()
+    try {
+        when (nativeWebView) {
+            is MacOsWebKitNativeWebView -> onMacOsZoom(nativeWebView, normalizedZoom)
+            is WindowsWebView2NativeWebView -> onWindowsZoom(nativeWebView, normalizedZoom)
+            is LinuxWebKitNativeWebView -> onLinuxZoom(nativeWebView, normalizedZoom)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Logger.w(error, tag = "LoginWebView") {
+            "无法同步桌面端登录 WebView 缩放倍率"
+        }
+    } catch (error: LinkageError) {
+        Logger.w(error, tag = "LoginWebView") {
+            "无法同步桌面端登录 WebView 缩放倍率"
+        }
+    }
+}
+
 @Composable
 internal actual fun LoginWebView(
     state: WebViewState,
@@ -56,8 +93,22 @@ internal actual fun LoginWebView(
 ) {
     // 桌面端 WebView 不支持单视图代理覆盖，网页登录始终走系统网络。
     val currentOnError by rememberUpdatedState(onError)
-    // 原生工厂创建桌面 WebView 前会读取该隐身开关。
+    val desktopUiScale by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
+        normalizeDesktopUiScale(desktopUiScale)
+    }
+    val targetZoomLevel = desktopUiScale.toDouble()
+    // 原生工厂创建桌面 WebView 前会读取隐身开关与初始缩放倍率。
     state.webSettings.desktopWebSettings.incognito = true
+    state.webSettings.zoomLevel = targetZoomLevel
+    val activeNativeWebView = state.webView?.nativeWebView
+    val isWebViewReady = state.loadingState !is LoadingState.Initializing
+    // composewebview 不会在运行时自动监听 webSettings.zoomLevel 变更，此处主动同步至原生视图。
+    LaunchedEffect(activeNativeWebView, isWebViewReady, targetZoomLevel) {
+        applyDesktopWebViewZoomLevel(
+            nativeWebView = activeNativeWebView,
+            zoomLevel = targetZoomLevel,
+        )
+    }
 
     val currentPlatform = platform
     if (currentPlatform != Platform.Desktop.Windows &&

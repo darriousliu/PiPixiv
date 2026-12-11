@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">明るさ</string>
     <string name="custom_color_style_hint">「%1$s」では彩度が下がります</string>
     <string name="custom_color_use_fidelity">原色に変更</string>
+    <string name="desktop_ui_scale">画面スケーリング</string>
+    <string name="desktop_ui_scale_desc">アプリ全体とログイン画面の表示倍率を調整します</string>
+    <string name="desktop_ui_scale_shortcut_hint">%1$s + / - / 0で拡大・縮小・リセットできます</string>
+    <string name="desktop_ui_scale_reset">リセット</string>
+    <string name="desktop_ui_scale_decrease">表示倍率を下げる</string>
+    <string name="desktop_ui_scale_increase">表示倍率を上げる</string>
 </resources>

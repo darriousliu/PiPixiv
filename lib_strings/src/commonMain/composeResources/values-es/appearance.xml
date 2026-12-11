@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Brillo</string>
     <string name="custom_color_style_hint">El estilo «%1$s» reduce la saturación</string>
     <string name="custom_color_use_fidelity">Usar el estilo fiel</string>
+    <string name="desktop_ui_scale">Escala de la interfaz</string>
+    <string name="desktop_ui_scale_desc">Ajusta la escala general de la aplicación y de la página de inicio de sesión</string>
+    <string name="desktop_ui_scale_shortcut_hint">Usa %1$s + / - / 0 para acercar, alejar o restablecer</string>
+    <string name="desktop_ui_scale_reset">Restablecer</string>
+    <string name="desktop_ui_scale_decrease">Reducir escala</string>
+    <string name="desktop_ui_scale_increase">Aumentar escala</string>
 </resources>

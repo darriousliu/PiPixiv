@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">밝기</string>
     <string name="custom_color_style_hint">‘%1$s’ 스타일은 채도를 낮춥니다</string>
     <string name="custom_color_use_fidelity">원색으로 변경</string>
+    <string name="desktop_ui_scale">화면 배율</string>
+    <string name="desktop_ui_scale_desc">앱 전체 인터페이스와 로그인 화면의 표시 배율을 조정합니다</string>
+    <string name="desktop_ui_scale_shortcut_hint">%1$s + / - / 0 단축키로 확대·축소 및 초기화할 수 있습니다</string>
+    <string name="desktop_ui_scale_reset">초기화</string>
+    <string name="desktop_ui_scale_decrease">배율 축소</string>
+    <string name="desktop_ui_scale_increase">배율 확대</string>
 </resources>

@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Brightness</string>
     <string name="custom_color_style_hint">%1$s reduces saturation</string>
     <string name="custom_color_use_fidelity">Use true color</string>
+    <string name="desktop_ui_scale">Interface scale</string>
+    <string name="desktop_ui_scale_desc">Adjust the overall display scale for the app and sign-in page</string>
+    <string name="desktop_ui_scale_shortcut_hint">Use %1$s + / - / 0 to zoom or reset</string>
+    <string name="desktop_ui_scale_reset">Reset</string>
+    <string name="desktop_ui_scale_decrease">Decrease scale</string>
+    <string name="desktop_ui_scale_increase">Increase scale</string>
 </resources>

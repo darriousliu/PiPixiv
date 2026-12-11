@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">السطوع</string>
     <string name="custom_color_style_hint">يقلل النمط «%1$s» من تشبع الألوان</string>
     <string name="custom_color_use_fidelity">استخدام اللون الأصلي</string>
+    <string name="desktop_ui_scale">مقياس الواجهة</string>
+    <string name="desktop_ui_scale_desc">ضبط حجم عرض التطبيق بالكامل وصفحة تسجيل الدخول</string>
+    <string name="desktop_ui_scale_shortcut_hint">استخدم %1$s + / - / 0 للتكبير والتصغير وإعادة التعيين</string>
+    <string name="desktop_ui_scale_reset">إعادة تعيين</string>
+    <string name="desktop_ui_scale_decrease">تصغير المقياس</string>
+    <string name="desktop_ui_scale_increase">تكبير المقياس</string>
 </resources>

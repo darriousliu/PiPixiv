@@ -18,6 +18,7 @@ import com.mrl.pixiv.common.data.setting.SearchFilterPreferences
 import com.mrl.pixiv.common.data.setting.SearchSettings
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.UserPreference
+import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
 import com.mrl.pixiv.common.data.setting.toAccountPreference
 import com.mrl.pixiv.common.data.setting.toDevicePreference
 import com.mrl.pixiv.common.data.setting.toUserPreference
@@ -130,6 +131,10 @@ object SettingRepository : MMKVApp, AccountScoped {
         it.copy(appearance = settings)
     }
 
+    fun setDesktopUiScale(scale: Float) = update {
+        it.copy(desktopUiScale = normalizeDesktopUiScale(scale))
+    }
+
     fun setPictureSourceHost(host: String) = update {
         it.copy(imageHost = host)
     }
@@ -214,7 +219,10 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun restore(preference: UserPreference, userId: Long = AccountStore.activeUserId) {
         update(userId) { current ->
-            preference.copy(appApiProxyHost = current.appApiProxyHost)
+            preference.copy(
+                appApiProxyHost = current.appApiProxyHost,
+                desktopUiScale = current.desktopUiScale,
+            )
         }
     }
 }

@@ -19,8 +19,10 @@ import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.util.AppUtil
 import com.mrl.pixiv.common.util.BindDesktopWindowServices
 import com.mrl.pixiv.common.util.LocaleHelper
+import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.applyDesktopAppLocale
+import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.util.resolveAppLayoutDirection
 import com.mrl.pixiv.di.Initialization
 import com.mrl.pixiv.strings.app_name
@@ -68,6 +70,14 @@ fun main(args: Array<String>) {
                         onCloseRequest = ::exitApplication,
                         title = appName,
                         minimumSize = DpSize(1080.dp, 720.dp),
+                        onPreviewKeyEvent = { event ->
+                            handleDesktopUiScaleShortcut(
+                                event = event,
+                                isMacOs = platform == Platform.Desktop.MacOS,
+                                currentScale = SettingRepository.userPreferenceFlow.value.desktopUiScale,
+                                onScaleChange = SettingRepository::setDesktopUiScale,
+                            )
+                        },
                         onKeyEvent = {
                             scope.launch {
                                 flow.emit(it)
@@ -82,16 +92,19 @@ fun main(args: Array<String>) {
                                 color = LocalTitleBarStyle.current.colors.content
                             )
                         }
-                        val imageHttpClient = koinInject<RoutedHttpClient<HttpClient>>(named<ImageClient>())
+                        // 缩放仅作用于应用内容区，标题栏保持系统原生比例以确保窗口控制按钮对齐。
+                        ProvideDesktopUiScale(uiScale = preferences.desktopUiScale) {
+                            val imageHttpClient = koinInject<RoutedHttpClient<HttpClient>>(named<ImageClient>())
 
-                        App(
-                            darkTheme = darkTheme,
-                            imageLoaderBuilder = {
-                                this.components {
-                                    add(imageNetworkFetcher(imageHttpClient))
+                            App(
+                                darkTheme = darkTheme,
+                                imageLoaderBuilder = {
+                                    this.components {
+                                        add(imageNetworkFetcher(imageHttpClient))
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
