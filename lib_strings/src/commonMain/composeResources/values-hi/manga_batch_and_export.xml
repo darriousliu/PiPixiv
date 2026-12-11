@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">पूरा मंगा अनुवाद करें</string>
+    <string name="manga_batch_confirm_title">पूरा मंगा अनुवाद करें?</string>
+    <string name="manga_batch_confirm_body_online">कुल %1$d पृष्ठ (%2$d कैश्ड)। शेष %3$d पृष्ठों के लिए लगभग %4$d AI अनुरोध भेजे जाएंगे। प्रगति सूचना के साथ अनुवाद बैकग्राउंड में जारी रहेगा।</string>
+    <string name="manga_batch_confirm_body_offline">कुल %1$d पृष्ठ (%2$d कैश्ड)। शेष %3$d पृष्ठ बिना नेटवर्क या API उपयोग के डिवाइस पर ऑफ़लाइन अनुवादित किए जाएंगे।</string>
+    <string name="manga_batch_confirm_start">अनुवाद शुरू करें</string>
+    <string name="manga_batch_all_cached">सभी पृष्ठ पहले से अनुवादित हैं</string>
+    <string name="manga_batch_progress_label">बैच अनुवाद जारी है: %1$d / %2$d पृष्ठ</string>
+    <string name="manga_batch_stop">बैच रोकें</string>
+    <string name="manga_batch_completed">पूरे मंगा का अनुवाद पूर्ण हुआ (%1$d पृष्ठ)</string>
+    <string name="manga_batch_completed_with_failures">बैच अनुवाद समाप्त: %1$d सफल, %2$d असफल</string>
+    <string name="manga_batch_notification_progress">मंगा अनुवाद: पृष्ठ %1$d / %2$d</string>
+    <string name="manga_export_translated_png">अनुवादित छवि निर्यात करें (PNG)</string>
+    <string name="manga_export_in_progress">मूल रिज़ॉल्यूशन PNG तैयार हो रहा है…</string>
+    <string name="manga_export_success">अनुवादित छवि सहेजी गई</string>
+    <string name="manga_export_failed">अनुवादित छवि निर्यात विफल: %1$s</string>
+    <string name="manga_export_no_overlay">इस पृष्ठ पर निर्यात के लिए कोई ओवरले अनुवाद ब्लॉक उपलब्ध नहीं है</string>
+</resources>

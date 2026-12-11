@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">Gesamten Manga übersetzen</string>
+    <string name="manga_batch_confirm_title">Gesamten Manga übersetzen?</string>
+    <string name="manga_batch_confirm_body_online">%1$d Seiten insgesamt (%2$d im Cache). Für die verbleibenden %3$d Seiten werden etwa %4$d KI-Anfragen gesendet. Die Übersetzung läuft im Hintergrund mit Fortschrittsbenachrichtigung weiter.</string>
+    <string name="manga_batch_confirm_body_offline">%1$d Seiten insgesamt (%2$d im Cache). Die verbleibenden %3$d Seiten werden lokal ohne Netzwerk- oder API-Verbrauch offline übersetzt.</string>
+    <string name="manga_batch_confirm_start">Übersetzung starten</string>
+    <string name="manga_batch_all_cached">Alle Seiten sind bereits übersetzt</string>
+    <string name="manga_batch_progress_label">Übersetze %1$d / %2$d Seiten</string>
+    <string name="manga_batch_stop">Stapel stoppen</string>
+    <string name="manga_batch_completed">Gesamter Manga übersetzt (%1$d Seiten)</string>
+    <string name="manga_batch_completed_with_failures">Stapel beendet: %1$d erfolgreich, %2$d fehlgeschlagen</string>
+    <string name="manga_batch_notification_progress">Manga-Seite %1$d / %2$d wird übersetzt</string>
+    <string name="manga_export_translated_png">Übersetztes PNG exportieren</string>
+    <string name="manga_export_in_progress">PNG in Originalauflösung wird erstellt…</string>
+    <string name="manga_export_success">Übersetztes Bild gespeichert</string>
+    <string name="manga_export_failed">Export des übersetzten Bildes fehlgeschlagen: %1$s</string>
+    <string name="manga_export_no_overlay">Auf dieser Seite sind keine Overlay-Übersetzungsblöcke zum Exportieren vorhanden</string>
+</resources>

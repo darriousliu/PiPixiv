@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">Translate full manga</string>
+    <string name="manga_batch_confirm_title">Translate full manga?</string>
+    <string name="manga_batch_confirm_body_online">%1$d pages total (%2$d cached). This will send approximately %4$d AI requests for the remaining %3$d pages. Translation continues in the background with a progress notification.</string>
+    <string name="manga_batch_confirm_body_offline">%1$d pages total (%2$d cached). The remaining %3$d pages will be translated offline on-device with no network or API usage.</string>
+    <string name="manga_batch_confirm_start">Start translation</string>
+    <string name="manga_batch_all_cached">All pages are already translated</string>
+    <string name="manga_batch_progress_label">Translating %1$d / %2$d pages</string>
+    <string name="manga_batch_stop">Stop batch</string>
+    <string name="manga_batch_completed">Full manga translation finished (%1$d pages)</string>
+    <string name="manga_batch_completed_with_failures">Batch finished: %1$d succeeded, %2$d failed</string>
+    <string name="manga_batch_notification_progress">Translating manga page %1$d / %2$d</string>
+    <string name="manga_export_translated_png">Export translated PNG</string>
+    <string name="manga_export_in_progress">Rendering full-resolution PNG…</string>
+    <string name="manga_export_success">Translated image saved</string>
+    <string name="manga_export_failed">Failed to export translated image: %1$s</string>
+    <string name="manga_export_no_overlay">No overlay translation blocks available on this page</string>
+</resources>

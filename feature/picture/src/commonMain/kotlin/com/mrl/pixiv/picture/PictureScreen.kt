@@ -97,6 +97,7 @@ import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
+import com.mrl.pixiv.common.compose.ui.manga.MangaBatchConfirmDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaPageStatusPill
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
@@ -116,6 +117,8 @@ import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.manga.ComicBubbleSurfaceAnalyzer
+import com.mrl.pixiv.common.repository.manga.MangaBatchEstimate
+import com.mrl.pixiv.common.repository.manga.MangaImageBaker
 import com.mrl.pixiv.common.repository.manga.MangaPageTaskKey
 import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
 import com.mrl.pixiv.common.repository.manga.MangaPageWorkContext
@@ -157,6 +160,12 @@ import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.hide_illust
 import com.mrl.pixiv.strings.illust_hidden
+import com.mrl.pixiv.strings.manga_batch_all_cached
+import com.mrl.pixiv.strings.manga_batch_completed
+import com.mrl.pixiv.strings.manga_batch_completed_with_failures
+import com.mrl.pixiv.strings.manga_export_failed
+import com.mrl.pixiv.strings.manga_export_no_overlay
+import com.mrl.pixiv.strings.manga_export_success
 import com.mrl.pixiv.strings.manga_offline_fallback_success
 import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.related_artworks
@@ -164,8 +173,11 @@ import com.mrl.pixiv.strings.save_as
 import com.mrl.pixiv.strings.share
 import com.mrl.pixiv.strings.show_illust
 import com.mrl.pixiv.strings.user_blocked
+import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
+import io.github.vinceglb.filekit.write
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -288,10 +300,18 @@ internal fun PictureScreen(
     val mangaCoordinator = remember {
         runCatching { KoinPlatform.getKoin().getOrNull<MangaTranslationCoordinator>() }.getOrNull()
     }
+    val mangaImageBaker = remember {
+        runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
+    }
     val mangaStates = if (mangaCoordinator != null) {
         mangaCoordinator.pageStates.collectAsState().value
     } else {
         emptyMap()
+    }
+    val currentMangaBatchTask = if (mangaCoordinator != null) {
+        mangaCoordinator.batchTasks.collectAsState().value[illust.id]
+    } else {
+        null
     }
     var mangaViewMode by rememberSaveable(illust.id) { mutableStateOf(MangaViewMode.OVERLAY) }
     var mangaReadingDirection by rememberSaveable(illust.id, illust.illustBookStyle) {
@@ -302,6 +322,9 @@ internal fun PictureScreen(
     var dismissedLongStripPage by remember(illust.id) { mutableStateOf<Int?>(null) }
     val peekedMangaBlocks = remember(illust.id) { mutableStateMapOf<Int, Set<Int>>() }
     var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
+    var pendingMangaBatchEstimate by remember(illust.id) { mutableStateOf<MangaBatchEstimate?>(null) }
+    var isExportingMangaPng by remember(illust.id) { mutableStateOf(false) }
+    var pendingExportMangaPageIndex by remember(illust.id) { mutableStateOf<Int?>(null) }
     var arePreviewControlsVisible by remember { mutableStateOf(true) }
     var previewControlsInteractionVersion by remember { mutableIntStateOf(0) }
     val onBookmarkClick = { restrict: Restrict, tags: List<String>? ->
@@ -494,6 +517,21 @@ internal fun PictureScreen(
         }
     }
 
+    LaunchedEffect(mangaCoordinator, illust.id) {
+        mangaCoordinator?.batchEvents?.collect { event ->
+            if (event.illustId != illust.id) return@collect
+            if (event.failedPages == 0) {
+                ToastUtil.safeShortToast(RStrings.manga_batch_completed, event.totalPages)
+            } else {
+                ToastUtil.safeShortToast(
+                    RStrings.manga_batch_completed_with_failures,
+                    event.succeededPages,
+                    event.failedPages,
+                )
+            }
+        }
+    }
+
     val currentMangaFailure = currentMangaState as? MangaPageTranslationState.Failed
     val currentMangaFailureText = currentMangaFailure?.let { mangaTranslationErrorText(it.kind, it.message) }
     LaunchedEffect(currentMangaFailure, currentMangaFailureText) {
@@ -539,6 +577,94 @@ internal fun PictureScreen(
         null
     }
     val coroutineScope = rememberCoroutineScope()
+    val hasBakeableMangaBlocksForCurrent = remember(currentMangaTranslated?.payload?.blocks) {
+        currentMangaTranslated?.payload?.blocks?.any {
+            it.rect?.isValid == true && it.translatedText.isNotBlank()
+        } == true
+    }
+
+    fun writeBakedMangaPngToFile(pageIdx: Int, file: PlatformFile) {
+        val baker = mangaImageBaker ?: return
+        val imageUrl = getOriginalUrl(pageIdx) ?: getPreviewUrl(pageIdx) ?: return
+        val key = MangaPageTaskKey(illust.id, pageIdx, mangaTargetLanguage)
+        val translated = mangaStates[key] as? MangaPageTranslationState.Translated ?: return
+        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload.blocks, mangaReadingDirection)
+        if (blocks.none { it.rect?.isValid == true && it.translatedText.isNotBlank() }) {
+            ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
+            return
+        }
+        isExportingMangaPng = true
+        coroutineScope.launch {
+            try {
+                val pngBytes = baker.bakePageToPng(
+                    illustId = illust.id,
+                    pageIndex = pageIdx,
+                    imageUrl = imageUrl,
+                    fallbackCacheUrl = getPreviewUrl(pageIdx),
+                    blocks = blocks,
+                )
+                file.write(pngBytes)
+                ToastUtil.safeShortToast(RStrings.manga_export_success)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                ToastUtil.safeShortToast(RStrings.manga_export_failed, error.message.orEmpty())
+            } finally {
+                isExportingMangaPng = false
+            }
+        }
+    }
+
+    val mobileExportMangaPngLauncher = if (platform !is Platform.Desktop) {
+        rememberFileSaverLauncher(dialogSettings = FileKitDialogSettings.createDefault()) { file ->
+            val pageIdx = pendingExportMangaPageIndex
+            pendingExportMangaPageIndex = null
+            if (file != null && pageIdx != null) {
+                writeBakedMangaPngToFile(pageIdx, file)
+            }
+        }
+    } else {
+        null
+    }
+
+    fun requestExportCurrentMangaPng() {
+        if (isExportingMangaPng || mangaImageBaker == null) return
+        if (!hasBakeableMangaBlocksForCurrent) {
+            ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
+            return
+        }
+        val pageIdx = currPage
+        val suggestedName = "${illust.id}_p${pageIdx}_translated"
+        if (mobileExportMangaPngLauncher != null) {
+            pendingExportMangaPageIndex = pageIdx
+            mobileExportMangaPngLauncher.launch(suggestedName = suggestedName, defaultExtension = "png")
+            return
+        }
+        coroutineScope.launch {
+            val file = selectSaveFile(suggestedName, "png", RStrings.export_failed)
+            if (file != null) {
+                writeBakedMangaPngToFile(pageIdx, file)
+            }
+        }
+    }
+
+    fun requestTranslateFullManga() {
+        val coordinator = mangaCoordinator ?: return
+        coroutineScope.launch {
+            val estimate = coordinator.estimateFullMangaPlan(
+                illustId = illust.id,
+                pageImageUrls = pageOriginalUrlsByIndex,
+                targetLanguage = mangaTargetLanguage,
+                config = aiConfig,
+                preferredMode = mangaSettings.preferredMode,
+            )
+            if (estimate.uncachedPageIndices.isEmpty()) {
+                ToastUtil.safeShortToast(RStrings.manga_batch_all_cached)
+            } else {
+                pendingMangaBatchEstimate = estimate
+            }
+        }
+    }
     val downloadPages = remember(illust.metaPages, illust.pageCount) {
         if (illust.pageCount < 2) {
             emptyList()
@@ -1134,8 +1260,53 @@ internal fun PictureScreen(
                         mangaSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
                     )
                 },
+                batchTask = currentMangaBatchTask,
+                canTranslateAllPages = illust.pageCount > 1 && mangaCoordinator != null,
+                onRequestTranslateAllPages = {
+                    showMangaOptionsSheet = false
+                    requestTranslateFullManga()
+                },
+                onCancelBatchTranslation = {
+                    mangaCoordinator?.cancelBatchTranslation(illust.id)
+                },
+                canExportTranslatedPng = hasBakeableMangaBlocksForCurrent && mangaImageBaker != null,
+                isExportingPng = isExportingMangaPng,
+                onExportTranslatedPng = {
+                    showMangaOptionsSheet = false
+                    requestExportCurrentMangaPng()
+                },
             )
         }
+    }
+
+    val batchEstimate = pendingMangaBatchEstimate
+    if (batchEstimate != null) {
+        MangaBatchConfirmDialog(
+            estimate = batchEstimate,
+            onConfirm = {
+                pendingMangaBatchEstimate = null
+                val fallbackUrls = (0 until illust.pageCount).mapNotNull { idx ->
+                    getPreviewUrl(idx)?.let { idx to it }
+                }.toMap()
+                val started = mangaCoordinator?.startFullMangaTranslation(
+                    illustId = illust.id,
+                    title = illust.title,
+                    pageImageUrls = pageOriginalUrlsByIndex,
+                    fallbackCacheUrls = fallbackUrls,
+                    targetLanguage = mangaTargetLanguage,
+                    config = aiConfig,
+                    readingDirection = mangaReadingDirection,
+                    workContext = mangaWorkContext,
+                    preferredMode = mangaSettings.preferredMode,
+                    useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
+                    autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
+                ) == true
+                if (!started) {
+                    triggerTranslatePage(currPage)
+                }
+            },
+            onDismiss = { pendingMangaBatchEstimate = null },
+        )
     }
 
     if (currentMangaState is MangaPageTranslationState.LongStripConfirmation &&

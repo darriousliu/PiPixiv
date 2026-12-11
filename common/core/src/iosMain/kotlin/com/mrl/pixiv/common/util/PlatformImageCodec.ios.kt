@@ -2,6 +2,7 @@
 
 package com.mrl.pixiv.common.util
 
+import kotlinx.cinterop.DoubleVar
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -9,10 +10,12 @@ import kotlinx.cinterop.allocArray
 import kotlinx.cinterop.get
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.set
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFAttributedStringCreate
 import platform.CoreFoundation.CFBooleanRef
 import platform.CoreFoundation.CFDictionaryAddValue
 import platform.CoreFoundation.CFDictionaryCreateMutable
@@ -31,13 +34,18 @@ import platform.CoreFoundation.kCFNumberSInt32Type
 import platform.CoreFoundation.kCFStringEncodingUTF8
 import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
 import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
+import platform.CoreGraphics.CGAffineTransformIdentity
 import platform.CoreGraphics.CGBitmapContextCreate
 import platform.CoreGraphics.CGBitmapContextCreateImage
+import platform.CoreGraphics.CGColorCreate
+import platform.CoreGraphics.CGColorRelease
 import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
 import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGContextAddLineToPoint
+import platform.CoreGraphics.CGContextAddPath
 import platform.CoreGraphics.CGContextBeginPath
 import platform.CoreGraphics.CGContextDrawImage
+import platform.CoreGraphics.CGContextFillPath
 import platform.CoreGraphics.CGContextFillRect
 import platform.CoreGraphics.CGContextMoveToPoint
 import platform.CoreGraphics.CGContextRelease
@@ -46,6 +54,8 @@ import platform.CoreGraphics.CGContextSetLineJoin
 import platform.CoreGraphics.CGContextSetLineWidth
 import platform.CoreGraphics.CGContextSetRGBFillColor
 import platform.CoreGraphics.CGContextSetRGBStrokeColor
+import platform.CoreGraphics.CGContextSetTextMatrix
+import platform.CoreGraphics.CGContextSetTextPosition
 import platform.CoreGraphics.CGContextStrokePath
 import platform.CoreGraphics.CGContextStrokeRect
 import platform.CoreGraphics.CGImageAlphaInfo
@@ -56,8 +66,17 @@ import platform.CoreGraphics.CGImageRef
 import platform.CoreGraphics.CGImageRelease
 import platform.CoreGraphics.CGLineCap
 import platform.CoreGraphics.CGLineJoin
+import platform.CoreGraphics.CGPathCreateWithRoundedRect
+import platform.CoreGraphics.CGPathRelease
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.kCGBitmapByteOrder32Big
+import platform.CoreText.CTFontCreateUIFontForLanguage
+import platform.CoreText.CTLineCreateWithAttributedString
+import platform.CoreText.CTLineDraw
+import platform.CoreText.CTLineGetTypographicBounds
+import platform.CoreText.kCTFontAttributeName
+import platform.CoreText.kCTFontUIFontSystem
+import platform.CoreText.kCTForegroundColorAttributeName
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
@@ -400,6 +419,252 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
             CFRelease(cfData)
         }
     }
+
+    override fun bakeMangaTranslationPng(
+        imageBytes: ByteArray,
+        blocks: List<MangaBakeOverlayBlock>,
+    ): ByteArray {
+        val original = requireNotNull(readDimensions(imageBytes)) {
+            "Unable to decode full-resolution manga image bounds."
+        }
+        val fullImage = decodeFullResolutionUpright(imageBytes, original)
+        try {
+            val width = CGImageGetWidth(fullImage).toInt().coerceAtLeast(1)
+            val height = CGImageGetHeight(fullImage).toInt().coerceAtLeast(1)
+            val colorSpace = requireNotNull(CGColorSpaceCreateDeviceRGB()) { "Failed to create RGB color space." }
+            try {
+                val bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value or kCGBitmapByteOrder32Big
+                val ctx = requireNotNull(
+                    CGBitmapContextCreate(
+                        data = null,
+                        width = width.toULong(),
+                        height = height.toULong(),
+                        bitsPerComponent = 8u,
+                        bytesPerRow = (width * 4).toULong(),
+                        space = colorSpace,
+                        bitmapInfo = bitmapInfo,
+                    )
+                ) { "Failed to create manga bake bitmap context." }
+                try {
+                    CGContextDrawImage(ctx, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), fullImage)
+                    if (blocks.isNotEmpty()) {
+                        drawMangaBakeBlocksOnIos(ctx, colorSpace, width, height, blocks)
+                    }
+                    val rendered = requireNotNull(CGBitmapContextCreateImage(ctx)) {
+                        "Failed to snapshot baked manga CGImage."
+                    }
+                    try {
+                        return encodeCgImage(rendered, uti = "public.png", quality = null)
+                    } finally {
+                        CGImageRelease(rendered)
+                    }
+                } finally {
+                    CGContextRelease(ctx)
+                }
+            } finally {
+                CGColorSpaceRelease(colorSpace)
+            }
+        } finally {
+            CGImageRelease(fullImage)
+        }
+    }
+
+    private fun decodeFullResolutionUpright(imageBytes: ByteArray, original: ImageDimensions): CGImageRef {
+        val nsData = imageBytes.toNSData()
+        val cfData = requireNotNull(CFBridgingRetain(nsData)) { "Failed to retain NSData." }
+        try {
+            val source = requireNotNull(CGImageSourceCreateWithData(cfData.reinterpret(), null)) {
+                "Unsupported image format."
+            }
+            try {
+                val props = CGImageSourceCopyPropertiesAtIndex(source, 0u, null)
+                val orientation = if (props != null) {
+                    try {
+                        props.readInt(kCGImagePropertyOrientation) ?: 1
+                    } finally {
+                        CFRelease(props)
+                    }
+                } else {
+                    1
+                }
+                if (orientation == 1) {
+                    return requireNotNull(CGImageSourceCreateImageAtIndex(source, 0u, null)) {
+                        "Unable to decode full-resolution CGImage."
+                    }
+                }
+            } finally {
+                CFRelease(source)
+            }
+        } finally {
+            CFRelease(cfData)
+        }
+        // 非正向 EXIF 旋转图通过 ImageIO 缩略图管线按原图最大边长直接旋转扶正且不降分辨率。
+        return decodeThumbnail(imageBytes, maxOf(original.width, original.height))
+    }
+
+    private fun drawMangaBakeBlocksOnIos(
+        ctx: platform.CoreGraphics.CGContextRef,
+        colorSpace: platform.CoreGraphics.CGColorSpaceRef,
+        width: Int,
+        height: Int,
+        blocks: List<MangaBakeOverlayBlock>,
+    ) {
+        val imgW = width.toDouble()
+        val imgH = height.toDouble()
+        val scaleBase = minOf(imgW, imgH) / 1000.0
+        val minCorner = (4.0 * scaleBase).coerceAtLeast(4.0)
+        val maxCorner = (16.0 * scaleBase).coerceAtLeast(12.0)
+        val minPad = (3.0 * scaleBase).coerceAtLeast(3.0)
+        val borderWidth = (1.5 * scaleBase).coerceAtLeast(1.2)
+
+        CGContextSetTextMatrix(ctx, CGAffineTransformIdentity.readValue())
+
+        for (block in blocks) {
+            val text = block.translatedText.trim()
+            if (text.isEmpty()) continue
+            val left = block.left.coerceIn(0f, 1f) * imgW
+            val top = block.top.coerceIn(0f, 1f) * imgH
+            val right = block.right.coerceIn(0f, 1f) * imgW
+            val bottom = block.bottom.coerceIn(0f, 1f) * imgH
+            val boxW = right - left
+            val boxH = bottom - top
+            if (boxW < 8.0 || boxH < 8.0) continue
+
+            val corner = (minOf(boxW, boxH) * 0.18).coerceIn(minCorner, maxCorner)
+            val rectBottomUp = CGRectMake(left, imgH - bottom, boxW, boxH)
+            val roundedPath = CGPathCreateWithRoundedRect(rectBottomUp, corner, corner, null)
+            if (roundedPath != null) {
+                try {
+                    val (bgA, bgR, bgG, bgB) = argbToComponents(block.backgroundArgb)
+                    CGContextSetRGBFillColor(ctx, bgR, bgG, bgB, bgA)
+                    CGContextAddPath(ctx, roundedPath)
+                    CGContextFillPath(ctx)
+                    if (block.drawScrimBorder) {
+                        CGContextSetRGBStrokeColor(ctx, 0.5, 0.5, 0.5, 0.38)
+                        CGContextSetLineWidth(ctx, borderWidth)
+                        CGContextAddPath(ctx, roundedPath)
+                        CGContextStrokePath(ctx)
+                    }
+                } finally {
+                    CGPathRelease(roundedPath)
+                }
+            }
+
+            val padX = (boxW * 0.08).coerceAtLeast(minPad)
+            val padY = (boxH * 0.08).coerceAtLeast(minPad)
+            val availW = (boxW - padX * 2.0).coerceAtLeast(4.0)
+            val availH = (boxH - padY * 2.0).coerceAtLeast(4.0)
+
+            val layout = computeAdaptiveMangaBakeTextLayout(
+                rawText = text,
+                maxWidthPx = availW.toFloat(),
+                maxHeightPx = availH.toFloat(),
+            ) { segment, fontSizePx ->
+                measureCoreTextWidth(segment, fontSizePx.toDouble()).toFloat()
+            }
+            if (layout.lines.isEmpty()) continue
+
+            val font = CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, layout.fontSizePx.toDouble(), null)
+                ?: continue
+            val (txA, txR, txG, txB) = argbToComponents(block.textArgb)
+            val fgColor = memScoped {
+                val comps = allocArray<DoubleVar>(4)
+                comps[0] = txR
+                comps[1] = txG
+                comps[2] = txB
+                comps[3] = txA
+                CGColorCreate(colorSpace, comps)
+            }
+            try {
+                if (fgColor == null) continue
+                val totalTextH = layout.lines.size * layout.lineHeightPx.toDouble()
+                val startTop = top + (boxH - totalTextH) * 0.5
+                layout.lines.forEachIndexed { lineIdx, lineText ->
+                    val attrs = CFDictionaryCreateMutable(
+                        kCFAllocatorDefault,
+                        2,
+                        kCFTypeDictionaryKeyCallBacks.ptr,
+                        kCFTypeDictionaryValueCallBacks.ptr,
+                    ) ?: return@forEachIndexed
+                    val cfText = CFStringCreateWithCString(kCFAllocatorDefault, lineText, kCFStringEncodingUTF8)
+                    try {
+                        if (cfText == null) return@forEachIndexed
+                        CFDictionaryAddValue(attrs, kCTFontAttributeName, font)
+                        CFDictionaryAddValue(attrs, kCTForegroundColorAttributeName, fgColor)
+                        val attrStr = CFAttributedStringCreate(kCFAllocatorDefault, cfText, attrs) ?: return@forEachIndexed
+                        try {
+                            val ctLine = CTLineCreateWithAttributedString(attrStr) ?: return@forEachIndexed
+                            try {
+                                memScoped {
+                                    val ascent = alloc<DoubleVar>()
+                                    val descent = alloc<DoubleVar>()
+                                    val leading = alloc<DoubleVar>()
+                                    val lineW = CTLineGetTypographicBounds(ctLine, ascent.ptr, descent.ptr, leading.ptr)
+                                    val drawX = left + (boxW - lineW) * 0.5
+                                    val lineTopDown = startTop + lineIdx * layout.lineHeightPx.toDouble()
+                                    val glyphH = ascent.value + descent.value
+                                    val baselineTopDown = lineTopDown + (layout.lineHeightPx.toDouble() - glyphH) * 0.5 + ascent.value
+                                    val baselineBottomUp = imgH - baselineTopDown
+                                    CGContextSetTextPosition(ctx, drawX, baselineBottomUp)
+                                    CTLineDraw(ctLine, ctx)
+                                }
+                            } finally {
+                                CFRelease(ctLine)
+                            }
+                        } finally {
+                            CFRelease(attrStr)
+                        }
+                    } finally {
+                        if (cfText != null) CFRelease(cfText)
+                        CFRelease(attrs)
+                    }
+                }
+            } finally {
+                if (fgColor != null) CGColorRelease(fgColor)
+                CFRelease(font)
+            }
+        }
+    }
+
+    private fun measureCoreTextWidth(
+        text: String,
+        fontSize: Double,
+    ): Double {
+        val font = CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, fontSize, null) ?: return 0.0
+        val cfText = CFStringCreateWithCString(kCFAllocatorDefault, text, kCFStringEncodingUTF8)
+        val attrs = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            1,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr,
+        )
+        try {
+            if (cfText == null || attrs == null) return 0.0
+            CFDictionaryAddValue(attrs, kCTFontAttributeName, font)
+            val attrStr = CFAttributedStringCreate(kCFAllocatorDefault, cfText, attrs) ?: return 0.0
+            try {
+                val ctLine = CTLineCreateWithAttributedString(attrStr) ?: return 0.0
+                try {
+                    return CTLineGetTypographicBounds(ctLine, null, null, null)
+                } finally {
+                    CFRelease(ctLine)
+                }
+            } finally {
+                CFRelease(attrStr)
+            }
+        } finally {
+            if (attrs != null) CFRelease(attrs)
+            if (cfText != null) CFRelease(cfText)
+            CFRelease(font)
+        }
+    }
+
+    private fun argbToComponents(argb: Int): DoubleArray = doubleArrayOf(
+        ((argb ushr 24) and 0xFF) / 255.0,
+        ((argb ushr 16) and 0xFF) / 255.0,
+        ((argb ushr 8) and 0xFF) / 255.0,
+        (argb and 0xFF) / 255.0,
+    )
 
     private fun decodeThumbnail(imageBytes: ByteArray, maxPixelSize: Int): CGImageRef {
         val nsData = imageBytes.toNSData()

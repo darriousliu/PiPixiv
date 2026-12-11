@@ -15,14 +15,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 class NovelTranslationForegroundService : Service(), KoinComponent {
     private val host: AndroidBackgroundTaskHost by inject()
-    private val coordinator: NovelTranslationCoordinator by inject()
+    private val keepAliveRegistry: KeepAliveCoordinatorRegistry by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var wakeLock: PowerManager.WakeLock? = null
     private var workObserver: Job? = null
@@ -30,14 +29,13 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val initial = ProgressSnapshot(coordinator.activeTasks.value, coordinator.readLaterQueue.value)
-        val initialContent = initial.content()
+        val initial = keepAliveRegistry.currentProgress()
         try {
             host.notifications.createProgressChannel()
             ServiceCompat.startForeground(
                 this,
                 NovelTranslationNotifications.PROGRESS_ID,
-                host.notifications.progressNotification(initialContent),
+                host.notifications.progressNotification(initial),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
             )
         } catch (error: Exception) {
@@ -60,7 +58,7 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
         return START_NOT_STICKY
     }
 
-    private fun observeWork(initial: ProgressSnapshot, promotedAt: Long): Job {
+    private fun observeWork(initial: KeepAliveProgress?, promotedAt: Long): Job {
         val changes = Channel<Unit>(Channel.CONFLATED)
         var latest = initial
         var workGeneration = 0L
@@ -79,7 +77,7 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
                 delay((lastUpdateAt + PROGRESS_INTERVAL_MILLIS - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
                 val snapshot = latest
                 if (snapshot == lastSnapshot && workGeneration == notifiedGeneration) continue
-                val content = snapshot.content() ?: continue
+                val content = snapshot ?: continue
                 wakeLock?.acquire(WAKE_LOCK_TIMEOUT_MILLIS)
                 if (dismissedGeneration != workGeneration && host.notifications.updateProgress(content)) {
                     notifiedGeneration = workGeneration
@@ -89,24 +87,23 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
             }
         }
         return scope.launch {
-            combine(coordinator.activeTasks, coordinator.readLaterQueue, ::ProgressSnapshot).collect { snapshot ->
-                if (snapshot.activeTasks.isEmpty() && snapshot.readLaterQueue == null) {
+            keepAliveRegistry.aggregatedProgress.collect { snapshot ->
+                if (snapshot == null && !keepAliveRegistry.hasActiveWorkNow()) {
                     host.onServiceStopping()
                     scope.cancel()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     return@collect
                 }
+                val currentSnapshot = snapshot ?: return@collect
 
                 // 从上一次发布通知以来有新工作时，旧通知的划掉操作不影响新工作。
-                val previousKeys = latest.activeTasks.mapTo(mutableSetOf()) { it.key }
-                if (snapshot.activeTasks.any { it.key !in previousKeys } ||
-                    (latest.readLaterQueue == null && snapshot.readLaterQueue != null)
-                ) {
+                val previousIds = latest?.activeWorkIds.orEmpty()
+                if (currentSnapshot.activeWorkIds.any { it !in previousIds }) {
                     workGeneration++
                 }
-                if (snapshot != latest) {
-                    latest = snapshot
+                if (currentSnapshot != latest) {
+                    latest = currentSnapshot
                     changes.trySend(Unit)
                 }
             }
@@ -115,7 +112,7 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         host.onServiceTimeout()
-        coordinator.pauseAll(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
+        keepAliveRegistry.pauseAllForBackgroundLimit()
         scope.cancel()
         releaseWakeLock()
         try {
@@ -135,13 +132,6 @@ class NovelTranslationForegroundService : Service(), KoinComponent {
     private fun releaseWakeLock() {
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
-    }
-
-    private data class ProgressSnapshot(
-        val activeTasks: List<NovelTranslationActiveTask>,
-        val readLaterQueue: NovelReadLaterQueueProgress?,
-    ) {
-        fun content() = novelTranslationNotificationContent(activeTasks, readLaterQueue)
     }
 
     private companion object {

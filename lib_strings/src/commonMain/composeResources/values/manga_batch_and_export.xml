@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">翻译整部漫画</string>
+    <string name="manga_batch_confirm_title">确认翻译整部漫画</string>
+    <string name="manga_batch_confirm_body_online">共 %1$d 页，已缓存 %2$d 页，本次预计对剩余 %3$d 页发起 %4$d 次 AI 请求。切换后台期间会保持进度通知并自动续译。</string>
+    <string name="manga_batch_confirm_body_offline">共 %1$d 页，已缓存 %2$d 页，将使用本地离线模式翻译剩余 %3$d 页（不消耗网络与 API 额度）。</string>
+    <string name="manga_batch_confirm_start">开始翻译</string>
+    <string name="manga_batch_all_cached">全部页面均已翻译完成</string>
+    <string name="manga_batch_progress_label">正在批量翻译 %1$d / %2$d 页</string>
+    <string name="manga_batch_stop">停止批量翻译</string>
+    <string name="manga_batch_completed">整部漫画翻译完成（共 %1$d 页）</string>
+    <string name="manga_batch_completed_with_failures">批量翻译结束：成功 %1$d 页，失败 %2$d 页</string>
+    <string name="manga_batch_notification_progress">正在翻译漫画第 %1$d / %2$d 页</string>
+    <string name="manga_export_translated_png">导出译图（PNG）</string>
+    <string name="manga_export_in_progress">正在按原分辨率合成译图…</string>
+    <string name="manga_export_success">译图已保存</string>
+    <string name="manga_export_failed">译图导出失败：%1$s</string>
+    <string name="manga_export_no_overlay">当前页暂无可叠加导出的译文框</string>
+</resources>

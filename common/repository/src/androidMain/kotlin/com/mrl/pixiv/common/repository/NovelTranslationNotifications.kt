@@ -41,14 +41,14 @@ internal class NovelTranslationNotifications(private val context: Context) {
         )
     }
 
-    fun progressNotification(content: NovelTranslationNotificationContent?): Notification {
-        val (title, text) = content.texts()
+    fun progressNotification(progress: KeepAliveProgress?): Notification {
+        val (title, text) = progress.resolveTextsOrDefault()
 
         val builder = NotificationCompat.Builder(context, PROGRESS_CHANNEL)
             .setSmallIcon(R.drawable.ic_notification_translate)
             .setContentTitle(title)
             .setContentText(text)
-            .setContentIntent(openApp(content?.currentTask?.key))
+            .setContentIntent(openAppUri(progress?.deepLinkUri))
             .setDeleteIntent(action(ACTION_DISMISS))
             .addAction(0, getString(RStrings.ai_translation_stop), action(ACTION_STOP))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -56,32 +56,32 @@ internal class NovelTranslationNotifications(private val context: Context) {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setRequestPromotedOngoing(true)
-        val progress = content?.progress
+        val permille = progress?.progressPermille
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             val style = NotificationCompat.ProgressStyle()
-            if (progress == null) {
+            if (permille == null) {
                 style.setProgressIndeterminate(true)
             } else {
-                val segmentCount = content.segmentCount
+                val segmentCount = progress.segmentCount.coerceAtLeast(1)
                 style.setProgressSegments(
                     List(segmentCount) { index ->
                         NotificationCompat.ProgressStyle.Segment(NOVEL_TRANSLATION_NOTIFICATION_PROGRESS_MAX)
                             .setId(index + 1)
                     },
                 )
-                style.setProgress(progress * segmentCount)
+                style.setProgress(permille * segmentCount)
             }
             builder.setStyle(style)
-            builder.setShortCriticalText(content?.shortText)
+            builder.setShortCriticalText(progress?.shortText)
         } else {
-            builder.setProgress(NOVEL_TRANSLATION_NOTIFICATION_PROGRESS_MAX, progress ?: 0, progress == null)
+            builder.setProgress(NOVEL_TRANSLATION_NOTIFICATION_PROGRESS_MAX, permille ?: 0, permille == null)
         }
         return builder.build()
     }
 
-    fun updateProgress(content: NovelTranslationNotificationContent): Boolean {
+    fun updateProgress(progress: KeepAliveProgress): Boolean {
         if (!manager.areNotificationsEnabled()) return false
-        return post(null, PROGRESS_ID, progressNotification(content))
+        return post(null, PROGRESS_ID, progressNotification(progress))
     }
 
     fun postResult(result: NovelTranslationTaskResult) {
@@ -151,12 +151,15 @@ internal class NovelTranslationNotifications(private val context: Context) {
         }
     }
 
-    private fun openApp(key: NovelTranslationTaskKey?): PendingIntent? {
+    private fun openApp(key: NovelTranslationTaskKey?): PendingIntent? =
+        openAppUri(key?.let { "pixiv://novels/${it.novelId}?translation=${Uri.encode(it.targetLanguage)}" })
+
+    private fun openAppUri(uriString: String?): PendingIntent? {
         val component = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component ?: return null
         val intent = Intent(Intent.ACTION_VIEW).setComponent(component)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (key != null) {
-            intent.data = Uri.parse("pixiv://novels/${key.novelId}?translation=${Uri.encode(key.targetLanguage)}")
+        if (!uriString.isNullOrBlank()) {
+            intent.data = Uri.parse(uriString)
         }
         return PendingIntent.getActivity(
             context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

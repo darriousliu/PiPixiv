@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">全ページを一括翻訳</string>
+    <string name="manga_batch_confirm_title">全ページを一括翻訳しますか？</string>
+    <string name="manga_batch_confirm_body_online">全%1$dページ中%2$dページがキャッシュ済みです。残り%3$dページに対して約%4$d回のAIリクエストを送信します。バックグラウンドでも進捗通知を表示して翻訳を継続します。</string>
+    <string name="manga_batch_confirm_body_offline">全%1$dページ中%2$dページがキャッシュ済みです。残り%3$dページを端末上でオフライン翻訳します（通信やAPI枠は消費しません）。</string>
+    <string name="manga_batch_confirm_start">翻訳を開始</string>
+    <string name="manga_batch_all_cached">すべてのページは翻訳済みです</string>
+    <string name="manga_batch_progress_label">一括翻訳中 %1$d / %2$dページ</string>
+    <string name="manga_batch_stop">一括翻訳を停止</string>
+    <string name="manga_batch_completed">全ページの翻訳が完了しました（全%1$dページ）</string>
+    <string name="manga_batch_completed_with_failures">一括翻訳終了：成功%1$dページ、失敗%2$dページ</string>
+    <string name="manga_batch_notification_progress">漫画を翻訳中 %1$d / %2$dページ</string>
+    <string name="manga_export_translated_png">翻訳画像を書き出し（PNG）</string>
+    <string name="manga_export_in_progress">元解像度でPNGを生成中…</string>
+    <string name="manga_export_success">翻訳画像を保存しました</string>
+    <string name="manga_export_failed">翻訳画像の書き出しに失敗しました：%1$s</string>
+    <string name="manga_export_no_overlay">このページには画像に重ねて書き出せる翻訳枠がありません</string>
+</resources>

@@ -6,6 +6,7 @@ import java.awt.Font
 import java.awt.Rectangle
 import java.awt.RenderingHints
 import java.awt.geom.Path2D
+import java.awt.geom.RoundRectangle2D
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -170,6 +171,93 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
             g.dispose()
         }
         return encodeJpeg(output, jpegQuality)
+    }
+
+    override fun bakeMangaTranslationPng(
+        imageBytes: ByteArray,
+        blocks: List<MangaBakeOverlayBlock>,
+    ): ByteArray {
+        val source = ImageIO.read(ByteArrayInputStream(imageBytes))
+            ?: throw IllegalArgumentException("Unable to decode full-resolution manga image.")
+        val width = source.width
+        val height = source.height
+        val canvas = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
+        val g = canvas.createGraphics()
+        try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+            g.drawImage(source, 0, 0, width, height, null)
+
+            if (blocks.isNotEmpty()) {
+                val imgW = width.toFloat()
+                val imgH = height.toFloat()
+                val scaleBase = minOf(imgW, imgH) / 1000f
+                val minCorner = (4f * scaleBase).coerceAtLeast(4f)
+                val maxCorner = (16f * scaleBase).coerceAtLeast(12f)
+                val minPad = (3f * scaleBase).coerceAtLeast(3f)
+                val borderWidth = (1.5f * scaleBase).coerceAtLeast(1.2f)
+
+                for (block in blocks) {
+                    val text = block.translatedText.trim()
+                    if (text.isEmpty()) continue
+                    val left = block.left.coerceIn(0f, 1f) * imgW
+                    val top = block.top.coerceIn(0f, 1f) * imgH
+                    val right = block.right.coerceIn(0f, 1f) * imgW
+                    val bottom = block.bottom.coerceIn(0f, 1f) * imgH
+                    val boxW = right - left
+                    val boxH = bottom - top
+                    if (boxW < 8f || boxH < 8f) continue
+
+                    val corner = (minOf(boxW, boxH) * 0.18f).coerceIn(minCorner, maxCorner)
+                    val shape = RoundRectangle2D.Float(left, top, boxW, boxH, corner * 2f, corner * 2f)
+                    g.color = Color(block.backgroundArgb, true)
+                    g.fill(shape)
+                    if (block.drawScrimBorder) {
+                        g.color = Color(128, 128, 128, 96)
+                        g.stroke = BasicStroke(borderWidth)
+                        g.draw(shape)
+                    }
+
+                    val padX = (boxW * 0.08f).coerceAtLeast(minPad)
+                    val padY = (boxH * 0.08f).coerceAtLeast(minPad)
+                    val availW = (boxW - padX * 2f).coerceAtLeast(4f)
+                    val availH = (boxH - padY * 2f).coerceAtLeast(4f)
+
+                    val layout = computeAdaptiveMangaBakeTextLayout(
+                        rawText = text,
+                        maxWidthPx = availW,
+                        maxHeightPx = availH,
+                    ) { segment, fontSizePx ->
+                        val font = Font(Font.SANS_SERIF, Font.PLAIN, fontSizePx.toInt().coerceAtLeast(1))
+                            .deriveFont(fontSizePx)
+                        g.getFontMetrics(font).stringWidth(segment).toFloat()
+                    }
+                    if (layout.lines.isEmpty()) continue
+
+                    val font = Font(Font.SANS_SERIF, Font.PLAIN, layout.fontSizePx.toInt().coerceAtLeast(1))
+                        .deriveFont(layout.fontSizePx)
+                    g.font = font
+                    g.color = Color(block.textArgb, true)
+                    val fm = g.fontMetrics
+                    val totalTextH = layout.lines.size * layout.lineHeightPx
+                    val startTop = top + (boxH - totalTextH) * 0.5f
+                    val baselineOffset = (layout.lineHeightPx - (fm.ascent + fm.descent)) * 0.5f + fm.ascent
+
+                    layout.lines.forEachIndexed { lineIdx, line ->
+                        val lineW = fm.stringWidth(line).toFloat()
+                        val drawX = left + (boxW - lineW) * 0.5f
+                        val drawY = startTop + lineIdx * layout.lineHeightPx + baselineOffset
+                        g.drawString(line, drawX, drawY)
+                    }
+                }
+            }
+        } finally {
+            g.dispose()
+        }
+        val out = ByteArrayOutputStream()
+        check(ImageIO.write(canvas, "png", out)) { "Failed to encode baked manga PNG." }
+        return out.toByteArray()
     }
 
     private fun decodeDownsampledBufferedImage(

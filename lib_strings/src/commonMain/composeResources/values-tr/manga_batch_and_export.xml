@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">Tüm mangayı çevir</string>
+    <string name="manga_batch_confirm_title">Tüm manga çevrilsin mi?</string>
+    <string name="manga_batch_confirm_body_online">Toplam %1$d sayfa (%2$d önbellekte). Kalan %3$d sayfa için yaklaşık %4$d yapay zeka isteği gönderilecek. Çeviri arka planda ilerleme bildirimiyle devam eder.</string>
+    <string name="manga_batch_confirm_body_offline">Toplam %1$d sayfa (%2$d önbellekte). Kalan %3$d sayfa ağ veya API kotası kullanmadan cihazda çevrimdışı çevrilecek.</string>
+    <string name="manga_batch_confirm_start">Çeviriyi başlat</string>
+    <string name="manga_batch_all_cached">Tüm sayfalar zaten çevrilmiş</string>
+    <string name="manga_batch_progress_label">Toplu çeviri %1$d / %2$d sayfa</string>
+    <string name="manga_batch_stop">Toplu çeviriyi durdur</string>
+    <string name="manga_batch_completed">Tüm manganın çevirisi tamamlandı (%1$d sayfa)</string>
+    <string name="manga_batch_completed_with_failures">Toplu çeviri bitti: %1$d başarılı, %2$d başarısız</string>
+    <string name="manga_batch_notification_progress">Manga çevriliyor: sayfa %1$d / %2$d</string>
+    <string name="manga_export_translated_png">Çevrilmiş görseli dışa aktar (PNG)</string>
+    <string name="manga_export_in_progress">Orijinal çözünürlükte PNG oluşturuluyor…</string>
+    <string name="manga_export_success">Çevrilmiş görsel kaydedildi</string>
+    <string name="manga_export_failed">Çevrilmiş görsel dışa aktarılamadı: %1$s</string>
+    <string name="manga_export_no_overlay">Bu sayfada dışa aktarılabilecek yer paylaşımlı çeviri bloğu yok</string>
+</resources>

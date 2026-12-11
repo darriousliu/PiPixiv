@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">Traducir todo el manga</string>
+    <string name="manga_batch_confirm_title">¿Traducir todo el manga?</string>
+    <string name="manga_batch_confirm_body_online">%1$d páginas en total (%2$d en caché). Se enviarán aproximadamente %4$d solicitudes de IA para las %3$d páginas restantes. La traducción continuará en segundo plano con una notificación de progreso.</string>
+    <string name="manga_batch_confirm_body_offline">%1$d páginas en total (%2$d en caché). Las %3$d páginas restantes se traducirán sin conexión en el dispositivo sin consumo de red ni de API.</string>
+    <string name="manga_batch_confirm_start">Iniciar traducción</string>
+    <string name="manga_batch_all_cached">Todas las páginas ya están traducidas</string>
+    <string name="manga_batch_progress_label">Traduciendo %1$d / %2$d páginas</string>
+    <string name="manga_batch_stop">Detener lote</string>
+    <string name="manga_batch_completed">Traducción del manga completada (%1$d páginas)</string>
+    <string name="manga_batch_completed_with_failures">Lote finalizado: %1$d exitosas, %2$d fallidas</string>
+    <string name="manga_batch_notification_progress">Traduciendo manga: página %1$d / %2$d</string>
+    <string name="manga_export_translated_png">Exportar imagen traducida (PNG)</string>
+    <string name="manga_export_in_progress">Generando PNG en resolución original…</string>
+    <string name="manga_export_success">Imagen traducida guardada</string>
+    <string name="manga_export_failed">Error al exportar la imagen traducida: %1$s</string>
+    <string name="manga_export_no_overlay">No hay cuadros de traducción superpuestos para exportar en esta página</string>
+</resources>

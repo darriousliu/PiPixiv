@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.os.Build
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -219,6 +220,108 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
             return out.toByteArray()
         } finally {
             if (!working.isRecycled) working.recycle()
+        }
+    }
+
+    override fun bakeMangaTranslationPng(
+        imageBytes: ByteArray,
+        blocks: List<MangaBakeOverlayBlock>,
+    ): ByteArray {
+        val options = BitmapFactory.Options().apply {
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inMutable = true
+        }
+        val decoded = requireNotNull(
+            BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)
+        ) { "Unable to decode full-resolution manga image." }
+        var working = decoded
+        try {
+            if (!working.isMutable || working.config != Bitmap.Config.ARGB_8888) {
+                working = working.copy(Bitmap.Config.ARGB_8888, true).also {
+                    if (decoded !== it && !decoded.isRecycled) decoded.recycle()
+                }
+            }
+            if (blocks.isNotEmpty()) {
+                drawMangaBakeBlocks(working, blocks)
+            }
+            val out = ByteArrayOutputStream()
+            check(working.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                "Failed to encode baked manga PNG."
+            }
+            return out.toByteArray()
+        } finally {
+            if (!working.isRecycled) working.recycle()
+        }
+    }
+
+    private fun drawMangaBakeBlocks(bitmap: Bitmap, blocks: List<MangaBakeOverlayBlock>) {
+        val canvas = Canvas(bitmap)
+        val imgW = bitmap.width.toFloat()
+        val imgH = bitmap.height.toFloat()
+        val scaleBase = minOf(imgW, imgH) / 1000f
+        val minCorner = (4f * scaleBase).coerceAtLeast(4f)
+        val maxCorner = (16f * scaleBase).coerceAtLeast(12f)
+        val minPad = (3f * scaleBase).coerceAtLeast(3f)
+        val borderWidth = (1.5f * scaleBase).coerceAtLeast(1.2f)
+
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = borderWidth
+            color = Color.argb(96, 128, 128, 128)
+        }
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+            isSubpixelText = true
+        }
+
+        for (block in blocks) {
+            val text = block.translatedText.trim()
+            if (text.isEmpty()) continue
+            val left = block.left.coerceIn(0f, 1f) * imgW
+            val top = block.top.coerceIn(0f, 1f) * imgH
+            val right = block.right.coerceIn(0f, 1f) * imgW
+            val bottom = block.bottom.coerceIn(0f, 1f) * imgH
+            val boxW = right - left
+            val boxH = bottom - top
+            if (boxW < 8f || boxH < 8f) continue
+
+            val rect = RectF(left, top, right, bottom)
+            val corner = (minOf(boxW, boxH) * 0.18f).coerceIn(minCorner, maxCorner)
+            fillPaint.color = block.backgroundArgb
+            canvas.drawRoundRect(rect, corner, corner, fillPaint)
+            if (block.drawScrimBorder) {
+                canvas.drawRoundRect(rect, corner, corner, borderPaint)
+            }
+
+            val padX = (boxW * 0.08f).coerceAtLeast(minPad)
+            val padY = (boxH * 0.08f).coerceAtLeast(minPad)
+            val availW = (boxW - padX * 2f).coerceAtLeast(4f)
+            val availH = (boxH - padY * 2f).coerceAtLeast(4f)
+
+            val layout = computeAdaptiveMangaBakeTextLayout(
+                rawText = text,
+                maxWidthPx = availW,
+                maxHeightPx = availH,
+            ) { segment, fontSizePx ->
+                textPaint.textSize = fontSizePx
+                textPaint.measureText(segment)
+            }
+            if (layout.lines.isEmpty()) continue
+
+            textPaint.textSize = layout.fontSizePx
+            textPaint.color = block.textArgb
+            val fm = textPaint.fontMetrics
+            val totalTextH = layout.lines.size * layout.lineHeightPx
+            val startTop = top + (boxH - totalTextH) * 0.5f
+            val centerX = left + boxW * 0.5f
+            val baselineOffset = (layout.lineHeightPx - (fm.descent - fm.ascent)) * 0.5f - fm.ascent
+
+            layout.lines.forEachIndexed { lineIdx, line ->
+                val baselineY = startTop + lineIdx * layout.lineHeightPx + baselineOffset
+                canvas.drawText(line, centerX, baselineY, textPaint)
+            }
         }
     }
 

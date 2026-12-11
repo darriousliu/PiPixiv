@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">ترجمة المانجا بالكامل</string>
+    <string name="manga_batch_confirm_title">ترجمة المانجا بالكامل؟</string>
+    <string name="manga_batch_confirm_body_online">إجمالي %1$d صفحة (%2$d مخبأة). سيتم إرسال نحو %4$d طلب ذكاء اصطناعي للصفحات المتبقية (%3$d). تستمر الترجمة في الخلفية مع إشعار بالتقدم.</string>
+    <string name="manga_batch_confirm_body_offline">إجمالي %1$d صفحة (%2$d مخبأة). ستُترجم الصفحات المتبقية (%3$d) محلياً دون اتصال بالإنترنت أو استهلاك لرصيد API.</string>
+    <string name="manga_batch_confirm_start">بدء الترجمة</string>
+    <string name="manga_batch_all_cached">جميع الصفحات مترجمة بالفعل</string>
+    <string name="manga_batch_progress_label">جارٍ الترجمة المجمّعة %1$d / %2$d صفحة</string>
+    <string name="manga_batch_stop">إيقاف الترجمة</string>
+    <string name="manga_batch_completed">اكتملت ترجمة المانجا بالكامل (%1$d صفحة)</string>
+    <string name="manga_batch_completed_with_failures">انتهت الترجمة المجمّعة: نجحت %1$d وفشلت %2$d</string>
+    <string name="manga_batch_notification_progress">جارٍ ترجمة المانجا: صفحة %1$d / %2$d</string>
+    <string name="manga_export_translated_png">تصدير الصورة المترجمة (PNG)</string>
+    <string name="manga_export_in_progress">جارٍ إنشاء صورة PNG بالدقة الأصلية…</string>
+    <string name="manga_export_success">تم حفظ الصورة المترجمة</string>
+    <string name="manga_export_failed">فشل تصدير الصورة المترجمة: %1$s</string>
+    <string name="manga_export_no_overlay">لا توجد مربعات ترجمة متراكبة قابلة للتصدير في هذه الصفحة</string>
+</resources>

@@ -7,9 +7,12 @@ import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.AiVisionBoxConvention
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
+import com.mrl.pixiv.common.data.manga.MangaBubbleSurfaceStyle
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
+import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
+import com.mrl.pixiv.common.data.manga.MangaTranslatedBlock
 import com.mrl.pixiv.common.data.manga.MangaTranslationEngineTier
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -19,17 +22,25 @@ import com.mrl.pixiv.common.data.translation.OfflineTranslatorIdentity
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.MangaTranslationStorageSummary
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
+import com.mrl.pixiv.common.repository.KeepAliveCoordinatorRegistry
+import com.mrl.pixiv.common.repository.MangaKeepAliveWorkSource
+import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
 import com.mrl.pixiv.common.repository.offline.OfflineTextTranslator
 import com.mrl.pixiv.common.util.EncodedVlmImage
 import com.mrl.pixiv.common.util.ImageDimensions
+import com.mrl.pixiv.common.util.MangaBakeOverlayBlock
 import com.mrl.pixiv.common.util.PlatformImageCodec
 import com.mrl.pixiv.common.util.RgbaImage
 import com.mrl.pixiv.common.util.SomAnnotationBox
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
@@ -554,6 +565,178 @@ class MangaTranslationPipelineTest {
         assertEquals(MangaTranslationEngineTier.OFFLINE, networkFallback.engineTier)
     }
 
+    @Test
+    fun fullMangaBatchSkipsCachedPagesSupportsPauseResumeAndBakesOverlayBlocks() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(1800, 2400))
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 6_000L })
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val pages = mapOf(
+            0 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p0.jpg",
+            1 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p1.jpg",
+            2 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p2.jpg",
+        )
+        // 预先将第 0 页写入有效缓存，验证整部估算与批量执行跳过已缓存页。
+        repo.savePage(
+            illustId = 401L,
+            pageIndex = 0,
+            targetLanguage = "zh-CN",
+            engineTier = MangaTranslationEngineTier.ONLINE_AI,
+            mode = MangaTranslationMode.VLM,
+            provider = config.provider,
+            model = config.model,
+            configFingerprint = buildNovelAiConfigFingerprint(config),
+            imageRevision = extractMangaImageRevision(pages.getValue(0)),
+            sourceImageWidth = 1800,
+            sourceImageHeight = 2400,
+            payload = MangaPageBlocksPayload(
+                displayHint = MangaDisplayHint.OVERLAY,
+                blocks = listOf(
+                    MangaTranslatedBlock(
+                        id = 1,
+                        rect = MangaNormalizedRect(0.2f, 0.2f, 0.5f, 0.4f),
+                        sourceText = "既訳",
+                        translatedText = "已缓存页",
+                    )
+                ),
+            ),
+        )
+
+        val pageGate = CompletableDeferred<Unit>()
+        var apiCalls = 0
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    val prompt = req.messages.last().content
+                    if (prompt.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        apiCalls++
+                        if (apiCalls == 1) {
+                            pageGate.await()
+                        }
+                        AiTextResponse(
+                            """{"refused":false,"blocks":[{"id":1,"box":[100,100,400,300],"source":"テスト","translated":"批量译文$apiCalls"}]}"""
+                        )
+                    }
+                }
+            },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = repo,
+            imageCodec = fakeCodec,
+            scope = this,
+        )
+        val keepAlive = KeepAliveCoordinatorRegistry(
+            initialSources = listOf(MangaKeepAliveWorkSource(coordinator)),
+            scope = backgroundScope,
+        )
+
+        // 1. 启动前估算扣除第 0 页，仅计剩余 2 页请求（离线模式固定为 0 请求）。
+        val onlineEstimate = coordinator.estimateFullMangaPlan(
+            illustId = 401L,
+            pageImageUrls = pages,
+            targetLanguage = "zh-CN",
+            config = config,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        assertEquals(3, onlineEstimate.totalPages)
+        assertEquals(1, onlineEstimate.cachedPages)
+        assertEquals(listOf(1, 2), onlineEstimate.uncachedPageIndices)
+        assertEquals(2, onlineEstimate.estimatedApiRequests)
+
+        val offlineEstimate = coordinator.estimateFullMangaPlan(
+            illustId = 401L,
+            pageImageUrls = pages,
+            targetLanguage = "zh-CN",
+            config = config,
+            preferredMode = MangaTranslationMode.OFFLINE,
+        )
+        assertEquals(0, offlineEstimate.estimatedApiRequests)
+
+        // 2. 启动整部批量翻译，验证后台保活源激活、暂停与回前台恢复续译。
+        val events = mutableListOf<MangaBatchCompletionEvent>()
+        val eventJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.batchEvents.collect { events.add(it) }
+        }
+        assertTrue(
+            coordinator.startFullMangaTranslation(
+                illustId = 401L,
+                title = "三页漫画",
+                pageImageUrls = pages,
+                targetLanguage = "zh-CN",
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                preferredMode = MangaTranslationMode.VLM,
+            )
+        )
+        runCurrent()
+        assertTrue(keepAlive.hasActiveWorkNow())
+        assertEquals("pixiv://illusts/401", keepAlive.currentProgress()?.deepLinkUri)
+
+        // 模拟后台配额耗尽暂停再返回前台续译。
+        keepAlive.pauseAllForBackgroundLimit()
+        runCurrent()
+        assertFalse(keepAlive.hasActiveWorkNow())
+        assertTrue(coordinator.batchTasks.value[401L]?.pausedByBackgroundLimit == true)
+
+        pageGate.complete(Unit)
+        keepAlive.resumeAllAfterBackgroundLimit()
+        advanceUntilIdle()
+
+        assertFalse(keepAlive.hasActiveWorkNow())
+        assertEquals(1, events.size)
+        assertEquals(3, events.single().succeededPages)
+        assertEquals(0, events.single().failedPages)
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 0, "zh-CN")])
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 1, "zh-CN")])
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 2, "zh-CN")])
+
+        // 3. 验证 MangaImageBaker 仅将有效归一化矩形块交给底层原分辨率 PNG 烘焙。
+        val baker = MangaImageBaker(
+            imageLoader = FakeMangaImageLoader(),
+            imageCodec = fakeCodec,
+            computeDispatcher = testDispatcher,
+        )
+        val bakedBytes = baker.bakePageToPng(
+            illustId = 401L,
+            pageIndex = 1,
+            imageUrl = pages.getValue(1),
+            blocks = listOf(
+                MangaTranslatedBlock(
+                    id = 1,
+                    rect = MangaNormalizedRect(0.1f, 0.1f, 0.4f, 0.3f),
+                    sourceText = "a",
+                    translatedText = "有效气泡",
+                    surfaceStyle = MangaBubbleSurfaceStyle.TRANSLUCENT_SCRIM,
+                ),
+                MangaTranslatedBlock(
+                    id = 2,
+                    rect = null,
+                    sourceText = "b",
+                    translatedText = "无坐标列表项",
+                ),
+            ),
+        )
+        assertTrue(bakedBytes.isNotEmpty())
+        assertEquals(1, fakeCodec.lastBakedBlocks.size)
+        assertEquals("有效气泡", fakeCodec.lastBakedBlocks.single().translatedText)
+        assertTrue(fakeCodec.lastBakedBlocks.single().drawScrimBorder)
+
+        eventJob.cancel()
+    }
+
     private fun fakeClient(
         provider: AiProvider,
         handler: suspend (AiTextRequest) -> AiTextResponse,
@@ -575,6 +758,8 @@ class MangaTranslationPipelineTest {
         private val dims: ImageDimensions,
     ) : PlatformImageCodec {
         var lastSomBoxes: List<SomAnnotationBox> = emptyList()
+            private set
+        var lastBakedBlocks: List<MangaBakeOverlayBlock> = emptyList()
             private set
 
         override fun readDimensions(imageBytes: ByteArray): ImageDimensions = dims
@@ -610,6 +795,14 @@ class MangaTranslationPipelineTest {
             maxLongSide: Int,
             jpegQuality: Int,
         ): ByteArray = byteArrayOf(topPx.toByte(), sliceHeightPx.toByte())
+
+        override fun bakeMangaTranslationPng(
+            imageBytes: ByteArray,
+            blocks: List<MangaBakeOverlayBlock>,
+        ): ByteArray {
+            lastBakedBlocks = blocks
+            return byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, blocks.size.toByte())
+        }
     }
 
     private class FakeMangaPageTranslationDao : MangaPageTranslationDao {

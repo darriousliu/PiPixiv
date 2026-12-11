@@ -21,6 +21,18 @@ data class SomAnnotationBox(
     val bottom: Float,
 )
 
+/** 待烘焙至原分辨率漫画图上的单个译文气泡块（使用 0..1 相对整页归一化坐标）。 */
+data class MangaBakeOverlayBlock(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val translatedText: String,
+    val backgroundArgb: Int,
+    val textArgb: Int,
+    val drawScrimBorder: Boolean = false,
+)
+
 /** 经过降采样与可选 SoM 标注后准备发往 VLM 的编码图片。 */
 data class EncodedVlmImage(
     val jpegBytes: ByteArray,
@@ -91,6 +103,14 @@ interface PlatformImageCodec {
         sliceHeightPx: Int,
         maxLongSide: Int = DEFAULT_VLM_MAX_LONG_SIDE,
         jpegQuality: Int = DEFAULT_VLM_JPEG_QUALITY,
+    ): ByteArray
+
+    /**
+     * 在原图全分辨率上将漫画译文气泡叠加烘焙为无损 PNG（输出宽高严格等于原图像素尺寸）。
+     */
+    fun bakeMangaTranslationPng(
+        imageBytes: ByteArray,
+        blocks: List<MangaBakeOverlayBlock>,
     ): ByteArray
 
     companion object {
@@ -200,4 +220,151 @@ internal object ProbeGlyphStrokes {
     const val BOX_TOP = 640
     const val BOX_RIGHT = 1140
     const val BOX_BOTTOM = 720
+}
+
+/** 译图烘焙时的行首禁则字符集，确保各端离线导出的换行表现与 Compose 叠加层一致。 */
+private val MANGA_BAKE_NO_LINE_START: Set<Char> = setOf(
+    '，', '。', '、', '！', '？', '；', '：', '）', '》', '」', '』', '】', '〕', '〉', '”', '’',
+    '…', '—', '·', '・', 'ー', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'っ', 'ゃ', 'ゅ', 'ょ',
+    'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ッ', 'ャ', 'ュ', 'ョ',
+    ',', '.', '!', '?', ';', ':', ')', ']', '}',
+)
+
+/** 自适应字号与换行计算结果（像素坐标系）。 */
+internal data class MangaBakedTextLayout(
+    val fontSizePx: Float,
+    val lineHeightPx: Float,
+    val lines: List<String>,
+)
+
+/**
+ * 跨平台共用的原图译文气泡排版算法：二分搜索最大不溢出字号，遵循 `NO_LINE_START` 避头尾禁则。
+ */
+internal fun computeAdaptiveMangaBakeTextLayout(
+    rawText: String,
+    maxWidthPx: Float,
+    maxHeightPx: Float,
+    measureWidth: (text: String, fontSizePx: Float) -> Float,
+): MangaBakedTextLayout {
+    val clean = rawText.trim()
+    val safeW = maxWidthPx.coerceAtLeast(8f)
+    val safeH = maxHeightPx.coerceAtLeast(8f)
+    if (clean.isEmpty()) {
+        return MangaBakedTextLayout(fontSizePx = 12f, lineHeightPx = 14f, lines = emptyList())
+    }
+
+    val minFont = (minOf(safeW, safeH) * 0.08f).coerceIn(10f, 16f)
+    val maxFont = (minOf(safeW, safeH) * 0.52f).coerceIn(minFont, 72f)
+
+    fun layoutAt(fontSize: Float): Pair<MangaBakedTextLayout, Boolean> {
+        val lineHeight = fontSize * 1.18f
+        val lines = wrapMangaBakeLines(clean, safeW) { segment -> measureWidth(segment, fontSize) }
+        val totalHeight = lines.size * lineHeight
+        val maxLineW = lines.maxOfOrNull { measureWidth(it, fontSize) } ?: 0f
+        val fits = totalHeight <= safeH + 0.5f && maxLineW <= safeW + 1f
+        return MangaBakedTextLayout(fontSize, lineHeight, lines) to fits
+    }
+
+    var low = minFont
+    var high = maxFont
+    var bestFit: MangaBakedTextLayout? = null
+    repeat(8) {
+        val mid = (low + high) * 0.5f
+        val (candidate, fits) = layoutAt(mid)
+        if (fits) {
+            bestFit = candidate
+            low = mid
+        } else {
+            high = mid
+        }
+        if (high - low < 0.6f) return@repeat
+    }
+    bestFit?.let { return it }
+
+    // 文本过长时线性下探至最小可读像素字号，仍超出高度则按可视行数截断并补省略号。
+    var fallbackSize = (minFont - 1f).coerceAtLeast(8f)
+    while (fallbackSize >= 8f) {
+        val (candidate, fits) = layoutAt(fallbackSize)
+        if (fits) return candidate
+        fallbackSize -= 1f
+    }
+    val (minimal, _) = layoutAt(8f)
+    val maxLines = (safeH / minimal.lineHeightPx).toInt().coerceAtLeast(1)
+    if (minimal.lines.size <= maxLines) return minimal
+    val clipped = minimal.lines.take(maxLines).toMutableList()
+    val last = clipped.last()
+    clipped[clipped.lastIndex] = if (last.length > 1) "${last.dropLast(1)}…" else "…"
+    return minimal.copy(lines = clipped)
+}
+
+/** 按最大行宽切分段落为多行，优先在空白处折行并防止禁则标点落到行首。 */
+private fun wrapMangaBakeLines(
+    text: String,
+    maxWidthPx: Float,
+    measureWidth: (String) -> Float,
+): List<String> {
+    val result = mutableListOf<String>()
+    val paragraphs = text.replace("\r\n", "\n").split('\n')
+    for (paragraph in paragraphs) {
+        val trimmed = paragraph.trim()
+        if (trimmed.isEmpty()) continue
+        var current = StringBuilder()
+        var index = 0
+        while (index < trimmed.length) {
+            val ch = trimmed[index]
+            // 拉丁/数字连续词尽量整体换行，避免单词中间断裂。
+            val tokenEnd = if (ch.isLetterOrDigit() && ch.code < 0x3000) {
+                var end = index + 1
+                while (end < trimmed.length && trimmed[end].isLetterOrDigit() && trimmed[end].code < 0x3000) {
+                    end++
+                }
+                end
+            } else {
+                index + 1
+            }
+            val token = trimmed.substring(index, tokenEnd)
+            val candidate = if (current.isEmpty()) token.trimStart() else current.toString() + token
+            if (current.isEmpty() || measureWidth(candidate) <= maxWidthPx) {
+                current.clear()
+                current.append(candidate)
+                index = tokenEnd
+            } else if (token.length == 1 && token[0] in MANGA_BAKE_NO_LINE_START && current.length >= 2) {
+                // 避头尾禁则：把当前行尾字符与行首禁则标点一起带入下一行。
+                val carriedChar = current[current.length - 1]
+                val lineWithoutLast = current.substring(0, current.length - 1).trimEnd()
+                if (lineWithoutLast.isNotEmpty()) {
+                    result.add(lineWithoutLast)
+                    current = StringBuilder().append(carriedChar).append(token)
+                } else {
+                    result.add(current.toString().trimEnd())
+                    current = StringBuilder(token)
+                }
+                index = tokenEnd
+            } else if (token.length > 1 && measureWidth(token) > maxWidthPx) {
+                // 单个超长拉丁词超出整行宽度时退回逐字符切分。
+                if (current.isNotEmpty()) {
+                    result.add(current.toString().trimEnd())
+                    current = StringBuilder()
+                }
+                for (c in token) {
+                    val nextStr = current.toString() + c
+                    if (current.isNotEmpty() && measureWidth(nextStr) > maxWidthPx) {
+                        result.add(current.toString())
+                        current = StringBuilder().append(c)
+                    } else {
+                        current.append(c)
+                    }
+                }
+                index = tokenEnd
+            } else {
+                result.add(current.toString().trimEnd())
+                current = StringBuilder(token.trimStart())
+                index = tokenEnd
+            }
+        }
+        if (current.isNotEmpty()) {
+            result.add(current.toString().trimEnd())
+        }
+    }
+    return result.ifEmpty { listOf(text) }
 }

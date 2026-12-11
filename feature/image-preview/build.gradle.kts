@@ -23,6 +23,10 @@ kotlin {
             implementation(libs.zoomimage.compose.coil3)
             // Navigation3
             implementation(libs.bundles.compose.navigation3)
+            // FileKit
+            implementation(libs.filekit.core)
+            implementation(libs.filekit.dialogs)
+            implementation(libs.filekit.dialogs.compose)
         }
 
         androidMain.dependencies {

@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
@@ -24,6 +27,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +50,8 @@ import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
+import com.mrl.pixiv.common.repository.manga.MangaBatchEstimate
+import com.mrl.pixiv.common.repository.manga.MangaBatchTaskState
 import com.mrl.pixiv.common.repository.manga.MangaTranslationErrorKind
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.ai_translation_config_required
@@ -52,11 +59,19 @@ import com.mrl.pixiv.strings.ai_translation_error_content_filtered
 import com.mrl.pixiv.strings.ai_translation_error_output_truncated
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.cancel
+import com.mrl.pixiv.strings.manga_batch_confirm_body_offline
+import com.mrl.pixiv.strings.manga_batch_confirm_body_online
+import com.mrl.pixiv.strings.manga_batch_confirm_start
+import com.mrl.pixiv.strings.manga_batch_confirm_title
+import com.mrl.pixiv.strings.manga_batch_progress_label
+import com.mrl.pixiv.strings.manga_batch_stop
 import com.mrl.pixiv.strings.manga_direction_ltr
 import com.mrl.pixiv.strings.manga_direction_rtl
 import com.mrl.pixiv.strings.manga_error_local_ocr_unavailable
 import com.mrl.pixiv.strings.manga_error_offline_unavailable
 import com.mrl.pixiv.strings.manga_error_vision_unsupported
+import com.mrl.pixiv.strings.manga_export_in_progress
+import com.mrl.pixiv.strings.manga_export_translated_png
 import com.mrl.pixiv.strings.manga_go_to_ai_settings
 import com.mrl.pixiv.strings.manga_long_strip_confirm_list
 import com.mrl.pixiv.strings.manga_long_strip_prompt_body
@@ -76,6 +91,7 @@ import com.mrl.pixiv.strings.manga_reading_direction
 import com.mrl.pixiv.strings.manga_retranslate
 import com.mrl.pixiv.strings.manga_som_anchors_desc
 import com.mrl.pixiv.strings.manga_som_anchors_title
+import com.mrl.pixiv.strings.manga_translate_all_pages
 import com.mrl.pixiv.strings.manga_translating
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
@@ -114,6 +130,13 @@ fun MangaTranslationOptionsContent(
     onSelectPreferredMode: ((MangaTranslationMode) -> Unit)? = null,
     onToggleSomAnchors: ((Boolean) -> Unit)? = null,
     onToggleOfflineFallback: ((Boolean) -> Unit)? = null,
+    batchTask: MangaBatchTaskState? = null,
+    canTranslateAllPages: Boolean = false,
+    onRequestTranslateAllPages: (() -> Unit)? = null,
+    onCancelBatchTranslation: (() -> Unit)? = null,
+    canExportTranslatedPng: Boolean = false,
+    isExportingPng: Boolean = false,
+    onExportTranslatedPng: (() -> Unit)? = null,
 ) {
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -376,7 +399,20 @@ fun MangaTranslationOptionsContent(
             }
         }
 
+        // 整部批量翻译实时进度卡片（运行中时展示）
+        if (batchTask != null && batchTask.isRunning && onCancelBatchTranslation != null) {
+            MangaBatchProgressCard(
+                batch = batchTask,
+                onStop = onCancelBatchTranslation,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
         // 操作按钮区：窄屏或大字体时自动改为纵向全宽排布，避免文案截断。
+        val showTranslateAll = canTranslateAllPages &&
+            onRequestTranslateAllPages != null &&
+            batchTask?.isRunning != true
+        val showExportPng = canExportTranslatedPng && onExportTranslatedPng != null
         val fontScale = LocalDensity.current.fontScale
         BoxWithConstraints(
             modifier = Modifier
@@ -384,49 +420,116 @@ fun MangaTranslationOptionsContent(
                 .padding(bottom = 12.dp),
         ) {
             val stackButtons = maxWidth < 360.dp || fontScale > 1.15f
-            if (stackButtons) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (canRetranslate) {
-                        FilledTonalButton(
-                            onClick = onRetranslate,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(RStrings.manga_retranslate), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (showTranslateAll || showExportPng) {
+                    if (stackButtons || !(showTranslateAll && showExportPng)) {
+                        if (showTranslateAll) {
+                            FilledTonalButton(
+                                onClick = onRequestTranslateAllPages,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(RStrings.manga_translate_all_pages),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
-                    }
-                    if (onOpenAiSettings != null) {
-                        Button(
-                            onClick = onOpenAiSettings,
+                        if (showExportPng) {
+                            FilledTonalButton(
+                                onClick = onExportTranslatedPng,
+                                enabled = !isExportingPng,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (isExportingPng) {
+                                    LoadingIndicator(modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isExportingPng) {
+                                            RStrings.manga_export_in_progress
+                                        } else {
+                                            RStrings.manga_export_translated_png
+                                        }
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    } else {
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(RStrings.manga_go_to_ai_settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            FilledTonalButton(
+                                onClick = onRequestTranslateAllPages,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Translate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(RStrings.manga_translate_all_pages),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onExportTranslatedPng,
+                                enabled = !isExportingPng,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                if (isExportingPng) {
+                                    LoadingIndicator(modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isExportingPng) {
+                                            RStrings.manga_export_in_progress
+                                        } else {
+                                            RStrings.manga_export_translated_png
+                                        }
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+
+                if (stackButtons) {
                     if (canRetranslate) {
                         FilledTonalButton(
                             onClick = onRetranslate,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
@@ -440,7 +543,7 @@ fun MangaTranslationOptionsContent(
                     if (onOpenAiSettings != null) {
                         Button(
                             onClick = onOpenAiSettings,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Settings,
@@ -449,10 +552,197 @@ fun MangaTranslationOptionsContent(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(RStrings.manga_go_to_ai_settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (canRetranslate) {
+                            FilledTonalButton(
+                                onClick = onRetranslate,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(RStrings.manga_retranslate), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (onOpenAiSettings != null) {
+                            Button(
+                                onClick = onOpenAiSettings,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Settings,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(RStrings.manga_go_to_ai_settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** 启动「翻译整部漫画」前的页数与费用预估确认弹窗。 */
+@Composable
+fun MangaBatchConfirmDialog(
+    estimate: MangaBatchEstimate,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val body = if (estimate.mode == MangaTranslationMode.OFFLINE) {
+        stringResource(
+            RStrings.manga_batch_confirm_body_offline,
+            estimate.totalPages,
+            estimate.cachedPages,
+            estimate.uncachedPageIndices.size,
+        )
+    } else {
+        stringResource(
+            RStrings.manga_batch_confirm_body_online,
+            estimate.totalPages,
+            estimate.cachedPages,
+            estimate.uncachedPageIndices.size,
+            estimate.estimatedApiRequests,
+        )
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        title = { Text(stringResource(RStrings.manga_batch_confirm_title)) },
+        text = { Text(body) },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text(stringResource(RStrings.manga_batch_confirm_start))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(RStrings.cancel))
+            }
+        },
+    )
+}
+
+/** 选项面板内展示的整部漫画批量翻译实时进度卡片。 */
+@Composable
+fun MangaBatchProgressCard(
+    batch: MangaBatchTaskState,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val total = batch.totalPages.coerceAtLeast(1)
+    val fraction = (batch.completedPages.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(
+                        RStrings.manga_batch_progress_label,
+                        batch.completedPages.coerceIn(0, total),
+                        total,
+                    ),
+                    style = MaterialTheme.typography.titleSmall.tabularNumbers,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onStop) {
+                    Text(stringResource(RStrings.manga_batch_stop))
+                }
+            }
+            LinearProgressIndicator(
+                progress = { fraction },
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.22f),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** 全屏看图页底部悬浮的紧凑批量翻译进度胶囊。 */
+@Composable
+fun MangaBatchProgressBanner(
+    batch: MangaBatchTaskState,
+    onStop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val total = batch.totalPages.coerceAtLeast(1)
+    val fraction = (batch.completedPages.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 4.dp,
+        modifier = modifier.widthIn(max = 420.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LoadingIndicator(modifier = Modifier.size(16.dp))
+                Text(
+                    text = stringResource(
+                        RStrings.manga_batch_progress_label,
+                        batch.completedPages.coerceIn(0, total),
+                        total,
+                    ),
+                    style = MaterialTheme.typography.labelLarge.tabularNumbers,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(
+                    onClick = onStop,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(RStrings.manga_batch_stop),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 8.dp),
+            )
         }
     }
 }

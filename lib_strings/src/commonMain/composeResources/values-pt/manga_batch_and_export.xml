@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_all_pages">Traduzir todo o mangá</string>
+    <string name="manga_batch_confirm_title">Traduzir todo o mangá?</string>
+    <string name="manga_batch_confirm_body_online">%1$d páginas no total (%2$d em cache). Serão enviadas cerca de %4$d solicitações de IA para as %3$d páginas restantes. A tradução continua em segundo plano com notificação de progresso.</string>
+    <string name="manga_batch_confirm_body_offline">%1$d páginas no total (%2$d em cache). As %3$d páginas restantes serão traduzidas offline no dispositivo sem usar rede nem cota de API.</string>
+    <string name="manga_batch_confirm_start">Iniciar tradução</string>
+    <string name="manga_batch_all_cached">Todas as páginas já estão traduzidas</string>
+    <string name="manga_batch_progress_label">Traduzindo %1$d / %2$d páginas</string>
+    <string name="manga_batch_stop">Parar lote</string>
+    <string name="manga_batch_completed">Tradução do mangá concluída (%1$d páginas)</string>
+    <string name="manga_batch_completed_with_failures">Lote concluído: %1$d com sucesso, %2$d com falha</string>
+    <string name="manga_batch_notification_progress">Traduzindo mangá: página %1$d / %2$d</string>
+    <string name="manga_export_translated_png">Exportar imagem traduzida (PNG)</string>
+    <string name="manga_export_in_progress">Gerando PNG na resolução original…</string>
+    <string name="manga_export_success">Imagem traduzida salva</string>
+    <string name="manga_export_failed">Falha ao exportar imagem traduzida: %1$s</string>
+    <string name="manga_export_no_overlay">Nenhum bloco de tradução sobreposto disponível para exportar nesta página</string>
+</resources>
