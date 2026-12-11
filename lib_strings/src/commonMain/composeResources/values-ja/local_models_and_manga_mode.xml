@@ -17,4 +17,7 @@
     <string name="local_models_action_download">ダウンロード</string>
     <string name="local_models_action_cancel">キャンセル</string>
     <string name="local_models_action_delete">削除</string>
+    <string name="manga_offline_fallback_title">拒否・オフライン時に自動オフライン翻訳へ切替</string>
+    <string name="manga_offline_fallback_desc">オンライン漫画翻訳が審査でブロックされたり通信不能な場合、自動的に完全オフライン翻訳（M3）へ切り替えます</string>
+    <string name="manga_offline_fallback_success">オンライン翻訳が制限されたため、ローカルオフライン翻訳に切り替えました</string>
 </resources>

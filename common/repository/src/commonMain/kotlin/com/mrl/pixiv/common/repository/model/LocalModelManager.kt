@@ -366,8 +366,10 @@ class LocalModelManager internal constructor(
 
     companion object {
         const val MODEL_ID_APPLE_VISION_OCR = "apple-vision-system-ocr"
+        const val MODEL_ID_APPLE_TRANSLATION = "apple-translation-system"
         const val MODEL_ID_COMIC_DETECTOR = "ogkalu-comic-text-detector-v2"
         const val MODEL_ID_MANGA_OCR = "kha-white-manga-ocr-base"
+        const val MODEL_ID_OFFLINE_NMT_JA_ZH = "opus-mt-ja-zh-int8"
         private const val DOWNLOAD_BUFFER_SIZE = 32 * 1024
     }
 }
@@ -380,6 +382,19 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
             id = LocalModelManager.MODEL_ID_APPLE_VISION_OCR,
             kind = LocalModelKind.MANGA_OCR,
             displayName = "Apple Vision OCR",
+            version = "system",
+            runtimeFormat = LocalModelRuntimeFormat.SYSTEM_NATIVE,
+            minRuntimeVersion = "1.0.0",
+            sizeBytes = 0L,
+            sha256 = "",
+            fileName = "system",
+            primaryUrl = "",
+            license = "System",
+        )
+        items += LocalModelSpec(
+            id = LocalModelManager.MODEL_ID_APPLE_TRANSLATION,
+            kind = LocalModelKind.OFFLINE_NMT,
+            displayName = "Apple Translation",
             version = "system",
             runtimeFormat = LocalModelRuntimeFormat.SYSTEM_NATIVE,
             minRuntimeVersion = "1.0.0",
@@ -428,6 +443,21 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
         primaryUrl = "https://huggingface.co/kha-white/manga-ocr-base/resolve/main/model.onnx",
         license = "Apache-2.0",
     )
+    if (LocalModelRuntimeFormat.SYSTEM_NATIVE !in runtimeInfo.supportedFormats) {
+        items += LocalModelSpec(
+            id = LocalModelManager.MODEL_ID_OFFLINE_NMT_JA_ZH,
+            kind = LocalModelKind.OFFLINE_NMT,
+            displayName = "Offline NMT JA→ZH (INT8)",
+            version = "1.0.0",
+            runtimeFormat = preferredVisualFormat,
+            minRuntimeVersion = "1.0.0",
+            sizeBytes = 83_886_080L,
+            sha256 = "",
+            fileName = "offline_nmt_ja_zh_int8.$visualExt",
+            primaryUrl = "https://huggingface.co/shun89/opus-mt-ja-zh/resolve/main/model.onnx",
+            license = "Pending 0a License Check",
+        )
+    }
     return items
 }
 

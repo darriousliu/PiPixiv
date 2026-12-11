@@ -17,4 +17,7 @@
     <string name="local_models_action_download">İndir</string>
     <string name="local_models_action_cancel">İptal</string>
     <string name="local_models_action_delete">Sil</string>
+    <string name="manga_offline_fallback_title">Red veya ağ kesintisinde otomatik çevrimdışıya geç</string>
+    <string name="manga_offline_fallback_desc">Çevrimiçi manga çevirisi içerik filtresine takılırsa veya bağlantı yoksa otomatik olarak tam çevrimdışı çeviriye (M3) geçer</string>
+    <string name="manga_offline_fallback_success">Çevrimiçi çeviri kısıtlandı; otomatik olarak yerel çevrimdışı çeviriye geçildi</string>
 </resources>

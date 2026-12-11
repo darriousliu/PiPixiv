@@ -17,4 +17,7 @@
     <string name="local_models_action_download">下载</string>
     <string name="local_models_action_cancel">取消</string>
     <string name="local_models_action_delete">删除</string>
+    <string name="manga_offline_fallback_title">拒答或断网时自动回退离线翻译</string>
+    <string name="manga_offline_fallback_desc">在线漫画翻译被内容审核拦截或网络不可用时，自动改用本地全离线翻译（M3）</string>
+    <string name="manga_offline_fallback_success">在线翻译受限，已自动回退为本地离线译文</string>
 </resources>

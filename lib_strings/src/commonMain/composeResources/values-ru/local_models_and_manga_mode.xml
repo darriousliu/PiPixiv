@@ -17,4 +17,7 @@
     <string name="local_models_action_download">Скачать</string>
     <string name="local_models_action_cancel">Отмена</string>
     <string name="local_models_action_delete">Удалить</string>
+    <string name="manga_offline_fallback_title">Автопереход в офлайн при отказе или отсутствии сети</string>
+    <string name="manga_offline_fallback_desc">Автоматически переключается на полный офлайн-перевод (M3), если онлайн-перевод заблокирован фильтром или нет сети</string>
+    <string name="manga_offline_fallback_success">Онлайн-перевод ограничен; выполнен автоматический переход на локальный офлайн-перевод</string>
 </resources>

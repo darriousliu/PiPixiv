@@ -17,4 +17,7 @@
     <string name="local_models_action_download">Download</string>
     <string name="local_models_action_cancel">Cancel</string>
     <string name="local_models_action_delete">Delete</string>
+    <string name="manga_offline_fallback_title">Auto fallback to offline on refusal or network error</string>
+    <string name="manga_offline_fallback_desc">Automatically switch to full offline translation (M3) if online manga translation is filtered or offline</string>
+    <string name="manga_offline_fallback_success">Online translation restricted; fell back to local offline translation</string>
 </resources>

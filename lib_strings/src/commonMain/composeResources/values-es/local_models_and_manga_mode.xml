@@ -17,4 +17,7 @@
     <string name="local_models_action_download">Descargar</string>
     <string name="local_models_action_cancel">Cancelar</string>
     <string name="local_models_action_delete">Eliminar</string>
+    <string name="manga_offline_fallback_title">Cambiar a sin conexión automáticamente ante rechazo o falta de red</string>
+    <string name="manga_offline_fallback_desc">Cambia automáticamente a traducción totalmente sin conexión (M3) si el servicio en línea filtra el contenido o no hay red</string>
+    <string name="manga_offline_fallback_success">Traducción en línea restringida; se cambió automáticamente a traducción sin conexión</string>
 </resources>

@@ -17,4 +17,7 @@
     <string name="local_models_action_download">डाउनलोड</string>
     <string name="local_models_action_cancel">रद्द करें</string>
     <string name="local_models_action_delete">हटाएँ</string>
+    <string name="manga_offline_fallback_title">अस्वीकृति या नेटवर्क न होने पर स्वतः ऑफ़लाइन अनुवाद करें</string>
+    <string name="manga_offline_fallback_desc">ऑनलाइन मंगा अनुवाद फ़िल्टर होने या नेटवर्क बंद होने पर स्वतः पूर्ण ऑफ़लाइन अनुवाद (M3) पर स्विच करें</string>
+    <string name="manga_offline_fallback_success">ऑनलाइन अनुवाद सीमित था; स्वतः लोकल ऑफ़लाइन अनुवाद का उपयोग किया गया</string>
 </resources>

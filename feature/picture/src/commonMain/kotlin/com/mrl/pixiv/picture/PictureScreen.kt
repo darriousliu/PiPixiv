@@ -157,6 +157,7 @@ import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.hide_illust
 import com.mrl.pixiv.strings.illust_hidden
+import com.mrl.pixiv.strings.manga_offline_fallback_success
 import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.related_artworks
 import com.mrl.pixiv.strings.save_as
@@ -482,12 +483,14 @@ internal fun PictureScreen(
     }
 
     LaunchedEffect(currentMangaState, currPage) {
-        if (currentMangaState is MangaPageTranslationState.Translated &&
-            !currentMangaState.fromCache &&
-            currentMangaState.payload.displayHint == MangaDisplayHint.LIST_PANEL
-        ) {
-            mangaViewMode = MangaViewMode.LIST
-            mangaListPageIndex = currPage
+        if (currentMangaState is MangaPageTranslationState.Translated && !currentMangaState.fromCache) {
+            if (currentMangaState.fellBackToOffline) {
+                ToastUtil.safeShortToast(RStrings.manga_offline_fallback_success)
+            }
+            if (currentMangaState.payload.displayHint == MangaDisplayHint.LIST_PANEL) {
+                mangaViewMode = MangaViewMode.LIST
+                mangaListPageIndex = currPage
+            }
         }
     }
 
@@ -520,6 +523,7 @@ internal fun PictureScreen(
             allowLongStripListOnly = allowLongStripListOnly,
             preferredMode = mangaSettings.preferredMode,
             useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
+            autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
         )
     }
     // Mobile keeps FileKit's Compose ActivityResult integration; desktop borrows
@@ -1114,6 +1118,7 @@ internal fun PictureScreen(
                     navigationManager.navigate(Destination.AiTranslationSetting)
                 },
                 isLocalOcrAvailable = mangaCoordinator?.isLocalOcrAvailable == true,
+                isOfflineMangaAvailable = mangaCoordinator?.isOfflineMangaAvailable == true,
                 onSelectPreferredMode = { mode ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(preferredMode = mode)
@@ -1122,6 +1127,11 @@ internal fun PictureScreen(
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(useLocalSomAnchors = enabled)
+                    )
+                },
+                onToggleOfflineFallback = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
                     )
                 },
             )

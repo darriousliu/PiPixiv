@@ -17,4 +17,7 @@
     <string name="local_models_action_download">Télécharger</string>
     <string name="local_models_action_cancel">Annuler</string>
     <string name="local_models_action_delete">Supprimer</string>
+    <string name="manga_offline_fallback_title">Basculer automatiquement hors ligne en cas de refus ou de coupure</string>
+    <string name="manga_offline_fallback_desc">Passe automatiquement à la traduction entièrement hors ligne (M3) si la traduction en ligne est filtrée ou hors réseau</string>
+    <string name="manga_offline_fallback_success">Traduction en ligne restreinte ; bascule automatique vers la traduction hors ligne</string>
 </resources>

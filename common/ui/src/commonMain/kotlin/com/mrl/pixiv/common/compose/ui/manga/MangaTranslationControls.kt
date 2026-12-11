@@ -65,6 +65,8 @@ import com.mrl.pixiv.strings.manga_mode_ocr_online
 import com.mrl.pixiv.strings.manga_mode_offline
 import com.mrl.pixiv.strings.manga_mode_section_title
 import com.mrl.pixiv.strings.manga_mode_vlm
+import com.mrl.pixiv.strings.manga_offline_fallback_desc
+import com.mrl.pixiv.strings.manga_offline_fallback_title
 import com.mrl.pixiv.strings.manga_peek_hint
 import com.mrl.pixiv.strings.manga_prefetch_count_label
 import com.mrl.pixiv.strings.manga_prefetch_desc
@@ -111,6 +113,7 @@ fun MangaTranslationOptionsContent(
     isOfflineMangaAvailable: Boolean = false,
     onSelectPreferredMode: ((MangaTranslationMode) -> Unit)? = null,
     onToggleSomAnchors: ((Boolean) -> Unit)? = null,
+    onToggleOfflineFallback: ((Boolean) -> Unit)? = null,
 ) {
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -216,7 +219,13 @@ fun MangaTranslationOptionsContent(
                 val showSomRow = onToggleSomAnchors != null &&
                     isLocalOcrAvailable &&
                     settings.preferredMode == MangaTranslationMode.VLM
-                val modeCount = 2 + (if (isOfflineMangaAvailable) 1 else 0) + (if (showSomRow) 1 else 0)
+                val showOfflineFallbackRow = onToggleOfflineFallback != null &&
+                    isOfflineMangaAvailable &&
+                    settings.preferredMode != MangaTranslationMode.OFFLINE
+                val modeCount = 2 +
+                    (if (isOfflineMangaAvailable) 1 else 0) +
+                    (if (showSomRow) 1 else 0) +
+                    (if (showOfflineFallbackRow) 1 else 0)
                 var modeIdx = 0
                 SegmentedListItem(
                     selected = settings.preferredMode == MangaTranslationMode.VLM,
@@ -249,7 +258,7 @@ fun MangaTranslationOptionsContent(
                     SegmentedListItem(
                         checked = settings.useLocalSomAnchors,
                         onCheckedChange = onToggleSomAnchors,
-                        shapes = ListItemDefaults.segmentedShapes(modeIdx, modeCount),
+                        shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
                         colors = itemColors,
                         content = { Text(stringResource(RStrings.manga_som_anchors_title)) },
                         supportingContent = {
@@ -261,6 +270,28 @@ fun MangaTranslationOptionsContent(
                         trailingContent = {
                             Switch(
                                 checked = settings.useLocalSomAnchors,
+                                onCheckedChange = null,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (showOfflineFallbackRow) {
+                    SegmentedListItem(
+                        checked = settings.autoFallbackToOfflineOnRefusal,
+                        onCheckedChange = onToggleOfflineFallback,
+                        shapes = ListItemDefaults.segmentedShapes(modeIdx, modeCount),
+                        colors = itemColors,
+                        content = { Text(stringResource(RStrings.manga_offline_fallback_title)) },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(RStrings.manga_offline_fallback_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.autoFallbackToOfflineOnRefusal,
                                 onCheckedChange = null,
                             )
                         },

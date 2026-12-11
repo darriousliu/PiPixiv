@@ -17,4 +17,7 @@
     <string name="local_models_action_download">تنزيل</string>
     <string name="local_models_action_cancel">إلغاء</string>
     <string name="local_models_action_delete">حذف</string>
+    <string name="manga_offline_fallback_title">التحول تلقائياً إلى دون اتصال عند الرفض أو انقطاع الشبكة</string>
+    <string name="manga_offline_fallback_desc">ينتقل تلقائياً إلى الترجمة المحلية الكاملة (M3) عند حجب الترجمة عبر الإنترنت أو عدم توفر الاتصال</string>
+    <string name="manga_offline_fallback_success">تم تقييد الترجمة عبر الإنترنت؛ جرى التحول تلقائياً إلى الترجمة المحلية</string>
 </resources>

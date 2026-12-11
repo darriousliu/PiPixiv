@@ -83,6 +83,7 @@ import com.mrl.pixiv.common.router.PictureImageKey
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.manga_offline_fallback_success
 import com.mrl.pixiv.strings.manga_translate_action
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
@@ -322,6 +323,7 @@ private fun ArtworkMangaImagePreview(
                 workContext = workContext,
                 preferredMode = mangaSettings.preferredMode,
                 useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
+                autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
             )
         }
     }
@@ -347,14 +349,17 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    // 若翻译结果需要列表面板回退（如探针未达标、坐标异常或超长条图），自动切入列表模式并打开面板。
+    // 若翻译结果需要列表面板回退（如探针未达标、坐标异常或超长条图），自动切入列表模式并打开面板；
+    // 若由在线拒答或断网自动回退至 M3 本地离线译文，同步给出轻提示。
     LaunchedEffect(currentPageState) {
-        if (currentPageState is MangaPageTranslationState.Translated &&
-            !currentPageState.fromCache &&
-            currentPageState.payload.displayHint == MangaDisplayHint.LIST_PANEL
-        ) {
-            viewMode = MangaViewMode.LIST
-            showListPanel = true
+        if (currentPageState is MangaPageTranslationState.Translated && !currentPageState.fromCache) {
+            if (currentPageState.fellBackToOffline) {
+                ToastUtil.safeShortToast(RStrings.manga_offline_fallback_success)
+            }
+            if (currentPageState.payload.displayHint == MangaDisplayHint.LIST_PANEL) {
+                viewMode = MangaViewMode.LIST
+                showListPanel = true
+            }
         }
     }
 
@@ -382,6 +387,7 @@ private fun ArtworkMangaImagePreview(
             allowLongStripListOnly = allowLongStripListOnly,
             preferredMode = mangaSettings.preferredMode,
             useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
+            autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
         )
     }
 
@@ -632,6 +638,7 @@ private fun ArtworkMangaImagePreview(
                     }
                 },
                 isLocalOcrAvailable = coordinator.isLocalOcrAvailable,
+                isOfflineMangaAvailable = coordinator.isOfflineMangaAvailable,
                 onSelectPreferredMode = { mode ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(preferredMode = mode)
@@ -640,6 +647,11 @@ private fun ArtworkMangaImagePreview(
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(useLocalSomAnchors = enabled)
+                    )
+                },
+                onToggleOfflineFallback = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
                     )
                 },
             )

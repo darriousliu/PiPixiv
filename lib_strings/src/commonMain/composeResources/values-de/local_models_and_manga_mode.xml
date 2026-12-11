@@ -17,4 +17,7 @@
     <string name="local_models_action_download">Herunterladen</string>
     <string name="local_models_action_cancel">Abbrechen</string>
     <string name="local_models_action_delete">Löschen</string>
+    <string name="manga_offline_fallback_title">Bei Ablehnung oder offline automatisch lokal übersetzen</string>
+    <string name="manga_offline_fallback_desc">Wechselt bei Inhaltsfilterung oder fehlender Verbindung automatisch zur vollständigen Offline-Übersetzung (M3)</string>
+    <string name="manga_offline_fallback_success">Online-Übersetzung eingeschränkt; automatisch auf Offline-Übersetzung umgestellt</string>
 </resources>
