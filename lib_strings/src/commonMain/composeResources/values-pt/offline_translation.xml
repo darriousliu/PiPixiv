@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">Traduzir offline</string>
+    <string name="novel_translation_source_original">Original</string>
+    <string name="novel_translation_source_ai">Tradução por IA</string>
+    <string name="novel_translation_source_offline">Tradução offline</string>
+    <string name="novel_translation_source_mixed">Tradução mista</string>
+    <string name="novel_mixed_offline_divider">Tradução offline abaixo</string>
+    <string name="novel_refusal_switch_model_retranslate">Trocar modelo e retraduzir</string>
+    <string name="novel_refusal_complete_with_offline">Concluir restante offline</string>
+    <string name="novel_offline_overwrite_mixed_title">Sobrescrever tradução mista?</string>
+    <string name="novel_offline_overwrite_mixed_body">Esta novel mantém uma parte inicial traduzida por IA. Executar uma tradução totalmente offline substituirá esta versão mista (os rascunhos de IA salvos serão mantidos).</string>
+    <string name="novel_offline_unavailable">A tradução offline ainda não está disponível nesta plataforma</string>
+    <string name="novel_offline_translation_success">Tradução offline concluída</string>
+    <string name="novel_mixed_translation_success">Texto restante concluído com tradução offline</string>
+    <string name="ai_local_service_presets_title">Predefinições rápidas de serviço local</string>
+    <string name="ai_local_service_presets_desc">Preencha um endereço local sem chave de API para conectar modelos locais</string>
+    <string name="ai_local_preset_ollama">Ollama (Local)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Local)</string>
+    <string name="ai_offline_fallback_on_refusal">Completar offline se a IA recusar</string>
+    <string name="ai_offline_fallback_on_refusal_desc">Quando a tradução online for bloqueada no meio, mantenha os blocos de IA concluídos e finalize o restante offline como tradução mista</string>
+</resources>

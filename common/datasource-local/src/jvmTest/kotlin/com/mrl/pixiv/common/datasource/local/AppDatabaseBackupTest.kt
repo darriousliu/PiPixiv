@@ -6,6 +6,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
@@ -102,6 +103,33 @@ class AppDatabaseBackupTest {
                     lastAccessedAtMillis = 200L,
                 )
             )
+            sourceGlobal.novelOfflineTranslationDao().upsert(
+                NovelOfflineTranslationEntity(
+                    novelId = 555L,
+                    targetLanguage = "zh-CN",
+                    engineId = "apple_system",
+                    modelId = "apple_translation",
+                    composition = "PURE_OFFLINE",
+                    sourceMd5 = "src",
+                    translatedText = "离线译文",
+                    updatedAtMillis = 100L,
+                    lastAccessedAtMillis = 100L,
+                )
+            )
+            targetGlobal.novelOfflineTranslationDao().upsert(
+                NovelOfflineTranslationEntity(
+                    novelId = 666L,
+                    targetLanguage = "zh-CN",
+                    engineId = "apple_system",
+                    modelId = "apple_translation",
+                    composition = "MIXED",
+                    mixedBoundaryParagraphIndex = 2,
+                    sourceMd5 = "local-src",
+                    translatedText = "本地混合译文",
+                    updatedAtMillis = 200L,
+                    lastAccessedAtMillis = 200L,
+                )
+            )
             sourceGlobal.aiUsageDao().recordUsage(
                 provider = "OPENAI",
                 model = "source-model",
@@ -155,6 +183,7 @@ class AppDatabaseBackupTest {
                         'browsing_history_novel',
                         'novel_translation_chunk',
                         'manga_page_translation',
+                        'novel_offline_translation',
                         'ai_usage_stats',
                         'ai_usage_meta'
                     )
@@ -207,6 +236,11 @@ class AppDatabaseBackupTest {
             assertEquals(
                 "local-model",
                 targetGlobal.mangaPageTranslationDao().get(888L, 0, "zh-CN", "ONLINE_AI")?.model,
+            )
+            assertNull(targetGlobal.novelOfflineTranslationDao().getByNovelIdAndLanguage(555L, "zh-CN"))
+            assertEquals(
+                "MIXED",
+                targetGlobal.novelOfflineTranslationDao().getByNovelIdAndLanguage(666L, "zh-CN")?.composition,
             )
         } finally {
             sourceGlobal.close()

@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
@@ -41,9 +43,13 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.unfilled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -57,6 +63,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
@@ -103,6 +110,7 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
 import com.mrl.pixiv.common.compose.ui.novel.NovelReaderAppearanceControls
 import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.setting.NovelReaderTheme
+import com.mrl.pixiv.common.data.translation.NovelOfflineComposition
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -120,6 +128,7 @@ import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
+import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.delete_translation
 import com.mrl.pixiv.strings.export_txt_button
 import com.mrl.pixiv.strings.hide_novel
@@ -128,8 +137,15 @@ import com.mrl.pixiv.strings.novel_collection
 import com.mrl.pixiv.strings.novel_hidden
 import com.mrl.pixiv.strings.novel_marker
 import com.mrl.pixiv.strings.novel_marker_page
+import com.mrl.pixiv.strings.novel_offline_overwrite_mixed_body
+import com.mrl.pixiv.strings.novel_offline_overwrite_mixed_title
 import com.mrl.pixiv.strings.novel_story_bible_title
+import com.mrl.pixiv.strings.novel_translation_source_ai
+import com.mrl.pixiv.strings.novel_translation_source_mixed
+import com.mrl.pixiv.strings.novel_translation_source_offline
+import com.mrl.pixiv.strings.novel_translation_source_original
 import com.mrl.pixiv.strings.novel_work_information
+import com.mrl.pixiv.strings.offline_translate_novel
 import com.mrl.pixiv.strings.regenerate_translation
 import com.mrl.pixiv.strings.share_link
 import com.mrl.pixiv.strings.show_novel
@@ -289,6 +305,14 @@ private fun NovelReaderScaffoldContent(
     var showTocSheet by remember { mutableStateOf(false) }
     var tocOpenSeriesTab by remember { mutableStateOf(false) }
     var showStoryBibleSheet by remember { mutableStateOf(false) }
+    var showOverwriteMixedDialog by remember { mutableStateOf(false) }
+    val fallbackLanguageTag = LocalLocale.current.toLanguageTag()
+
+    LaunchedEffect(state.loading, state.novel?.id, fallbackLanguageTag) {
+        if (!state.loading && state.novel != null) {
+            viewModel.dispatch(NovelIntent.SyncTranslationAvailability(fallbackLanguageTag))
+        }
+    }
 
     LaunchedEffect(state.loading, state.novel?.id, translationTargetLanguage) {
         if (!state.loading &&
@@ -617,7 +641,6 @@ private fun NovelReaderScaffoldContent(
         }
     }
 
-    val fallbackLanguageTag = LocalLocale.current.toLanguageTag()
     val requestTranslation: () -> Unit = request@{
         val novel = state.novel ?: return@request
         if (tracksParagraphProgress) {
@@ -631,9 +654,34 @@ private fun NovelReaderScaffoldContent(
         viewModel.dispatch(
             NovelIntent.TranslateNovel(
                 fallbackLanguageTag = fallbackLanguageTag,
-                forceRefresh = state.isTranslated,
+                forceRefresh = state.hasAiTranslation && state.activeDisplaySource == NovelDisplaySource.AI,
             )
         )
+    }
+    val requestOfflineTranslation: (Boolean, Boolean) -> Unit = request@{ forceRefresh, completeRemaining ->
+        val novel = state.novel ?: return@request
+        if (tracksParagraphProgress) {
+            viewModel.translationListAnchor = NovelTranslationListAnchor(
+                novelId = novel.id,
+                itemIndex = listState.firstVisibleItemIndex,
+                scrollOffset = listState.firstVisibleItemScrollOffset,
+            )
+            saveReadingProgress()
+        }
+        viewModel.dispatch(
+            NovelIntent.TranslateNovelOffline(
+                fallbackLanguageTag = fallbackLanguageTag,
+                forceRefresh = forceRefresh,
+                completeRemainingWithOffline = completeRemaining,
+            )
+        )
+    }
+    val triggerPureOfflineTranslation: () -> Unit = {
+        if (state.hasOfflineTranslation && state.offlineComposition == NovelOfflineComposition.MIXED) {
+            showOverwriteMixedDialog = true
+        } else {
+            requestOfflineTranslation(state.hasOfflineTranslation, false)
+        }
     }
 
     val navigateToChapter: (Long) -> Unit = { targetChapterId ->
@@ -737,6 +785,12 @@ private fun NovelReaderScaffoldContent(
                                 }
                             },
                             onResumeTranslation = requestTranslation,
+                            onSwitchModelRetranslate = navigationManager::navigateToAiTranslationSettingScreen,
+                            onCompleteRemainingOffline = if (state.isOfflineTranslatorAvailable) {
+                                { requestOfflineTranslation(true, true) }
+                            } else {
+                                null
+                            },
                             streamingSlicesFlow = viewModel.streamingSlices,
                             onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
                             onPixivImageClick = { illustId ->
@@ -927,6 +981,19 @@ private fun NovelReaderScaffoldContent(
                                                 requestTranslation()
                                             }
                                         },
+                                        activeDisplaySource = state.activeDisplaySource,
+                                        hasAiTranslation = state.hasAiTranslation,
+                                        hasOfflineTranslation = state.hasOfflineTranslation,
+                                        offlineComposition = state.offlineComposition,
+                                        onSelectDisplaySource = { source ->
+                                            chromeController.onInteraction()
+                                            viewModel.dispatch(
+                                                NovelIntent.SelectTranslationSource(
+                                                    source = source,
+                                                    fallbackLanguageTag = fallbackLanguageTag,
+                                                )
+                                            )
+                                        },
                                     )
                                     IconButton(
                                         onClick = {
@@ -1113,7 +1180,24 @@ private fun NovelReaderScaffoldContent(
                 },
                 onRegenerateTranslation = {
                     viewModel.dispatch(NovelIntent.ToggleBottomSheet)
-                    requestTranslation()
+                    if (state.activeDisplaySource == NovelDisplaySource.OFFLINE) {
+                        triggerPureOfflineTranslation()
+                    } else {
+                        requestTranslation()
+                    }
+                },
+                onOfflineTranslate = {
+                    viewModel.dispatch(NovelIntent.ToggleBottomSheet)
+                    triggerPureOfflineTranslation()
+                },
+                onSelectDisplaySource = { source ->
+                    viewModel.dispatch(NovelIntent.ToggleBottomSheet)
+                    viewModel.dispatch(
+                        NovelIntent.SelectTranslationSource(
+                            source = source,
+                            fallbackLanguageTag = fallbackLanguageTag,
+                        )
+                    )
                 },
                 onOpenStoryBible = {
                     viewModel.dispatch(NovelIntent.ToggleBottomSheet)
@@ -1135,13 +1219,36 @@ private fun NovelReaderScaffoldContent(
             )
         }
     }
+    if (showOverwriteMixedDialog) {
+        AlertDialog(
+            onDismissRequest = { showOverwriteMixedDialog = false },
+            title = { Text(text = stringResource(RStrings.novel_offline_overwrite_mixed_title)) },
+            text = { Text(text = stringResource(RStrings.novel_offline_overwrite_mixed_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showOverwriteMixedDialog = false
+                        requestOfflineTranslation(true, false)
+                    },
+                ) {
+                    Text(text = stringResource(RStrings.confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOverwriteMixedDialog = false }) {
+                    Text(text = stringResource(RStrings.cancel))
+                }
+            },
+        )
+    }
 }
 
 /**
  * 阅读页顶栏翻译按钮：
  * - 翻译进行中：显示取消按钮；
  * - 未翻译或已切回原文：普通未选中状态；
- * - 已翻译且当前显示译文：选中高亮状态，点击可一键切换原文 / 译文。
+ * - 仅有一种译文：单击一键在原文 / 译文之间切换；
+ * - 同时拥有 AI 与离线/混合译文：单击展开菜单在原文 / AI 译文 / 离线（或混合）译文间显式切换。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -1152,6 +1259,11 @@ internal fun NovelTranslationTopBarButton(
     onCancelTranslation: () -> Unit,
     onToggleOrTranslate: () -> Unit,
     modifier: Modifier = Modifier,
+    activeDisplaySource: NovelDisplaySource = NovelDisplaySource.ORIGINAL,
+    hasAiTranslation: Boolean = false,
+    hasOfflineTranslation: Boolean = false,
+    offlineComposition: NovelOfflineComposition? = null,
+    onSelectDisplaySource: ((NovelDisplaySource) -> Unit)? = null,
 ) {
     if (isTranslationRequestRunning) {
         IconButton(
@@ -1165,28 +1277,73 @@ internal fun NovelTranslationTopBarButton(
             )
         }
     } else {
+        val showSourceMenu = hasAiTranslation && hasOfflineTranslation && onSelectDisplaySource != null
+        var menuExpanded by remember { mutableStateOf(false) }
         val isShowingTranslation = isTranslated && !isShowingOriginalText
-        IconToggleButton(
-            checked = isShowingTranslation,
-            onCheckedChange = { onToggleOrTranslate() },
-            modifier = modifier,
-            shapes = IconButtonDefaults.toggleableShapes(),
-            colors = IconButtonDefaults.iconToggleButtonColors(
-                contentColor = LocalContentColor.current,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Translate,
-                contentDescription = stringResource(
-                    when {
-                        !isTranslated -> RStrings.translate_novel
-                        isShowingOriginalText -> RStrings.show_translated_text
-                        else -> RStrings.show_original_text
+        Box(modifier = modifier) {
+            IconToggleButton(
+                checked = isShowingTranslation,
+                onCheckedChange = {
+                    if (showSourceMenu) {
+                        menuExpanded = true
+                    } else {
+                        onToggleOrTranslate()
                     }
+                },
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.iconToggleButtonColors(
+                    contentColor = LocalContentColor.current,
+                    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ),
-            )
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Translate,
+                    contentDescription = stringResource(
+                        when {
+                            !isTranslated -> RStrings.translate_novel
+                            isShowingOriginalText -> RStrings.show_translated_text
+                            else -> RStrings.show_original_text
+                        }
+                    ),
+                )
+            }
+            if (showSourceMenu) {
+                val offlineLabel = if (offlineComposition == NovelOfflineComposition.MIXED) {
+                    stringResource(RStrings.novel_translation_source_mixed)
+                } else {
+                    stringResource(RStrings.novel_translation_source_offline)
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    val options = listOf(
+                        NovelDisplaySource.AI to stringResource(RStrings.novel_translation_source_ai),
+                        NovelDisplaySource.OFFLINE to offlineLabel,
+                        NovelDisplaySource.ORIGINAL to stringResource(RStrings.novel_translation_source_original),
+                    )
+                    options.forEach { (source, label) ->
+                        DropdownMenuItem(
+                            text = { Text(text = label) },
+                            trailingIcon = if (activeDisplaySource == source) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onSelectDisplaySource(source)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -1209,7 +1366,9 @@ internal fun NovelBottomSheetContent(
     onAiSetting: () -> Unit,
     isNovelBlocked: Boolean,
     onBlockNovel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOfflineTranslate: (() -> Unit)? = null,
+    onSelectDisplaySource: ((NovelDisplaySource) -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -1298,15 +1457,71 @@ internal fun NovelBottomSheetContent(
             )
         }
 
-        // 2. AI 翻译组（术语表、重新翻译、AI 翻译设置、删除翻译[标红]；原文/译文切换在顶栏，流式贴底在 AI 翻译设置）
+        // 2. 翻译来源切换与翻译操作组（术语表、离线翻译、重新翻译、AI 翻译设置、删除翻译[标红]）
+        val showSourceSwitcher = onSelectDisplaySource != null &&
+            !state.isTranslationRequestRunning &&
+            (state.hasAiTranslation || state.hasOfflineTranslation)
+        if (showSourceSwitcher) {
+            val offlineLabel = if (state.offlineComposition == NovelOfflineComposition.MIXED) {
+                stringResource(RStrings.novel_translation_source_mixed)
+            } else {
+                stringResource(RStrings.novel_translation_source_offline)
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip(
+                    selected = state.activeDisplaySource == NovelDisplaySource.ORIGINAL,
+                    onClick = { onSelectDisplaySource(NovelDisplaySource.ORIGINAL) },
+                    label = { Text(text = stringResource(RStrings.novel_translation_source_original)) },
+                )
+                if (state.hasAiTranslation) {
+                    FilterChip(
+                        selected = state.activeDisplaySource == NovelDisplaySource.AI,
+                        onClick = { onSelectDisplaySource(NovelDisplaySource.AI) },
+                        label = { Text(text = stringResource(RStrings.novel_translation_source_ai)) },
+                    )
+                }
+                if (state.hasOfflineTranslation) {
+                    FilterChip(
+                        selected = state.activeDisplaySource == NovelDisplaySource.OFFLINE,
+                        onClick = { onSelectDisplaySource(NovelDisplaySource.OFFLINE) },
+                        label = { Text(text = offlineLabel) },
+                    )
+                }
+            }
+        }
+
+        val showOfflineTranslateAction = onOfflineTranslate != null &&
+            state.isOfflineTranslatorAvailable &&
+            !state.isTranslationRequestRunning
         val showTranslationActions = state.isTranslated && !state.isTranslationRequestRunning
         val showDeleteTranslation =
             showTranslationActions || state.translationPresentation is NovelTranslationPresentation.Interrupted
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             val translationCount = 2 +
+                (if (showOfflineTranslateAction) 1 else 0) +
                 (if (showTranslationActions) 1 else 0) +
                 (if (showDeleteTranslation) 1 else 0)
             var translationItemIndex = 0
+
+            if (showOfflineTranslateAction) {
+                SegmentedListItem(
+                    onClick = rememberThrottleClick(onClick = onOfflineTranslate),
+                    shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
+                    content = { Text(text = stringResource(RStrings.offline_translate_novel)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = stringResource(RStrings.offline_translate_novel),
+                        )
+                    },
+                    colors = colors,
+                )
+            }
 
             SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = onOpenStoryBible),

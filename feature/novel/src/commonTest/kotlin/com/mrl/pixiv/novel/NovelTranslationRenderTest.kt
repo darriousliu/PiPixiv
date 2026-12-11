@@ -1,5 +1,6 @@
 package com.mrl.pixiv.novel
 
+import com.mrl.pixiv.common.repository.NovelTranslationFailureKind
 import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -560,5 +561,59 @@ class NovelTranslationRenderTest {
         assertEquals(1f, computeStreamingFollowStepPx(1, 1f / 60f))
         val step = computeStreamingFollowStepPx(120, 1f / 60f)
         assertTrue(step > STREAMING_FOLLOW_MIN_STEP_PX && step < 120f)
+    }
+
+    @Test
+    fun mixedBoundarySplitsPlainAndTaggedNovelTextAtExactSpanIndex() {
+        // 不含 [newpage] 的纯文本小说也能按 AI 前缀行数精确切分出离线起始段索引。
+        val plain = "AI 第一段\nAI 第二段\n离线第三段\n离线第四段"
+        val (plainSpans, plainBoundary) = buildNovelTranslationSpansWithMixedBoundary(
+            text = plain,
+            novelTextResp = null,
+            mixedBoundaryLineIndex = 2,
+        )
+        assertEquals(1, plainBoundary)
+        assertEquals(
+            listOf<NovelSpanData>(
+                NovelSpanData.Text("AI 第一段\nAI 第二段"),
+                NovelSpanData.Text("离线第三段\n离线第四段"),
+            ),
+            plainSpans,
+        )
+
+        // 含 [chapter:] 与 [newpage] 标记时，前缀产生的段数即为离线起始段索引。
+        val tagged = "[chapter:第一章]\nAI 正文\n[newpage]\n离线正文"
+        val (taggedSpans, taggedBoundary) = buildNovelTranslationSpansWithMixedBoundary(
+            text = tagged,
+            novelTextResp = null,
+            mixedBoundaryLineIndex = 2,
+        )
+        assertEquals(2, taggedBoundary)
+        assertEquals(NovelSpanData.Chapter("第一章"), taggedSpans[0])
+        assertEquals(NovelSpanData.NewPage, taggedSpans[2])
+        assertEquals(NovelSpanData.Text("\n离线正文"), taggedSpans[3])
+
+        // 越界或负数不切分。
+        val (_, noBoundary) = buildNovelTranslationSpansWithMixedBoundary(
+            text = plain,
+            novelTextResp = null,
+            mixedBoundaryLineIndex = -1,
+        )
+        assertEquals(-1, noBoundary)
+    }
+
+    @Test
+    fun contentFilteredInterruptionRetainsRecoveryPresentationEvenAtZeroDrafts() {
+        val presentation = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(
+                prefixChunks = 0,
+                draftChunks = 0,
+                totalChunks = 3,
+                reason = NovelTranslationInterruptReason.FAILED,
+                failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+            )
+        )
+        assertEquals(NovelTranslationFailureKind.CONTENT_FILTERED, presentation.failureKind)
+        assertFalse(NovelState(translationPresentation = presentation).showsTranslationSlices)
     }
 }

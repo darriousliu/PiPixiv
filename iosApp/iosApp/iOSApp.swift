@@ -24,7 +24,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         PiPixiv.shared.initialize(
             zipUtil: IosZipUtil.shared,
             photoUtil: IosPhotoUtil.shared,
-            continuedProcessing: IosContinuedProcessing.shared
+            continuedProcessing: IosContinuedProcessing.shared,
+            appleTranslation: IosAppleTranslation.shared
         )
     }
 

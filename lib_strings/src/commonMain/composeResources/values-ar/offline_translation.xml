@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">ترجمة دون اتصال</string>
+    <string name="novel_translation_source_original">النص الأصلي</string>
+    <string name="novel_translation_source_ai">ترجمة الذكاء الاصطناعي</string>
+    <string name="novel_translation_source_offline">ترجمة دون اتصال</string>
+    <string name="novel_translation_source_mixed">ترجمة مختلطة</string>
+    <string name="novel_mixed_offline_divider">ترجمة دون اتصال أدناه</string>
+    <string name="novel_refusal_switch_model_retranslate">تغيير النموذج وإعادة الترجمة</string>
+    <string name="novel_refusal_complete_with_offline">إكمال الباقي دون اتصال</string>
+    <string name="novel_offline_overwrite_mixed_title">استبدال الترجمة المختلطة؟</string>
+    <string name="novel_offline_overwrite_mixed_body">تحتفظ هذه الرواية حالياً بجزء أول مترجم بالذكاء الاصطناعي. سيؤدي تشغيل ترجمة كاملة دون اتصال إلى استبدال هذه الترجمة المختلطة (مع الإبقاء على مسودات الذكاء الاصطناعي المحفوظة).</string>
+    <string name="novel_offline_unavailable">الترجمة دون اتصال غير متاحة بعد على هذه المنصة</string>
+    <string name="novel_offline_translation_success">اكتملت الترجمة دون اتصال</string>
+    <string name="novel_mixed_translation_success">تم إكمال النص المتبقي بالترجمة دون اتصال</string>
+    <string name="ai_local_service_presets_title">إعدادات مسبقة سريعة للخدمات المحلية</string>
+    <string name="ai_local_service_presets_desc">تعبئة عنوان محلي تلقائياً دون مفتاح API للاتصال بالنماذج المستضافة محلياً</string>
+    <string name="ai_local_preset_ollama">Ollama (محلي)</string>
+    <string name="ai_local_preset_llama_server">llama-server (محلي)</string>
+    <string name="ai_offline_fallback_on_refusal">الإكمال تلقائياً دون اتصال عند رفض الذكاء الاصطناعي</string>
+    <string name="ai_offline_fallback_on_refusal_desc">عند حظر الترجمة عبر الإنترنت في منتصف الرواية، الاحتفاظ بالأجزاء المكتملة وإكمال الباقي دون اتصال كترجمة مختلطة</string>
+</resources>

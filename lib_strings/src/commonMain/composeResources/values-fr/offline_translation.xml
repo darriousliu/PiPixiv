@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">Traduction hors ligne</string>
+    <string name="novel_translation_source_original">Original</string>
+    <string name="novel_translation_source_ai">Traduction IA</string>
+    <string name="novel_translation_source_offline">Traduction hors ligne</string>
+    <string name="novel_translation_source_mixed">Traduction mixte</string>
+    <string name="novel_mixed_offline_divider">Traduction hors ligne ci-dessous</string>
+    <string name="novel_refusal_switch_model_retranslate">Changer de modèle et retraduire</string>
+    <string name="novel_refusal_complete_with_offline">Terminer le reste hors ligne</string>
+    <string name="novel_offline_overwrite_mixed_title">Remplacer la traduction mixte ?</string>
+    <string name="novel_offline_overwrite_mixed_body">Ce roman conserve actuellement un début traduit par IA. Une traduction entièrement hors ligne remplacera cette version mixte (les brouillons IA enregistrés seront conservés).</string>
+    <string name="novel_offline_unavailable">La traduction hors ligne n\'est pas encore disponible sur cette plateforme</string>
+    <string name="novel_offline_translation_success">Traduction hors ligne terminée</string>
+    <string name="novel_mixed_translation_success">Reste du texte complété hors ligne</string>
+    <string name="ai_local_service_presets_title">Préréglages rapides de service local</string>
+    <string name="ai_local_service_presets_desc">Renseigner une adresse locale sans clé API pour vos modèles auto-hébergés</string>
+    <string name="ai_local_preset_ollama">Ollama (Local)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Local)</string>
+    <string name="ai_offline_fallback_on_refusal">Compléter hors ligne si l\'IA refuse</string>
+    <string name="ai_offline_fallback_on_refusal_desc">En cas de blocage en cours de traduction en ligne, conserver les blocs IA déjà traduits et terminer le reste hors ligne en traduction mixte</string>
+</resources>

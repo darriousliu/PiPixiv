@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">ऑफ़लाइन अनुवाद</string>
+    <string name="novel_translation_source_original">मूल पाठ</string>
+    <string name="novel_translation_source_ai">AI अनुवाद</string>
+    <string name="novel_translation_source_offline">ऑफ़लाइन अनुवाद</string>
+    <string name="novel_translation_source_mixed">मिश्रित अनुवाद</string>
+    <string name="novel_mixed_offline_divider">नीचे ऑफ़लाइन अनुवाद है</string>
+    <string name="novel_refusal_switch_model_retranslate">मॉडल बदलें और फिर अनुवाद करें</string>
+    <string name="novel_refusal_complete_with_offline">बाकी हिस्सा ऑफ़लाइन पूरा करें</string>
+    <string name="novel_offline_overwrite_mixed_title">मिश्रित अनुवाद बदलें?</string>
+    <string name="novel_offline_overwrite_mixed_body">इस उपन्यास में शुरुआती AI अनुवाद सुरक्षित है। पूर्ण ऑफ़लाइन अनुवाद चलाने से यह मिश्रित अनुवाद बदल जाएगा (सहेजे गए ऑनलाइन AI ड्राफ़्ट सुरक्षित रहेंगे)।</string>
+    <string name="novel_offline_unavailable">इस प्लेटफ़ॉर्म पर ऑफ़लाइन अनुवाद अभी उपलब्ध नहीं है</string>
+    <string name="novel_offline_translation_success">ऑफ़लाइन अनुवाद पूरा हुआ</string>
+    <string name="novel_mixed_translation_success">शेष पाठ ऑफ़लाइन अनुवाद से पूरा किया गया</string>
+    <string name="ai_local_service_presets_title">स्थानीय सेवा त्वरित प्रीसेट</string>
+    <string name="ai_local_service_presets_desc">बिना API कुंजी के स्थानीय लूपबैक पता भरें और स्थानीय ओपन-सोर्स मॉडल से जुड़ें</string>
+    <string name="ai_local_preset_ollama">Ollama (स्थानीय)</string>
+    <string name="ai_local_preset_llama_server">llama-server (स्थानीय)</string>
+    <string name="ai_offline_fallback_on_refusal">AI अस्वीकृति पर स्वतः ऑफ़लाइन पूरा करें</string>
+    <string name="ai_offline_fallback_on_refusal_desc">ऑनलाइन अनुवाद बीच में अवरुद्ध होने पर, पूरे हुए AI खंड रखें और बाकी पाठ को ऑफ़लाइन मिश्रित अनुवाद के रूप में पूरा करें</string>
+</resources>

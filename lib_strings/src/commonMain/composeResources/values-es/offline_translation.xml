@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">Traducir sin conexión</string>
+    <string name="novel_translation_source_original">Original</string>
+    <string name="novel_translation_source_ai">Traducción IA</string>
+    <string name="novel_translation_source_offline">Traducción sin conexión</string>
+    <string name="novel_translation_source_mixed">Traducción mixta</string>
+    <string name="novel_mixed_offline_divider">Traducción sin conexión a continuación</string>
+    <string name="novel_refusal_switch_model_retranslate">Cambiar modelo y retraducir</string>
+    <string name="novel_refusal_complete_with_offline">Completar el resto sin conexión</string>
+    <string name="novel_offline_overwrite_mixed_title">¿Sobrescribir la traducción mixta?</string>
+    <string name="novel_offline_overwrite_mixed_body">Esta novela conserva un inicio traducido por IA. Ejecutar una traducción totalmente sin conexión reemplazará esta versión mixta (se conservarán los borradores de IA guardados).</string>
+    <string name="novel_offline_unavailable">La traducción sin conexión aún no está disponible en esta plataforma</string>
+    <string name="novel_offline_translation_success">Traducción sin conexión completada</string>
+    <string name="novel_mixed_translation_success">Resto del texto completado sin conexión</string>
+    <string name="ai_local_service_presets_title">Preajustes rápidos de servicio local</string>
+    <string name="ai_local_service_presets_desc">Rellena una dirección local sin clave API para conectar modelos locales</string>
+    <string name="ai_local_preset_ollama">Ollama (Local)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Local)</string>
+    <string name="ai_offline_fallback_on_refusal">Completar sin conexión si la IA rechaza</string>
+    <string name="ai_offline_fallback_on_refusal_desc">Si la traducción en línea es bloqueada a mitad, conserva los bloques de IA ya traducidos y completa el resto sin conexión como traducción mixta</string>
+</resources>

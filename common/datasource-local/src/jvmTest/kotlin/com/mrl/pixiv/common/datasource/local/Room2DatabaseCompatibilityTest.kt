@@ -140,8 +140,32 @@ class Room2DatabaseCompatibilityTest {
                 assertNotNull(mangaDao.get(500L, 0, "zh-CN", "ONLINE_AI"))
                 assertNull(mangaDao.get(500L, 1, "zh-CN", "ONLINE_AI"))
                 assertNotNull(mangaDao.get(500L, 2, "zh-CN", "ONLINE_AI"))
+
+                val offlineDao = database.novelOfflineTranslationDao()
+                val offlineNovel = com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity(
+                    novelId = 700L,
+                    targetLanguage = "zh-CN",
+                    engineId = "apple_system",
+                    modelId = "apple_translation",
+                    composition = "MIXED",
+                    mixedBoundaryParagraphIndex = 3,
+                    sourceMd5 = "md5",
+                    translatedText = "混合译文",
+                    translatedTitle = "译文标题",
+                    translatedCaption = "译文简介",
+                    updatedAtMillis = 400L,
+                    lastAccessedAtMillis = 400L,
+                )
+                offlineDao.upsert(offlineNovel)
+                offlineDao.upsert(offlineNovel.copy(novelId = 701L, lastAccessedAtMillis = 500L))
+                offlineDao.upsert(offlineNovel.copy(novelId = 702L, lastAccessedAtMillis = 600L))
+                offlineDao.touchLastAccessed(700L, "zh-CN", 800L)
+                offlineDao.pruneToLimit(2)
+                assertEquals(3, offlineDao.getByNovelIdAndLanguage(700L, "zh-CN")?.mixedBoundaryParagraphIndex)
+                assertNull(offlineDao.getByNovelIdAndLanguage(701L, "zh-CN"))
+                assertNotNull(offlineDao.getByNovelIdAndLanguage(702L, "zh-CN"))
             }
-            assertDatabaseVersion(file, 14L)
+            assertDatabaseVersion(file, 15L)
         }
     }
 
@@ -187,7 +211,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 14L)
+            assertDatabaseVersion(file, 15L)
         }
     }
 

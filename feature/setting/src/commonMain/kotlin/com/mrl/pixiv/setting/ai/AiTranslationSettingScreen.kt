@@ -2,7 +2,10 @@
 
 package com.mrl.pixiv.setting.ai
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +56,7 @@ import com.mrl.pixiv.common.ai.validateAiEndpoint
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.data.translation.OfflineTranslationSettings
 import com.mrl.pixiv.common.icons.rounded.History
 import com.mrl.pixiv.common.icons.rounded.NetworkCheck
 import com.mrl.pixiv.common.icons.rounded.Storage
@@ -96,6 +101,10 @@ import com.mrl.pixiv.strings.ai_generation_timeout
 import com.mrl.pixiv.strings.ai_generation_timeout_desc
 import com.mrl.pixiv.strings.ai_generation_timeout_invalid
 import com.mrl.pixiv.strings.ai_generation_timeout_summary
+import com.mrl.pixiv.strings.ai_local_preset_llama_server
+import com.mrl.pixiv.strings.ai_local_preset_ollama
+import com.mrl.pixiv.strings.ai_local_service_presets_desc
+import com.mrl.pixiv.strings.ai_local_service_presets_title
 import com.mrl.pixiv.strings.ai_max_concurrent_requests
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_desc
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_invalid
@@ -103,6 +112,8 @@ import com.mrl.pixiv.strings.ai_max_concurrent_requests_summary
 import com.mrl.pixiv.strings.ai_model
 import com.mrl.pixiv.strings.ai_model_suggestions
 import com.mrl.pixiv.strings.ai_not_set
+import com.mrl.pixiv.strings.ai_offline_fallback_on_refusal
+import com.mrl.pixiv.strings.ai_offline_fallback_on_refusal_desc
 import com.mrl.pixiv.strings.ai_openai_use_response_api
 import com.mrl.pixiv.strings.ai_provider
 import com.mrl.pixiv.strings.ai_provider_change_message
@@ -156,6 +167,8 @@ fun AiTranslationSettingScreen(
                 userPreference.novelReaderSettings.copy(stickToBottomDuringTranslation = enabled)
             )
         },
+        offlineSettings = userPreference.offlineTranslationSettings,
+        onOfflineSettingsChange = SettingRepository::setOfflineTranslationSettings,
         onBack = navigationManager::popBackStack,
         onSave = { config, requestLocalAccess ->
             SettingRepository.setAiTranslationConfig(config)
@@ -174,6 +187,9 @@ private enum class AiTranslationField {
     Endpoint, ApiKey, Model, Timeout, Concurrency, ExtraBody,
 }
 
+private const val LOCAL_OLLAMA_ENDPOINT = "http://127.0.0.1:11434/v1"
+private const val LOCAL_LLAMA_SERVER_ENDPOINT = "http://127.0.0.1:8080/v1"
+
 @Composable
 internal fun AiTranslationSettingContent(
     currentConfig: AiTranslationConfig,
@@ -184,6 +200,8 @@ internal fun AiTranslationSettingContent(
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
     onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
+    offlineSettings: OfflineTranslationSettings = OfflineTranslationSettings(),
+    onOfflineSettingsChange: (OfflineTranslationSettings) -> Unit = {},
     dataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
 ) {
     var editing by rememberSaveable { mutableStateOf<AiTranslationField?>(null) }
@@ -286,6 +304,62 @@ internal fun AiTranslationSettingContent(
                         supportingContent = { Text(model) },
                     )
                 }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_local_service_presets_title),
+                        icon = ProjectIcons.Rounded.NetworkCheck,
+                        supportingContent = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(RStrings.ai_local_service_presets_desc))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    AssistChip(
+                                        onClick = {
+                                            save(
+                                                currentConfig.copy(
+                                                    provider = AiProvider.OPENAI,
+                                                    endpoint = LOCAL_OLLAMA_ENDPOINT,
+                                                    apiKey = "",
+                                                    responseApi = false,
+                                                ),
+                                                requestLocalAccess = true,
+                                            )
+                                            editing = AiTranslationField.Model
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(RStrings.ai_local_preset_ollama),
+                                                modifier = Modifier.padding(vertical = 4.dp),
+                                            )
+                                        },
+                                    )
+                                    AssistChip(
+                                        onClick = {
+                                            save(
+                                                currentConfig.copy(
+                                                    provider = AiProvider.OPENAI,
+                                                    endpoint = LOCAL_LLAMA_SERVER_ENDPOINT,
+                                                    apiKey = "",
+                                                    responseApi = false,
+                                                ),
+                                                requestLocalAccess = true,
+                                            )
+                                            editing = AiTranslationField.Model
+                                        },
+                                        label = {
+                                            Text(
+                                                text = stringResource(RStrings.ai_local_preset_llama_server),
+                                                modifier = Modifier.padding(vertical = 4.dp),
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
             }
 
             SettingGroup(title = stringResource(RStrings.ai_request_group)) {
@@ -352,6 +426,19 @@ internal fun AiTranslationSettingContent(
                         checked = stickToBottomDuringTranslation,
                         onCheckedChange = onStickToBottomDuringTranslationChange,
                         supportingText = stringResource(RStrings.novel_translation_stick_to_bottom_desc),
+                    )
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.ai_offline_fallback_on_refusal),
+                        icon = Icons.Rounded.Translate,
+                        checked = offlineSettings.autoFallbackToOfflineOnRefusal,
+                        onCheckedChange = { enabled ->
+                            onOfflineSettingsChange(
+                                offlineSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
+                            )
+                        },
+                        supportingText = stringResource(RStrings.ai_offline_fallback_on_refusal_desc),
                     )
                 }
                 item {

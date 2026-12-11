@@ -5,6 +5,7 @@ package com.mrl.pixiv.common.data.setting
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
+import com.mrl.pixiv.common.data.translation.OfflineTranslationSettings
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -28,6 +29,7 @@ data class DevicePreference(
     val readingTab: ReadingTab = ReadingTab.READ_LATER,
     val aiTranslationConfig: AiTranslationConfig = AiTranslationConfig(),
     val mangaTranslationSettings: MangaTranslationSettings = MangaTranslationSettings(),
+    val offlineTranslationSettings: OfflineTranslationSettings = OfflineTranslationSettings(),
     val browsingSettings: BrowsingSettings = BrowsingSettings(),
     val searchSettings: SearchSettings = SearchSettings(),
     val historySettings: HistorySettings = HistorySettings(),
@@ -62,6 +64,7 @@ fun UserPreference.toDevicePreference() = DevicePreference(
     readingTab = readingTab,
     aiTranslationConfig = aiTranslationConfig,
     mangaTranslationSettings = mangaTranslationSettings,
+    offlineTranslationSettings = offlineTranslationSettings,
     browsingSettings = browsingSettings,
     searchSettings = searchSettings,
     historySettings = historySettings,
@@ -97,6 +100,7 @@ fun DevicePreference.toUserPreference(account: AccountPreference) = UserPreferen
     readingTab = readingTab,
     aiTranslationConfig = aiTranslationConfig,
     mangaTranslationSettings = mangaTranslationSettings,
+    offlineTranslationSettings = offlineTranslationSettings,
     browsingSettings = browsingSettings,
     searchSettings = searchSettings,
     historySettings = historySettings,

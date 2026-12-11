@@ -3,6 +3,7 @@ package com.mrl.pixiv.common.data.setting
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
+import com.mrl.pixiv.common.data.translation.OfflineTranslationSettings
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -28,6 +29,7 @@ data class UserPreference(
     val readingTab: ReadingTab = ReadingTab.READ_LATER,
     val aiTranslationConfig: AiTranslationConfig = AiTranslationConfig(),
     val mangaTranslationSettings: MangaTranslationSettings = MangaTranslationSettings(),
+    val offlineTranslationSettings: OfflineTranslationSettings = OfflineTranslationSettings(),
     val browsingSettings: BrowsingSettings = BrowsingSettings(),
     val searchSettings: SearchSettings = SearchSettings(),
     val historySettings: HistorySettings = HistorySettings(),

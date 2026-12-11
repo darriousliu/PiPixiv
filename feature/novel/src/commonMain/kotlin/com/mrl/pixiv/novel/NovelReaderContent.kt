@@ -64,6 +64,7 @@ import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.data.novel.SeriesNovel
+import com.mrl.pixiv.common.data.translation.NovelOfflineComposition
 import com.mrl.pixiv.common.kts.HSpacer
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.throttleClick
@@ -137,6 +138,8 @@ internal fun NovelReaderContent(
     onResumeTranslation: () -> Unit,
     onNavigateToChapter: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchModelRetranslate: (() -> Unit)? = null,
+    onCompleteRemainingOffline: (() -> Unit)? = null,
     streamingSlicesFlow: StateFlow<List<NovelStreamingSlice>> = EmptyStreamingSlicesFlow,
     onStreamingCompletedAnchor: (NovelStreamingCompletionAnchor) -> Unit = {},
     onContentClick: () -> Unit = {},
@@ -502,6 +505,8 @@ internal fun NovelReaderContent(
                     onContentClick = onContentClick,
                     onResumeTranslation = onResumeTranslation,
                     modifier = columnModifier,
+                    onSwitchModelRetranslate = onSwitchModelRetranslate,
+                    onCompleteRemainingOffline = onCompleteRemainingOffline,
                 )
             }
 
@@ -513,24 +518,50 @@ internal fun NovelReaderContent(
                         key = { it },
                         contentType = { state.paragraphSpans[it].lazyContentType() },
                     ) { index ->
+                        val showMixedDivider = state.activeDisplaySource == NovelDisplaySource.OFFLINE &&
+                            state.offlineComposition == NovelOfflineComposition.MIXED &&
+                            state.mixedBoundarySpanIndex == index
                         key(paragraphLayoutCacheKey) {
-                            NovelParagraph(
-                                paragraphIndex = index,
-                                fontSize = state.fontSize,
-                                lineSpacingSp = state.lineSpacingSp,
-                                span = state.paragraphSpans[index],
-                                onParagraphTextLayout = onParagraphTextLayout,
-                                onContentClick = onContentClick,
-                                onPixivImageClick = onPixivImageClick,
-                                onUploadedImageClick = onUploadedImageClick,
-                                onLinkClick = onLinkClick,
-                                onPageJump = onPageJump,
-                                modifier = columnModifier,
-                                styleConfig = styleConfig,
-                                selectable = true,
-                                revealState = revealController.completedStateFor(index),
-                                onSaveUploadedImage = onSaveUploadedImage,
-                            )
+                            if (showMixedDivider) {
+                                Column(modifier = columnModifier) {
+                                    NovelMixedTranslationDivider()
+                                    NovelParagraph(
+                                        paragraphIndex = index,
+                                        fontSize = state.fontSize,
+                                        lineSpacingSp = state.lineSpacingSp,
+                                        span = state.paragraphSpans[index],
+                                        onParagraphTextLayout = onParagraphTextLayout,
+                                        onContentClick = onContentClick,
+                                        onPixivImageClick = onPixivImageClick,
+                                        onUploadedImageClick = onUploadedImageClick,
+                                        onLinkClick = onLinkClick,
+                                        onPageJump = onPageJump,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        styleConfig = styleConfig,
+                                        selectable = true,
+                                        revealState = revealController.completedStateFor(index),
+                                        onSaveUploadedImage = onSaveUploadedImage,
+                                    )
+                                }
+                            } else {
+                                NovelParagraph(
+                                    paragraphIndex = index,
+                                    fontSize = state.fontSize,
+                                    lineSpacingSp = state.lineSpacingSp,
+                                    span = state.paragraphSpans[index],
+                                    onParagraphTextLayout = onParagraphTextLayout,
+                                    onContentClick = onContentClick,
+                                    onPixivImageClick = onPixivImageClick,
+                                    onUploadedImageClick = onUploadedImageClick,
+                                    onLinkClick = onLinkClick,
+                                    onPageJump = onPageJump,
+                                    modifier = columnModifier,
+                                    styleConfig = styleConfig,
+                                    selectable = true,
+                                    revealState = revealController.completedStateFor(index),
+                                    onSaveUploadedImage = onSaveUploadedImage,
+                                )
+                            }
                         }
                     }
 
@@ -609,6 +640,8 @@ internal fun NovelReaderContent(
                             modifier = columnModifier,
                             interrupted = interrupted,
                             onResume = onResumeTranslation,
+                            onSwitchModelRetranslate = onSwitchModelRetranslate,
+                            onCompleteRemainingOffline = onCompleteRemainingOffline,
                         )
                     }
                 }
@@ -642,6 +675,8 @@ private fun NovelBookTitleHeader(
     onContentClick: () -> Unit,
     onResumeTranslation: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchModelRetranslate: (() -> Unit)? = null,
+    onCompleteRemainingOffline: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -711,6 +746,8 @@ private fun NovelBookTitleHeader(
                 centered = false,
                 interrupted = interrupted,
                 onResume = onResumeTranslation,
+                onSwitchModelRetranslate = onSwitchModelRetranslate,
+                onCompleteRemainingOffline = onCompleteRemainingOffline,
             )
         }
     }

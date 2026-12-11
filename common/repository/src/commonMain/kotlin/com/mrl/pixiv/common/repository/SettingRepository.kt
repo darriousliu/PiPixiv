@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
+import com.mrl.pixiv.common.data.translation.OfflineTranslationSettings
 import com.mrl.pixiv.common.data.setting.AccountPreference
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
@@ -186,6 +187,10 @@ object SettingRepository : MMKVApp, AccountScoped {
                 prefetchPageCount = settings.safePrefetchPageCount,
             )
         )
+    }
+
+    fun setOfflineTranslationSettings(settings: OfflineTranslationSettings) = update {
+        it.copy(offlineTranslationSettings = settings)
     }
 
     fun setBrowsingSettings(settings: BrowsingSettings) {

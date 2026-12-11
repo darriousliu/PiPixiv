@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_translate_novel">Offline übersetzen</string>
+    <string name="novel_translation_source_original">Original</string>
+    <string name="novel_translation_source_ai">KI-Übersetzung</string>
+    <string name="novel_translation_source_offline">Offline-Übersetzung</string>
+    <string name="novel_translation_source_mixed">Gemischte Übersetzung</string>
+    <string name="novel_mixed_offline_divider">Offline-Übersetzung ab hier</string>
+    <string name="novel_refusal_switch_model_retranslate">Modell wechseln &amp; neu übersetzen</string>
+    <string name="novel_refusal_complete_with_offline">Rest offline fertigstellen</string>
+    <string name="novel_offline_overwrite_mixed_title">Gemischte Übersetzung überschreiben?</string>
+    <string name="novel_offline_overwrite_mixed_body">Der erste Teil enthält noch eine KI-Übersetzung. Eine reine Offline-Übersetzung ersetzt diese gemischte Version (gespeicherte KI-Entwürfe bleiben erhalten).</string>
+    <string name="novel_offline_unavailable">Offline-Übersetzung ist auf dieser Plattform noch nicht verfügbar</string>
+    <string name="novel_offline_translation_success">Offline-Übersetzung abgeschlossen</string>
+    <string name="novel_mixed_translation_success">Restlichen Text offline vervollständigt</string>
+    <string name="ai_local_service_presets_title">Schnellvorlagen für lokale Dienste</string>
+    <string name="ai_local_service_presets_desc">Lokale Loopback-Adresse ohne API-Schlüssel für selbst gehostete Modelle einfügen</string>
+    <string name="ai_local_preset_ollama">Ollama (Lokal)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Lokal)</string>
+    <string name="ai_offline_fallback_on_refusal">Bei KI-Ablehnung offline fortsetzen</string>
+    <string name="ai_offline_fallback_on_refusal_desc">Wenn die Online-Übersetzung unterwegs blockiert wird, fertige KI-Abschnitte behalten und den Rest offline als gemischte Übersetzung abschließen</string>
+</resources>

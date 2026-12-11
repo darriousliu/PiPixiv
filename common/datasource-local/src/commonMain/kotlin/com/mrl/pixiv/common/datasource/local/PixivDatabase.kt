@@ -11,6 +11,7 @@ import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelOfflineTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
@@ -22,6 +23,7 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
@@ -40,8 +42,9 @@ import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
         BlockCommentEntity::class,
         BlockUserEntity::class,
         MangaPageTranslationEntity::class,
+        NovelOfflineTranslationEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 @ConstructedBy(PixivDatabaseConstructor::class)
@@ -52,6 +55,7 @@ abstract class PixivDatabase : RoomDatabase() {
     abstract fun aiUsageDao(): AiUsageDao
     abstract fun blockContentDao(): BlockContentDao
     abstract fun mangaPageTranslationDao(): MangaPageTranslationDao
+    abstract fun novelOfflineTranslationDao(): NovelOfflineTranslationDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -449,6 +453,36 @@ abstract class PixivDatabase : RoomDatabase() {
                     """
                     CREATE INDEX IF NOT EXISTS index_manga_page_translation_lastAccessedAtMillis
                     ON manga_page_translation(lastAccessedAtMillis)
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS novel_offline_translation (
+                        novelId INTEGER NOT NULL,
+                        targetLanguage TEXT NOT NULL,
+                        engineId TEXT NOT NULL,
+                        modelId TEXT NOT NULL,
+                        composition TEXT NOT NULL,
+                        mixedBoundaryParagraphIndex INTEGER NOT NULL DEFAULT -1,
+                        sourceMd5 TEXT NOT NULL,
+                        translatedText TEXT NOT NULL,
+                        translatedTitle TEXT NOT NULL DEFAULT '',
+                        translatedCaption TEXT NOT NULL DEFAULT '',
+                        updatedAtMillis INTEGER NOT NULL,
+                        lastAccessedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(novelId, targetLanguage)
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS index_novel_offline_translation_lastAccessedAtMillis
+                    ON novel_offline_translation(lastAccessedAtMillis)
                     """.trimIndent()
                 )
             }
