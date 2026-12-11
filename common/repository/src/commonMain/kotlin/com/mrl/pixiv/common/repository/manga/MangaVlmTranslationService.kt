@@ -25,6 +25,7 @@ import com.mrl.pixiv.common.repository.AiUsageRepository
 import com.mrl.pixiv.common.repository.toNovelTranslationDisplayLanguage
 import com.mrl.pixiv.common.util.DefaultPlatformImageCodec
 import com.mrl.pixiv.common.util.PlatformImageCodec
+import com.mrl.pixiv.common.util.SomAnnotationBox
 import com.mrl.pixiv.common.util.currentTimeMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -40,6 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import org.koin.core.annotation.Single
 import kotlin.io.encoding.Base64
 
@@ -197,7 +199,12 @@ class MangaVlmTranslationService internal constructor(
         }
     }
 
-    /** 使用在线 VLM 翻译单页漫画并返回带配色与排序的结构化译文。 */
+    /**
+     * 使用在线 VLM 翻译单页漫画并返回带配色与排序的结构化译文。
+     *
+     * @param anchorBoxes 可选本地检出的 Set-of-Mark（SoM）编号锚框；非空时会在发往 VLM 的图片上绘制编号红框，
+     *   VLM 仅需按框编号返回译文而无需预测坐标，即使模型定位探针未达标也能获得精准叠加层。
+     */
     suspend fun translatePage(
         imageBytes: ByteArray,
         targetLanguageTag: String,
@@ -205,6 +212,7 @@ class MangaVlmTranslationService internal constructor(
         readingDirection: MangaReadingDirection,
         workContext: MangaPageWorkContext? = null,
         allowLongStripListOnly: Boolean = false,
+        anchorBoxes: List<SomAnnotationBox> = emptyList(),
     ): MangaVlmTranslationOutput {
         val originalDimensions = withContext(computeDispatcher) {
             imageCodec.readDimensions(imageBytes)
@@ -224,22 +232,33 @@ class MangaVlmTranslationService internal constructor(
             throw MangaVisionUnsupportedException()
         }
 
+        val useSomAnchors = !isLongStrip && anchorBoxes.isNotEmpty()
         val encoded = withContext(computeDispatcher) {
             imageCodec.prepareForVlm(
                 imageBytes = imageBytes,
                 maxLongSide = PlatformImageCodec.DEFAULT_VLM_MAX_LONG_SIDE,
                 jpegQuality = PlatformImageCodec.DEFAULT_VLM_JPEG_QUALITY,
+                somBoxes = if (useSomAnchors) anchorBoxes else emptyList(),
             )
         }
 
-        val requestBoxes = !isLongStrip && profile.groundingReliable
-        val prompt = buildMangaVlmPrompt(
-            targetLanguage = toNovelTranslationDisplayLanguage(targetLanguageTag),
-            convention = profile.boxConvention,
-            readingDirection = readingDirection,
-            includeBoxes = requestBoxes,
-            workContext = workContext,
-        )
+        val requestBoxes = !isLongStrip && (useSomAnchors || profile.groundingReliable)
+        val prompt = if (useSomAnchors) {
+            buildMangaSomVlmPrompt(
+                targetLanguage = toNovelTranslationDisplayLanguage(targetLanguageTag),
+                anchorIds = anchorBoxes.map { it.id },
+                readingDirection = readingDirection,
+                workContext = workContext,
+            )
+        } else {
+            buildMangaVlmPrompt(
+                targetLanguage = toNovelTranslationDisplayLanguage(targetLanguageTag),
+                convention = profile.boxConvention,
+                readingDirection = readingDirection,
+                includeBoxes = requestBoxes,
+                workContext = workContext,
+            )
+        }
         val request = AiTextRequest(
             provider = config.provider,
             endpoint = config.endpoint.trim(),
@@ -309,10 +328,17 @@ class MangaVlmTranslationService internal constructor(
         }
 
         val parsed = try {
-            parseMangaVlmResponse(
-                rawText = response.text,
-                convention = profile.boxConvention,
-            )
+            if (useSomAnchors) {
+                parseMangaSomVlmResponse(
+                    rawText = response.text,
+                    anchorBoxes = anchorBoxes,
+                )
+            } else {
+                parseMangaVlmResponse(
+                    rawText = response.text,
+                    convention = profile.boxConvention,
+                )
+            }
         } catch (error: AiContentFilteredException) {
             withContext(NonCancellable) {
                 usageRecorder?.recordCall(
@@ -527,6 +553,116 @@ internal fun parseMangaVlmResponse(
     if (result.size == 1 && AiSoftRefusalDetector.isRefusalText(result.single().translatedText)) {
         throw AiContentFilteredException(
             rawReason = "vlm_soft_refusal_block",
+            refusalText = result.single().translatedText,
+        )
+    }
+
+    return result
+}
+
+/** 构造 Set-of-Mark（SoM）编号锚框增强 VLM 提示词：仅要求按编号返回译文，坐标完全锁定本地锚框。 */
+internal fun buildMangaSomVlmPrompt(
+    targetLanguage: String,
+    anchorIds: List<Int>,
+    readingDirection: MangaReadingDirection,
+    workContext: MangaPageWorkContext?,
+): String {
+    val directionHint = when (readingDirection) {
+        MangaReadingDirection.RTL -> "right-to-left, top-to-bottom (Japanese manga reading order)"
+        MangaReadingDirection.LTR -> "left-to-right, top-to-bottom"
+    }
+    val contextBlock = buildString {
+        if (workContext != null) {
+            val title = workContext.title.trim()
+            val tags = workContext.tags.map { it.trim() }.filter { it.isNotEmpty() }.take(8)
+            if (title.isNotEmpty() || tags.isNotEmpty()) {
+                appendLine()
+                appendLine("Artwork context (for accurate character names and tone):")
+                if (title.isNotEmpty()) appendLine("- Title: $title")
+                if (tags.isNotEmpty()) appendLine("- Tags: ${tags.joinToString(", ")}")
+            }
+        }
+    }
+    return """
+        You are an expert manga translator. Red numbered anchor boxes (${anchorIds.joinToString(", ")}) have been drawn on this comic page marking detected text regions.
+        Translate the dialogue or text inside each numbered box into natural $targetLanguage, considering full visual context and $directionHint continuity.
+        Skip boxes that only contain non-text artwork, watermarks, or empty noise.
+        If you cannot translate this image due to safety or content policy, return ONLY {"refused":true,"blocks":[]} with no apology or explanation.
+        Return ONLY a strict JSON object with no Markdown fences or extra text:
+        {"refused":false,"blocks":[{"id":1,"source":"original text","translation":"translated text"}]}$contextBlock
+    """.trimIndent()
+}
+
+/** 解析 SoM 编号锚框 VLM 响应，并将每条译文精确挂接回对应本地锚框的 `0..1` 坐标。 */
+internal fun parseMangaSomVlmResponse(
+    rawText: String,
+    anchorBoxes: List<SomAnnotationBox>,
+): List<RawMangaBlock> {
+    val trimmed = rawText.trim()
+    if (trimmed.isEmpty()) {
+        throw IllegalArgumentException("AI returned empty SoM manga translation response.")
+    }
+    val cleaned = stripCodeFences(trimmed)
+    val jsonRoot = runCatching { mangaVlmJson.parseToJsonElement(cleaned) }
+        .getOrNull()
+        ?.takeIf { it is JsonObject || it is JsonArray }
+        ?: extractFirstJsonContainer(cleaned)
+
+    if (jsonRoot == null) {
+        if (AiSoftRefusalDetector.isRefusalText(trimmed)) {
+            throw AiContentFilteredException(
+                rawReason = "vlm_som_soft_refusal_text",
+                refusalText = trimmed,
+            )
+        }
+        throw IllegalArgumentException("AI SoM manga translation response is not valid JSON.")
+    }
+
+    val blocksArray: JsonArray = when (jsonRoot) {
+        is JsonObject -> {
+            if ((jsonRoot["refused"] as? JsonPrimitive)?.booleanOrNull == true) {
+                throw AiContentFilteredException(
+                    rawReason = "vlm_som_json_refused",
+                    refusalText = (jsonRoot["reason"] as? JsonPrimitive)?.contentOrNull,
+                )
+            }
+            (jsonRoot["blocks"] as? JsonArray)
+                ?: (jsonRoot["items"] as? JsonArray)
+                ?: (jsonRoot["bubbles"] as? JsonArray)
+                ?: throw IllegalArgumentException("AI SoM manga translation JSON is missing 'blocks' array.")
+        }
+
+        is JsonArray -> jsonRoot
+        else -> throw IllegalArgumentException("Unexpected AI SoM manga translation JSON root.")
+    }
+
+    val boxById = anchorBoxes.associateBy { it.id }
+    val result = blocksArray.mapNotNull { element ->
+        val obj = element as? JsonObject ?: return@mapNotNull null
+        val id = (obj["id"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+        val box = boxById[id] ?: return@mapNotNull null
+        val source = (obj["source"] as? JsonPrimitive)?.contentOrNull
+            ?: (obj["original"] as? JsonPrimitive)?.contentOrNull
+            ?: ""
+        val translation = (obj["translation"] as? JsonPrimitive)?.contentOrNull
+            ?: (obj["translated"] as? JsonPrimitive)?.contentOrNull
+            ?: ""
+        if (translation.isBlank()) return@mapNotNull null
+        RawMangaBlock(
+            sourceText = source.trim(),
+            translatedText = translation.trim(),
+            rect = MangaNormalizedRect(
+                left = box.left.coerceIn(0f, 1f),
+                top = box.top.coerceIn(0f, 1f),
+                right = box.right.coerceIn(0f, 1f),
+                bottom = box.bottom.coerceIn(0f, 1f),
+            ),
+        )
+    }
+
+    if (result.size == 1 && AiSoftRefusalDetector.isRefusalText(result.single().translatedText)) {
+        throw AiContentFilteredException(
+            rawReason = "vlm_som_soft_refusal_block",
             refusalText = result.single().translatedText,
         )
     }

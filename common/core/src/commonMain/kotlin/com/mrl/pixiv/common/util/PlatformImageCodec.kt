@@ -81,6 +81,18 @@ interface PlatformImageCodec {
     /** 将像素缓冲编码为无损 PNG 字节数组。 */
     fun encodePng(image: RgbaImage): ByteArray
 
+    /**
+     * 裁剪竖向切片 `[topPx, topPx + sliceHeightPx)` 并按 [maxLongSide] 降采样编码为 JPEG，
+     * 专供超长条漫（Webtoon）本地重叠分片检测与 OCR 使用，避免整张超长图全量解码或压缩糊字。
+     */
+    fun cropVerticalSlice(
+        imageBytes: ByteArray,
+        topPx: Int,
+        sliceHeightPx: Int,
+        maxLongSide: Int = DEFAULT_VLM_MAX_LONG_SIDE,
+        jpegQuality: Int = DEFAULT_VLM_JPEG_QUALITY,
+    ): ByteArray
+
     companion object {
         const val DEFAULT_VLM_MAX_LONG_SIDE = 1568
         const val DEFAULT_VLM_JPEG_QUALITY = 85
@@ -151,6 +163,36 @@ internal object ProbeGlyphStrokes {
     )
 
     val targetDigits: List<List<List<Pair<Float, Float>>>> = listOf(digit7, digit3, digit9)
+
+    /** 0–9 通用矢量化数字折线（供 iOS CoreGraphics 无字体依赖绘制 SoM 编号角标）。 */
+    fun strokesForDigit(ch: Char): List<List<Pair<Float, Float>>> = when (ch) {
+        '0' -> listOf(
+            listOf(0.50f to 0.12f, 0.80f to 0.28f, 0.80f to 0.72f, 0.50f to 0.88f, 0.20f to 0.72f, 0.20f to 0.28f, 0.50f to 0.12f),
+        )
+        '1' -> listOf(
+            listOf(0.32f to 0.26f, 0.54f to 0.14f, 0.54f to 0.88f),
+            listOf(0.28f to 0.88f, 0.78f to 0.88f),
+        )
+        '2' -> listOf(
+            listOf(0.20f to 0.28f, 0.48f to 0.12f, 0.80f to 0.26f, 0.78f to 0.44f, 0.20f to 0.88f, 0.84f to 0.88f),
+        )
+        '3' -> digit3
+        '4' -> listOf(
+            listOf(0.68f to 0.88f, 0.68f to 0.14f, 0.18f to 0.64f, 0.84f to 0.64f),
+        )
+        '5' -> listOf(
+            listOf(0.80f to 0.14f, 0.24f to 0.14f, 0.22f to 0.46f, 0.60f to 0.44f, 0.82f to 0.62f, 0.76f to 0.82f, 0.46f to 0.88f, 0.20f to 0.78f),
+        )
+        '6' -> listOf(
+            listOf(0.76f to 0.16f, 0.42f to 0.14f, 0.20f to 0.42f, 0.20f to 0.74f, 0.48f to 0.88f, 0.80f to 0.72f, 0.78f to 0.50f, 0.48f to 0.44f, 0.20f to 0.56f),
+        )
+        '7' -> digit7
+        '8' -> listOf(
+            listOf(0.50f to 0.48f, 0.24f to 0.34f, 0.28f to 0.16f, 0.50f to 0.12f, 0.72f to 0.16f, 0.76f to 0.34f, 0.50f to 0.48f, 0.80f to 0.64f, 0.76f to 0.82f, 0.50f to 0.88f, 0.24f to 0.82f, 0.20f to 0.64f, 0.50f to 0.48f),
+        )
+        '9' -> digit9
+        else -> emptyList()
+    }
 
     const val PROBE_WIDTH = 1200
     const val PROBE_HEIGHT = 800

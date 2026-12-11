@@ -83,6 +83,43 @@ val copyMMKVNativeLibraryToDesktopResources =
         }
     }
 
+// 桌面打包防线：校验随包原生资源目录不含 macOS dSYM 符号包及跨 OS 冗余原生库。
+val verifyDesktopNativeBundle = tasks.register("verifyDesktopNativeBundle") {
+    group = "verification"
+    description = "Verifies desktop packaged resources contain no dSYM bundles or foreign-OS native libraries"
+    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    val resourcesDirProvider = desktopResourcesDirectory
+    val currentOs = desktopOsName
+    doLast {
+        val root = resourcesDirProvider.get().asFile
+        if (!root.exists()) return@doLast
+        val forbiddenExtensions = when {
+            currentOs == "Mac OS X" -> setOf("so", "dll")
+            currentOs.startsWith("Windows") -> setOf("so", "dylib")
+            currentOs.startsWith("Linux") -> setOf("dylib", "dll")
+            else -> emptySet()
+        }
+        val violations = mutableListOf<String>()
+        root.walkTopDown().forEach { entry ->
+            if (entry.name.endsWith(".dSYM", ignoreCase = true) ||
+                entry.absolutePath.contains(".dSYM/", ignoreCase = true)
+            ) {
+                violations += "dSYM artifact found: ${entry.relativeTo(root)}"
+            }
+            if (entry.isFile && entry.extension.lowercase() in forbiddenExtensions) {
+                violations += "Foreign-OS native library found for $currentOs: ${entry.relativeTo(root)}"
+            }
+        }
+        check(violations.isEmpty()) {
+            "Desktop native bundle verification failed:\n${violations.joinToString("\n")}"
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(verifyDesktopNativeBundle)
+}
+
 dependencies {
     implementation(project(":composeApp"))
     implementation(project(":common:core"))

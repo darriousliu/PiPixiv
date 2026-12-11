@@ -1,0 +1,118 @@
+package com.mrl.pixiv.common.repository.manga
+
+import co.touchlab.kermit.Logger
+import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
+import com.mrl.pixiv.common.repository.model.LocalModelManager
+import com.mrl.pixiv.common.util.VisionMangaOcrBridgeRegistry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.SYSTEM
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUUID
+
+private val iosVisionJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+}
+
+@Serializable
+private data class IosVisionBlockDto(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val text: String = "",
+    val confidence: Float = 1f,
+    val isVertical: Boolean = false,
+)
+
+/**
+ * iOS Apple Vision 本地漫画检测与 OCR 引擎实现。
+ *
+ * 通过粗粒度桥接将当前图片写入临时文件并仅向 Swift 传递路径，识别完成后立刻清理临时文件，
+ * 解析返回的 0..1 归一化文本框并滤除低置信度噪点。
+ */
+internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
+    override val capabilities: LocalMangaOcrCapabilities = LocalMangaOcrCapabilities(
+        engineId = "apple-vision",
+        supportsDetection = true,
+        supportsOcr = true,
+        requiresModelDownload = false,
+    )
+
+    override fun isReady(): Boolean = VisionMangaOcrBridgeRegistry.bridge?.isAvailable == true
+
+    override suspend fun detectAndRecognize(
+        imageBytes: ByteArray,
+        recognitionLanguages: List<String>,
+    ): List<LocalDetectedTextBlock> {
+        val bridge = VisionMangaOcrBridgeRegistry.bridge
+            ?.takeIf { it.isAvailable }
+            ?: throw IllegalStateException("Apple Vision OCR bridge is not initialized.")
+
+        val tempDir = NSTemporaryDirectory().trimEnd('/')
+        val tempPath = "$tempDir/pixiv_ocr_${NSUUID().UUIDString}.img".toPath()
+        return withContext(Dispatchers.IO) {
+            try {
+                FileSystem.SYSTEM.write(tempPath) {
+                    write(imageBytes)
+                }
+                val rawJson = bridge.detectAndRecognizeJson(
+                    imageFilePath = tempPath.toString(),
+                    languagesCsv = recognitionLanguages.joinToString(","),
+                )
+                parseVisionBlocksJson(rawJson)
+            } finally {
+                try {
+                    if (FileSystem.SYSTEM.exists(tempPath)) {
+                        FileSystem.SYSTEM.delete(tempPath)
+                    }
+                } catch (error: Throwable) {
+                    Logger.w(error, tag = "IosVisionMangaOcr") { "Failed to clean up temporary OCR image" }
+                }
+            }
+        }
+    }
+
+    override fun releaseSession() {
+        VisionMangaOcrBridgeRegistry.bridge?.releaseResources()
+    }
+
+    private fun parseVisionBlocksJson(rawJson: String): List<LocalDetectedTextBlock> {
+        val dtos = runCatching {
+            iosVisionJson.decodeFromString<List<IosVisionBlockDto>>(rawJson)
+        }.getOrElse { emptyList() }
+        return dtos.mapNotNull { dto ->
+            val rect = MangaNormalizedRect(
+                left = dto.left.coerceIn(0f, 1f),
+                top = dto.top.coerceIn(0f, 1f),
+                right = dto.right.coerceIn(0f, 1f),
+                bottom = dto.bottom.coerceIn(0f, 1f),
+            )
+            val text = dto.text.trim()
+            if (!rect.isValid || text.isEmpty() || dto.confidence < MIN_CONFIDENCE) return@mapNotNull null
+            LocalDetectedTextBlock(
+                rect = rect,
+                recognizedText = text,
+                confidence = dto.confidence,
+                isVertical = dto.isVertical,
+            )
+        }
+    }
+
+    private companion object {
+        const val MIN_CONFIDENCE = 0.20f
+    }
+}
+
+internal actual fun createPlatformLocalMangaOcrEngine(
+    modelManager: LocalModelManager,
+): LocalMangaOcrEngine {
+    VisionMangaOcrBridgeRegistry.onMemoryWarning = modelManager::onMemoryPressure
+    return IosVisionLocalMangaOcrEngine()
+}

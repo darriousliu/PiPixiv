@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">만화 번역 모드</string>
+    <string name="manga_mode_vlm">온라인 VLM(이미지 직접 번역)</string>
+    <string name="manga_mode_ocr_online">로컬 OCR + 온라인 텍스트</string>
+    <string name="manga_mode_offline">완전 오프라인 번역</string>
+    <string name="manga_som_anchors_title">로컬 앵커 박스로 위치 정확도 향상(SoM)</string>
+    <string name="manga_som_anchors_desc">온라인 VLM 모드에서 로컬 감지기로 번호 상자를 먼저 표시해 말풍선 위치 어긋남을 줄입니다</string>
+    <string name="manga_error_local_ocr_unavailable">이 기기에서는 로컬 OCR 엔진이 아직 준비되지 않았습니다. AI 번역 설정에서 온디바이스 모델을 확인하세요</string>
+    <string name="manga_error_offline_unavailable">이 기기에서는 완전 오프라인 만화 번역 엔진이 아직 준비되지 않았습니다</string>
+    <string name="local_models_group_title">온디바이스 모델 및 비전 런타임</string>
+    <string name="local_models_runtime_label">현재 런타임: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">준비됨</string>
+    <string name="local_models_status_not_installed">다운로드 안 됨</string>
+    <string name="local_models_status_verifying">SHA-256 검증 중…</string>
+    <string name="local_models_status_incompatible">런타임 v%1$s 필요</string>
+    <string name="local_models_action_download">다운로드</string>
+    <string name="local_models_action_cancel">취소</string>
+    <string name="local_models_action_delete">삭제</string>
+</resources>

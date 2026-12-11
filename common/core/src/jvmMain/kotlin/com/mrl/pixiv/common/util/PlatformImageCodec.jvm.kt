@@ -3,6 +3,7 @@ package com.mrl.pixiv.common.util
 import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Font
+import java.awt.Rectangle
 import java.awt.RenderingHints
 import java.awt.geom.Path2D
 import java.awt.image.BufferedImage
@@ -123,6 +124,52 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
         val out = ByteArrayOutputStream()
         check(ImageIO.write(buffered, "png", out)) { "Failed to encode PNG image." }
         return out.toByteArray()
+    }
+
+    override fun cropVerticalSlice(
+        imageBytes: ByteArray,
+        topPx: Int,
+        sliceHeightPx: Int,
+        maxLongSide: Int,
+        jpegQuality: Int,
+    ): ByteArray {
+        val original = requireNotNull(readDimensions(imageBytes)) {
+            "Unable to decode image bounds."
+        }
+        val safeTop = topPx.coerceIn(0, (original.height - 1).coerceAtLeast(0))
+        val safeHeight = sliceHeightPx.coerceIn(1, original.height - safeTop)
+        val target = computeScaledDimensions(original.width, safeHeight, maxLongSide)
+        val source = ImageIO.createImageInputStream(ByteArrayInputStream(imageBytes)).use { stream ->
+            val readers = ImageIO.getImageReaders(stream)
+            require(readers.hasNext()) { "Unsupported image format." }
+            val reader = readers.next()
+            try {
+                reader.setInput(stream, true, true)
+                val param = reader.defaultReadParam
+                param.sourceRegion = Rectangle(0, safeTop, original.width, safeHeight)
+                val subsample = maxOf(original.width / target.width, safeHeight / target.height)
+                    .coerceAtLeast(1)
+                if (subsample > 1) {
+                    param.setSourceSubsampling(subsample, subsample, 0, 0)
+                }
+                reader.read(0, param)
+            } finally {
+                reader.dispose()
+            }
+        } ?: throw IllegalArgumentException("Unable to decode manga vertical slice.")
+
+        val output = BufferedImage(target.width, target.height, BufferedImage.TYPE_INT_RGB)
+        val g = output.createGraphics()
+        try {
+            g.color = Color.WHITE
+            g.fillRect(0, 0, target.width, target.height)
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+            g.drawImage(source, 0, 0, target.width, target.height, null)
+        } finally {
+            g.dispose()
+        }
+        return encodeJpeg(output, jpegQuality)
     }
 
     private fun decodeDownsampledBufferedImage(

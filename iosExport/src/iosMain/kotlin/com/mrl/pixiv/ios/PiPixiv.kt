@@ -5,6 +5,7 @@ import com.mrl.pixiv.MainViewController
 import com.mrl.pixiv.common.util.AppleTranslationBridge
 import com.mrl.pixiv.common.util.ContinuedProcessingBridge
 import com.mrl.pixiv.common.util.PhotoUtil
+import com.mrl.pixiv.common.util.VisionMangaOcrBridge
 import com.mrl.pixiv.common.util.ZipUtil
 import com.mrl.pixiv.di.Initialization
 import com.mrl.pixiv.di.initIOSKoin
@@ -18,12 +19,13 @@ object PiPixiv {
         photoUtil: PhotoUtil,
         continuedProcessing: ContinuedProcessingBridge,
         appleTranslation: AppleTranslationBridge = AppleTranslationBridge(),
+        visionMangaOcr: VisionMangaOcrBridge = VisionMangaOcrBridge(),
     ) {
         if (initialized) return
         initialized = true
         Initialization.initKoin {
             initIOSKoin(
-                di = listOf(zipUtil, photoUtil, continuedProcessing, appleTranslation),
+                di = listOf(zipUtil, photoUtil, continuedProcessing, appleTranslation, visionMangaOcr),
             )
         }
     }

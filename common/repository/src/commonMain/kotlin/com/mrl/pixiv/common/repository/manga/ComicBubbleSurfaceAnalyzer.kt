@@ -59,6 +59,7 @@ object ComicBubbleSurfaceAnalyzer {
         readingDirection: MangaReadingDirection,
         groundingReliable: Boolean,
         isLongStrip: Boolean = false,
+        allowLongStripOverlay: Boolean = false,
         fallbackReasonOverride: String? = null,
     ): MangaPageBlocksPayload {
         val cleaned = rawBlocks
@@ -73,7 +74,7 @@ object ComicBubbleSurfaceAnalyzer {
 
         if (cleaned.isEmpty()) {
             return MangaPageBlocksPayload(
-                displayHint = if (isLongStrip) MangaDisplayHint.LIST_PANEL else MangaDisplayHint.OVERLAY,
+                displayHint = if (isLongStrip && !allowLongStripOverlay) MangaDisplayHint.LIST_PANEL else MangaDisplayHint.OVERLAY,
                 fallbackReason = fallbackReasonOverride,
                 isLongStrip = isLongStrip,
                 blocks = emptyList(),
@@ -81,9 +82,9 @@ object ComicBubbleSurfaceAnalyzer {
         }
 
         val sanity = checkCoordinateSanity(cleaned, allowSingleLargeBox = cleaned.size == 1)
-        val useOverlay = groundingReliable && !isLongStrip && sanity.isReliable
+        val useOverlay = groundingReliable && (!isLongStrip || allowLongStripOverlay) && sanity.isReliable
         val fallbackReason = fallbackReasonOverride ?: when {
-            isLongStrip -> "long_strip"
+            isLongStrip && !allowLongStripOverlay -> "long_strip"
             !groundingReliable -> "probe_unreliable"
             !sanity.isReliable -> sanity.reason
             else -> null
@@ -287,7 +288,7 @@ object ComicBubbleSurfaceAnalyzer {
         }
     }
 
-    private fun sortRawBlocks(
+    internal fun sortRawBlocks(
         blocks: List<RawMangaBlock>,
         direction: MangaReadingDirection,
     ): List<RawMangaBlock> {

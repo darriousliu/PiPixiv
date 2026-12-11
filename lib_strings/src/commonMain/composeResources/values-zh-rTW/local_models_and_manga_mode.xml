@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">漫畫翻譯模式</string>
+    <string name="manga_mode_vlm">線上 VLM（看圖直譯）</string>
+    <string name="manga_mode_ocr_online">本機 OCR + 線上文字</string>
+    <string name="manga_mode_offline">全離線翻譯</string>
+    <string name="manga_som_anchors_title">使用本機錨框增強定位（SoM）</string>
+    <string name="manga_som_anchors_desc">線上 VLM 模式下先由本機偵測器標出編號框，大幅降低氣泡位置偏移</string>
+    <string name="manga_error_local_ocr_unavailable">目前裝置尚未就緒本機 OCR 引擎，請在 AI 翻譯設定中檢視端側模型狀態</string>
+    <string name="manga_error_offline_unavailable">目前裝置尚未就緒全離線漫畫翻譯引擎</string>
+    <string name="local_models_group_title">端側模型與視覺執行階段</string>
+    <string name="local_models_runtime_label">目前執行階段：%1$s（v%2$s）</string>
+    <string name="local_models_status_installed">已就緒</string>
+    <string name="local_models_status_not_installed">未下載</string>
+    <string name="local_models_status_verifying">正在驗證 SHA-256…</string>
+    <string name="local_models_status_incompatible">需執行階段 v%1$s</string>
+    <string name="local_models_action_download">下載</string>
+    <string name="local_models_action_cancel">取消</string>
+    <string name="local_models_action_delete">刪除</string>
+</resources>

@@ -117,6 +117,12 @@ data class MangaPageBlocksPayload(
 data class MangaTranslationSettings(
     val prefetchEnabled: Boolean = false,
     val prefetchPageCount: Int = DEFAULT_PREFETCH_PAGES,
+    /** 首选漫画翻译管线：M1 在线 VLM、M2 本地 OCR + 在线文本或 M3 全离线。 */
+    val preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+    /** 在线 VLM 模式下，若本地检测器就绪则自动叠加 Set-of-Mark（SoM）编号锚框提升气泡定位精度。 */
+    val useLocalSomAnchors: Boolean = true,
+    /** 在线漫画翻译遇内容拦截或离线无网时，自动回退到本地全离线管线（M3）。 */
+    val autoFallbackToOfflineOnRefusal: Boolean = false,
 ) {
     val safePrefetchPageCount: Int
         get() = prefetchPageCount.coerceIn(MIN_PREFETCH_PAGES, MAX_PREFETCH_PAGES)

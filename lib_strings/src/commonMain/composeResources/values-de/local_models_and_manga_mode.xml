@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Manga-Übersetzungsmodus</string>
+    <string name="manga_mode_vlm">Online-VLM (Direkte Bilderkennung)</string>
+    <string name="manga_mode_ocr_online">Lokale OCR + Online-Text</string>
+    <string name="manga_mode_offline">Vollständig offline</string>
+    <string name="manga_som_anchors_title">Positionierung mit lokalen Ankerboxen verbessern (SoM)</string>
+    <string name="manga_som_anchors_desc">Nummerierte Ankerboxen im VLM-Modus lokal vorab erkennen, um Versatz bei Sprechblasen zu verringern</string>
+    <string name="manga_error_local_ocr_unavailable">Die lokale OCR-Engine ist auf diesem Gerät noch nicht bereit. Prüfe die On-Device-Modelle in den KI-Übersetzungseinstellungen</string>
+    <string name="manga_error_offline_unavailable">Die vollständige Offline-Manga-Übersetzung ist auf diesem Gerät noch nicht bereit</string>
+    <string name="local_models_group_title">On-Device-Modelle &amp; Vision-Laufzeit</string>
+    <string name="local_models_runtime_label">Laufzeit: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">Bereit</string>
+    <string name="local_models_status_not_installed">Nicht heruntergeladen</string>
+    <string name="local_models_status_verifying">SHA-256 wird geprüft…</string>
+    <string name="local_models_status_incompatible">Erfordert Laufzeit v%1$s</string>
+    <string name="local_models_action_download">Herunterladen</string>
+    <string name="local_models_action_cancel">Abbrechen</string>
+    <string name="local_models_action_delete">Löschen</string>
+</resources>

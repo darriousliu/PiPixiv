@@ -320,6 +320,8 @@ private fun ArtworkMangaImagePreview(
                 config = aiConfig,
                 readingDirection = readingDirection,
                 workContext = workContext,
+                preferredMode = mangaSettings.preferredMode,
+                useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
             )
         }
     }
@@ -378,6 +380,8 @@ private fun ArtworkMangaImagePreview(
             workContext = workContext,
             forceRefresh = forceRefresh,
             allowLongStripListOnly = allowLongStripListOnly,
+            preferredMode = mangaSettings.preferredMode,
+            useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
         )
     }
 
@@ -626,6 +630,17 @@ private fun ArtworkMangaImagePreview(
                         showOptionsSheet = false
                         open()
                     }
+                },
+                isLocalOcrAvailable = coordinator.isLocalOcrAvailable,
+                onSelectPreferredMode = { mode ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(preferredMode = mode)
+                    )
+                },
+                onToggleSomAnchors = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(useLocalSomAnchors = enabled)
+                    )
                 },
             )
         }

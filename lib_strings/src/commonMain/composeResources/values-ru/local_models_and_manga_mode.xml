@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Режим перевода манги</string>
+    <string name="manga_mode_vlm">Онлайн-VLM (прямой анализ изображения)</string>
+    <string name="manga_mode_ocr_online">Локальное OCR + онлайн-текст</string>
+    <string name="manga_mode_offline">Полностью офлайн</string>
+    <string name="manga_som_anchors_title">Уточнять позиции локальными рамками (SoM)</string>
+    <string name="manga_som_anchors_desc">Заранее выделяет нумерованные рамки локально в режиме VLM, снижая смещение облачков</string>
+    <string name="manga_error_local_ocr_unavailable">Локальный движок OCR ещё не готов на этом устройстве. Проверьте локальные модели в настройках ИИ-перевода</string>
+    <string name="manga_error_offline_unavailable">Полностью офлайн-перевод манги ещё не готов на этом устройстве</string>
+    <string name="local_models_group_title">Локальные модели и визуальный движок</string>
+    <string name="local_models_runtime_label">Движок: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">Готово</string>
+    <string name="local_models_status_not_installed">Не загружено</string>
+    <string name="local_models_status_verifying">Проверка SHA-256…</string>
+    <string name="local_models_status_incompatible">Требуется движок v%1$s</string>
+    <string name="local_models_action_download">Скачать</string>
+    <string name="local_models_action_cancel">Отмена</string>
+    <string name="local_models_action_delete">Удалить</string>
+</resources>

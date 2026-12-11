@@ -518,6 +518,8 @@ internal fun PictureScreen(
             workContext = mangaWorkContext,
             forceRefresh = forceRefresh,
             allowLongStripListOnly = allowLongStripListOnly,
+            preferredMode = mangaSettings.preferredMode,
+            useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
         )
     }
     // Mobile keeps FileKit's Compose ActivityResult integration; desktop borrows
@@ -1110,6 +1112,17 @@ internal fun PictureScreen(
                 onOpenAiSettings = {
                     showMangaOptionsSheet = false
                     navigationManager.navigate(Destination.AiTranslationSetting)
+                },
+                isLocalOcrAvailable = mangaCoordinator?.isLocalOcrAvailable == true,
+                onSelectPreferredMode = { mode ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(preferredMode = mode)
+                    )
+                },
+                onToggleSomAnchors = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(useLocalSomAnchors = enabled)
+                    )
                 },
             )
         }

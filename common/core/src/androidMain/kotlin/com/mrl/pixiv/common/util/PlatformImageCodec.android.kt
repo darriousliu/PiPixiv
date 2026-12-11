@@ -2,11 +2,15 @@ package com.mrl.pixiv.common.util
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 actual object DefaultPlatformImageCodec : PlatformImageCodec {
@@ -141,6 +145,80 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
             return out.toByteArray()
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    override fun cropVerticalSlice(
+        imageBytes: ByteArray,
+        topPx: Int,
+        sliceHeightPx: Int,
+        maxLongSide: Int,
+        jpegQuality: Int,
+    ): ByteArray {
+        val original = requireNotNull(readDimensions(imageBytes)) {
+            "Unable to decode image bounds."
+        }
+        val safeTop = topPx.coerceIn(0, (original.height - 1).coerceAtLeast(0))
+        val safeBottom = (safeTop + sliceHeightPx.coerceAtLeast(1)).coerceAtMost(original.height)
+        val regionHeight = (safeBottom - safeTop).coerceAtLeast(1)
+        val target = computeScaledDimensions(original.width, regionHeight, maxLongSide)
+        var inSampleSize = 1
+        while (original.width / (inSampleSize * 2) >= target.width &&
+            regionHeight / (inSampleSize * 2) >= target.height
+        ) {
+            inSampleSize *= 2
+        }
+        val regionRect = Rect(0, safeTop, original.width, safeBottom)
+        val options = BitmapFactory.Options().apply {
+            this.inSampleSize = inSampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        // 优先用 BitmapRegionDecoder 只解码当前竖向切片区域，避免超长条漫全图解码触发内存峰值。
+        val rawSlice = runCatching {
+            val decoder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                BitmapRegionDecoder.newInstance(ByteArrayInputStream(imageBytes))
+            } else {
+                @Suppress("DEPRECATION")
+                BitmapRegionDecoder.newInstance(imageBytes, 0, imageBytes.size, false)
+            }
+            if (decoder != null) {
+                try {
+                    decoder.decodeRegion(regionRect, options)
+                } finally {
+                    decoder.recycle()
+                }
+            } else {
+                null
+            }
+        }.getOrNull() ?: run {
+            val full = requireNotNull(BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size, options)) {
+                "Unable to decode fallback bitmap for vertical slice."
+            }
+            try {
+                val scaledTop = (safeTop / inSampleSize).coerceIn(0, (full.height - 1).coerceAtLeast(0))
+                val scaledH = (regionHeight / inSampleSize).coerceIn(1, full.height - scaledTop)
+                Bitmap.createBitmap(full, 0, scaledTop, full.width, scaledH)
+            } finally {
+                if (!full.isRecycled) full.recycle()
+            }
+        }
+        var working = rawSlice
+        try {
+            if (working.width != target.width || working.height != target.height) {
+                val scaled = Bitmap.createScaledBitmap(working, target.width, target.height, true)
+                if (scaled !== working) {
+                    working.recycle()
+                    working = scaled
+                }
+            }
+            val out = ByteArrayOutputStream()
+            val quality = jpegQuality.coerceIn(40, 100)
+            check(working.compress(Bitmap.CompressFormat.JPEG, quality, out)) {
+                "Failed to compress manga vertical slice JPEG."
+            }
+            return out.toByteArray()
+        } finally {
+            if (!working.isRecycled) working.recycle()
         }
     }
 

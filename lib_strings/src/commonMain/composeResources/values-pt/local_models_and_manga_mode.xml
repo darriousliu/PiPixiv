@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Modo de tradução de mangá</string>
+    <string name="manga_mode_vlm">VLM online (visão direta)</string>
+    <string name="manga_mode_ocr_online">OCR local + texto online</string>
+    <string name="manga_mode_offline">Totalmente offline</string>
+    <string name="manga_som_anchors_title">Melhorar posicionamento com âncoras locais (SoM)</string>
+    <string name="manga_som_anchors_desc">Pré-detecta caixas numeradas localmente no modo VLM para reduzir o desalinhamento dos balões</string>
+    <string name="manga_error_local_ocr_unavailable">O motor de OCR local ainda não está pronto neste dispositivo. Verifique os modelos locais nas configurações de tradução com IA</string>
+    <string name="manga_error_offline_unavailable">A tradução de mangá totalmente offline ainda não está pronta neste dispositivo</string>
+    <string name="local_models_group_title">Modelos locais e motor visual</string>
+    <string name="local_models_runtime_label">Motor: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">Pronto</string>
+    <string name="local_models_status_not_installed">Não baixado</string>
+    <string name="local_models_status_verifying">Verificando SHA-256…</string>
+    <string name="local_models_status_incompatible">Requer motor v%1$s</string>
+    <string name="local_models_action_download">Baixar</string>
+    <string name="local_models_action_cancel">Cancelar</string>
+    <string name="local_models_action_delete">Excluir</string>
+</resources>

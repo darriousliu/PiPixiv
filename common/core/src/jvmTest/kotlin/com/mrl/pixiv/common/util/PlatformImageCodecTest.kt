@@ -43,5 +43,28 @@ class PlatformImageCodecTest {
         assertEquals(1000, encoded.encodedWidth)
         assertEquals(500, encoded.encodedHeight)
         assertTrue(encoded.base64.isNotBlank())
+
+        // 验证超长条图竖向切片裁剪仅输出目标垂直区域。
+        val stripWidth = 400
+        val stripHeight = 1600
+        val stripPixels = IntArray(stripWidth * stripHeight) { idx ->
+            val y = idx / stripWidth
+            if (y < 800) 0xFFFF0000.toInt() else 0xFF0000FF.toInt()
+        }
+        val stripPng = DefaultPlatformImageCodec.encodePng(RgbaImage(stripWidth, stripHeight, stripPixels))
+        val bottomSlice = DefaultPlatformImageCodec.cropVerticalSlice(
+            imageBytes = stripPng,
+            topPx = 900,
+            sliceHeightPx = 600,
+            maxLongSide = 600,
+        )
+        val sliceDims = assertNotNull(DefaultPlatformImageCodec.readDimensions(bottomSlice))
+        assertEquals(400, sliceDims.width)
+        assertEquals(600, sliceDims.height)
+        val sliceRgba = DefaultPlatformImageCodec.decodeDownsampledRgba(bottomSlice, maxLongSide = 100)
+        val centerPixel = sliceRgba.pixelAt(sliceRgba.width / 2, sliceRgba.height / 2)
+        val blue = centerPixel and 0xFF
+        val red = (centerPixel ushr 16) and 0xFF
+        assertTrue(blue > 200 && red < 40, "Expected blue bottom slice, got r=$red b=$blue")
     }
 }

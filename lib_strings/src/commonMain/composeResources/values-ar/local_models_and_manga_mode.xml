@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">وضع ترجمة المانجا</string>
+    <string name="manga_mode_vlm">VLM عبر الإنترنت (رؤية مباشرة)</string>
+    <string name="manga_mode_ocr_online">OCR محلي + نص عبر الإنترنت</string>
+    <string name="manga_mode_offline">ترجمة دون اتصال بالكامل</string>
+    <string name="manga_som_anchors_title">تحسين الموضع بإطارات مرجعية محلية (SoM)</string>
+    <string name="manga_som_anchors_desc">يكشف إطارات مرقمة محلياً في وضع VLM لتقليل انزياح فقاعات الحوار</string>
+    <string name="manga_error_local_ocr_unavailable">محرك OCR المحلي غير جاهز على هذا الجهاز بعد. تحقق من النماذج المحلية في إعدادات ترجمة الذكاء الاصطناعي</string>
+    <string name="manga_error_offline_unavailable">ترجمة المانجا دون اتصال بالكامل غير جاهزة على هذا الجهاز بعد</string>
+    <string name="local_models_group_title">النماذج المحلية ومحرك الرؤية</string>
+    <string name="local_models_runtime_label">المحرك: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">جاهز</string>
+    <string name="local_models_status_not_installed">غير محمّل</string>
+    <string name="local_models_status_verifying">جارٍ التحقق من SHA-256…</string>
+    <string name="local_models_status_incompatible">يتطلب المحرك v%1$s</string>
+    <string name="local_models_action_download">تنزيل</string>
+    <string name="local_models_action_cancel">إلغاء</string>
+    <string name="local_models_action_delete">حذف</string>
+</resources>

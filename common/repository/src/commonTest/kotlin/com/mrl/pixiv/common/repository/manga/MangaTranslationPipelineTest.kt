@@ -8,7 +8,9 @@ import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.AiVisionBoxConvention
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
+import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
+import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
@@ -264,6 +266,157 @@ class MangaTranslationPipelineTest {
         assertEquals(2, plan.estimatedRequestCount)
     }
 
+    @Test
+    fun longStripSlicerCoversFullHeightAndDeduplicatesSeamOverlaps() {
+        val slices = MangaLongStripSlicer.computeLongStripSlices(
+            imageWidth = 800,
+            imageHeight = 4000,
+        )
+        assertTrue(slices.size >= 4)
+        assertEquals(0, slices.first().topPx)
+        assertEquals(4000, slices.last().bottomPx)
+        // 验证相邻切片之间存在有效重叠带。
+        for (i in 1 until slices.size) {
+            assertTrue(slices[i].topPx < slices[i - 1].bottomPx, "Slices $i and ${i - 1} must overlap")
+        }
+
+        val mappedSlice0 = MangaLongStripSlicer.mapSliceBlocksToFullPage(
+            slice = slices[0],
+            sliceBlocks = listOf(
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.2f, 0.85f, 0.6f, 0.95f),
+                    recognizedText = "こんにちは",
+                    confidence = 0.80f,
+                ),
+            ),
+        )
+        val mappedSlice1 = MangaLongStripSlicer.mapSliceBlocksToFullPage(
+            slice = slices[1],
+            sliceBlocks = listOf(
+                // 同一气泡落在相邻切片顶部重叠区域，置信度更高，应去重只留一个。
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.20f, 0.00f, 0.60f, 0.10f),
+                    recognizedText = "こんにちは！",
+                    confidence = 0.96f,
+                ),
+            ),
+        )
+        val merged = MangaLongStripSlicer.mergeOverlappingDetectedBlocks(mappedSlice0 + mappedSlice1)
+        assertEquals(1, merged.size)
+        assertEquals("こんにちは！", merged.single().recognizedText)
+    }
+
+    @Test
+    fun somAnchorBoxesProduceAccurateOverlayEvenWhenVlmGroundingProbeFails() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(1200, 1600))
+        val requests = mutableListOf<AiTextRequest>()
+        val service = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    requests += req
+                    if (requests.size == 1) {
+                        // 探针读出 739 但返回漂移坐标，使 groundingReliable=false。
+                        AiTextResponse("""{"text":"739","box":[10,10,90,90]}""")
+                    } else {
+                        // SoM 模式只按编号返回译文。
+                        AiTextResponse("""{"refused":false,"blocks":[{"id":1,"source":"おい","translation":"喂！"}]}""")
+                    }
+                }
+            },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+
+        val out = service.translatePage(
+            imageBytes = byteArrayOf(1, 2, 3),
+            targetLanguageTag = "zh-CN",
+            config = AiTranslationConfig(provider = AiProvider.OPENAI, endpoint = "https://api.example.com/v1", apiKey = "k", model = "m"),
+            readingDirection = MangaReadingDirection.RTL,
+            anchorBoxes = listOf(SomAnnotationBox(1, 0.55f, 0.12f, 0.85f, 0.36f)),
+        )
+
+        assertEquals(MangaDisplayHint.OVERLAY, out.payload.displayHint)
+        assertEquals(1, out.payload.blocks.size)
+        assertEquals("喂！", out.payload.blocks.single().translatedText)
+        assertEquals(0.55f, out.payload.blocks.single().rect?.left)
+        assertTrue(fakeCodec.lastSomBoxes.size == 1)
+    }
+
+    @Test
+    fun modeM2AndNonVisionFallbackUseTextOnlyBatchTranslation() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(800, 3600))
+        val textRequests = mutableListOf<AiTextRequest>()
+        val textTranslator = MangaOnlineTextTranslator(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    textRequests += req
+                    assertTrue(req.messages.all { it.images.isEmpty() }, "M2 must not upload image bytes")
+                    AiTextResponse("""{"refused":false,"blocks":[{"id":1,"translation":"长图第一句"}]}""")
+                }
+            },
+            imageCodec = fakeCodec,
+            computeDispatcher = testDispatcher,
+        )
+        val fakeOcr = object : LocalMangaOcrEngine {
+            override val capabilities = LocalMangaOcrCapabilities("test-ocr", true, true, false)
+            override fun isReady(): Boolean = true
+            override suspend fun detectAndRecognize(
+                imageBytes: ByteArray,
+                recognitionLanguages: List<String>,
+            ): List<LocalDetectedTextBlock> = listOf(
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.2f, 0.2f, 0.7f, 0.35f),
+                    recognizedText = "最初のセリフ",
+                    confidence = 0.95f,
+                )
+            )
+            override fun releaseSession() = Unit
+        }
+        val vlmService = MangaVlmTranslationService(
+            clientFor = { fakeClient(AiProvider.OPENAI) { error("VLM should not be called on long strip when local OCR is ready") } },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = MangaTranslationRepository(FakeMangaPageTranslationDao()),
+            localOcrEngine = fakeOcr,
+            onlineTextTranslator = textTranslator,
+            imageCodec = fakeCodec,
+            scope = this,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "deepseek-chat",
+        )
+
+        coordinator.translatePage(
+            illustId = 88L,
+            pageIndex = 0,
+            imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/88_p0.jpg",
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+
+        val state = assertIs<MangaPageTranslationState.Translated>(
+            coordinator.pageStates.value[MangaPageTaskKey(88L, 0, "zh-CN")]
+        )
+        assertEquals(MangaTranslationMode.OCR_ONLINE_TEXT, state.mode)
+        assertEquals(MangaDisplayHint.OVERLAY, state.payload.displayHint)
+        assertTrue(state.payload.isLongStrip)
+        assertEquals(1, textRequests.size)
+    }
+
     private fun fakeClient(
         provider: AiProvider,
         handler: suspend (AiTextRequest) -> AiTextResponse,
@@ -284,6 +437,9 @@ class MangaTranslationPipelineTest {
     private class FakeImageCodec(
         private val dims: ImageDimensions,
     ) : PlatformImageCodec {
+        var lastSomBoxes: List<SomAnnotationBox> = emptyList()
+            private set
+
         override fun readDimensions(imageBytes: ByteArray): ImageDimensions = dims
 
         override fun prepareForVlm(
@@ -291,14 +447,17 @@ class MangaTranslationPipelineTest {
             maxLongSide: Int,
             jpegQuality: Int,
             somBoxes: List<SomAnnotationBox>,
-        ): EncodedVlmImage = EncodedVlmImage(
-            jpegBytes = byteArrayOf(1, 2, 3),
-            base64 = "AQID",
-            encodedWidth = dims.width.coerceAtMost(maxLongSide),
-            encodedHeight = dims.height.coerceAtMost(maxLongSide),
-            originalWidth = dims.width,
-            originalHeight = dims.height,
-        )
+        ): EncodedVlmImage {
+            lastSomBoxes = somBoxes
+            return EncodedVlmImage(
+                jpegBytes = byteArrayOf(1, 2, 3),
+                base64 = "AQID",
+                encodedWidth = dims.width.coerceAtMost(maxLongSide),
+                encodedHeight = dims.height.coerceAtMost(maxLongSide),
+                originalWidth = dims.width,
+                originalHeight = dims.height,
+            )
+        }
 
         override fun decodeDownsampledRgba(imageBytes: ByteArray, maxLongSide: Int): RgbaImage =
             RgbaImage(10, 10, IntArray(100) { 0xFFFFFFFF.toInt() })
@@ -306,6 +465,14 @@ class MangaTranslationPipelineTest {
         override fun createProbeImageJpeg(): ByteArray = byteArrayOf(7, 3, 9)
 
         override fun encodePng(image: RgbaImage): ByteArray = byteArrayOf(0)
+
+        override fun cropVerticalSlice(
+            imageBytes: ByteArray,
+            topPx: Int,
+            sliceHeightPx: Int,
+            maxLongSide: Int,
+            jpegQuality: Int,
+        ): ByteArray = byteArrayOf(topPx.toByte(), sliceHeightPx.toByte())
     }
 
     private class FakeMangaPageTranslationDao : MangaPageTranslationDao {

@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="ml_models/" />
+        <exclude domain="no_backup" path="ml_models/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="ml_models/" />
+        <exclude domain="no_backup" path="ml_models/" />
     </device-transfer>
 </data-extraction-rules>

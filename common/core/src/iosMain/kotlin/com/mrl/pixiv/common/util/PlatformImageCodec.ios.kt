@@ -49,6 +49,7 @@ import platform.CoreGraphics.CGContextSetRGBStrokeColor
 import platform.CoreGraphics.CGContextStrokePath
 import platform.CoreGraphics.CGContextStrokeRect
 import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageCreateWithImageInRect
 import platform.CoreGraphics.CGImageGetHeight
 import platform.CoreGraphics.CGImageGetWidth
 import platform.CoreGraphics.CGImageRef
@@ -66,6 +67,7 @@ import platform.ImageIO.CGImageDestinationAddImage
 import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
 import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
+import platform.ImageIO.CGImageSourceCreateImageAtIndex
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
 import platform.ImageIO.kCGImageDestinationLossyCompressionQuality
@@ -315,6 +317,90 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
         }
     }
 
+    override fun cropVerticalSlice(
+        imageBytes: ByteArray,
+        topPx: Int,
+        sliceHeightPx: Int,
+        maxLongSide: Int,
+        jpegQuality: Int,
+    ): ByteArray {
+        val nsData = imageBytes.toNSData()
+        val cfData = requireNotNull(CFBridgingRetain(nsData)) { "Failed to retain slice NSData." }
+        try {
+            val source = requireNotNull(CGImageSourceCreateWithData(cfData.reinterpret(), null)) {
+                "Unsupported image format for slice."
+            }
+            try {
+                val fullImage = requireNotNull(CGImageSourceCreateImageAtIndex(source, 0u, null)) {
+                    "Unable to decode source image for slice."
+                }
+                try {
+                    val imgW = CGImageGetWidth(fullImage).toInt().coerceAtLeast(1)
+                    val imgH = CGImageGetHeight(fullImage).toInt().coerceAtLeast(1)
+                    val safeTop = topPx.coerceIn(0, (imgH - 1).coerceAtLeast(0))
+                    val safeH = sliceHeightPx.coerceIn(1, imgH - safeTop)
+                    val cropped = requireNotNull(
+                        CGImageCreateWithImageInRect(
+                            fullImage,
+                            CGRectMake(0.0, safeTop.toDouble(), imgW.toDouble(), safeH.toDouble()),
+                        )
+                    ) { "Unable to crop vertical slice." }
+                    try {
+                        val target = computeScaledDimensions(imgW, safeH, maxLongSide)
+                        val quality = jpegQuality.coerceIn(40, 100) / 100.0
+                        if (target.width == imgW && target.height == safeH) {
+                            return encodeCgImage(cropped, uti = "public.jpeg", quality = quality)
+                        }
+                        val colorSpace = requireNotNull(CGColorSpaceCreateDeviceRGB()) {
+                            "Failed to create RGB color space."
+                        }
+                        try {
+                            val bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value or kCGBitmapByteOrder32Big
+                            val ctx = requireNotNull(
+                                CGBitmapContextCreate(
+                                    data = null,
+                                    width = target.width.toULong(),
+                                    height = target.height.toULong(),
+                                    bitsPerComponent = 8u,
+                                    bytesPerRow = (target.width * 4).toULong(),
+                                    space = colorSpace,
+                                    bitmapInfo = bitmapInfo,
+                                )
+                            ) { "Failed to create slice bitmap context." }
+                            try {
+                                CGContextDrawImage(
+                                    ctx,
+                                    CGRectMake(0.0, 0.0, target.width.toDouble(), target.height.toDouble()),
+                                    cropped,
+                                )
+                                val scaled = requireNotNull(CGBitmapContextCreateImage(ctx)) {
+                                    "Failed to create scaled slice image."
+                                }
+                                try {
+                                    return encodeCgImage(scaled, uti = "public.jpeg", quality = quality)
+                                } finally {
+                                    CGImageRelease(scaled)
+                                }
+                            } finally {
+                                CGContextRelease(ctx)
+                            }
+                        } finally {
+                            CGColorSpaceRelease(colorSpace)
+                        }
+                    } finally {
+                        CGImageRelease(cropped)
+                    }
+                } finally {
+                    CGImageRelease(fullImage)
+                }
+            } finally {
+                CFRelease(source)
+            }
+        } finally {
+            CFRelease(cfData)
+        }
+    }
+
     private fun decodeThumbnail(imageBytes: ByteArray, maxPixelSize: Int): CGImageRef {
         val nsData = imageBytes.toNSData()
         val cfData = requireNotNull(CFBridgingRetain(nsData)) { "Failed to retain image NSData." }
@@ -386,8 +472,42 @@ actual object DefaultPlatformImageCodec : PlatformImageCodec {
                     val top = box.top.coerceIn(0f, 1f) * height.toDouble()
                     val bottom = box.bottom.coerceIn(0f, 1f) * height.toDouble()
                     if (right - left <= 1.0 || bottom - top <= 1.0) return@forEach
+                    CGContextSetRGBStrokeColor(ctx, 220.0 / 255.0, 38.0 / 255.0, 38.0 / 255.0, 1.0)
+                    CGContextSetLineWidth(ctx, strokeWidth)
                     val rectBottomUp = CGRectMake(left, height.toDouble() - bottom, right - left, bottom - top)
                     CGContextStrokeRect(ctx, rectBottomUp)
+
+                    // 左上角绘制红底白字矢量编号角标，确保 VLM 在 iOS 端也能准确识别每个 SoM 框 ID。
+                    val label = box.id.toString()
+                    val digitW = (minOf(width, height) * 0.014).coerceIn(10.0, 18.0)
+                    val digitH = digitW * 1.35
+                    val pad = 4.0
+                    val badgeW = label.length * digitW + pad * 2
+                    val badgeH = digitH + pad * 2
+                    val badgeTopDownY = (top - badgeH).coerceAtLeast(0.0)
+                    val badgeBottomUpY = height.toDouble() - badgeTopDownY - badgeH
+                    CGContextSetRGBFillColor(ctx, 220.0 / 255.0, 38.0 / 255.0, 38.0 / 255.0, 1.0)
+                    CGContextFillRect(ctx, CGRectMake(left, badgeBottomUpY, badgeW, badgeH))
+
+                    CGContextSetRGBStrokeColor(ctx, 1.0, 1.0, 1.0, 1.0)
+                    CGContextSetLineWidth(ctx, (digitW * 0.18).coerceAtLeast(1.8))
+                    CGContextSetLineCap(ctx, CGLineCap.kCGLineCapRound)
+                    CGContextSetLineJoin(ctx, CGLineJoin.kCGLineJoinRound)
+                    label.forEachIndexed { digitIdx, ch ->
+                        val cellLeft = left + pad + digitIdx * digitW
+                        val cellTop = badgeTopDownY + pad
+                        ProbeGlyphStrokes.strokesForDigit(ch).forEach { polyline ->
+                            if (polyline.size < 2) return@forEach
+                            CGContextBeginPath(ctx)
+                            polyline.forEachIndexed { ptIdx, (nx, ny) ->
+                                val px = cellLeft + nx * digitW
+                                val py = height.toDouble() - (cellTop + ny * digitH)
+                                if (ptIdx == 0) CGContextMoveToPoint(ctx, px, py)
+                                else CGContextAddLineToPoint(ctx, px, py)
+                            }
+                            CGContextStrokePath(ctx)
+                        }
+                    }
                 }
                 val cgImage = requireNotNull(CGBitmapContextCreateImage(ctx)) {
                     "Failed to snapshot SoM CGImage."

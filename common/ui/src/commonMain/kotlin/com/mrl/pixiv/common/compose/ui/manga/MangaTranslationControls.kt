@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
+import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.repository.manga.MangaTranslationErrorKind
 import com.mrl.pixiv.common.util.RStrings
@@ -53,11 +54,17 @@ import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.manga_direction_ltr
 import com.mrl.pixiv.strings.manga_direction_rtl
+import com.mrl.pixiv.strings.manga_error_local_ocr_unavailable
+import com.mrl.pixiv.strings.manga_error_offline_unavailable
 import com.mrl.pixiv.strings.manga_error_vision_unsupported
 import com.mrl.pixiv.strings.manga_go_to_ai_settings
 import com.mrl.pixiv.strings.manga_long_strip_confirm_list
 import com.mrl.pixiv.strings.manga_long_strip_prompt_body
 import com.mrl.pixiv.strings.manga_long_strip_prompt_title
+import com.mrl.pixiv.strings.manga_mode_ocr_online
+import com.mrl.pixiv.strings.manga_mode_offline
+import com.mrl.pixiv.strings.manga_mode_section_title
+import com.mrl.pixiv.strings.manga_mode_vlm
 import com.mrl.pixiv.strings.manga_peek_hint
 import com.mrl.pixiv.strings.manga_prefetch_count_label
 import com.mrl.pixiv.strings.manga_prefetch_desc
@@ -65,6 +72,8 @@ import com.mrl.pixiv.strings.manga_prefetch_estimate
 import com.mrl.pixiv.strings.manga_prefetch_title
 import com.mrl.pixiv.strings.manga_reading_direction
 import com.mrl.pixiv.strings.manga_retranslate
+import com.mrl.pixiv.strings.manga_som_anchors_desc
+import com.mrl.pixiv.strings.manga_som_anchors_title
 import com.mrl.pixiv.strings.manga_translating
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
@@ -98,6 +107,10 @@ fun MangaTranslationOptionsContent(
     modifier: Modifier = Modifier,
     showPrefetchControls: Boolean = true,
     onOpenAiSettings: (() -> Unit)? = null,
+    isLocalOcrAvailable: Boolean = false,
+    isOfflineMangaAvailable: Boolean = false,
+    onSelectPreferredMode: ((MangaTranslationMode) -> Unit)? = null,
+    onToggleSomAnchors: ((Boolean) -> Unit)? = null,
 ) {
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -189,6 +202,72 @@ fun MangaTranslationOptionsContent(
                 content = { Text(stringResource(RStrings.manga_direction_ltr)) },
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+
+        // 翻译管线模式（M1 在线 VLM / M2 本地 OCR + 在线文本 / M3 全离线）与 SoM 锚框增强
+        if (onSelectPreferredMode != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                Text(
+                    text = stringResource(RStrings.manga_mode_section_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                val showSomRow = onToggleSomAnchors != null &&
+                    isLocalOcrAvailable &&
+                    settings.preferredMode == MangaTranslationMode.VLM
+                val modeCount = 2 + (if (isOfflineMangaAvailable) 1 else 0) + (if (showSomRow) 1 else 0)
+                var modeIdx = 0
+                SegmentedListItem(
+                    selected = settings.preferredMode == MangaTranslationMode.VLM,
+                    onClick = { onSelectPreferredMode(MangaTranslationMode.VLM) },
+                    shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
+                    colors = itemColors,
+                    content = { Text(stringResource(RStrings.manga_mode_vlm)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SegmentedListItem(
+                    selected = settings.preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT,
+                    enabled = isLocalOcrAvailable,
+                    onClick = { onSelectPreferredMode(MangaTranslationMode.OCR_ONLINE_TEXT) },
+                    shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
+                    colors = itemColors,
+                    content = { Text(stringResource(RStrings.manga_mode_ocr_online)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (isOfflineMangaAvailable) {
+                    SegmentedListItem(
+                        selected = settings.preferredMode == MangaTranslationMode.OFFLINE,
+                        onClick = { onSelectPreferredMode(MangaTranslationMode.OFFLINE) },
+                        shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
+                        colors = itemColors,
+                        content = { Text(stringResource(RStrings.manga_mode_offline)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (showSomRow) {
+                    SegmentedListItem(
+                        checked = settings.useLocalSomAnchors,
+                        onCheckedChange = onToggleSomAnchors,
+                        shapes = ListItemDefaults.segmentedShapes(modeIdx, modeCount),
+                        colors = itemColors,
+                        content = { Text(stringResource(RStrings.manga_som_anchors_title)) },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(RStrings.manga_som_anchors_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.useLocalSomAnchors,
+                                onCheckedChange = null,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
 
         // 翻页预译开关与费用透明预估（仅多页看图场景展示）
@@ -423,6 +502,12 @@ fun mangaTranslationErrorText(
 
     MangaTranslationErrorKind.VISION_UNSUPPORTED ->
         stringResource(RStrings.manga_error_vision_unsupported)
+
+    MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE ->
+        stringResource(RStrings.manga_error_local_ocr_unavailable)
+
+    MangaTranslationErrorKind.OFFLINE_UNAVAILABLE ->
+        stringResource(RStrings.manga_error_offline_unavailable)
 
     MangaTranslationErrorKind.CONTENT_FILTERED ->
         stringResource(RStrings.ai_translation_error_content_filtered)

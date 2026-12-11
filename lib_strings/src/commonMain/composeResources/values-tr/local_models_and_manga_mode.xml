@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Manga çeviri modu</string>
+    <string name="manga_mode_vlm">Çevrimiçi VLM (Doğrudan görüntü)</string>
+    <string name="manga_mode_ocr_online">Yerel OCR + Çevrimiçi metin</string>
+    <string name="manga_mode_offline">Tam çevrimdışı</string>
+    <string name="manga_som_anchors_title">Yerel kılavuz kutularıyla konumu güçlendir (SoM)</string>
+    <string name="manga_som_anchors_desc">VLM modunda yerel algılayıcıyla numaralı kutular ekleyerek konuşma balonu kaymasını azaltır</string>
+    <string name="manga_error_local_ocr_unavailable">Yerel OCR motoru bu cihazda henüz hazır değil. Yapay zekâ çeviri ayarlarından cihaz içi modelleri kontrol edin</string>
+    <string name="manga_error_offline_unavailable">Tam çevrimdışı manga çevirisi bu cihazda henüz hazır değil</string>
+    <string name="local_models_group_title">Cihaz içi modeller ve görsel çalışma zamanı</string>
+    <string name="local_models_runtime_label">Çalışma zamanı: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">Hazır</string>
+    <string name="local_models_status_not_installed">İndirilmedi</string>
+    <string name="local_models_status_verifying">SHA-256 doğrulanıyor…</string>
+    <string name="local_models_status_incompatible">Çalışma zamanı v%1$s gerekli</string>
+    <string name="local_models_action_download">İndir</string>
+    <string name="local_models_action_cancel">İptal</string>
+    <string name="local_models_action_delete">Sil</string>
+</resources>
