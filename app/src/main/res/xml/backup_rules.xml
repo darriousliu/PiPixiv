@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="file" path="logs/" />
-    <!-- 防御性排除端侧模型目录（实际落盘于 noBackupFilesDir/ml_models/，不触发 Auto Backup 25 MB 上限） -->
+    <!-- 模型保存在系统自动排除的 noBackupFilesDir，这里同时排除 files 下的同名目录。 -->
     <exclude domain="file" path="ml_models/" />
-    <exclude domain="no_backup" path="ml_models/" />
 </full-backup-content>
