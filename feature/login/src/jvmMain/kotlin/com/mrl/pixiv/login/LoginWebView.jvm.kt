@@ -7,27 +7,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
-import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.platform
 import dev.nucleusframework.webview.web.ActualWebView
-import dev.nucleusframework.webview.web.LoadingState
 import dev.nucleusframework.webview.web.NativeWebView
-import dev.nucleusframework.webview.web.WebView
 import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.defaultWebViewFactory
-import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
-import dev.nucleusframework.webview.web.macos.MacOsWebKitNativeWebView
-import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filterNotNull
 
 /** 工厂创建失败时返回的占位实例，不持有原生句柄，避免库内继续触发平台原生调用。 */
 internal class FailedLoginNativeWebView(val failure: Throwable) : NativeWebView()
@@ -50,25 +47,18 @@ internal fun createLoginNativeWebView(
     }
 }
 
-// 桌面端 WebView 不上报细分加载错误码，仅按主框架标记判断。
 internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean = isFromMainFrame
 
-/** 将桌面端整体 UI 缩放倍率同步到已创建的原生 WebView 实例。 */
+/** 原生缩放只在创建时生效，后续按相对倍率缩放文档，避免重建视图丢失登录进度。 */
 internal fun applyDesktopWebViewZoomLevel(
-    nativeWebView: NativeWebView?,
+    nativeWebView: NativeWebView,
+    initialZoomLevel: Double,
     zoomLevel: Double,
-    onMacOsZoom: (MacOsWebKitNativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
-    onWindowsZoom: (WindowsWebView2NativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
-    onLinuxZoom: (LinuxWebKitNativeWebView, Double) -> Unit = { view, zoom -> view.setZoomLevel(zoom) },
 ) {
-    if (nativeWebView == null || nativeWebView is FailedLoginNativeWebView) return
-    val normalizedZoom = normalizeDesktopUiScale(zoomLevel.toFloat()).toDouble()
     try {
-        when (nativeWebView) {
-            is MacOsWebKitNativeWebView -> onMacOsZoom(nativeWebView, normalizedZoom)
-            is WindowsWebView2NativeWebView -> onWindowsZoom(nativeWebView, normalizedZoom)
-            is LinuxWebKitNativeWebView -> onLinuxZoom(nativeWebView, normalizedZoom)
-        }
+        if (!nativeWebView.isReady()) return
+        val pageZoom = if (zoomLevel == initialZoomLevel) "" else (zoomLevel / initialZoomLevel).toString()
+        nativeWebView.evaluateJavaScript("document.documentElement.style.zoom = '$pageZoom';")
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
@@ -93,36 +83,6 @@ internal actual fun LoginWebView(
 ) {
     // 桌面端 WebView 不支持单视图代理覆盖，网页登录始终走系统网络。
     val currentOnError by rememberUpdatedState(onError)
-    val desktopUiScale by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
-        normalizeDesktopUiScale(desktopUiScale)
-    }
-    val targetZoomLevel = desktopUiScale.toDouble()
-    // 原生工厂创建桌面 WebView 前会读取隐身开关与初始缩放倍率。
-    state.webSettings.desktopWebSettings.incognito = true
-    state.webSettings.zoomLevel = targetZoomLevel
-    val activeNativeWebView = state.webView?.nativeWebView
-    val isWebViewReady = state.loadingState !is LoadingState.Initializing
-    // composewebview 不会在运行时自动监听 webSettings.zoomLevel 变更，此处主动同步至原生视图。
-    LaunchedEffect(activeNativeWebView, isWebViewReady, targetZoomLevel) {
-        applyDesktopWebViewZoomLevel(
-            nativeWebView = activeNativeWebView,
-            zoomLevel = targetZoomLevel,
-        )
-    }
-
-    val currentPlatform = platform
-    if (currentPlatform != Platform.Desktop.Windows &&
-        currentPlatform != Platform.Desktop.Linux
-    ) {
-        WebView(
-            state = state,
-            modifier = modifier,
-            navigator = navigator,
-            content = content,
-        )
-        return
-    }
-
     var availability by remember(state) { mutableStateOf(initialWebLoginAvailability()) }
     if (availability !is WebLoginAvailability.Available) {
         LaunchedEffect(state) {
@@ -135,24 +95,39 @@ internal actual fun LoginWebView(
         return
     }
 
-    val factory: (WebViewFactoryParam) -> NativeWebView = remember(state, currentPlatform) {
+    val zoomLevel by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
+        normalizeDesktopUiScale(desktopUiScale).toDouble()
+    }
+    val initialZoomLevel = remember(state) { zoomLevel }
+    state.webSettings.desktopWebSettings.incognito = true
+    state.webSettings.zoomLevel = initialZoomLevel
+    val activeNativeWebView = state.webView?.nativeWebView
+    LaunchedEffect(activeNativeWebView, state) {
+        if (activeNativeWebView == null) return@LaunchedEffect
+        snapshotFlow { if (state.isLoading) null else state.lastLoadedUrl to zoomLevel }
+            .filterNotNull()
+            .dropWhile { (_, zoom) -> zoom == initialZoomLevel }
+            .collect { (_, zoom) ->
+                applyDesktopWebViewZoomLevel(activeNativeWebView, initialZoomLevel, zoom)
+            }
+    }
+
+    val factory: (WebViewFactoryParam) -> NativeWebView = remember(state) {
         { param ->
-            createLoginNativeWebView(WebLoginAvailability.Available) {
-                val nativeWebView = defaultWebViewFactory(param)
+            createLoginNativeWebView(availability) {
                 validateDesktopLoginNativeWebView(
-                    targetPlatform = currentPlatform,
+                    targetPlatform = platform,
                     parentHwnd = param.parentHwnd,
-                    nativeWebView = nativeWebView,
+                    nativeWebView = defaultWebViewFactory(param),
                 )
             }
         }
     }
 
     // 登录页仅通过 state.content 加载初始页，页内重定向由原生 WebView 与 RequestInterceptor 接管。
-    // 不覆盖 LocalWebViewFactory（库内覆盖后会退化为测试占位 Box）。
     BindLoginWebViewContent(
         state = state,
-        enabled = state.webView?.nativeWebView !is FailedLoginNativeWebView,
+        enabled = activeNativeWebView !is FailedLoginNativeWebView,
         onError = { error ->
             if (error is Exception || error is LinkageError) {
                 currentOnError(error)
@@ -171,7 +146,7 @@ internal actual fun LoginWebView(
                 currentOnError(nativeWebView.failure)
             }
         },
-        onDispose = {},
+        onDispose = NativeWebView::destroy,
         factory = factory,
         content = content,
     )

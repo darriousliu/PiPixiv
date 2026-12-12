@@ -167,7 +167,7 @@ internal class WebViewDeferredDestroyer(
 }
 
 /**
- * 拦截 `composewebview` 在 `AndroidView.onRelease` 中的同步 [destroy] 调用，
+ * 接收登录页在 `onDispose` 中发起的 [destroy] 请求，
  * 延后至视图脱离窗口且渲染帧提交完成后再执行原生 [WebView.destroy]。
  */
 internal class DeferredDestroyWebView(

@@ -1,6 +1,5 @@
 package com.mrl.pixiv.login
 
-import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebViewClient
@@ -118,26 +117,26 @@ internal actual fun LoginWebView(
         overrideFactory ?: { param -> DeferredDestroyWebView(param.context) }
     }
     // 登录页仅通过 state.content 发起初始加载，页内跳转由系统 WebView 与 RequestInterceptor 处理。
-    // 直接传入自定义 factory 以拦截同步 destroy()，避免覆盖 LocalWebViewFactory 触发库内测试分支。
     BindLoginWebViewContent(state = state)
     ActualWebView(
         state = state,
         navigator = navigator,
         modifier = modifier,
-        onCreated = ::configureLoginWebView,
-        onDispose = { released.complete(Unit) },
+        onCreated = { webView ->
+            webView.settings.cacheMode = WebSettings.LOAD_DEFAULT
+            state.webSettings.isJavaScriptEnabled = true
+            state.webSettings.customUserAgentString = webView.settings.userAgentString.replace("; wv", "")
+        },
+        onDispose = { webView ->
+            try {
+                if (overrideFactory == null) webView.destroy()
+            } finally {
+                released.complete(Unit)
+            }
+        },
         factory = factory,
         content = content,
     )
-}
-
-@SuppressLint("SetJavaScriptEnabled")
-private fun configureLoginWebView(webView: NativeWebView) {
-    webView.settings.apply {
-        javaScriptEnabled = true
-        cacheMode = WebSettings.LOAD_DEFAULT
-        userAgentString = userAgentString.replace("; wv", "")
-    }
 }
 
 // 登录页是 Android 端唯一的 WebView，加载前先清空共享 Cookie 存储。

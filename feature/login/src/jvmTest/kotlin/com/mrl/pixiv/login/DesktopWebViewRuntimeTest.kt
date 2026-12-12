@@ -43,7 +43,7 @@ class DesktopWebViewRuntimeTest {
             IllegalArgumentException("Failed to create WebView2"),
             UnsatisfiedLinkError("WebView2Loader dependency could not be loaded"),
             UnsatisfiedLinkError(
-                "/tmp/libcompose_webview_linux.so: libwebkit2gtk-4.1.so.0: cannot open shared object file",
+                "/tmp/libnucleus_webview.so: libwebkit2gtk-4.1.so.0: cannot open shared object file",
             ),
             NoClassDefFoundError("Could not initialize class dev.nucleusframework.webview.web.linux.WebKitLinuxBridge"),
         )
@@ -197,61 +197,36 @@ class DesktopWebViewRuntimeTest {
     }
 
     @Test
-    fun validateDesktopNativeWebViewDistinguishesPlatforms() {
-        val placeholderView = NativeWebView()
-
-        // Linux 下原生桥接未加载时，defaultWebViewFactory 会退化返回普通 NativeWebView，必须识别为不可用。
-        assertFailsWith<WebViewRuntimeUnavailableException> {
-            validateDesktopLoginNativeWebView(
-                targetPlatform = Platform.Desktop.Linux,
-                parentHwnd = 0L,
-                nativeWebView = placeholderView,
-            )
+    fun desktopNativeWebViewRequiresReadyBackendExceptWhileWaitingForWindow() {
+        val readyView = object : NativeWebView() {
+            override fun isReady(): Boolean = true
         }
-
-        // Linux 返回真实的 WebKitGTK 后端时，不得被 Windows 的 WebView2 类型校验误伤。
-        val linuxBackendView = NativeWebView()
         assertSame(
-            linuxBackendView,
-            validateDesktopLoginNativeWebView(
-                targetPlatform = Platform.Desktop.Linux,
-                parentHwnd = 0L,
-                nativeWebView = linuxBackendView,
-                isWindowsBackend = { false },
-                isLinuxBackend = { true },
-            ),
-        )
-
-        // macOS 不应受 Windows / Linux 原生后端校验影响。
-        assertSame(
-            placeholderView,
-            validateDesktopLoginNativeWebView(
-                targetPlatform = Platform.Desktop.MacOS,
-                parentHwnd = 1234L,
-                nativeWebView = placeholderView,
-                isWindowsBackend = { false },
-                isLinuxBackend = { false },
-            ),
-        )
-
-        // Windows 首次组合 parentHwnd == 0L 时放行，仅在句柄就绪后强校验 WebView2 后端。
-        assertSame(
-            placeholderView,
-            validateDesktopLoginNativeWebView(
-                targetPlatform = Platform.Desktop.Windows,
-                parentHwnd = 0L,
-                nativeWebView = placeholderView,
-                isWindowsBackend = { false },
-            ),
+            readyView,
+            validateDesktopLoginNativeWebView(Platform.Desktop.Linux, 0L, readyView),
         )
         assertFailsWith<WebViewRuntimeUnavailableException> {
-            validateDesktopLoginNativeWebView(
-                targetPlatform = Platform.Desktop.Windows,
-                parentHwnd = 1234L,
-                nativeWebView = placeholderView,
-                isWindowsBackend = { false },
-            )
+            validateDesktopLoginNativeWebView(Platform.Desktop.Linux, 0L, NativeWebView())
         }
+        assertFailsWith<WebViewRuntimeUnavailableException> {
+            validateDesktopLoginNativeWebView(Platform.Desktop.MacOS, 0L, NativeWebView())
+        }
+
+        var destroyCount = 0
+        val placeholderView = object : NativeWebView() {
+            override fun destroy() {
+                destroyCount++
+            }
+        }
+        assertSame(
+            placeholderView,
+            validateDesktopLoginNativeWebView(Platform.Desktop.Windows, 0L, placeholderView),
+        )
+        assertEquals(0, destroyCount)
+        assertFailsWith<WebViewRuntimeUnavailableException> {
+            validateDesktopLoginNativeWebView(Platform.Desktop.Windows, 1234L, placeholderView)
+        }
+        assertEquals(1, destroyCount)
     }
 
     @Test
@@ -260,8 +235,8 @@ class DesktopWebViewRuntimeTest {
             WebViewRuntimeUnavailableException(),
             IllegalArgumentException("Failed to create WebView2 (is WebView2 Runtime installed?)"),
             IllegalStateException("WebView2 native backend is unavailable"),
-            IllegalArgumentException("compose_webview_windows native library is not available"),
-            IllegalArgumentException("compose_webview_linux native library is not available"),
+            IllegalArgumentException("nucleus_webview native library is not available"),
+            UnsatisfiedLinkError("no nucleus_webview in java.library.path"),
             IllegalArgumentException("Failed to create WebKitWebView"),
             UnsatisfiedLinkError("WebView2Loader dependency could not be loaded"),
             UnsatisfiedLinkError("libwebkit2gtk-4.1.so.0: cannot open shared object file"),
