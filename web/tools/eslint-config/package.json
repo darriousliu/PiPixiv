@@ -3,7 +3,7 @@
   "private": true,
   "exports": "./index.mjs",
   "devDependencies": {
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.1",
     "typescript": "~6.0.3"
   }
 }
