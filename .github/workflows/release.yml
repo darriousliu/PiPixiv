@@ -23,8 +23,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -50,8 +48,6 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           sed -i -e '/firebase/d' -e '/google.services/d' {.,app}/build.gradle.kts
           sed -i '/foojay/d' settings.gradle.kts
@@ -75,8 +71,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -138,8 +132,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -235,8 +227,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -300,8 +290,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -360,8 +348,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -369,9 +355,28 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
           cache-cleanup: on-success
 
+      - name: Restore Kotlin/Native, SwiftPM and Cargo dependencies
+        id: ios-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &ios-cache-paths |
+            ~/.konan/dependencies
+            !~/.konan/dependencies/cache
+            ~/.konan/kotlin-native-prebuilt-*
+            !~/.konan/kotlin-native-prebuilt-*/.lock
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ios-deps-v2-xcode27-${{ runner.arch }}-Release-${{ hashFiles('gradle/libs.versions.toml', 'iosApp/PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'common/network/rust/Cargo.lock') }}
+          restore-keys: |
+            ios-deps-v2-xcode27-${{ runner.arch }}-Release-
+            ios-deps-v2-xcode27-${{ runner.arch }}-
+
       - name: Resolve SwiftPM Dependencies
         working-directory: iosApp
-        run: xcodebuild -resolvePackageDependencies -project PiPixiv.xcodeproj -scheme PiPixiv
+        run: xcodebuild -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile -project PiPixiv.xcodeproj -scheme PiPixiv
 
       - name: Setup Sentry CLI
         run: python3 .github/scripts/setup-sentry-cli.py
@@ -379,7 +384,7 @@ jobs:
       - name: Build iOS IPA
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :composeApp:buildReleaseIpa -Pdebug=false
+        run: bash .github/scripts/build-ios-ipa.sh --variant Release --skip-package-updates
 
       - name: Upload iOS dSYMs to Sentry
         env:
@@ -400,6 +405,18 @@ jobs:
         with:
           name: ios-artifacts
           path: composeApp/build/archives/release/PiPixiv.ipa
+          if-no-files-found: error
+
+      - name: Prune stale Kotlin/Native distributions before cache save
+        if: github.ref == 'refs/heads/master' && steps.ios-cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/cleanup-ios-cache.sh
+
+      - name: Save Kotlin/Native, SwiftPM and Cargo dependencies
+        if: github.ref == 'refs/heads/master' && steps.ios-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *ios-cache-paths
+          key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
   release:
     needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]

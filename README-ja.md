@@ -220,7 +220,7 @@ PiPixiv は Kotlin Multiplatform で構築しています。UI、ビジネスロ
 
 - **規約プラグイン**　`build-logic` の `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application`、`pixiv.desktop.compose` で各モジュールのビルド設定を共通化しています。
 - **依存関係の管理**　バージョンは [`gradle/libs.versions.toml`](./gradle/libs.versions.toml) にまとめ、Renovate が更新を提案します。FOSS ビルドでは依存関係グラフを検査し、利用統計用ライブラリが含まれていないことを確認します。
-- **継続的インテグレーション**　`develop` へのプッシュごとに全プラットフォームをビルドします。バージョンタグをプッシュすると 6 種類の配布ファイル（Android Default / FOSS、iOS、Windows、macOS、Linux）をビルドし、GitHub Releases にまとめます。翻訳リソースの整合性と Fastlane メタデータも検証します。
+- **継続的インテグレーション** `develop` または `feature/**` にプッシュすると全プラットフォームをビルドします。iOS の開発用 IPA では Kotlin/Native のプログラム全体の最適化を省略します。最適化版を検証するには Dev Builds で `fullIosRelease` を選択してください。バージョンタグでは常に完全な最適化を行い、Android Default / FOSS、iOS、Windows、macOS、Linux AppImage と deb の計7種類を配布します。翻訳リソースの整合性と Fastlane メタデータも検証します。
 - **パフォーマンスと開発ツール**　Android では Baseline Profile で起動を高速化しています。開発中はデスクトップで Compose Hot Reload、Android と iOS シミュレーターで HotSwan のホットリロードが使えます。
 
 ## ローカルでのビルド

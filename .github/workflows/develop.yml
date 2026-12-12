@@ -13,6 +13,10 @@ on:
         description: "Existing run ID for Windows startup only; leave empty to build all platforms"
         type: string
         default: ""
+      fullIosRelease:
+        description: "Build the fully optimized iOS Release IPA"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.windowsArtifactRunId != '' && 'windows-verify' || 'build' }}
@@ -31,8 +35,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -82,8 +84,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -138,8 +138,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -223,8 +221,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         if: ${{ inputs.windowsArtifactRunId == '' }}
@@ -287,8 +283,6 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
@@ -312,6 +306,8 @@ jobs:
     runs-on: xcode-27
     env:
       RUSTUP_TOOLCHAIN: stable
+      # 开发包只跳过 Kotlin/Native 全程序优化，版本标签始终走完整发布路径。
+      IPA_VARIANT: ${{ (inputs.fullIosRelease || startsWith(github.ref, 'refs/tags/v')) && 'Release' || 'Development' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -332,29 +328,60 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache-jdk: true
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          # iOS 冷构建耗时显著高于其他平台，允许功能分支保存自身的 iOS Gradle 缓存以加速后续推送；
+          # 其余五个平台仍仅在 develop 写入，控制仓库总缓存容量在 10 GB 配额内。
+          cache-read-only: false
           cache-cleanup: on-success
+
+      - name: Restore Kotlin/Native, SwiftPM and Cargo dependencies
+        id: ios-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &ios-cache-paths |
+            ~/.konan/dependencies
+            !~/.konan/dependencies/cache
+            ~/.konan/kotlin-native-prebuilt-*
+            !~/.konan/kotlin-native-prebuilt-*/.lock
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ios-deps-v2-xcode27-${{ runner.arch }}-${{ env.IPA_VARIANT }}-${{ hashFiles('gradle/libs.versions.toml', 'iosApp/PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'common/network/rust/Cargo.lock') }}
+          restore-keys: |
+            ios-deps-v2-xcode27-${{ runner.arch }}-${{ env.IPA_VARIANT }}-
+            ios-deps-v2-xcode27-${{ runner.arch }}-
 
       - name: Resolve SwiftPM Dependencies
         working-directory: iosApp
-        run: xcodebuild -resolvePackageDependencies -project PiPixiv.xcodeproj -scheme PiPixiv
+        run: xcodebuild -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile -project PiPixiv.xcodeproj -scheme PiPixiv
 
-      - name: Build iOS IPA
+      - name: Build iOS ${{ env.IPA_VARIANT }} IPA
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :composeApp:buildReleaseIpa -Pdebug=false
+        run: bash .github/scripts/build-ios-ipa.sh --variant "${IPA_VARIANT}" --skip-package-updates
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ios-artifacts
-          path: composeApp/build/archives/release/PiPixiv.ipa
+          path: composeApp/build/archives/${{ env.IPA_VARIANT == 'Release' && 'release' || 'development' }}/PiPixiv.ipa
+          if-no-files-found: error
+
+      - name: Prune stale Kotlin/Native distributions before cache save
+        if: steps.ios-cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/cleanup-ios-cache.sh
+
+      - name: Save Kotlin/Native, SwiftPM and Cargo dependencies
+        if: steps.ios-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *ios-cache-paths
+          key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
   release:
     needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
