@@ -53,20 +53,28 @@ abstract class VerifyFossDependenciesTask : DefaultTask() {
     @TaskAction
     fun verify() {
         val dependencies = dependencyCoordinates.get()
-        val analyticsGroups = listOf("io.kotzilla", "com.google.firebase", "io.sentry")
+        // FOSS 门禁：除统计与崩溃上报外，同时禁止引入闭源 Google Play Services / ML Kit / Play 生态依赖。
+        val excludedGroups = listOf(
+            "io.kotzilla",
+            "com.google.firebase",
+            "io.sentry",
+            "com.google.android.gms",
+            "com.google.mlkit",
+            "com.google.android.play",
+        )
         val excluded = dependencies.filter { coordinate ->
             val group = coordinate.substringBefore(':')
-            coordinate == ":common:analytics-default" || analyticsGroups.any {
+            coordinate == ":common:analytics-default" || excludedGroups.any {
                 group == it || group.startsWith("$it.")
             }
         }
         if (excluded.isNotEmpty()) {
-            throw GradleException("FOSS runtime contains excluded analytics dependencies:\n${excluded.joinToString("\n")}")
+            throw GradleException("FOSS runtime contains excluded proprietary/analytics dependencies:\n${excluded.joinToString("\n")}")
         }
         reportFile.get().asFile.apply {
             parentFile.mkdirs()
             writeText(dependencies.joinToString("\n", postfix = "\n"))
         }
-        logger.lifecycle("Verified FOSS runtime: ${dependencies.size} components, no excluded analytics dependencies.")
+        logger.lifecycle("Verified FOSS runtime: ${dependencies.size} components, no excluded proprietary/analytics dependencies.")
     }
 }

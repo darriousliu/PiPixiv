@@ -329,6 +329,7 @@
     <string name="ai_translation_interrupted_translated">Traduzido: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Em cache: %1$d/%2$d</string>
     <string name="ai_translation_resume">Continuar</string>
+    <string name="novel_refusal_switch_model_retranslate">Trocar modelo e retraduzir</string>
     <string name="ai_translation_cache_hit">Tradução em cache carregada</string>
     <string name="ai_translation_deleted">Tradução excluída e texto original restaurado</string>
     <string name="ai_translation_notification_channel_progress">Progresso da tradução por IA</string>

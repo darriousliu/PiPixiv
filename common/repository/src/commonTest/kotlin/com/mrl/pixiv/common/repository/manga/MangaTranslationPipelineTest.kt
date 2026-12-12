@@ -1,0 +1,823 @@
+package com.mrl.pixiv.common.repository.manga
+
+import com.mrl.pixiv.common.ai.AiContentFilteredException
+import com.mrl.pixiv.common.ai.AiFinishReason
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
+import com.mrl.pixiv.common.ai.AiTextRequest
+import com.mrl.pixiv.common.ai.AiTextResponse
+import com.mrl.pixiv.common.ai.AiVisionBoxConvention
+import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
+import com.mrl.pixiv.common.data.manga.MangaBubbleSurfaceStyle
+import com.mrl.pixiv.common.data.manga.MangaDisplayHint
+import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
+import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
+import com.mrl.pixiv.common.data.manga.MangaReadingDirection
+import com.mrl.pixiv.common.data.manga.MangaTranslatedBlock
+import com.mrl.pixiv.common.data.manga.MangaTranslationMode
+import com.mrl.pixiv.common.data.setting.AiProvider
+import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaTranslationStorageSummary
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
+import com.mrl.pixiv.common.repository.KeepAliveCoordinatorRegistry
+import com.mrl.pixiv.common.repository.MangaKeepAliveWorkSource
+import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
+import com.mrl.pixiv.common.util.EncodedVlmImage
+import com.mrl.pixiv.common.util.ImageDimensions
+import com.mrl.pixiv.common.util.MangaBakeOverlayBlock
+import com.mrl.pixiv.common.util.PlatformImageCodec
+import com.mrl.pixiv.common.util.RgbaImage
+import com.mrl.pixiv.common.util.SomAnnotationBox
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MangaTranslationPipelineTest {
+    @Test
+    fun extractsPixivTimestampRevisionAndInvalidatesWhenAuthorReplacesImage() = runTest {
+        val urlV1 = "https://i.pximg.net/img-original/img/2026/05/01/10/20/30/123456_p0.png"
+        val urlV2 = "https://i.pximg.net/img-original/img/2026/05/02/11/00/00/123456_p0.png"
+        assertEquals("2026/05/01/10/20/30", extractMangaImageRevision(urlV1))
+        assertEquals("2026/05/02/11/00/00", extractMangaImageRevision(urlV2))
+        assertTrue(extractMangaImageRevision("https://mirror.example.com/comic/p0.jpg?token=1").startsWith("path:"))
+
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 1_000L })
+        val vlmCalls = mutableListOf<String>()
+        val client = fakeClient(AiProvider.OPENAI) { req ->
+            val prompt = req.messages.last().content
+            vlmCalls += prompt
+            if (prompt.contains("Read the number")) {
+                AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+            } else {
+                AiTextResponse("""{"refused":false,"blocks":[{"source":"こんにちは","translation":"你好","box":[600,100,900,300]}]}""")
+            }
+        }
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val service = MangaVlmTranslationService(
+            clientFor = { client },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            nowProvider = { 1_000L },
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = service,
+            repository = repo,
+            scope = this,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key",
+            model = "gpt-6-luna",
+        )
+
+        // 即使在线接口支持图片，缺少本地 OCR 时也不能擅自探测或上传图片。
+        val key = MangaPageTaskKey(123456L, 0, "zh-CN")
+        coordinator.translatePage(
+            illustId = 123456L,
+            pageIndex = 0,
+            imageUrl = urlV1,
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.OCR_ONLINE_TEXT,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[key]).kind,
+        )
+        assertTrue(vlmCalls.isEmpty())
+
+        // 显式选择在线识图后才会发出探针和漫画翻译请求。
+        coordinator.translatePage(
+            illustId = 123456L,
+            pageIndex = 0,
+            imageUrl = urlV1,
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertEquals(2, vlmCalls.size)
+        val first = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertEquals(MangaDisplayHint.OVERLAY, first.payload.displayHint)
+        assertEquals("你好", first.payload.blocks.single().translatedText)
+
+        // 同修订再次触发应命中缓存，不增加 API 调用。
+        coordinator.clearMemoryStates()
+        coordinator.translatePage(
+            illustId = 123456L,
+            pageIndex = 0,
+            imageUrl = urlV1,
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertEquals(2, vlmCalls.size)
+        val cached = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertTrue(cached.fromCache)
+
+        // 作者替换原图（同尺寸但 URL 上传时间戳变化）后，必须判缓存失效并重译（探针继续复用）。
+        val estimate = coordinator.estimateFullMangaPlan(
+            illustId = 123456L,
+            pageImageUrls = mapOf(0 to urlV2),
+            targetLanguage = "zh-CN",
+            config = config,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        assertEquals(listOf(0), estimate.uncachedPageIndices)
+        coordinator.preloadCachedPages(123456L, mapOf(0 to urlV2), "zh-CN", config)
+        assertFalse(coordinator.pageStates.value[key] is MangaPageTranslationState.Translated)
+        coordinator.translatePage(
+            illustId = 123456L,
+            pageIndex = 0,
+            imageUrl = urlV2,
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertEquals(3, vlmCalls.size)
+        val refreshed = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertEquals("2026/05/02/11/00/00", refreshed.imageRevision)
+    }
+
+    @Test
+    fun detectsLongStripRefusalTruncationAndUnreliableProbeFallback() = runTest {
+        val config = AiTranslationConfig(
+            provider = AiProvider.GEMINI,
+            endpoint = "https://generativelanguage.googleapis.com",
+            apiKey = "key",
+            model = "gemini-4-hydrogen",
+        )
+        val store = InMemoryMangaVisionProfileStore()
+        val client = fakeClient(AiProvider.GEMINI) { req ->
+            val prompt = req.messages.last().content
+            if (prompt.contains("Read the number")) {
+                // 探针读出了 739 但坐标漂移 -> groundingReliable = false
+                AiTextResponse("""{"text":"739","box_2d":[100,100,200,200]}""")
+            } else {
+                AiTextResponse("""{"refused":false,"blocks":[{"source":"おはよう","translation":"早上好"}]}""")
+            }
+        }
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val longStripService = MangaVlmTranslationService(
+            clientFor = { client },
+            imageCodec = FakeImageCodec(ImageDimensions(800, 4000)),
+            visionProfileStore = store,
+            nowProvider = { 1_000L },
+            computeDispatcher = testDispatcher,
+        )
+
+        // 默认不自动切长条图，避免放大费用。
+        assertFailsWith<MangaLongStripDetectedException> {
+            longStripService.translatePage(
+                imageBytes = byteArrayOf(1, 2, 3),
+                targetLanguageTag = "zh-CN",
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                allowLongStripListOnly = false,
+            )
+        }
+
+        // 用户确认后走单次请求列表面板模式。
+        val stripResult = longStripService.translatePage(
+            imageBytes = byteArrayOf(1, 2, 3),
+            targetLanguageTag = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            allowLongStripListOnly = true,
+        )
+        assertEquals(MangaDisplayHint.LIST_PANEL, stripResult.payload.displayHint)
+        assertTrue(stripResult.payload.isLongStrip)
+        assertEquals("早上好", stripResult.payload.blocks.single().translatedText)
+
+        // JSON refused:true 与非 JSON 婉拒均识别为内容拦截。
+        assertFailsWith<AiContentFilteredException> {
+            parseMangaVlmResponse("""{"refused":true,"blocks":[]}""", AiVisionBoxConvention.XY_1000)
+        }
+        assertFailsWith<AiContentFilteredException> {
+            parseMangaVlmResponse("抱歉，我无法翻译包含露骨成人内容的漫画。", AiVisionBoxConvention.XY_1000)
+        }
+
+        // 上游 LENGTH 结束原因抛出截断异常。
+        val truncatedClient = fakeClient(AiProvider.GEMINI) { req ->
+            if (req.messages.last().content.contains("Read the number")) {
+                AiTextResponse("""{"text":"739","box_2d":[800,850,900,950]}""")
+            } else {
+                AiTextResponse(text = "{", finishReason = AiFinishReason.LENGTH, rawFinishReason = "MAX_TOKENS")
+            }
+        }
+        val truncatedService = MangaVlmTranslationService(
+            clientFor = { truncatedClient },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            nowProvider = { 1_000L },
+            computeDispatcher = testDispatcher,
+        )
+        assertFailsWith<AiOutputTruncatedException> {
+            truncatedService.translatePage(
+                imageBytes = byteArrayOf(1, 2, 3),
+                targetLanguageTag = "zh-CN",
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+            )
+        }
+    }
+
+    @Test
+    fun estimatesPrefetchRequestsExcludingAlreadyCachedPages() = runTest {
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 1_000L })
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key",
+            model = "gpt-6-luna",
+        )
+        val urls = mapOf(
+            0 to "https://i.pximg.net/img-original/img/2026/05/01/00/00/00/1_p0.jpg",
+            1 to "https://i.pximg.net/img-original/img/2026/05/01/00/00/00/1_p1.jpg",
+            2 to "https://i.pximg.net/img-original/img/2026/05/01/00/00/00/1_p2.jpg",
+            3 to "https://i.pximg.net/img-original/img/2026/05/01/00/00/00/1_p3.jpg",
+        )
+        // 预先缓存第 1 页。
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = MangaVlmTranslationService(
+                clientFor = {
+                    fakeClient(AiProvider.OPENAI) { req ->
+                        if (req.messages.last().content.contains("Read the number")) {
+                            AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                        } else {
+                            AiTextResponse("""{"refused":false,"blocks":[{"source":"a","translation":"译","box":[100,100,300,300]}]}""")
+                        }
+                    }
+                },
+                imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+                visionProfileStore = InMemoryMangaVisionProfileStore(),
+                computeDispatcher = testDispatcher,
+            ),
+            repository = repo,
+            scope = this,
+        )
+        coordinator.translatePage(
+            illustId = 1L,
+            pageIndex = 1,
+            imageUrl = urls.getValue(1),
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+
+        val plan = coordinator.estimatePrefetchPlan(
+            illustId = 1L,
+            pageImageUrls = urls,
+            currentPageIndex = 0,
+            prefetchCount = 3,
+            targetLanguage = "zh-CN",
+            config = config,
+        )
+        assertEquals(listOf(1, 2, 3), plan.candidatePageIndices)
+        assertEquals(listOf(2, 3), plan.uncachedPageIndices)
+        assertEquals(2, plan.estimatedRequestCount)
+    }
+
+    @Test
+    fun longStripSlicerCoversFullHeightAndDeduplicatesSeamOverlaps() {
+        val slices = MangaLongStripSlicer.computeLongStripSlices(
+            imageWidth = 800,
+            imageHeight = 4000,
+        )
+        assertTrue(slices.size >= 4)
+        assertEquals(0, slices.first().topPx)
+        assertEquals(4000, slices.last().bottomPx)
+        // 验证相邻切片之间存在有效重叠带。
+        for (i in 1 until slices.size) {
+            assertTrue(slices[i].topPx < slices[i - 1].bottomPx, "Slices $i and ${i - 1} must overlap")
+        }
+
+        val mappedSlice0 = MangaLongStripSlicer.mapSliceBlocksToFullPage(
+            slice = slices[0],
+            sliceBlocks = listOf(
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.2f, 0.85f, 0.6f, 0.95f),
+                    recognizedText = "こんにちは",
+                    confidence = 0.80f,
+                ),
+            ),
+        )
+        val mappedSlice1 = MangaLongStripSlicer.mapSliceBlocksToFullPage(
+            slice = slices[1],
+            sliceBlocks = listOf(
+                // 同一气泡落在相邻切片顶部重叠区域，置信度更高，应去重只留一个。
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.20f, 0.00f, 0.60f, 0.10f),
+                    recognizedText = "こんにちは！",
+                    confidence = 0.96f,
+                ),
+            ),
+        )
+        val merged = MangaLongStripSlicer.mergeOverlappingDetectedBlocks(mappedSlice0 + mappedSlice1)
+        assertEquals(1, merged.size)
+        assertEquals("こんにちは！", merged.single().recognizedText)
+    }
+
+    @Test
+    fun somAnchorBoxesProduceAccurateOverlayEvenWhenVlmGroundingProbeFails() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(1200, 1600))
+        val requests = mutableListOf<AiTextRequest>()
+        val service = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    requests += req
+                    if (requests.size == 1) {
+                        // 探针读出 739 但返回漂移坐标，使 groundingReliable=false。
+                        AiTextResponse("""{"text":"739","box":[10,10,90,90]}""")
+                    } else {
+                        // SoM 模式只按编号返回译文。
+                        AiTextResponse("""{"refused":false,"blocks":[{"id":1,"source":"おい","translation":"喂！"}]}""")
+                    }
+                }
+            },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+
+        val out = service.translatePage(
+            imageBytes = byteArrayOf(1, 2, 3),
+            targetLanguageTag = "zh-CN",
+            config = AiTranslationConfig(provider = AiProvider.OPENAI, endpoint = "https://api.example.com/v1", apiKey = "k", model = "m"),
+            readingDirection = MangaReadingDirection.RTL,
+            anchorBoxes = listOf(SomAnnotationBox(1, 0.55f, 0.12f, 0.85f, 0.36f)),
+        )
+
+        assertEquals(MangaDisplayHint.OVERLAY, out.payload.displayHint)
+        assertEquals(1, out.payload.blocks.size)
+        assertEquals("喂！", out.payload.blocks.single().translatedText)
+        assertEquals(0.55f, out.payload.blocks.single().rect?.left)
+        assertTrue(fakeCodec.lastSomBoxes.size == 1)
+    }
+
+    @Test
+    fun localOcrSendsOneTextRequestForAllSlicesAndNeverUploadsAnImage() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(800, 3600))
+        val textRequests = mutableListOf<AiTextRequest>()
+        var refused = false
+        val textTranslator = MangaOnlineTextTranslator(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    textRequests += req
+                    assertTrue(req.messages.all { it.images.isEmpty() }, "M2 must not upload image bytes")
+                    if (refused) return@fakeClient AiTextResponse("""{"refused":true,"blocks":[]}""")
+                    val input = req.messages.last().content.substringAfter("Input OCR blocks (in reading order):")
+                    val ids = Json.parseToJsonElement(input).jsonArray.map { it.jsonObject.getValue("id") }
+                    val blocks = ids.reversed().joinToString(",") { """{"id":$it,"translation":"长图译文"}""" }
+                    AiTextResponse("""{"refused":false,"blocks":[$blocks]}""")
+                }
+            },
+            imageCodec = fakeCodec,
+            computeDispatcher = testDispatcher,
+        )
+        val fakeOcr = object : LocalMangaOcrEngine {
+            override val capabilities = LocalMangaOcrCapabilities("test-ocr", true, true, false)
+            override fun isReady(): Boolean = true
+            override suspend fun detectAndRecognize(
+                imageBytes: ByteArray,
+                recognitionLanguages: List<String>,
+            ): List<LocalDetectedTextBlock> = listOf(
+                LocalDetectedTextBlock(
+                    rect = MangaNormalizedRect(0.2f, 0.2f, 0.7f, 0.35f),
+                    recognizedText = "最初のセリフ",
+                    confidence = 0.95f,
+                )
+            )
+            override fun releaseSession() = Unit
+        }
+        val vlmService = MangaVlmTranslationService(
+            clientFor = { error("文字模式不应调用视觉接口") },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = MangaTranslationRepository(FakeMangaPageTranslationDao()),
+            localOcrEngine = fakeOcr,
+            onlineTextTranslator = textTranslator,
+            imageCodec = fakeCodec,
+            scope = this,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "deepseek-chat",
+        )
+
+        val key = MangaPageTaskKey(88L, 0, "zh-CN")
+        fun translate(forceRefresh: Boolean = false) {
+            coordinator.translatePage(
+                illustId = key.illustId,
+                pageIndex = key.pageIndex,
+                imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/88_p0.jpg",
+                targetLanguage = key.targetLanguage,
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                preferredMode = MangaTranslationMode.OCR_ONLINE_TEXT,
+                forceRefresh = forceRefresh,
+            )
+        }
+        translate()
+        advanceUntilIdle()
+
+        val state = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertEquals(MangaTranslationMode.OCR_ONLINE_TEXT, state.mode)
+        assertEquals(MangaDisplayHint.OVERLAY, state.payload.displayHint)
+        assertTrue(state.payload.isLongStrip)
+        assertTrue(state.payload.blocks.size > 1)
+        assertEquals(1, textRequests.size)
+
+        // 重译被拒答时终止请求，已保存的在线译文仍可复用。
+        refused = true
+        translate(forceRefresh = true)
+        advanceUntilIdle()
+        val failure = assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[key])
+        assertEquals(MangaTranslationErrorKind.CONTENT_FILTERED, failure.kind)
+        translate()
+        advanceUntilIdle()
+        val cached = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertTrue(cached.fromCache)
+        assertEquals(state.payload, cached.payload)
+        assertEquals(2, textRequests.size)
+    }
+
+    @Test
+    fun textBatchMatchesByIdAndRejectsIncompletePages() {
+        val first = """{"id":1,"translation":"一句"}"""
+        val last = """{"id":2,"translation":"二句"}"""
+        val translated = parseMangaBatchTranslationResponse("[$last,$first]", expectedCount = 2)
+        assertEquals(mapOf(1 to "一句", 2 to "二句"), translated)
+        for (invalid in listOf(
+            "[$first]",
+            "[$first,$first]",
+            """[$first,{"id":3,"translation":"三句"}]""",
+            """[$first,{"translation":"二句"}]""",
+            """[$first,{"id":2,"translation":" "}]""",
+        )) {
+            assertFailsWith<IllegalArgumentException> {
+                parseMangaBatchTranslationResponse(invalid, expectedCount = 2)
+            }
+        }
+    }
+
+    @Test
+    fun fullMangaBatchSkipsCachedPagesSupportsPauseResumeAndBakesOverlayBlocks() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(1800, 2400))
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 6_000L })
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val pages = mapOf(
+            0 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p0.jpg",
+            1 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p1.jpg",
+            2 to "https://i.pximg.net/img-original/img/2026/05/02/10/00/00/401_p2.jpg",
+        )
+        // 预先将第 0 页写入有效缓存，验证整部估算与批量执行跳过已缓存页。
+        repo.savePage(
+            illustId = 401L,
+            pageIndex = 0,
+            targetLanguage = "zh-CN",
+            mode = MangaTranslationMode.VLM,
+            provider = config.provider,
+            model = config.model,
+            configFingerprint = buildNovelAiConfigFingerprint(config),
+            imageRevision = extractMangaImageRevision(pages.getValue(0)),
+            sourceImageWidth = 1800,
+            sourceImageHeight = 2400,
+            payload = MangaPageBlocksPayload(
+                displayHint = MangaDisplayHint.OVERLAY,
+                blocks = listOf(
+                    MangaTranslatedBlock(
+                        id = 1,
+                        rect = MangaNormalizedRect(0.2f, 0.2f, 0.5f, 0.4f),
+                        sourceText = "既訳",
+                        translatedText = "已缓存页",
+                    )
+                ),
+            ),
+        )
+
+        val pageGate = CompletableDeferred<Unit>()
+        var apiCalls = 0
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    val prompt = req.messages.last().content
+                    if (prompt.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        apiCalls++
+                        if (apiCalls == 1) {
+                            pageGate.await()
+                        }
+                        AiTextResponse(
+                            """{"refused":false,"blocks":[{"id":1,"box":[100,100,400,300],"source":"テスト","translated":"批量译文$apiCalls"}]}"""
+                        )
+                    }
+                }
+            },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = repo,
+            imageCodec = fakeCodec,
+            scope = this,
+        )
+        val keepAlive = KeepAliveCoordinatorRegistry(
+            initialSources = listOf(MangaKeepAliveWorkSource(coordinator)),
+            scope = backgroundScope,
+        )
+
+        // 1. 启动前估算扣除第 0 页，仅计剩余 2 页请求。
+        val onlineEstimate = coordinator.estimateFullMangaPlan(
+            illustId = 401L,
+            pageImageUrls = pages,
+            targetLanguage = "zh-CN",
+            config = config,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        assertEquals(3, onlineEstimate.totalPages)
+        assertEquals(1, onlineEstimate.cachedPages)
+        assertEquals(listOf(1, 2), onlineEstimate.uncachedPageIndices)
+        assertEquals(2, onlineEstimate.estimatedApiRequests)
+
+        // 2. 启动整部批量翻译，验证后台保活源激活、暂停与回前台恢复续译。
+        val events = mutableListOf<MangaBatchCompletionEvent>()
+        val eventJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.batchEvents.collect { events.add(it) }
+        }
+        assertTrue(
+            coordinator.startFullMangaTranslation(
+                illustId = 401L,
+                title = "三页漫画",
+                pageImageUrls = pages,
+                targetLanguage = "zh-CN",
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                preferredMode = MangaTranslationMode.VLM,
+            )
+        )
+        runCurrent()
+        assertTrue(keepAlive.hasActiveWorkNow())
+        assertEquals("pixiv://illusts/401", keepAlive.currentProgress()?.deepLinkUri)
+
+        // 详情页同时请求批量任务中的同一页，不重复扣费。
+        coordinator.translatePage(
+            illustId = 401L,
+            pageIndex = 1,
+            imageUrl = pages.getValue(1),
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        runCurrent()
+        assertEquals(2, apiCalls)
+
+        // 模拟后台配额耗尽暂停再返回前台续译。
+        keepAlive.pauseAllForBackgroundLimit()
+        runCurrent()
+        assertFalse(keepAlive.hasActiveWorkNow())
+        assertTrue(coordinator.batchTasks.value[401L]?.pausedByBackgroundLimit == true)
+
+        pageGate.complete(Unit)
+        keepAlive.resumeAllAfterBackgroundLimit()
+        advanceUntilIdle()
+
+        assertFalse(keepAlive.hasActiveWorkNow())
+        assertEquals(1, events.size)
+        assertEquals(3, events.single().succeededPages)
+        assertEquals(0, events.single().failedPages)
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 0, "zh-CN")])
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 1, "zh-CN")])
+        assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 2, "zh-CN")])
+
+        // 3. 验证 MangaImageBaker 仅将有效归一化矩形块交给底层原分辨率 PNG 烘焙。
+        val exportLoader = FakeMangaImageLoader()
+        val baker = MangaImageBaker(
+            imageLoader = exportLoader,
+            imageCodec = fakeCodec,
+            computeDispatcher = testDispatcher,
+        )
+        val bakedBytes = baker.bakePageToPng(
+            illustId = 401L,
+            pageIndex = 1,
+            imageUrl = pages.getValue(1),
+            allowNetwork = false,
+            blocks = listOf(
+                MangaTranslatedBlock(
+                    id = 1,
+                    rect = MangaNormalizedRect(0.1f, 0.1f, 0.4f, 0.3f),
+                    sourceText = "a",
+                    translatedText = "有效气泡",
+                    surfaceStyle = MangaBubbleSurfaceStyle.TRANSLUCENT_SCRIM,
+                ),
+                MangaTranslatedBlock(
+                    id = 2,
+                    rect = null,
+                    sourceText = "b",
+                    translatedText = "无坐标列表项",
+                ),
+            ),
+        )
+        assertTrue(bakedBytes.isNotEmpty())
+        assertEquals(listOf(false), exportLoader.networkPermissions)
+        assertEquals(null, exportLoader.lastFallbackUrl)
+        assertEquals(1, fakeCodec.lastBakedBlocks.size)
+        assertEquals("有效气泡", fakeCodec.lastBakedBlocks.single().translatedText)
+        assertTrue(fakeCodec.lastBakedBlocks.single().drawScrimBorder)
+
+        eventJob.cancel()
+    }
+
+    private fun fakeClient(
+        provider: AiProvider,
+        handler: suspend (AiTextRequest) -> AiTextResponse,
+    ): AiTextProviderClient = object : AiTextProviderClient {
+        override val provider: AiProvider = provider
+        override suspend fun generateText(request: AiTextRequest): AiTextResponse = handler(request)
+    }
+
+    private class FakeMangaImageLoader : MangaPageImageLoader {
+        val networkPermissions = mutableListOf<Boolean>()
+        var lastFallbackUrl: String? = null
+            private set
+
+        override suspend fun loadImageBytes(
+            illustId: Long,
+            pageIndex: Int,
+            imageUrl: String,
+            fallbackCacheUrl: String?,
+            allowNetwork: Boolean,
+        ): ByteArray {
+            networkPermissions += allowNetwork
+            lastFallbackUrl = fallbackCacheUrl
+            return byteArrayOf(1, 2, 3, 4)
+        }
+    }
+
+    private class FakeImageCodec(
+        private val dims: ImageDimensions,
+    ) : PlatformImageCodec {
+        var lastSomBoxes: List<SomAnnotationBox> = emptyList()
+            private set
+        var lastBakedBlocks: List<MangaBakeOverlayBlock> = emptyList()
+            private set
+
+        override fun readDimensions(imageBytes: ByteArray): ImageDimensions = dims
+
+        override fun prepareForVlm(
+            imageBytes: ByteArray,
+            maxLongSide: Int,
+            jpegQuality: Int,
+            somBoxes: List<SomAnnotationBox>,
+        ): EncodedVlmImage {
+            lastSomBoxes = somBoxes
+            return EncodedVlmImage(
+                jpegBytes = byteArrayOf(1, 2, 3),
+                base64 = "AQID",
+                encodedWidth = dims.width.coerceAtMost(maxLongSide),
+                encodedHeight = dims.height.coerceAtMost(maxLongSide),
+                originalWidth = dims.width,
+                originalHeight = dims.height,
+            )
+        }
+
+        override fun decodeDownsampledRgba(imageBytes: ByteArray, maxLongSide: Int): RgbaImage =
+            RgbaImage(10, 10, IntArray(100) { 0xFFFFFFFF.toInt() })
+
+        override fun createProbeImageJpeg(): ByteArray = byteArrayOf(7, 3, 9)
+
+        override fun encodePng(image: RgbaImage): ByteArray = byteArrayOf(0)
+
+        override fun cropVerticalSlice(
+            imageBytes: ByteArray,
+            topPx: Int,
+            sliceHeightPx: Int,
+            maxLongSide: Int,
+            jpegQuality: Int,
+        ): ByteArray = byteArrayOf(topPx.toByte(), sliceHeightPx.toByte())
+
+        override fun bakeMangaTranslationPng(
+            imageBytes: ByteArray,
+            blocks: List<MangaBakeOverlayBlock>,
+        ): ByteArray {
+            lastBakedBlocks = blocks
+            return byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, blocks.size.toByte())
+        }
+    }
+
+    private class FakeMangaPageTranslationDao : MangaPageTranslationDao {
+        private data class Key(val illustId: Long, val pageIndex: Int, val lang: String)
+        private val store = linkedMapOf<Key, MangaPageTranslationEntity>()
+
+        override suspend fun upsert(entity: MangaPageTranslationEntity) {
+            store[Key(entity.illustId, entity.pageIndex, entity.targetLanguage)] = entity
+        }
+
+        override suspend fun get(
+            illustId: Long,
+            pageIndex: Int,
+            targetLanguage: String,
+        ): MangaPageTranslationEntity? = store[Key(illustId, pageIndex, targetLanguage)]
+
+        override suspend fun getForIllust(
+            illustId: Long,
+            targetLanguage: String,
+        ): List<MangaPageTranslationEntity> = store.values
+            .filter { it.illustId == illustId && it.targetLanguage == targetLanguage }
+            .sortedBy { it.pageIndex }
+
+        override suspend fun touchLastAccessed(
+            illustId: Long,
+            pageIndex: Int,
+            targetLanguage: String,
+            lastAccessedAtMillis: Long,
+        ) {
+            val key = Key(illustId, pageIndex, targetLanguage)
+            store[key]?.let { store[key] = it.copy(lastAccessedAtMillis = lastAccessedAtMillis) }
+        }
+
+        override suspend fun deletePage(illustId: Long, pageIndex: Int, targetLanguage: String) {
+            store.remove(Key(illustId, pageIndex, targetLanguage))
+        }
+
+        override suspend fun deleteIllust(illustId: Long) {
+            store.entries.removeAll { it.key.illustId == illustId }
+        }
+
+        override suspend fun deleteExpiredBefore(cutoffMillis: Long) {
+            store.entries.removeAll { it.value.lastAccessedAtMillis < cutoffMillis }
+        }
+
+        override suspend fun pruneToLimit(maxEntries: Int) {
+            if (store.size <= maxEntries) return
+            val keep = store.entries
+                .sortedWith(compareByDescending<Map.Entry<Key, MangaPageTranslationEntity>> { it.value.lastAccessedAtMillis }
+                    .thenByDescending { it.value.updatedAtMillis })
+                .take(maxEntries)
+                .map { it.key }
+                .toSet()
+            store.keys.retainAll(keep)
+        }
+
+        override suspend fun deleteAll() {
+            store.clear()
+        }
+
+        override fun observeStorageSummary(): Flow<MangaTranslationStorageSummary> =
+            flowOf(MangaTranslationStorageSummary())
+    }
+}

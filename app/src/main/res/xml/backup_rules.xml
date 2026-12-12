@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="file" path="logs/" />
+    <!-- 模型保存在系统自动排除的 noBackupFilesDir，这里同时排除 files 下的同名目录。 -->
+    <exclude domain="file" path="ml_models/" />
 </full-backup-content>

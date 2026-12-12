@@ -329,6 +329,7 @@
     <string name="ai_translation_interrupted_translated">Переведено: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">В кэше: %1$d/%2$d</string>
     <string name="ai_translation_resume">Продолжить</string>
+    <string name="novel_refusal_switch_model_retranslate">Сменить модель и перевести заново</string>
     <string name="ai_translation_cache_hit">Загружен перевод из кэша</string>
     <string name="ai_translation_deleted">Перевод удален, оригинал восстановлен</string>
     <string name="ai_translation_notification_channel_progress">Ход перевода с помощью ИИ</string>

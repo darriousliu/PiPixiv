@@ -329,6 +329,7 @@
     <string name="ai_translation_interrupted_translated">Übersetzt: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Zwischengespeichert: %1$d/%2$d</string>
     <string name="ai_translation_resume">Fortsetzen</string>
+    <string name="novel_refusal_switch_model_retranslate">Modell wechseln &amp; neu übersetzen</string>
     <string name="ai_translation_cache_hit">Zwischengespeicherte Übersetzung geladen</string>
     <string name="ai_translation_deleted">Übersetzung gelöscht und Originaltext wiederhergestellt</string>
     <string name="ai_translation_notification_channel_progress">Fortschritt der KI-Übersetzung</string>

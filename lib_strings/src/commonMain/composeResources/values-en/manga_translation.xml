@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">Translate manga</string>
+    <string name="manga_translate_page">Translate page</string>
+    <string name="manga_translating">Translating page…</string>
+    <string name="manga_retranslate">Retranslate</string>
+    <string name="manga_view_overlay">Overlay</string>
+    <string name="manga_view_list">Text list</string>
+    <string name="manga_view_original">Original</string>
+    <string name="manga_reading_direction">Reading direction</string>
+    <string name="manga_direction_rtl">Right to left (Manga)</string>
+    <string name="manga_direction_ltr">Left to right</string>
+    <string name="manga_peek_hint">Tap a bubble to peek at the original</string>
+    <string name="manga_no_text_detected">No readable text detected</string>
+    <string name="manga_list_panel_title">Manga translations (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">Model coordinate grounding is unreliable; switched to reading-order text list</string>
+    <string name="manga_fallback_coords_anomaly">Page coordinates failed verification; switched to reading-order text list</string>
+    <string name="manga_fallback_long_strip">Long-strip comic shown in reading-order text list</string>
+    <string name="manga_long_strip_prompt_title">Long-strip comic detected</string>
+    <string name="manga_long_strip_prompt_body">This page is very tall and downscaling may blur text. Auto-slicing is skipped to avoid multiplying AI costs. Translate in single-request list mode instead?</string>
+    <string name="manga_long_strip_confirm_list">Translate as list</string>
+    <string name="manga_error_vision_unsupported">Current model does not support images. Switch to a vision-capable model in AI Translation settings</string>
+    <string name="manga_prefetch_title">Prefetch next pages</string>
+    <string name="manga_prefetch_desc">Automatically translate upcoming uncached pages while browsing (uses AI quota)</string>
+    <string name="manga_prefetch_count_label">Prefetch pages: %1$d</string>
+    <string name="manga_prefetch_estimate">Estimated %1$d uncached request(s)</string>
+    <string name="manga_translation_settings_title">Manga translation options</string>
+    <string name="manga_go_to_ai_settings">Open AI Translation Settings</string>
+    <string name="manga_original_text_label">Original</string>
+</resources>

@@ -60,11 +60,14 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.repository.NovelTranslationFailureKind
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.strings.ai_translation_error_content_filtered
 import com.mrl.pixiv.strings.ai_translation_in_progress
 import com.mrl.pixiv.strings.ai_translation_interrupted_cached
 import com.mrl.pixiv.strings.ai_translation_interrupted_translated
 import com.mrl.pixiv.strings.ai_translation_resume
+import com.mrl.pixiv.strings.novel_refusal_switch_model_retranslate
 import com.mrl.pixiv.strings.novel_save_embedded_image
 import com.mrl.pixiv.strings.page_index
 import org.jetbrains.compose.resources.stringResource
@@ -103,13 +106,20 @@ internal fun NovelTranslationStatus(
     modifier: Modifier = Modifier,
     interrupted: NovelTranslationPresentation.Interrupted? = null,
     onResume: () -> Unit = {},
+    onSwitchModelRetranslate: (() -> Unit)? = null,
     statusText: String? = null,
 ) {
+    val isContentFiltered = interrupted?.failureKind == NovelTranslationFailureKind.CONTENT_FILTERED
     val progress = statusText ?: interrupted?.let {
-        if (it.prefixChunks > 0) {
-            stringResource(RStrings.ai_translation_interrupted_translated, it.prefixChunks, it.totalChunks)
-        } else {
-            stringResource(RStrings.ai_translation_interrupted_cached, it.draftChunks, it.totalChunks)
+        when {
+            it.prefixChunks > 0 ->
+                stringResource(RStrings.ai_translation_interrupted_translated, it.prefixChunks, it.totalChunks)
+
+            isContentFiltered && it.draftChunks == 0 ->
+                stringResource(RStrings.ai_translation_error_content_filtered)
+
+            else ->
+                stringResource(RStrings.ai_translation_interrupted_cached, it.draftChunks, it.totalChunks)
         }
     }
     Column(
@@ -143,8 +153,14 @@ internal fun NovelTranslationStatus(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = onResume) {
-                    Text(text = stringResource(RStrings.ai_translation_resume))
+                if (isContentFiltered && onSwitchModelRetranslate != null) {
+                    TextButton(onClick = onSwitchModelRetranslate) {
+                        Text(text = stringResource(RStrings.novel_refusal_switch_model_retranslate))
+                    }
+                } else {
+                    TextButton(onClick = onResume) {
+                        Text(text = stringResource(RStrings.ai_translation_resume))
+                    }
                 }
             }
         }

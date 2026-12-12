@@ -21,6 +21,7 @@ import org.koin.core.annotation.Single
 class AndroidBackgroundTaskHost(
     private val context: Context,
     private val coordinator: NovelTranslationCoordinator,
+    private val keepAliveRegistry: KeepAliveCoordinatorRegistry,
 ) : BackgroundTaskHost {
     private enum class ServiceState { IDLE, START_REQUESTED, FOREGROUND, STOPPING }
 
@@ -45,18 +46,17 @@ class AndroidBackgroundTaskHost(
             foreground.collect { isForeground ->
                 if (isForeground && !wasForeground) {
                     notifications.cancelPaused()
-                    coordinator.resumeInterrupted(NovelTranslationInterruptReason.BACKGROUND_LIMIT)
+                    keepAliveRegistry.resumeAllAfterBackgroundLimit()
                 }
                 wasForeground = isForeground
             }
         }
         scope.launch {
             val startEligible = combine(
-                coordinator.activeTasks,
-                coordinator.readLaterQueue,
+                keepAliveRegistry.hasActiveWork,
                 AppForegroundState.isForeground,
-            ) { tasks, queue, foreground ->
-                foreground && (queue != null || tasks.any { it.state.totalChunks > 0 })
+            ) { hasActive, foreground ->
+                foreground && hasActive
             }.distinctUntilChanged()
             combine(startEligible, serviceState) { eligible, _ -> eligible }.collect { eligible ->
                 if (!eligible) {

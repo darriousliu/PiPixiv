@@ -737,6 +737,7 @@ private fun NovelReaderScaffoldContent(
                                 }
                             },
                             onResumeTranslation = requestTranslation,
+                            onSwitchModelRetranslate = navigationManager::navigateToAiTranslationSettingScreen,
                             streamingSlicesFlow = viewModel.streamingSlices,
                             onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
                             onPixivImageClick = { illustId ->
@@ -1300,8 +1301,8 @@ internal fun NovelBottomSheetContent(
 
         // 2. AI 翻译组（术语表、重新翻译、AI 翻译设置、删除翻译[标红]；原文/译文切换在顶栏，流式贴底在 AI 翻译设置）
         val showTranslationActions = state.isTranslated && !state.isTranslationRequestRunning
-        val showDeleteTranslation =
-            showTranslationActions || state.translationPresentation is NovelTranslationPresentation.Interrupted
+        val interrupted = state.translationPresentation as? NovelTranslationPresentation.Interrupted
+        val showDeleteTranslation = showTranslationActions || (interrupted?.draftChunks ?: 0) > 0
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             val translationCount = 2 +
                 (if (showTranslationActions) 1 else 0) +

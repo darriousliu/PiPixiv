@@ -11,6 +11,7 @@ import androidx.sqlite.execSQL
 import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import io.github.vinceglb.filekit.FileKit
@@ -55,6 +56,7 @@ fun buildGlobalDatabase(path: Path = globalDatabasePath()): PixivDatabase {
             PixivDatabase.MIGRATION_10_11,
             PixivDatabase.MIGRATION_11_12,
             PixivDatabase.MIGRATION_12_13,
+            PixivDatabase.MIGRATION_13_14,
         )
         .build()
 }
@@ -104,3 +106,7 @@ fun provideNovelStoryBibleDao(provider: GlobalDatabaseProvider): NovelStoryBible
 @Single
 fun provideAiUsageDao(provider: GlobalDatabaseProvider): AiUsageDao =
     StartupAiUsageDao(provider)
+
+@Single
+fun provideMangaPageTranslationDao(provider: GlobalDatabaseProvider): MangaPageTranslationDao =
+    StartupMangaPageTranslationDao(provider)

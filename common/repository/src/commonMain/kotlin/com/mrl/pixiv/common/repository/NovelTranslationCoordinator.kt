@@ -59,7 +59,7 @@ sealed interface NovelTranslationTaskState {
     data class Completed(val fromCache: Boolean) : NovelTranslationTaskState
 }
 
-/** 翻译失败的可区分业务分类，便于界面给出明确操作提示与后续离线降级接入。 */
+/** 翻译失败的可区分业务分类，便于界面给出明确的操作提示。 */
 enum class NovelTranslationFailureKind {
     CONTENT_FILTERED,
     OUTPUT_TRUNCATED,

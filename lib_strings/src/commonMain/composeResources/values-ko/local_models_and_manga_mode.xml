@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">만화 번역 모드</string>
+    <string name="manga_mode_ocr_online">기기 내 OCR + 온라인 번역(권장)</string>
+    <string name="manga_mode_ocr_send">인식한 텍스트와 작품 제목 및 태그가 있는 경우 해당 정보를 %1$s에 전송합니다. 이미지는 전송하지 않습니다.</string>
+    <string name="manga_mode_vlm">온라인 이미지 번역(VLM)</string>
+    <string name="manga_mode_vlm_send">축소한 만화 이미지를 %1$s에 전송합니다.</string>
+    <string name="manga_som_anchors_title">로컬 앵커 박스로 위치 정확도 향상(SoM)</string>
+    <string name="manga_som_anchors_desc">온라인 VLM 모드에서 로컬 감지기로 번호 상자를 먼저 표시해 말풍선 위치 어긋남을 줄입니다</string>
+    <string name="manga_error_local_ocr_unavailable">기기에서 OCR을 사용할 수 없습니다. AI 번역 설정에서 모델 상태를 확인하세요.</string>
+    <string name="manga_error_page_not_cached">기기에 이미지가 없습니다. 인터넷에 연결해 이 페이지의 원본 이미지를 연 후 다시 시도하세요.</string>
+    <string name="local_models_group_title">온디바이스 모델 및 비전 런타임</string>
+    <string name="local_models_runtime_label">현재 런타임: %1$s (v%2$s)</string>
+    <string name="local_models_status_installed">준비됨</string>
+    <string name="local_models_status_unavailable">아직 다운로드할 수 없음</string>
+    <string name="local_models_status_not_installed">다운로드 안 됨</string>
+    <string name="local_models_status_verifying">SHA-256 검증 중…</string>
+    <string name="local_models_status_incompatible">런타임 v%1$s 필요</string>
+    <string name="local_models_action_download">다운로드</string>
+    <string name="local_models_action_cancel">취소</string>
+    <string name="local_models_action_delete">삭제</string>
+</resources>

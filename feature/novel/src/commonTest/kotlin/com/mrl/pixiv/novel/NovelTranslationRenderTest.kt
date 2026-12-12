@@ -1,5 +1,6 @@
 package com.mrl.pixiv.novel
 
+import com.mrl.pixiv.common.repository.NovelTranslationFailureKind
 import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -560,5 +561,20 @@ class NovelTranslationRenderTest {
         assertEquals(1f, computeStreamingFollowStepPx(1, 1f / 60f))
         val step = computeStreamingFollowStepPx(120, 1f / 60f)
         assertTrue(step > STREAMING_FOLLOW_MIN_STEP_PX && step < 120f)
+    }
+
+    @Test
+    fun contentFilteredInterruptionRetainsRecoveryPresentationEvenAtZeroDrafts() {
+        val presentation = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(
+                prefixChunks = 0,
+                draftChunks = 0,
+                totalChunks = 3,
+                reason = NovelTranslationInterruptReason.FAILED,
+                failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+            )
+        )
+        assertEquals(NovelTranslationFailureKind.CONTENT_FILTERED, presentation.failureKind)
+        assertFalse(NovelState(translationPresentation = presentation).showsTranslationSlices)
     }
 }

@@ -137,6 +137,7 @@ internal fun NovelReaderContent(
     onResumeTranslation: () -> Unit,
     onNavigateToChapter: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchModelRetranslate: (() -> Unit)? = null,
     streamingSlicesFlow: StateFlow<List<NovelStreamingSlice>> = EmptyStreamingSlicesFlow,
     onStreamingCompletedAnchor: (NovelStreamingCompletionAnchor) -> Unit = {},
     onContentClick: () -> Unit = {},
@@ -501,6 +502,7 @@ internal fun NovelReaderContent(
                     onAuthorClick = { onAuthorClick(novel.user.id) },
                     onContentClick = onContentClick,
                     onResumeTranslation = onResumeTranslation,
+                    onSwitchModelRetranslate = onSwitchModelRetranslate,
                     modifier = columnModifier,
                 )
             }
@@ -609,6 +611,7 @@ internal fun NovelReaderContent(
                             modifier = columnModifier,
                             interrupted = interrupted,
                             onResume = onResumeTranslation,
+                            onSwitchModelRetranslate = onSwitchModelRetranslate,
                         )
                     }
                 }
@@ -642,6 +645,7 @@ private fun NovelBookTitleHeader(
     onContentClick: () -> Unit,
     onResumeTranslation: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchModelRetranslate: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier
@@ -711,6 +715,7 @@ private fun NovelBookTitleHeader(
                 centered = false,
                 interrupted = interrupted,
                 onResume = onResumeTranslation,
+                onSwitchModelRetranslate = onSwitchModelRetranslate,
             )
         }
     }

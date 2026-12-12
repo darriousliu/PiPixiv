@@ -341,6 +341,7 @@
     <string name="ai_translation_interrupted_translated">已翻译 %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">已缓存 %1$d/%2$d</string>
     <string name="ai_translation_resume">继续</string>
+    <string name="novel_refusal_switch_model_retranslate">换模型重新翻译</string>
     <string name="ai_translation_cache_hit">已加载缓存翻译</string>
     <string name="ai_translation_deleted">已删除翻译并恢复原文</string>
     <string name="ai_translation_notification_channel_progress">AI 翻译进度</string>
