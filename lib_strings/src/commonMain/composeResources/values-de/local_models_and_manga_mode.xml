@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">Nummerierte Ankerboxen im VLM-Modus lokal vorab erkennen, um Versatz bei Sprechblasen zu verringern</string>
     <string name="manga_error_local_ocr_unavailable">Lokale OCR ist nicht verfügbar. Prüfe den Modellstatus in den Einstellungen für KI-Übersetzung.</string>
     <string name="manga_error_page_not_cached">Dieses Bild ist offline nicht verfügbar. Öffne das Original online und versuche es erneut.</string>
-    <string name="local_models_group_title">On-Device-Modelle &amp; Vision-Laufzeit</string>
+    <string name="local_models_group_title">Manga-Texterkennung</string>
     <string name="local_models_runtime_label">Laufzeit: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Bereit</string>
     <string name="local_models_status_unavailable">Download noch nicht verfügbar</string>
-    <string name="local_models_status_not_installed">Nicht heruntergeladen</string>
+    <string name="local_models_status_not_installed">Nicht installiert</string>
     <string name="local_models_status_verifying">SHA-256 wird geprüft…</string>
     <string name="local_models_status_incompatible">Erfordert Laufzeit v%1$s</string>
     <string name="local_models_action_download">Herunterladen</string>
     <string name="local_models_action_cancel">Abbrechen</string>
     <string name="local_models_action_delete">Löschen</string>
+    <string name="local_models_usage">Installiere beide Modelle für die Erkennung japanischer Manga-Texte auf diesem Gerät. Für die Übersetzung ist ein Onlinedienst erforderlich.</string>
+    <string name="local_models_action_import">Modell importieren</string>
+    <string name="local_models_status_failed">Installation fehlgeschlagen. Prüfe Verbindung, Modellpaket und freien Speicherplatz und versuche es erneut.</string>
+    <string name="local_models_confirm_delete">%1$s löschen?</string>
+    <string name="local_models_release_sources">Die Modelle stammen aus GitHub Releases, das OCR-Wörterbuch von Hugging Face. Vollständige lokale Pakete lassen sich offline importieren.</string>
 </resources>

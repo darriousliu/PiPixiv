@@ -3,7 +3,7 @@ package com.mrl.pixiv.common.util
 /**
  * iOS Apple Vision / Core ML 粗粒度漫画检测与 OCR 桥接基类（Kotlin 2.5 Swift Export 导出给 Swift 子类化）。
  *
- * 桥接边界只传递临时图片文件路径与紧凑 JSON 字符串，避免跨越 Kotlin/Swift 传递大尺寸 RGBA 像素数组。
+ * 桥接边界只传递已校验的模型包路径、临时图片路径和紧凑 JSON 字符串，避免跨越 Kotlin/Swift 传递大尺寸 RGBA 像素数组。
  */
 open class VisionMangaOcrBridge {
     open val isAvailable: Boolean = false
@@ -16,6 +16,10 @@ open class VisionMangaOcrBridge {
     open suspend fun detectAndRecognizeJson(
         imageFilePath: String,
         languagesCsv: String,
+        detectorPath: String,
+        ocrPath: String,
+        version: String,
+        detectOnly: Boolean,
     ): String = "[]"
 
     /** 收到系统内存告警或闲置释放时回收端侧视觉模型缓存。 */
@@ -32,7 +36,6 @@ object VisionMangaOcrBridgeRegistry {
     var onMemoryWarning: (() -> Unit)? = null
 
     fun notifyMemoryWarning() {
-        bridge?.releaseResources()
-        onMemoryWarning?.invoke()
+        onMemoryWarning?.invoke() ?: bridge?.releaseResources()
     }
 }

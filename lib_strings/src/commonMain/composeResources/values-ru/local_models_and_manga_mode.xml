@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">Заранее выделяет нумерованные рамки локально в режиме VLM, снижая смещение облачков</string>
     <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно. Проверьте модели в настройках ИИ-перевода.</string>
     <string name="manga_error_page_not_cached">Изображение недоступно офлайн. Откройте оригинал этой страницы при подключении к интернету и повторите попытку.</string>
-    <string name="local_models_group_title">Локальные модели и визуальный движок</string>
+    <string name="local_models_group_title">Распознавание текста манги</string>
     <string name="local_models_runtime_label">Движок: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Готово</string>
     <string name="local_models_status_unavailable">Загрузка пока недоступна</string>
-    <string name="local_models_status_not_installed">Не загружено</string>
+    <string name="local_models_status_not_installed">Не установлено</string>
     <string name="local_models_status_verifying">Проверка SHA-256…</string>
     <string name="local_models_status_incompatible">Требуется движок v%1$s</string>
     <string name="local_models_action_download">Скачать</string>
     <string name="local_models_action_cancel">Отмена</string>
     <string name="local_models_action_delete">Удалить</string>
+    <string name="local_models_usage">Установите модели обнаружения текста и OCR для распознавания японской манги на устройстве. Для перевода нужен онлайн-сервис.</string>
+    <string name="local_models_action_import">Импортировать модель</string>
+    <string name="local_models_status_failed">Установка не удалась. Проверьте подключение, файл модели и свободное место, затем повторите попытку.</string>
+    <string name="local_models_confirm_delete">Удалить %1$s?</string>
+    <string name="local_models_release_sources">Модели загружаются из GitHub Releases, словарь OCR — с Hugging Face. Полные локальные пакеты можно импортировать без интернета.</string>
 </resources>

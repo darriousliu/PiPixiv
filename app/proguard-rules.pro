@@ -46,3 +46,6 @@
 -assumevalues class androidx.compose.foundation.ComposeFoundationFlags {
     public static boolean isUsingCacheWindowInStaggeredGrids return false;
 }
+
+# JNI 按完整类名和方法名绑定本地漫画识别入口。
+-keep class com.mrl.pixiv.common.repository.manga.MangaOrt { native <methods>; }

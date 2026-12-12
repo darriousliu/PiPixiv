@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">Detecta previamente marcos numerados en local en modo VLM para reducir el desfase de los globos</string>
     <string name="manga_error_local_ocr_unavailable">El OCR local no está disponible. Consulta los modelos en los ajustes de traducción con IA.</string>
     <string name="manga_error_page_not_cached">Esta imagen no está disponible sin conexión. Abre la imagen original con conexión a Internet y vuelve a intentarlo.</string>
-    <string name="local_models_group_title">Modelos locales y motor visual</string>
+    <string name="local_models_group_title">Reconocimiento de manga</string>
     <string name="local_models_runtime_label">Motor: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Listo</string>
     <string name="local_models_status_unavailable">Descarga aún no disponible</string>
-    <string name="local_models_status_not_installed">Sin descargar</string>
+    <string name="local_models_status_not_installed">Sin instalar</string>
     <string name="local_models_status_verifying">Verificando SHA-256…</string>
     <string name="local_models_status_incompatible">Requiere motor v%1$s</string>
     <string name="local_models_action_download">Descargar</string>
     <string name="local_models_action_cancel">Cancelar</string>
     <string name="local_models_action_delete">Eliminar</string>
+    <string name="local_models_usage">Instala los modelos de detección y OCR para reconocer el texto de manga en japonés en este dispositivo. La traducción requiere un servicio en línea.</string>
+    <string name="local_models_action_import">Importar modelo</string>
+    <string name="local_models_status_failed">Error de instalación. Comprueba la conexión, el archivo del modelo y el espacio libre e inténtalo de nuevo.</string>
+    <string name="local_models_confirm_delete">¿Eliminar %1$s?</string>
+    <string name="local_models_release_sources">Los modelos provienen de GitHub Releases y el vocabulario OCR de Hugging Face. Puedes importar paquetes locales completos sin conexión.</string>
 </resources>

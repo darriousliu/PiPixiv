@@ -3,11 +3,19 @@ package com.mrl.pixiv.common.repository.manga
 import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.util.PlatformImageCodec
+import com.mrl.pixiv.common.util.RgbaImage
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+
+/** 所有坐标均已映射回整张原图。 */
+data class MangaPageDetection(
+    val blocks: List<LocalDetectedTextBlock>,
+    val isLongStrip: Boolean,
+    val isSpread: Boolean,
+)
 
 /** 超长条漫（Webtoon）单张竖向切片的像素范围定义。 */
 data class MangaVerticalSlice(
@@ -145,6 +153,7 @@ object MangaLongStripSlicer {
         blocks: List<LocalDetectedTextBlock>,
         readingDirection: MangaReadingDirection,
         requireNonEmptyText: Boolean,
+        isSpread: Boolean = false,
     ): List<LocalDetectedTextBlock> {
         val filtered = blocks.filter { block ->
             val r = block.rect
@@ -172,7 +181,7 @@ object MangaLongStripSlicer {
                 rect = block.rect,
             )
         }
-        val ordered = ComicBubbleSurfaceAnalyzer.sortRawBlocks(raw, readingDirection)
+        val ordered = ComicBubbleSurfaceAnalyzer.sortRawBlocks(raw, readingDirection, isSpread)
         return ordered.mapNotNull { item ->
             item.sourceText.toIntOrNull()?.let { filtered.getOrNull(it) }
         }
@@ -183,7 +192,7 @@ object MangaLongStripSlicer {
      * - 常规页直接单次调用 [ocrEngine]；
      * - 高宽比超过 [MangaVlmTranslationService.LONG_STRIP_ASPECT_THRESHOLD] 的长条图自动按重叠切片裁剪并去重合并。
      *
-     * @return Pair(按阅读方向排好序的文本框列表, 是否为超长条漫)
+     * - 接近书本跨页比例且中央有连续白色书缝时，两侧分别识别，最后只发一次文字请求。
      */
     suspend fun detectAndRecognizePage(
         imageBytes: ByteArray,
@@ -192,15 +201,34 @@ object MangaLongStripSlicer {
         readingDirection: MangaReadingDirection,
         recognitionLanguages: List<String> = LocalMangaOcrEngine.DEFAULT_RECOGNITION_LANGUAGES,
         requireNonEmptyText: Boolean = true,
-    ): Pair<List<LocalDetectedTextBlock>, Boolean> {
+    ): MangaPageDetection {
         val dims = imageCodec.readDimensions(imageBytes)
             ?: throw IllegalArgumentException("Unable to decode manga image dimensions.")
         val isLongStrip = dims.heightToWidthRatio > MangaVlmTranslationService.LONG_STRIP_ASPECT_THRESHOLD
-        val rawDetected = if (!isLongStrip) {
-            ocrEngine.detectAndRecognize(
-                imageBytes = imageBytes,
-                recognitionLanguages = recognitionLanguages,
-            )
+        val spread = if (dims.width >= 800 && dims.width.toFloat() / dims.height in 1.25f..1.65f) {
+            imageCodec.decodeDownsampledRgba(imageBytes, maxLongSide = 2560).takeIf { hasCenterGutter(it) }
+        } else {
+            null
+        }
+        val rawDetected = if (spread != null) {
+            val middle = spread.width / 2
+            val blocks = mutableListOf<LocalDetectedTextBlock>()
+            for ((start, end) in listOf(0 to middle, middle to spread.width)) {
+                currentCoroutineContext().ensureActive()
+                val half = cropColumns(spread, start, end)
+                val detected = ocrEngine.detectAndRecognize(imageCodec.encodePng(half), recognitionLanguages)
+                for (block in detected) {
+                    if (!block.rect.isValid) continue
+                    val rect = block.rect.copy(
+                        left = (start + block.rect.left * half.width) / spread.width,
+                        right = (start + block.rect.right * half.width) / spread.width,
+                    )
+                    blocks += block.copy(rect = rect)
+                }
+            }
+            blocks
+        } else if (!isLongStrip) {
+            ocrEngine.detectAndRecognize(imageBytes, recognitionLanguages)
         } else {
             val slices = computeLongStripSlices(dims.width, dims.height)
             val allMapped = mutableListOf<LocalDetectedTextBlock>()
@@ -223,8 +251,33 @@ object MangaLongStripSlicer {
             blocks = rawDetected,
             readingDirection = readingDirection,
             requireNonEmptyText = requireNonEmptyText,
+            isSpread = spread != null,
         )
-        return sorted to isLongStrip
+        return MangaPageDetection(sorted, isLongStrip, spread != null)
+    }
+
+    internal fun hasCenterGutter(image: RgbaImage): Boolean {
+        val mid = image.width / 2
+        val radius = (image.width / 160).coerceAtLeast(1)
+        var whiteRows = 0
+        for (y in 0 until image.height) {
+            val clear = (mid - radius..mid + radius).all { x ->
+                val pixel = image.pixelAt(x, y)
+                (pixel ushr 16 and 255) >= 235 && (pixel ushr 8 and 255) >= 235 && (pixel and 255) >= 235
+            }
+            if (clear) whiteRows++
+        }
+        return whiteRows >= image.height * 0.98f
+    }
+
+    private fun cropColumns(image: RgbaImage, start: Int, end: Int): RgbaImage {
+        val width = end - start
+        val pixels = IntArray(width * image.height)
+        for (y in 0 until image.height) {
+            val offset = y * image.width
+            image.argbPixels.copyInto(pixels, y * width, offset + start, offset + end)
+        }
+        return RgbaImage(width, image.height, pixels)
     }
 
     internal fun computeRectIoU(a: MangaNormalizedRect, b: MangaNormalizedRect): Float {

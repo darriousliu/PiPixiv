@@ -61,6 +61,7 @@ object ComicBubbleSurfaceAnalyzer {
         isLongStrip: Boolean = false,
         allowLongStripOverlay: Boolean = false,
         fallbackReasonOverride: String? = null,
+        isSpread: Boolean = false,
     ): MangaPageBlocksPayload {
         val cleaned = rawBlocks
             .mapNotNull { block ->
@@ -90,7 +91,7 @@ object ComicBubbleSurfaceAnalyzer {
             else -> null
         }
 
-        val ordered = sortRawBlocks(cleaned, readingDirection)
+        val ordered = sortRawBlocks(cleaned, readingDirection, isSpread)
         val blocks = ordered.mapIndexed { index, raw ->
             val validRect = raw.rect?.takeIf { isUsableBox(it, allowSingleLargeBox = cleaned.size == 1) }
             val surface = if (useOverlay && validRect != null && sampledImage != null) {
@@ -102,11 +103,18 @@ object ComicBubbleSurfaceAnalyzer {
                     textArgb = MangaTranslatedBlock.DEFAULT_DARK_TEXT_ARGB,
                 )
             }
+            val overlayRect = if (useOverlay && validRect != null && sampledImage != null &&
+                surface.style == MangaBubbleSurfaceStyle.SOLID_BUBBLE
+            ) {
+                trimVerticalPadding(sampledImage, validRect, surface.backgroundArgb)
+            } else {
+                validRect
+            }
             MangaTranslatedBlock(
                 id = index + 1,
                 sourceText = raw.sourceText,
                 translatedText = raw.translatedText,
-                rect = if (useOverlay) validRect else raw.rect?.takeIf { it.isValid },
+                rect = if (useOverlay) overlayRect else raw.rect?.takeIf { it.isValid },
                 surfaceStyle = surface.style,
                 backgroundArgb = surface.backgroundArgb,
                 textArgb = surface.textArgb,
@@ -118,18 +126,60 @@ object ComicBubbleSurfaceAnalyzer {
             fallbackReason = fallbackReason,
             isLongStrip = isLongStrip,
             blocks = blocks,
+            isSpread = isSpread,
         )
     }
+
+    /** 竖排检测框两端的空白容易遮住椭圆气泡的边线。只收回空白行，保留笔画外的余量。 */
+    private fun trimVerticalPadding(
+        image: RgbaImage,
+        rect: MangaNormalizedRect,
+        background: Int,
+    ): MangaNormalizedRect {
+        val width = rect.width * image.width
+        val height = rect.height * image.height
+        if (width < 12f || height < 2 * width) return rect
+        val left = (rect.left * image.width + width * 0.2f).toInt()
+        val right = (rect.right * image.width - width * 0.2f).toInt()
+        val limit = (height * 0.09f).toInt()
+        fun isBackground(pixel: Int): Boolean {
+            val dr = (pixel ushr 16 and 255) - (background ushr 16 and 255)
+            val dg = (pixel ushr 8 and 255) - (background ushr 8 and 255)
+            val db = (pixel and 255) - (background and 255)
+            return dr * dr + dg * dg + db * db <= DOMINANT_CLUSTER_RADIUS_SQ
+        }
+
+        fun padding(start: Int, step: Int): Float {
+            var blank = 0
+            for (row in 0 until limit) {
+                val y = start + row * step
+                if ((left..right).any { x -> !isBackground(image.pixelAt(x, y)) }) break
+                blank++
+            }
+            return (blank - 2).coerceAtLeast(0).toFloat() / image.height
+        }
+
+        return rect.copy(
+            top = rect.top + padding((rect.top * image.height).toInt(), 1),
+            bottom = rect.bottom - padding(ceil(rect.bottom * image.height).toInt() - 1, -1),
+        )
+    }
+
+    fun reorderBlocks(
+        payload: MangaPageBlocksPayload,
+        direction: MangaReadingDirection,
+    ): List<MangaTranslatedBlock> = reorderBlocks(payload.blocks, direction, payload.isSpread)
 
     /** 仅对已有译文块按指定阅读方向重新排序（供界面手动切换 RTL / LTR 时实时重排）。 */
     fun reorderBlocks(
         blocks: List<MangaTranslatedBlock>,
         direction: MangaReadingDirection,
+        isSpread: Boolean = false,
     ): List<MangaTranslatedBlock> {
         if (blocks.size <= 1) return blocks
         val withRect = blocks.filter { block -> block.rect?.isValid == true }
         if (withRect.size < 2) return blocks
-        val orderedWithRect = sortByRect(withRect, direction) { block -> requireNotNull(block.rect) }
+        val orderedWithRect = sortByRect(withRect, direction, isSpread) { block -> requireNotNull(block.rect) }
         val withoutRect = blocks.filter { block -> block.rect?.isValid != true }
         return (orderedWithRect + withoutRect).mapIndexed { index, block ->
             block.copy(id = index + 1)
@@ -291,11 +341,12 @@ object ComicBubbleSurfaceAnalyzer {
     internal fun sortRawBlocks(
         blocks: List<RawMangaBlock>,
         direction: MangaReadingDirection,
+        isSpread: Boolean = false,
     ): List<RawMangaBlock> {
         val withRect = blocks.filter { it.rect != null && it.rect.isValid }
         val withoutRect = blocks.filter { it.rect == null || !it.rect.isValid }
         val sortedWithRect = if (withRect.size >= 2) {
-            sortByRect(withRect, direction) { it.rect!! }
+            sortByRect(withRect, direction, isSpread) { it.rect!! }
         } else {
             withRect
         }
@@ -311,8 +362,14 @@ object ComicBubbleSurfaceAnalyzer {
     private fun <T> sortByRect(
         items: List<T>,
         direction: MangaReadingDirection,
+        isSpread: Boolean,
         rectOf: (T) -> MangaNormalizedRect,
     ): List<T> {
+        if (isSpread) {
+            val (left, right) = items.partition { rectOf(it).centerX < 0.5f }
+            val pages = if (direction == MangaReadingDirection.RTL) listOf(right, left) else listOf(left, right)
+            return pages.flatMap { sortByRect(it, direction, false, rectOf) }
+        }
         val byTop = items.sortedBy { rectOf(it).top }
         val bands = mutableListOf<MutableList<T>>()
         var bandBottom = 0f

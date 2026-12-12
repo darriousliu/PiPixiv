@@ -1,4 +1,5 @@
 import com.mrl.pixiv.buildsrc.configureDesktopSentryMapping
+import com.mrl.pixiv.buildsrc.registerMangaVisionBuild
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
 import dev.nucleusframework.desktop.application.tasks.AbstractGenerateAotCacheTask
@@ -55,6 +56,19 @@ dependencies {
 }
 
 val desktopResourcesDirectory = layout.buildDirectory.dir("generated/desktopResources")
+val visionPath = "composeResources/files/manga-vision"
+val visionLibraryNames = when {
+    desktopOsName == "Mac OS X" -> listOf("libonnxruntime.dylib", "libpipixiv_vision.dylib")
+    desktopOsName.startsWith("Windows") -> listOf("onnxruntime.dll", "pipixiv_vision.dll")
+    else -> listOf("libonnxruntime.so.1", "libpipixiv_vision.so")
+}
+val visionResources = desktopResourcesDirectory.map { it.dir(visionPath) }
+val buildMangaVision = registerMangaVisionBuild().apply {
+    configure {
+        libraries.set(visionResources.map { it.dir("libs") })
+        notices.set(visionResources.map { it.dir("notices") })
+    }
+}
 val mmkvResourcesDirectory = desktopResourcesDirectory.map { it.dir("composeResources/files/mmkv") }
 val packagedMMKVLibraryPath = "composeResources/files/mmkv/$mmkvNativeLibraryName"
 
@@ -87,12 +101,17 @@ val copyMMKVNativeLibraryToDesktopResources =
 val verifyDesktopNativeBundle = tasks.register("verifyDesktopNativeBundle") {
     group = "verification"
     description = "Verifies desktop packaged resources contain no dSYM bundles or foreign-OS native libraries"
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, buildMangaVision)
     val resourcesDirProvider = desktopResourcesDirectory
     val currentOs = desktopOsName
+    val expectedFiles = visionLibraryNames.map { "$visionPath/libs/$it" } +
+        listOf("$visionPath/notices/onnxruntime-LICENSE", "$visionPath/notices/onnxruntime-ThirdPartyNotices.txt")
     doLast {
         val root = resourcesDirProvider.get().asFile
-        if (!root.exists()) return@doLast
+        for (entry in expectedFiles) {
+            val file = root.resolve(entry)
+            check(file.isFile && file.length() > 0) { "缺少漫画识别运行库或许可文件：$file" }
+        }
         val forbiddenExtensions = when {
             currentOs == "Mac OS X" -> setOf("so", "dll")
             currentOs.startsWith("Windows") -> setOf("so", "dylib")
@@ -243,10 +262,10 @@ if (desktopAotEnabled && findProperty("debug") != "true") {
 
 val prepareDesktopAppResources = tasks.withType<Sync>().matching { it.name == "prepareAppResources" }
 prepareDesktopAppResources.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(verifyDesktopNativeBundle)
     // Include a real file in the installer; loading MMKV must never extract resources at startup.
     from(desktopResourcesDirectory) {
-        include(packagedMMKVLibraryPath)
+        include(packagedMMKVLibraryPath, "$visionPath/**")
     }
 }
 
@@ -322,7 +341,7 @@ val directJvmRunTasks = setOf("run", "hotRun", "hotDev")
 tasks.withType(JavaExec::class.java).configureEach {
     if (name in directJvmRunTasks) {
         systemProperty("java.net.useSystemProxies", "true")
-        dependsOn(copyMMKVNativeLibraryToDesktopResources)
+        dependsOn(copyMMKVNativeLibraryToDesktopResources, buildMangaVision)
         systemProperty(
             "compose.application.resources.dir",
             desktopResourcesDirectory.get().asFile.absolutePath,
@@ -331,7 +350,7 @@ tasks.withType(JavaExec::class.java).configureEach {
 }
 
 tasks.matching { it.name == "hotRunAsync" || it.name == "hotDevAsync" }.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, buildMangaVision)
 }
 
 logger.quiet("debug: ${findProperty("debug")}")

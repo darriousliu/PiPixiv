@@ -1,0 +1,95 @@
+{
+  "sources": {
+    "ogkalu/comic-text-and-bubble-detector": {
+      "revision": "16e8a622f91fabc6b5b65c96d32d1183f8843546",
+      "license": "apache-2.0",
+      "licenseFile": null,
+      "files": [
+        {
+          "file": "config.json",
+          "bytes": 2320,
+          "sha256": "b6d707933e12e9593a7025604be1c95add70a6db371fdd1532e8854e2256e072"
+        },
+        {
+          "file": "detector-v4-s_int8.onnx",
+          "bytes": 11120765,
+          "sha256": "5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79"
+        },
+        {
+          "file": "model.safetensors",
+          "bytes": 171543900,
+          "sha256": "037930a861e67870eb345be01b28cc70d7e2b7956528e48ee0ebdb0c093df80d"
+        }
+      ]
+    },
+    "kha-white/manga-ocr-base": {
+      "revision": "aa6573bd10b0d446cbf622e29c3e084914df9741",
+      "license": "apache-2.0",
+      "licenseFile": null,
+      "files": [
+        {
+          "file": "config.json",
+          "bytes": 77546,
+          "sha256": "8c0e395de8fa699daaac21aee33a4ba9bd1309cfbff03147813d2a025f39f349"
+        },
+        {
+          "file": "pytorch_model.bin",
+          "bytes": 444135475,
+          "sha256": "c63e0bb5b3ff798c5991de18a8e0956c7ee6d1563aca6729029815eda6f5c2eb"
+        },
+        {
+          "file": "vocab.txt",
+          "bytes": 24072,
+          "sha256": "344fbb6b8bf18c57839e924e2c9365434697e0227fac00b88bb4899b78aa594d"
+        }
+      ]
+    }
+  },
+  "intermediate": [
+    {
+      "file": "detect.onnx",
+      "bytes": 11120765,
+      "sha256": "5fe9e4f576e49d4e7e8b0e029d6d3cdc252abd4694113e1cae120e62c931ea79"
+    },
+    {
+      "file": "ocr-dec.onnx",
+      "bytes": 29724848,
+      "sha256": "520a32f2bfe175bb37cbdb21bde45a92d415000457095d730a8fdce29c645028"
+    },
+    {
+      "file": "ocr-enc.onnx",
+      "bytes": 89067078,
+      "sha256": "d237fdcf5c1ad9e2164c650cc93f28865c9e594bd8442d7c08cf489ebc6f34d4"
+    }
+  ],
+  "coreml": {
+    "coreml": {
+      "detect.mlpackage": {
+        "bytes": 102038319,
+        "weightsSha256": "3ae27aaf95ba65fbcd71cf6f8f3f8e30e15210d629abb2351cd735b6391bd36c"
+      },
+      "kv.mlpackage": {
+        "bytes": 98524547,
+        "weightsSha256": "ce86dee812114182e9297021cc856384fb2cc25d4e7bb429b46515b25b902b86"
+      },
+      "ocr-enc.mlpackage": {
+        "bytes": 171739696,
+        "weightsSha256": "cd3f2743f7261d9dc7d1b648a73afae064b5d37072d7fa21596609d9de56b3ef"
+      }
+    },
+    "coreml-q8": {
+      "detect.mlpackage": {
+        "bytes": 43784110,
+        "weightsSha256": "efae674b38410b75576f6486d8cf03b7f42dc7a9a1878bbc01468ad0af0bd947"
+      },
+      "kv.mlpackage": {
+        "bytes": 24911798,
+        "weightsSha256": "f6e29f0de27a00af163b2df172893c600161c8ac67c3704984afbb7dfb1b7a67"
+      },
+      "ocr-enc.mlpackage": {
+        "bytes": 86246068,
+        "weightsSha256": "0285145d7e057efc9140cf2a3e69a69b27e745080b97303a4e29cf30aa517c21"
+      }
+    }
+  }
+}

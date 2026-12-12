@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">VLM modunda yerel algılayıcıyla numaralı kutular ekleyerek konuşma balonu kaymasını azaltır</string>
     <string name="manga_error_local_ocr_unavailable">Yerel OCR kullanılamıyor. Yapay zekâ çeviri ayarlarında model durumunu kontrol edin.</string>
     <string name="manga_error_page_not_cached">Bu görsel çevrimdışı kullanılamıyor. İnternete bağlıyken bu sayfanın orijinal görselini açıp tekrar deneyin.</string>
-    <string name="local_models_group_title">Cihaz içi modeller ve görsel çalışma zamanı</string>
+    <string name="local_models_group_title">Manga metni tanıma modelleri</string>
     <string name="local_models_runtime_label">Çalışma zamanı: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Hazır</string>
     <string name="local_models_status_unavailable">Henüz indirilemiyor</string>
-    <string name="local_models_status_not_installed">İndirilmedi</string>
+    <string name="local_models_status_not_installed">Yüklü değil</string>
     <string name="local_models_status_verifying">SHA-256 doğrulanıyor…</string>
     <string name="local_models_status_incompatible">Çalışma zamanı v%1$s gerekli</string>
     <string name="local_models_action_download">İndir</string>
     <string name="local_models_action_cancel">İptal</string>
     <string name="local_models_action_delete">Sil</string>
+    <string name="local_models_usage">Japonca manga metinlerini cihazda tanımak için algılama ve OCR modellerini yükleyin. Çeviri için çevrimiçi hizmet gerekir.</string>
+    <string name="local_models_action_import">Modeli içe aktar</string>
+    <string name="local_models_status_failed">Yükleme başarısız. Bağlantıyı, model paketini ve boş alanı kontrol edip tekrar deneyin.</string>
+    <string name="local_models_confirm_delete">%1$s silinsin mi?</string>
+    <string name="local_models_release_sources">Modeller GitHub Releases üzerinden, OCR sözlüğü ise Hugging Face üzerinden indirilir. Tam yerel paketler çevrimdışı içe aktarılabilir.</string>
 </resources>

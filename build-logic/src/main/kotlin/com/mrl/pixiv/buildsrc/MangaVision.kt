@@ -1,0 +1,58 @@
+package com.mrl.pixiv.buildsrc
+
+import org.gradle.api.Project
+import org.gradle.api.file.Directory
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Provider
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.Exec
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.kotlin.dsl.register
+
+/** 不同变体共用源码、Python 环境和同架构的原生构建目录。 */
+abstract class MangaVisionBuildLock : BuildService<BuildServiceParameters.None>
+
+abstract class BuildMangaVision : Exec() {
+    @get:OutputDirectory
+    abstract val libraries: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val notices: DirectoryProperty
+}
+
+/** 权重按需获取。打包时只编译当前目标需要的精简 ORT 运行库与 JNI 桥。 */
+fun Project.registerMangaVisionBuild(
+    name: String = "buildMangaVision",
+    androidSdk: Provider<Directory>? = null,
+    androidNdk: Provider<Directory>? = null,
+) = tasks.register<BuildMangaVision>(name) {
+    group = "build"
+    usesService(gradle.sharedServices.registerIfAbsent("mangaVisionBuild", MangaVisionBuildLock::class.java) {
+        maxParallelUsages.set(1)
+    })
+    val source = rootProject.layout.projectDirectory.dir("native/manga-vision")
+    val cache = rootProject.layout.buildDirectory.dir("manga-vision")
+    val windows = System.getProperty("os.name").startsWith("Windows")
+    val target = if (androidSdk == null) "desktop" else "android"
+    val python = providers.gradleProperty("mangaVisionPython").orElse(if (windows) "python" else "python3")
+    inputs.files(source.asFileTree.matching {
+        include("build.py", "CMakeLists.txt", "vision.cpp", "visual.config", "requirements.txt")
+    }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("target", target)
+    inputs.property("host", System.getProperty("os.name") + "-" + System.getProperty("os.arch"))
+    inputs.property("python", python)
+    if (androidNdk != null) inputs.file(androidNdk.map { it.file("source.properties") })
+
+    doFirst {
+        commandLine(
+            python.get(), source.file("build.py").asFile, target,
+            "--libs", libraries.get().asFile, "--notices", notices.get().asFile,
+            "--cache", cache.get().asFile,
+        )
+        if (androidSdk != null && androidNdk != null) {
+            args("--sdk", androidSdk.get().asFile, "--ndk", androidNdk.get().asFile)
+        }
+    }
+}

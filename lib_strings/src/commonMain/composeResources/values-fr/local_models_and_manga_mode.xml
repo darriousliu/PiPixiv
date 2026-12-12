@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">Pré-détecte des cadres numérotés en local en mode VLM pour limiter le décalage des bulles</string>
     <string name="manga_error_local_ocr_unavailable">L’OCR locale est indisponible. Vérifiez les modèles dans les paramètres de traduction par IA.</string>
     <string name="manga_error_page_not_cached">Cette image est indisponible hors ligne. Ouvrez l’original en ligne, puis réessayez.</string>
-    <string name="local_models_group_title">Modèles locaux et moteur visuel</string>
+    <string name="local_models_group_title">Reconnaissance des mangas</string>
     <string name="local_models_runtime_label">Moteur : %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Prêt</string>
     <string name="local_models_status_unavailable">Téléchargement pas encore disponible</string>
-    <string name="local_models_status_not_installed">Non téléchargé</string>
+    <string name="local_models_status_not_installed">Non installé</string>
     <string name="local_models_status_verifying">Vérification SHA-256…</string>
     <string name="local_models_status_incompatible">Requiert le moteur v%1$s</string>
     <string name="local_models_action_download">Télécharger</string>
     <string name="local_models_action_cancel">Annuler</string>
     <string name="local_models_action_delete">Supprimer</string>
+    <string name="local_models_usage">Installez les modèles de détection et d’OCR pour reconnaître le texte des mangas japonais sur cet appareil. La traduction nécessite un service en ligne.</string>
+    <string name="local_models_action_import">Importer le modèle</string>
+    <string name="local_models_status_failed">Échec de l’installation. Vérifiez la connexion, le fichier du modèle et l’espace disponible, puis réessayez.</string>
+    <string name="local_models_confirm_delete">Supprimer %1$s ?</string>
+    <string name="local_models_release_sources">Les modèles proviennent de GitHub Releases et le vocabulaire OCR de Hugging Face. Les paquets locaux complets peuvent être importés hors ligne.</string>
 </resources>

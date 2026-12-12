@@ -154,12 +154,13 @@ class MangaTranslationCoordinator internal constructor(
     private val imageLoader: MangaPageImageLoader,
     private val vlmService: MangaVlmTranslationService,
     private val repository: MangaTranslationRepository,
-    private val localOcrEngine: LocalMangaOcrEngine = UnavailableLocalMangaOcrEngine(),
+    private val localOcrEngine: LocalMangaOcrEngine = UnavailableLocalMangaOcrEngine,
     private val onlineTextTranslator: MangaOnlineTextTranslator? = null,
     private val imageCodec: PlatformImageCodec = DefaultPlatformImageCodec,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     /** 当前设备是否具备可用的端侧漫画检测/OCR 能力（供界面展示 M2 / SoM 可用状态）。 */
+    val localOcrAvailability = localOcrEngine.availability
     val isLocalOcrAvailable: Boolean
         get() = localOcrEngine.isReady() && onlineTextTranslator != null
 
@@ -425,10 +426,8 @@ class MangaTranslationCoordinator internal constructor(
             dimensions.heightToWidthRatio > MangaVlmTranslationService.LONG_STRIP_ASPECT_THRESHOLD
         val somAnchors = if (!isLongStrip && useLocalSomAnchors && localOcrEngine.isReady()) {
             runCatching {
-                val (detected, _) = MangaLongStripSlicer.detectAndRecognizePage(
-                    imageBytes = imageBytes,
-                    imageCodec = imageCodec,
-                    ocrEngine = localOcrEngine,
+                val detected = MangaLongStripSlicer.filterAndSortDetectedBlocks(
+                    blocks = localOcrEngine.detect(imageBytes),
                     readingDirection = readingDirection,
                     requireNonEmptyText = false,
                 )
@@ -476,7 +475,7 @@ class MangaTranslationCoordinator internal constructor(
         val textTranslator = checkNotNull(onlineTextTranslator) {
             "MangaOnlineTextTranslator is not configured."
         }
-        val (detectedBlocks, isLongStrip) = MangaLongStripSlicer.detectAndRecognizePage(
+        val (detectedBlocks, isLongStrip, isSpread) = MangaLongStripSlicer.detectAndRecognizePage(
             imageBytes = imageBytes,
             imageCodec = imageCodec,
             ocrEngine = localOcrEngine,
@@ -487,6 +486,7 @@ class MangaTranslationCoordinator internal constructor(
             imageBytes = imageBytes,
             detectedBlocks = detectedBlocks,
             isLongStrip = isLongStrip,
+            isSpread = isSpread,
             targetLanguageTag = targetLanguage,
             config = config,
             readingDirection = readingDirection,

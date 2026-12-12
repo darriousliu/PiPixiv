@@ -304,7 +304,9 @@ internal fun PictureScreen(
     val mangaImageBaker = remember {
         runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
     }
-    val isLocalOcrAvailable = mangaCoordinator?.isLocalOcrAvailable == true
+    val isLocalOcrAvailable = mangaCoordinator?.let {
+        it.localOcrAvailability.collectAsState(it.isLocalOcrAvailable).value
+    } ?: false
     val mangaMode = mangaSettings.availableMode(isLocalOcrAvailable)
     val mangaStates = if (mangaCoordinator != null) {
         mangaCoordinator.pageStates.collectAsState().value
@@ -596,7 +598,7 @@ internal fun PictureScreen(
         val imageUrl = getOriginalUrl(pageIdx)?.takeIf { it.isNotBlank() } ?: return
         val key = MangaPageTaskKey(illust.id, pageIdx, mangaTargetLanguage)
         val translated = mangaStates[key] as? MangaPageTranslationState.Translated ?: return
-        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload.blocks, mangaReadingDirection)
+        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload, mangaReadingDirection)
         if (blocks.none { it.rect?.isValid == true && it.translatedText.isNotBlank() }) {
             ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
             return
@@ -780,9 +782,9 @@ internal fun PictureScreen(
                 val pageMangaKey = MangaPageTaskKey(illust.id, index, mangaTargetLanguage)
                 val pageMangaState = mangaStates[pageMangaKey]
                 val pageTranslated = pageMangaState as? MangaPageTranslationState.Translated
-                val pageOrderedBlocks = remember(pageTranslated?.payload?.blocks, mangaReadingDirection) {
+                val pageOrderedBlocks = remember(pageTranslated?.payload, mangaReadingDirection) {
                     pageTranslated?.let {
-                        ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload.blocks, mangaReadingDirection)
+                        ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload, mangaReadingDirection)
                     }.orEmpty()
                 }
                 val showPageOverlay = pageTranslated != null &&
@@ -1195,8 +1197,8 @@ internal fun PictureScreen(
         val listKey = MangaPageTaskKey(illust.id, activeListPage, mangaTargetLanguage)
         val listTranslated = mangaStates[listKey] as? MangaPageTranslationState.Translated
         if (listTranslated != null) {
-            val orderedBlocks = remember(listTranslated.payload.blocks, mangaReadingDirection) {
-                ComicBubbleSurfaceAnalyzer.reorderBlocks(listTranslated.payload.blocks, mangaReadingDirection)
+            val orderedBlocks = remember(listTranslated.payload, mangaReadingDirection) {
+                ComicBubbleSurfaceAnalyzer.reorderBlocks(listTranslated.payload, mangaReadingDirection)
             }
             ModalBottomSheet(onDismissRequest = { mangaListPageIndex = null }) {
                 MangaTranslationListContent(

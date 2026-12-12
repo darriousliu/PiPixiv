@@ -1,7 +1,9 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.mrl.pixiv.buildsrc.BuildMangaVision
 import com.mrl.pixiv.buildsrc.CopyApk
 import com.mrl.pixiv.buildsrc.configureCrashlyticsMappingUpload
 import com.mrl.pixiv.buildsrc.registerFossDependencyCheck
+import com.mrl.pixiv.buildsrc.registerMangaVisionBuild
 import io.sentry.android.gradle.extensions.SentryPluginExtension
 import org.gradle.internal.extensions.stdlib.capitalized
 
@@ -97,6 +99,14 @@ android {
 
 androidComponents {
     onVariants { variant ->
+        val visionBuild = registerMangaVisionBuild(
+            name = "build${variant.name.capitalized()}MangaVision",
+            androidSdk = sdkComponents.sdkDirectory,
+            androidNdk = sdkComponents.ndkDirectory,
+        )
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::libraries)
+        variant.sources.assets?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::notices)
+
         if (variant.name.contains("debug", true)) return@onVariants
         // create a task that will be responsible for copying the APKs
         val copyTask = project.tasks.register<CopyApk>("copyApksFor${variant.name.capitalized()}") {

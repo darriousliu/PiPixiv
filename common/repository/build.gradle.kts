@@ -13,7 +13,15 @@ kotlin {
         }
     }
 
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
+        val androidJvmMain = create("androidJvmMain") {
+            dependsOn(commonMain.get())
+        }
+        androidMain.get().dependsOn(androidJvmMain)
+        jvmMain.get().dependsOn(androidJvmMain)
+
         commonMain.dependencies {
             implementation(project(":lib_strings"))
             implementation(project(":common:ai"))

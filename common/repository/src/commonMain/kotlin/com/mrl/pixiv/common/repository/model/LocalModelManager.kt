@@ -1,17 +1,24 @@
 package com.mrl.pixiv.common.repository.model
 
 import co.touchlab.kermit.Logger
+import com.mrl.pixiv.common.data.Constants
+import com.mrl.pixiv.common.data.translation.LocalModelFile
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
 import com.mrl.pixiv.common.data.translation.LocalModelKind
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
+import com.mrl.pixiv.common.data.translation.LocalModelVocabulary
 import com.mrl.pixiv.common.data.translation.compareLocalRuntimeVersion
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.network.configureNetworkProxy
 import com.mrl.pixiv.common.network.httpEngineFactory
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.util.resolveLocalModelsRootDir
+import io.github.vinceglb.filekit.PlatformFile
+import io.github.vinceglb.filekit.source
+import io.github.vinceglb.filekit.startAccessingSecurityScopedResource
+import io.github.vinceglb.filekit.stopAccessingSecurityScopedResource
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.prepareGet
@@ -24,25 +31,34 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
 import okio.Buffer
 import okio.FileSystem
 import okio.HashingSink
+import okio.HashingSource
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.SYSTEM
 import okio.buffer
 import okio.use
 import org.koin.core.annotation.Single
+
+/** 两个专用模型包都通过校验后才允许创建本地推理会话。 */
+internal data class MangaModelFiles(val detector: String, val ocr: String, val version: String)
 
 /** 返回当前平台端侧推理运行时能力与版本号。 */
 internal expect fun platformLocalModelRuntimeInfo(): LocalModelRuntimeInfo
@@ -51,7 +67,7 @@ internal expect fun platformLocalModelRuntimeInfo(): LocalModelRuntimeInfo
  * 跨平台端侧模型下载、校验与内存生命周期管理器。
  *
  * - 存储目录由 [resolveLocalModelsRootDir] 保证排除云备份（Android `noBackupFilesDir/ml_models/`、iOS `Application Support/ml_models` + `isExcludedFromBackup`）；
- * - 校验 `runtimeFormat` 与 `minRuntimeVersion`，避免精简 ORT / MNN 运行时加载含未编入算子的新模型；
+ * - 校验运行时格式与最低版本，避免精简 ORT 加载含未编入算子的新模型。
  * - 流式写入 `.part` 临时文件并同步计算 SHA-256，校验通过后原子替换正式文件，支持主/备地址容灾；
  * - 集中分发内存告警通知，释放闲置或常驻端侧推理会话。
  */
@@ -90,29 +106,49 @@ class LocalModelManager internal constructor(
         refreshStates()
     }
 
-    /** 刷新清单内全部模型的本地安装状态与运行时兼容性状态。 */
-    fun refreshStates() {
-        val next = buildMap {
-            catalog.forEach { spec ->
-                put(spec.id, inspectSpecState(spec))
+    /** 重启后在后台验证已安装文件，不能用文件长度代替完整性校验。 */
+    private fun refreshStates() {
+        catalog.forEach { spec ->
+            val state = inspectSpecState(spec)
+            setState(spec.id, state)
+            if (state == LocalModelInstallState.Verifying) {
+                launchInstall(spec, state) {
+                    val digest = fileDigest(targetFilePath(spec))
+                    val official = digest == spec.sha256
+                    check(official || digest == spec.localPackage?.sha256) { "SHA-256 mismatch" }
+                    if (official) spec.vocabulary?.let { vocab ->
+                        check(validVocabulary(modelDirPath(spec) / VOCAB_FILE, vocab)) { "Invalid OCR vocabulary" }
+                    }
+                    installedState(spec, digest)
+                }
             }
         }
-        _states.value = next
     }
 
-    /** 查询某个已安装模型文件的绝对路径；未安装或不兼容时返回 null。 */
-    fun installedModelPath(modelId: String): String? {
-        val current = _states.value[modelId] as? LocalModelInstallState.Installed
-        if (current != null) return current.localPath
-        val spec = catalog.firstOrNull { it.id == modelId } ?: return null
-        val inspected = inspectSpecState(spec)
-        _states.update { it + (modelId to inspected) }
-        return (inspected as? LocalModelInstallState.Installed)?.localPath
+    private suspend fun fileDigest(path: Path): String {
+        val hash = HashingSource.sha256(fileSystem.source(path))
+        hash.use { input ->
+            val buffer = Buffer()
+            while (input.read(buffer, DOWNLOAD_BUFFER_SIZE.toLong()) != -1L) {
+                currentCoroutineContext().ensureActive()
+                buffer.clear()
+            }
+        }
+        return hash.hash.hex()
     }
 
-    /** 按业务类型返回首个已安装的模型绝对路径。 */
-    fun firstInstalledPathFor(kind: LocalModelKind): String? {
-        return catalog.firstOrNull { it.kind == kind }?.let { installedModelPath(it.id) }
+    private suspend fun validVocabulary(path: Path, vocabulary: LocalModelVocabulary): Boolean =
+        fileSystem.metadataOrNull(path)?.size == vocabulary.file.sizeBytes &&
+                fileDigest(path) == vocabulary.file.sha256
+
+    fun installedModelPath(modelId: String): String? =
+        (_states.value[modelId] as? LocalModelInstallState.Installed)?.localPath
+
+    internal fun mangaModels(): MangaModelFiles? {
+        val states = _states.value
+        val detector = states[MODEL_ID_COMIC_DETECTOR] as? LocalModelInstallState.Installed ?: return null
+        val ocr = states[MODEL_ID_MANGA_OCR] as? LocalModelInstallState.Installed ?: return null
+        return MangaModelFiles(detector.localPath, ocr.localPath, detector.installedVersion + "-" + ocr.installedVersion)
     }
 
     /** 统计本地已下载模型占用的总字节数（不含零体积系统内置项）。 */
@@ -122,71 +158,84 @@ class LocalModelManager internal constructor(
         }
     }
 
-    /** 下载并验证指定端侧模型（自动校验运行时版本、主/备链接回退与 SHA-256 完整性）。 */
     fun downloadModel(modelId: String) {
-        val spec = catalog.firstOrNull { it.id == modelId } ?: return
-        val state = inspectSpecState(spec)
-        if (state != LocalModelInstallState.NotInstalled) {
-            setState(modelId, state)
-            return
+        val spec = installable(modelId) ?: return
+        if (spec.primaryUrl.isBlank()) return
+        launchInstall(spec, LocalModelInstallState.Downloading(0L, spec.sizeBytes)) {
+            performDownloadAndVerify(spec)
         }
-        synchronized(lock) {
-            if (activeDownloads[modelId]?.isActive == true) return
-            setState(modelId, LocalModelInstallState.Downloading(bytesRead = 0L, totalBytes = spec.sizeBytes))
-            val job = scope.launch {
+    }
+
+    /** 本地导入与下载复用同一份锁定清单，不信任用户提供的文件名或 ZIP 内容。 */
+    fun importModel(modelId: String, file: PlatformFile) {
+        val spec = installable(modelId) ?: return
+        launchInstall(spec, LocalModelInstallState.Downloading(0L, spec.sizeBytes)) {
+            val access = file.startAccessingSecurityScopedResource()
+            try {
+                file.source().buffered().use { input ->
+                    val digest = writeVerified(
+                        spec, targetFilePath(spec), spec.sizeBytes, spec.sha256, spec.localPackage,
+                    ) { bytes -> input.readAtMostTo(bytes) }
+                    installedState(spec, digest)
+                }
+            } finally {
+                if (access) file.stopAccessingSecurityScopedResource()
+            }
+        }
+    }
+
+    private fun installable(modelId: String): LocalModelSpec? {
+        val state = _states.value[modelId]
+        if (state != LocalModelInstallState.NotInstalled && state !is LocalModelInstallState.Failed) return null
+        return catalog.firstOrNull { it.id == modelId }
+    }
+
+    private fun launchInstall(
+        spec: LocalModelSpec,
+        initial: LocalModelInstallState,
+        block: suspend () -> LocalModelInstallState.Installed,
+    ) {
+        val job = synchronized(lock) {
+            if (spec.id in activeDownloads) return
+            setState(spec.id, initial)
+            scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    val installed = performDownloadAndVerify(spec)
-                    setState(modelId, installed)
+                    setState(spec.id, block())
                 } catch (cancelled: CancellationException) {
-                    setState(modelId, inspectSpecState(spec))
+                    setState(spec.id, LocalModelInstallState.NotInstalled)
                     throw cancelled
-                } catch (error: Throwable) {
-                    Logger.w(error, tag = "LocalModelManager") {
-                        "Failed to download local model ${spec.id}"
-                    }
-                    setState(
-                        modelId,
-                        LocalModelInstallState.Failed(error.message ?: "Download failed"),
-                    )
-                } finally {
-                    synchronized(lock) {
-                        if (activeDownloads[modelId] === coroutineContext[Job]) {
-                            activeDownloads.remove(modelId)
-                        }
-                    }
+                } catch (error: Exception) {
+                    Logger.w(error, tag = "LocalModelManager") { "Model verification failed: ${spec.id}" }
+                    setState(spec.id, LocalModelInstallState.Failed(error.message.orEmpty()))
+                }
+            }.also { activeDownloads[spec.id] = it }
+        }
+        job.invokeOnCompletion { cause ->
+            synchronized(lock) {
+                activeDownloads.remove(spec.id)
+                if (cause is CancellationException && _states.value[spec.id] is LocalModelInstallState.Downloading) {
+                    setState(spec.id, LocalModelInstallState.NotInstalled)
                 }
             }
-            activeDownloads[modelId] = job
         }
+        job.start()
     }
 
-    /** 取消正在进行中的模型下载并清理残留 `.part` 文件。 */
+    /** 写入任务负责清理临时文件，防止取消时与下一次导入交叉写入。 */
     fun cancelDownload(modelId: String) {
-        val job = synchronized(lock) { activeDownloads.remove(modelId) }
-        job?.cancel()
-        val spec = catalog.firstOrNull { it.id == modelId } ?: return
-        val partPath = partFilePath(spec)
-        try {
-            if (fileSystem.exists(partPath)) fileSystem.delete(partPath)
-        } catch (_: Throwable) {
-            // 取消下载清理临时文件失败不影响状态回滚。
-        }
-        setState(modelId, inspectSpecState(spec))
+        synchronized(lock) { activeDownloads[modelId] }?.cancel()
     }
 
-    /** 删除已安装的指定模型文件并释放对应运行时会话。 */
     suspend fun deleteModel(modelId: String) {
-        cancelDownload(modelId)
         val spec = catalog.firstOrNull { it.id == modelId } ?: return
         if (spec.runtimeFormat == LocalModelRuntimeFormat.SYSTEM_NATIVE) return
+        synchronized(lock) { activeDownloads[modelId] }?.cancelAndJoin()
         withContext(ioDispatcher) {
             val dir = modelDirPath(spec)
-            if (fileSystem.exists(dir)) {
-                fileSystem.deleteRecursively(dir)
-            }
+            if (fileSystem.exists(dir)) fileSystem.deleteRecursively(dir)
+            setState(modelId, LocalModelInstallState.NotInstalled)
+            onMemoryPressure()
         }
-        onMemoryPressure()
-        setState(modelId, inspectSpecState(spec))
     }
 
     /** 注册内存告警释放监听（供端侧检测和 OCR 推理会话释放常驻内存）。 */
@@ -232,19 +281,24 @@ class LocalModelManager internal constructor(
         val incompatibility = checkRuntimeCompatibility(spec)
         if (incompatibility != null) return incompatibility
 
-        // 只有正式发布、具备完整校验值的视觉制品才允许检查安装状态或下载。
-        if (spec.primaryUrl.isBlank() || spec.sha256.isBlank() || spec.sizeBytes <= 0L) {
-            return LocalModelInstallState.Unavailable
+        if (spec.sha256.length != 64 || spec.sizeBytes <= 0L) return LocalModelInstallState.Unavailable
+        val size = fileSystem.metadataOrNull(targetFilePath(spec))?.size
+        return if (size != null && (size == spec.sizeBytes || size == spec.localPackage?.sizeBytes)) {
+            LocalModelInstallState.Verifying
+        } else {
+            LocalModelInstallState.NotInstalled
         }
+    }
 
-        val target = targetFilePath(spec)
-        if (!fileSystem.exists(target)) return LocalModelInstallState.NotInstalled
-        val metadata = fileSystem.metadataOrNull(target)
-        val size = metadata?.size ?: 0L
-        if (size != spec.sizeBytes) return LocalModelInstallState.NotInstalled
+    private fun installedState(spec: LocalModelSpec, digest: String): LocalModelInstallState.Installed {
+        val size = if (digest == spec.sha256) {
+            spec.sizeBytes + (spec.vocabulary?.file?.sizeBytes ?: 0L)
+        } else {
+            checkNotNull(spec.localPackage).sizeBytes
+        }
         return LocalModelInstallState.Installed(
-            localPath = target.toString(),
-            installedVersion = spec.version,
+            localPath = targetFilePath(spec).toString(),
+            installedVersion = spec.version + "-" + digest.take(12),
             sizeBytes = size,
         )
     }
@@ -286,80 +340,82 @@ class LocalModelManager internal constructor(
         spec: LocalModelSpec,
         url: String,
     ): LocalModelInstallState.Installed {
-        val modelDir = modelDirPath(spec)
-        val partPath = partFilePath(spec)
-        val finalPath = targetFilePath(spec)
-        fileSystem.createDirectories(modelDir)
-        if (fileSystem.exists(partPath)) {
-            fileSystem.delete(partPath)
-        }
+        // 先完成上游词表的校验，避免在尚未关闭的大文件响应内嵌套网络请求。
+        spec.vocabulary?.let { ensureVocabulary(spec, it) }
+        downloadFile(spec, url, spec.sizeBytes, targetFilePath(spec), spec.sha256)
+        return installedState(spec, spec.sha256)
+    }
 
-        var downloadedBytes = 0L
-        var actualSha256 = ""
+    private suspend fun ensureVocabulary(spec: LocalModelSpec, vocabulary: LocalModelVocabulary) {
+        val path = modelDirPath(spec) / VOCAB_FILE
+        if (!validVocabulary(path, vocabulary)) {
+            downloadFile(spec, vocabulary.url, vocabulary.file.sizeBytes, path, vocabulary.file.sha256)
+        }
+    }
+
+    private suspend fun downloadFile(
+        spec: LocalModelSpec,
+        url: String,
+        size: Long,
+        target: Path,
+        sha256: String,
+    ) {
+        withHttpClient { client ->
+            client.prepareGet(url).execute { response ->
+                check(response.status.isSuccess()) { "HTTP ${response.status.value}" }
+                response.contentLength()?.let { check(it == size) { "Unexpected download size" } }
+                val channel = response.bodyAsChannel()
+                writeVerified(spec, target, size, sha256) { bytes -> channel.readAvailable(bytes, 0, bytes.size) }
+            }
+        }
+    }
+
+    private suspend fun writeVerified(
+        spec: LocalModelSpec,
+        target: Path,
+        size: Long,
+        sha256: String,
+        localPackage: LocalModelFile? = null,
+        read: suspend (ByteArray) -> Int,
+    ): String {
+        val dir = modelDirPath(spec)
+        fileSystem.createDirectories(dir)
+        val partPath = dir / (target.name + ".part")
+        val limit = maxOf(size, localPackage?.sizeBytes ?: 0L)
         try {
-            withHttpClient { client ->
-                client.prepareGet(url).execute { response ->
-                    check(response.status.isSuccess()) {
-                        "HTTP ${response.status.value} while downloading ${spec.id}"
-                    }
-                    val totalBytes = response.contentLength()?.takeIf { it > 0L } ?: spec.sizeBytes
-                    val channel = response.bodyAsChannel()
-                    val rawSink = fileSystem.sink(partPath)
-                    val hashingSink = HashingSink.sha256(rawSink)
-                    hashingSink.buffer().use { bufferedSink ->
-                        val chunk = ByteArray(DOWNLOAD_BUFFER_SIZE)
-                        val okioBuffer = Buffer()
-                        while (!channel.isClosedForRead) {
-                            val read = channel.readAvailable(chunk, 0, chunk.size)
-                            if (read <= 0) break
-                            okioBuffer.write(chunk, 0, read)
-                            bufferedSink.write(okioBuffer, read.toLong())
-                            downloadedBytes += read
-                            setState(
-                                spec.id,
-                                LocalModelInstallState.Downloading(
-                                    bytesRead = downloadedBytes,
-                                    totalBytes = totalBytes,
-                                ),
-                            )
-                        }
-                        bufferedSink.flush()
-                    }
-                    actualSha256 = hashingSink.hash.hex().lowercase()
+            val hash = HashingSink.sha256(fileSystem.sink(partPath))
+            var count = 0L
+            hash.buffer().use { output ->
+                val bytes = ByteArray(DOWNLOAD_BUFFER_SIZE)
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val length = read(bytes)
+                    if (length < 0) break
+                    if (length == 0) continue
+                    check(length <= limit - count) { "Unexpected model size" }
+                    output.write(bytes, 0, length)
+                    count += length
+                    setState(spec.id, LocalModelInstallState.Downloading(count, limit))
                 }
             }
-
             setState(spec.id, LocalModelInstallState.Verifying)
-            val expectedSha = spec.sha256.trim().lowercase()
-            if (actualSha256 != expectedSha) {
-                throw IllegalStateException(
-                    "SHA-256 mismatch for ${spec.id}: expected $expectedSha, got $actualSha256",
-                )
-            }
-            if (fileSystem.exists(finalPath)) {
-                fileSystem.delete(finalPath)
-            }
-            fileSystem.atomicMove(partPath, finalPath)
-            return LocalModelInstallState.Installed(
-                localPath = finalPath.toString(),
-                installedVersion = spec.version,
-                sizeBytes = downloadedBytes,
-            )
-        } catch (error: Throwable) {
-            try {
-                if (fileSystem.exists(partPath)) fileSystem.delete(partPath)
-            } catch (_: Throwable) {
-                // 失败清理临时文件异常不掩盖原始下载错误。
-            }
-            throw error
+            val digest = hash.hash.hex()
+            val official = digest == sha256 && count == size
+            val local = localPackage != null && digest == localPackage.sha256 && count == localPackage.sizeBytes
+            check(official || local) { "SHA-256 mismatch for ${spec.id}" }
+            // 从文件选择器导入发布版的纯模型包时才需要补齐词表，完整本地包无需联网。
+            if (official && localPackage != null) spec.vocabulary?.let { ensureVocabulary(spec, it) }
+            currentCoroutineContext().ensureActive()
+            fileSystem.atomicMove(partPath, target)
+            return digest
+        } finally {
+            fileSystem.delete(partPath, mustExist = false)
         }
     }
 
     private fun modelDirPath(spec: LocalModelSpec): Path = rootDirProvider() / spec.id
 
     private fun targetFilePath(spec: LocalModelSpec): Path = modelDirPath(spec) / spec.fileName
-
-    private fun partFilePath(spec: LocalModelSpec): Path = modelDirPath(spec) / "${spec.fileName}.part"
 
     private fun setState(modelId: String, state: LocalModelInstallState) {
         _states.update { it + (modelId to state) }
@@ -369,6 +425,7 @@ class LocalModelManager internal constructor(
         const val MODEL_ID_APPLE_VISION_OCR = "apple-vision-system-ocr"
         const val MODEL_ID_COMIC_DETECTOR = "ogkalu-comic-text-detector-v2"
         const val MODEL_ID_MANGA_OCR = "kha-white-manga-ocr-base"
+        private const val VOCAB_FILE = "vocab.txt"
         private const val DOWNLOAD_BUFFER_SIZE = 32 * 1024
     }
 }
@@ -391,43 +448,45 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
             license = "System",
         )
     }
-    val preferredVisualFormat = when {
-        LocalModelRuntimeFormat.CORE_ML_PACKAGE in runtimeInfo.supportedFormats ->
-            LocalModelRuntimeFormat.CORE_ML_PACKAGE
-        LocalModelRuntimeFormat.MNN in runtimeInfo.supportedFormats ->
-            LocalModelRuntimeFormat.MNN
-        else -> LocalModelRuntimeFormat.ORT_MINIMAL
+    val coreMl = LocalModelRuntimeFormat.CORE_ML_PACKAGE in runtimeInfo.supportedFormats
+    val format = if (coreMl) LocalModelRuntimeFormat.CORE_ML_PACKAGE else LocalModelRuntimeFormat.ORT_MINIMAL
+    fun spec(id: String, kind: LocalModelKind, title: String, archive: MangaModelArchive): LocalModelSpec {
+        val release = MangaModelRelease.archives[archive.file]
+        val file = release ?: archive
+        val source = if (release == null) "" else {
+            "${Constants.GITHUB_RELEASE_URL}/download/${MangaModelRelease.tag}/${file.file}"
+        }
+        return LocalModelSpec(
+            id = id,
+            kind = kind,
+            displayName = title,
+            version = "1.0.0",
+            runtimeFormat = format,
+            minRuntimeVersion = if (coreMl) "1.0.0" else "1.32.0",
+            sizeBytes = file.bytes,
+            sha256 = file.sha256,
+            fileName = file.file,
+            primaryUrl = source,
+            localPackage = release?.let { LocalModelFile(archive.bytes, archive.sha256) },
+            vocabulary = if (release != null && kind == LocalModelKind.MANGA_OCR) {
+                LocalModelVocabulary(
+                    MangaModelRelease.vocabUrl,
+                    LocalModelFile(MangaModelRelease.vocabBytes, MangaModelRelease.vocabSha256),
+                )
+            } else null,
+        )
     }
-    val visualExt = when (preferredVisualFormat) {
-        LocalModelRuntimeFormat.CORE_ML_PACKAGE -> "mlpackage.zip"
-        LocalModelRuntimeFormat.MNN -> "mnn"
-        else -> "ort"
-    }
-    items += LocalModelSpec(
-        id = LocalModelManager.MODEL_ID_COMIC_DETECTOR,
-        kind = LocalModelKind.MANGA_DETECTOR,
-        displayName = "Comic Text & Bubble Detector (RT-DETR-v2)",
-        version = "1.0.0",
-        runtimeFormat = preferredVisualFormat,
-        minRuntimeVersion = "1.0.0",
-        sizeBytes = 0L,
-        sha256 = "",
-        fileName = "comic_detector_int8.$visualExt",
-        primaryUrl = "",
-        license = "Apache-2.0",
+    items += spec(
+        LocalModelManager.MODEL_ID_COMIC_DETECTOR,
+        LocalModelKind.MANGA_DETECTOR,
+        if (coreMl) "Comic Text Detector · RT-DETRv2 R50" else "Comic Text Detector · RT-DETRv2 S",
+        if (coreMl) MangaModelCatalog.coreMlDetector else MangaModelCatalog.ortDetector,
     )
-    items += LocalModelSpec(
-        id = LocalModelManager.MODEL_ID_MANGA_OCR,
-        kind = LocalModelKind.MANGA_OCR,
-        displayName = "Manga-OCR Base (INT8)",
-        version = "1.0.0",
-        runtimeFormat = preferredVisualFormat,
-        minRuntimeVersion = "1.0.0",
-        sizeBytes = 0L,
-        sha256 = "",
-        fileName = "manga_ocr_int8.$visualExt",
-        primaryUrl = "",
-        license = "Apache-2.0",
+    items += spec(
+        LocalModelManager.MODEL_ID_MANGA_OCR,
+        LocalModelKind.MANGA_OCR,
+        "Manga OCR · INT8",
+        if (coreMl) MangaModelCatalog.coreMlOcr else MangaModelCatalog.ortOcr,
     )
     return items
 }
