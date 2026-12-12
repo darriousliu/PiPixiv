@@ -7,8 +7,6 @@ import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.strings.webview_runtime_required
 import com.mrl.pixiv.strings.webview_runtime_required_linux
 import dev.nucleusframework.webview.web.NativeWebView
-import dev.nucleusframework.webview.web.linux.LinuxWebKitNativeWebView
-import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.lang.foreign.Arena
@@ -47,14 +45,13 @@ private val REG_GET_VALUE_W_DESCRIPTOR = FunctionDescriptor.of(
 private val expectedRuntimeCreationTokens = listOf(
     "Failed to create WebView2",
     "Failed to create WebKitWebView",
-    "compose_webview_windows native library is not available",
-    "compose_webview_linux native library is not available",
+    "nucleus_webview native library is not available",
 )
 
 private val expectedNativeLinkTokens = listOf(
     "WebView2",
     "WebKit",
-    "compose_webview_",
+    "nucleus_webview",
 )
 
 internal enum class WindowsRegistryHive(val nativeHandle: Int) {
@@ -159,31 +156,18 @@ private fun webViewRuntimeUnavailableMessage(targetPlatform: Platform = platform
     }
 
 /**
- * 校验桌面端默认工厂返回的原生 WebView 实例类型，防止原生桥接加载失败时静默退化为空白占位视图。
- * Windows 首次组合可能尚未获取父窗口句柄（`parentHwnd == 0L`），因此仅在句柄就绪后校验 WebView2 实例；
- * Linux 不依赖 `parentHwnd`，始终要求返回 [LinuxWebKitNativeWebView]；其他平台不做专属校验。
+ * 默认工厂在原生后端不可用时返回空视图。仅 Windows 首次组合可能还在等待父窗口句柄，
+ * 此时由 Nucleus 在句柄就绪后重新创建视图。
  */
 internal fun validateDesktopLoginNativeWebView(
     targetPlatform: Platform,
     parentHwnd: Long,
     nativeWebView: NativeWebView,
-    isWindowsBackend: (NativeWebView) -> Boolean = { it is WindowsWebView2NativeWebView },
-    isLinuxBackend: (NativeWebView) -> Boolean = { it is LinuxWebKitNativeWebView },
 ): NativeWebView {
-    when (targetPlatform) {
-        Platform.Desktop.Windows -> {
-            if (parentHwnd != 0L && !isWindowsBackend(nativeWebView)) {
-                throw WebViewRuntimeUnavailableException("WebView2 native backend is unavailable")
-            }
-        }
-
-        Platform.Desktop.Linux -> {
-            if (!isLinuxBackend(nativeWebView)) {
-                throw WebViewRuntimeUnavailableException("WebKitGTK 4.1 native backend is unavailable")
-            }
-        }
-
-        else -> Unit
+    if (targetPlatform == Platform.Desktop.Windows && parentHwnd == 0L) return nativeWebView
+    if (!nativeWebView.isReady()) {
+        nativeWebView.destroy()
+        throw WebViewRuntimeUnavailableException(webViewRuntimeUnavailableMessage(targetPlatform))
     }
     return nativeWebView
 }
