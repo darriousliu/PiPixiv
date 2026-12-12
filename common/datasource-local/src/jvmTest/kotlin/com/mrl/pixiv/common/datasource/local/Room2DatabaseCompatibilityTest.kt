@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelReadingProgressEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
@@ -115,8 +116,36 @@ class Room2DatabaseCompatibilityTest {
                     150L,
                     database.aiUsageDao().getModelStat("OPENAI", "gpt-6-luna")?.totalTokens,
                 )
+                val mangaDao = database.mangaPageTranslationDao()
+                val mangaPage = MangaPageTranslationEntity(
+                    illustId = 500L,
+                    pageIndex = 0,
+                    targetLanguage = "zh-CN",
+                    mode = "VLM",
+                    provider = "OPENAI",
+                    model = "gpt-6-luna",
+                    configFingerprint = "fp",
+                    imageRevision = "2026/05/01/12/00/00",
+                    sourceImageWidth = 1000,
+                    sourceImageHeight = 1400,
+                    blocksJson = """{"version":1,"blocks":[]}""",
+                    updatedAtMillis = 400L,
+                    lastAccessedAtMillis = 400L,
+                )
+                mangaDao.upsert(mangaPage)
+                // 两种在线输入方式共用一条缓存，重译后只保留最近一次成功结果。
+                val retranslated = mangaPage.copy(mode = "OCR_ONLINE_TEXT")
+                mangaDao.upsert(retranslated)
+                assertEquals(listOf(retranslated), mangaDao.getForIllust(500L, "zh-CN"))
+                mangaDao.upsert(mangaPage.copy(pageIndex = 1, lastAccessedAtMillis = 500L))
+                mangaDao.upsert(mangaPage.copy(pageIndex = 2, lastAccessedAtMillis = 600L))
+                mangaDao.touchLastAccessed(500L, 0, "zh-CN", 700L)
+                mangaDao.pruneToLimit(2)
+                assertNotNull(mangaDao.get(500L, 0, "zh-CN"))
+                assertNull(mangaDao.get(500L, 1, "zh-CN"))
+                assertNotNull(mangaDao.get(500L, 2, "zh-CN"))
             }
-            assertDatabaseVersion(file, 13L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 
@@ -162,7 +191,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 13L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 

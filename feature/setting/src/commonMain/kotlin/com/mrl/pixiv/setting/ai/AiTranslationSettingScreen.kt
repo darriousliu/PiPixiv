@@ -2,7 +2,10 @@
 
 package com.mrl.pixiv.setting.ai
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -26,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -60,9 +64,14 @@ import com.mrl.pixiv.common.ai.validateAiEndpoint
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.data.translation.LocalModelInstallState
+import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
+import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
+import com.mrl.pixiv.common.data.translation.LocalModelSpec
 import com.mrl.pixiv.common.repository.AiTranslationDataRepository
 import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.common.repository.model.LocalModelManager
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -133,6 +142,16 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
+import com.mrl.pixiv.strings.local_models_action_cancel
+import com.mrl.pixiv.strings.local_models_action_delete
+import com.mrl.pixiv.strings.local_models_action_download
+import com.mrl.pixiv.strings.local_models_group_title
+import com.mrl.pixiv.strings.local_models_runtime_label
+import com.mrl.pixiv.strings.local_models_status_incompatible
+import com.mrl.pixiv.strings.local_models_status_installed
+import com.mrl.pixiv.strings.local_models_status_not_installed
+import com.mrl.pixiv.strings.local_models_status_unavailable
+import com.mrl.pixiv.strings.local_models_status_verifying
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
 import com.mrl.pixiv.strings.novel_story_bible_sequential
@@ -155,11 +174,14 @@ fun AiTranslationSettingScreen(
     modelCatalogService: AiModelCatalogService = koinInject(),
     gatewayDiscoveryService: AiGatewayDiscoveryService = koinInject(),
     translationDataRepository: AiTranslationDataRepository = koinInject(),
+    localModelManager: LocalModelManager = koinInject(),
 ) {
+    val scope = rememberCoroutineScope()
     val userPreference by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle()
     val dataSnapshot by translationDataRepository.observeSnapshot().collectAsStateWithLifecycle(
         initialValue = AiTranslationDataSnapshot(),
     )
+    val localModelStates by localModelManager.states.collectAsStateWithLifecycle()
 
     AiTranslationSettingContent(
         currentConfig = userPreference.aiTranslationConfig,
@@ -183,6 +205,14 @@ fun AiTranslationSettingScreen(
         probeLocalGateways = gatewayDiscoveryService::probeLocalhost,
         scanLanGateways = gatewayDiscoveryService::scanLan,
         dataSnapshot = dataSnapshot,
+        localModelRuntime = localModelManager.runtimeInfo,
+        localModelCatalog = localModelManager.catalog,
+        localModelStates = localModelStates,
+        onDownloadLocalModel = localModelManager::downloadModel,
+        onCancelLocalModelDownload = localModelManager::cancelDownload,
+        onDeleteLocalModel = { modelId ->
+            scope.launch { localModelManager.deleteModel(modelId) }
+        },
     )
 }
 
@@ -204,6 +234,12 @@ internal fun AiTranslationSettingContent(
     probeLocalGateways: suspend (AiProvider) -> List<DiscoveredAiGateway> = { emptyList() },
     scanLanGateways: (AiProvider) -> Flow<AiLanScanProgress> = { emptyFlow() },
     dataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
+    localModelRuntime: LocalModelRuntimeInfo? = null,
+    localModelCatalog: List<LocalModelSpec> = emptyList(),
+    localModelStates: Map<String, LocalModelInstallState> = emptyMap(),
+    onDownloadLocalModel: (String) -> Unit = {},
+    onCancelLocalModelDownload: (String) -> Unit = {},
+    onDeleteLocalModel: (String) -> Unit = {},
 ) {
     var editing by rememberSaveable { mutableStateOf<AiTranslationField?>(null) }
     var showPresetsSheet by rememberSaveable { mutableStateOf(false) }
@@ -421,6 +457,94 @@ internal fun AiTranslationSettingContent(
                             )
                         },
                     )
+                }
+            }
+
+            if (localModelRuntime != null && localModelCatalog.isNotEmpty()) {
+                SettingGroup(title = stringResource(RStrings.local_models_group_title)) {
+                    item {
+                        SettingRow(
+                            title = stringResource(
+                                RStrings.local_models_runtime_label,
+                                localModelRuntime.runtimeDisplayName,
+                                localModelRuntime.runtimeVersion,
+                            ),
+                            icon = ProjectIcons.Rounded.Storage,
+                        )
+                    }
+                    localModelCatalog.forEach { spec ->
+                        item {
+                            val state = localModelStates[spec.id] ?: LocalModelInstallState.NotInstalled
+                            val sizeLabel = spec.sizeBytes.takeIf { it > 0L }?.adaptiveFileSize1()
+                            val statusText = when (state) {
+                                LocalModelInstallState.Unavailable ->
+                                    stringResource(RStrings.local_models_status_unavailable)
+                                LocalModelInstallState.NotInstalled ->
+                                    stringResource(RStrings.local_models_status_not_installed)
+                                is LocalModelInstallState.Downloading ->
+                                    "${state.bytesRead.adaptiveFileSize1()} / ${state.totalBytes.coerceAtLeast(1L).adaptiveFileSize1()}"
+                                LocalModelInstallState.Verifying ->
+                                    stringResource(RStrings.local_models_status_verifying)
+                                is LocalModelInstallState.Installed ->
+                                    stringResource(RStrings.local_models_status_installed)
+                                is LocalModelInstallState.IncompatibleRuntime ->
+                                    stringResource(RStrings.local_models_status_incompatible, state.requiredVersion)
+                                is LocalModelInstallState.Failed -> state.message
+                            }
+                            val subtitle = listOfNotNull(
+                                sizeLabel,
+                                spec.license,
+                                statusText,
+                            ).joinToString(" · ")
+                            SettingRow(
+                                title = spec.displayName,
+                                icon = Icons.Rounded.Translate,
+                                supportingContent = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(text = subtitle)
+                                        if (state is LocalModelInstallState.Downloading) {
+                                            LinearProgressIndicator(
+                                                progress = { state.progress },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    }
+                                },
+                                trailingContent = {
+                                    when (state) {
+                                        LocalModelInstallState.NotInstalled,
+                                        is LocalModelInstallState.Failed,
+                                        -> {
+                                            if (spec.runtimeFormat != LocalModelRuntimeFormat.SYSTEM_NATIVE) {
+                                                TextButton(onClick = { onDownloadLocalModel(spec.id) }) {
+                                                    Text(text = stringResource(RStrings.local_models_action_download))
+                                                }
+                                            }
+                                        }
+
+                                        is LocalModelInstallState.Downloading -> {
+                                            TextButton(onClick = { onCancelLocalModelDownload(spec.id) }) {
+                                                Text(text = stringResource(RStrings.local_models_action_cancel))
+                                            }
+                                        }
+
+                                        is LocalModelInstallState.Installed -> {
+                                            if (spec.runtimeFormat != LocalModelRuntimeFormat.SYSTEM_NATIVE) {
+                                                TextButton(onClick = { onDeleteLocalModel(spec.id) }) {
+                                                    Text(text = stringResource(RStrings.local_models_action_delete))
+                                                }
+                                            }
+                                        }
+
+                                        LocalModelInstallState.Unavailable,
+                                        LocalModelInstallState.Verifying,
+                                        is LocalModelInstallState.IncompatibleRuntime,
+                                        -> Unit
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
 

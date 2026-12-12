@@ -329,6 +329,7 @@
     <string name="ai_translation_interrupted_translated">Çevrilen: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Önbelleğe alınan: %1$d/%2$d</string>
     <string name="ai_translation_resume">Devam et</string>
+    <string name="novel_refusal_switch_model_retranslate">Modeli değiştir ve yeniden çevir</string>
     <string name="ai_translation_cache_hit">Çeviri önbellekten yüklendi</string>
     <string name="ai_translation_deleted">Çeviri silindi ve orijinal metin geri yüklendi</string>
     <string name="ai_translation_notification_channel_progress">Yapay zekâ çevirisinin ilerlemesi</string>

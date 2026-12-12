@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AccountPreference
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
@@ -211,6 +212,17 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun setAiTranslationConfig(config: AiTranslationConfig) = update {
         it.copy(aiTranslationConfig = config)
+    }
+
+    fun setMangaTranslationSettings(settings: MangaTranslationSettings) = update {
+        it.copy(
+            mangaTranslationSettings = settings.copy(
+                // 改变输入方式后，用户需重新开启预译，避免把文字授权延伸到图片。
+                prefetchEnabled = settings.prefetchEnabled &&
+                        settings.preferredMode == it.mangaTranslationSettings.preferredMode,
+                prefetchPageCount = settings.safePrefetchPageCount,
+            )
+        )
     }
 
     fun setBrowsingSettings(settings: BrowsingSettings) {

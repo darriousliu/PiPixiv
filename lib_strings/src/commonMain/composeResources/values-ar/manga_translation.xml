@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">ترجمة المانجا</string>
+    <string name="manga_translate_page">ترجمة هذه الصفحة</string>
+    <string name="manga_translating">جارٍ ترجمة الصفحة…</string>
+    <string name="manga_retranslate">إعادة الترجمة</string>
+    <string name="manga_view_overlay">طبقة فوقية</string>
+    <string name="manga_view_list">قائمة النصوص</string>
+    <string name="manga_view_original">الأصل</string>
+    <string name="manga_reading_direction">اتجاه القراءة</string>
+    <string name="manga_direction_rtl">من اليمين إلى اليسار (مانجا)</string>
+    <string name="manga_direction_ltr">من اليسار إلى اليمين</string>
+    <string name="manga_peek_hint">انقر على فقاعة لمعاينة النص الأصلي</string>
+    <string name="manga_no_text_detected">لم يتم العثور على نص قابل للترجمة</string>
+    <string name="manga_list_panel_title">ترجمات المانجا (%1$d)</string>
+    <string name="manga_fallback_probe_unreliable">دقة تحديد الإحداثيات في النموذج غير كافية؛ تم التبديل إلى قائمة النصوص بترتيب القراءة</string>
+    <string name="manga_fallback_coords_anomaly">فشل التحقق من إحداثيات الصفحة؛ تم التبديل إلى قائمة النصوص بترتيب القراءة</string>
+    <string name="manga_fallback_long_strip">يُعرض الكوميكس الطويل في قائمة نصوص بترتيب القراءة</string>
+    <string name="manga_long_strip_prompt_title">تم اكتشاف صفحة عمودية طويلة</string>
+    <string name="manga_long_strip_prompt_body">هذه الصفحة طويلة جدًا وقد يؤدي تصغيرها إلى تشويش النص. لتجنب مضاعفة تكاليف الذكاء الاصطناعي، لن يتم التقطيع التلقائي. هل تريد الترجمة بوضع القائمة في طلب واحد؟</string>
+    <string name="manga_long_strip_confirm_list">ترجمة كقائمة</string>
+    <string name="manga_error_vision_unsupported">النموذج الحالي لا يدعم إدخال الصور. يرجى التبديل إلى نموذج يدعم الرؤية في إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="manga_prefetch_title">الترجمة المسبقة للصفحات التالية</string>
+    <string name="manga_prefetch_desc">ترجمة الصفحات التالية غير المخزنة مؤقتًا تلقائيًا عند التصفح (يستهلك رصيد الذكاء الاصطناعي)</string>
+    <string name="manga_prefetch_count_label">عدد الصفحات للترجمة المسبقة: %1$d</string>
+    <string name="manga_prefetch_estimate">الطلبات المتوقعة بعد استبعاد المخزن مؤقتًا: %1$d</string>
+    <string name="manga_translation_settings_title">خيارات ترجمة المانجا</string>
+    <string name="manga_go_to_ai_settings">فتح إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="manga_original_text_label">الأصل</string>
+</resources>

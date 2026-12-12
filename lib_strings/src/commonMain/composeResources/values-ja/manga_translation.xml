@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_translate_action">漫画を翻訳</string>
+    <string name="manga_translate_page">このページを翻訳</string>
+    <string name="manga_translating">漫画を翻訳中…</string>
+    <string name="manga_retranslate">再翻訳</string>
+    <string name="manga_view_overlay">オーバーレイ</string>
+    <string name="manga_view_list">訳文リスト</string>
+    <string name="manga_view_original">原文画像</string>
+    <string name="manga_reading_direction">読み方向</string>
+    <string name="manga_direction_rtl">右から左（漫画）</string>
+    <string name="manga_direction_ltr">左から右</string>
+    <string name="manga_peek_hint">吹き出しをタップすると原文を確認できます</string>
+    <string name="manga_no_text_detected">翻訳できる文字が見つかりませんでした</string>
+    <string name="manga_list_panel_title">漫画の翻訳（%1$d件）</string>
+    <string name="manga_fallback_probe_unreliable">このモデルは座標精度が不十分なため、読み順の訳文リストに切り替えました</string>
+    <string name="manga_fallback_coords_anomaly">座標の検証に失敗したため、読み順の訳文リストに切り替えました</string>
+    <string name="manga_fallback_long_strip">縦長漫画のため、読み順の訳文リストで表示しています</string>
+    <string name="manga_long_strip_prompt_title">縦長漫画を検出しました</string>
+    <string name="manga_long_strip_prompt_body">このページは縦横比が大きいため縮小すると文字が不鮮明になります。AI利用料の増加を防ぐため自動分割は行いません。1回のリクエストで訳文リスト翻訳を実行しますか？</string>
+    <string name="manga_long_strip_confirm_list">リスト形式で翻訳</string>
+    <string name="manga_error_vision_unsupported">現在のモデルは画像入力に対応していません。AI翻訳設定で画像対応モデルに切り替えてください</string>
+    <string name="manga_prefetch_title">次ページを先読み翻訳</string>
+    <string name="manga_prefetch_desc">ページ送り時に未キャッシュの次ページを自動で翻訳します（AI利用枠を消費します）</string>
+    <string name="manga_prefetch_count_label">先読みページ数：%1$dページ</string>
+    <string name="manga_prefetch_estimate">キャッシュ済みを除く予定リクエスト数：%1$d回</string>
+    <string name="manga_translation_settings_title">漫画翻訳オプション</string>
+    <string name="manga_go_to_ai_settings">AI翻訳設定を開く</string>
+    <string name="manga_original_text_label">原文</string>
+</resources>

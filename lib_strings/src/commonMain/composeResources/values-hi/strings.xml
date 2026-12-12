@@ -329,6 +329,7 @@
     <string name="ai_translation_interrupted_translated">अनुवादित %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">कैश में सहेजे गए %1$d/%2$d</string>
     <string name="ai_translation_resume">जारी रखें</string>
+    <string name="novel_refusal_switch_model_retranslate">मॉडल बदलें और फिर अनुवाद करें</string>
     <string name="ai_translation_cache_hit">कैश से अनुवाद लोड किया गया</string>
     <string name="ai_translation_deleted">अनुवाद हटाया गया और मूल पाठ पुनर्स्थापित किया गया</string>
     <string name="ai_translation_notification_channel_progress">AI अनुवाद की प्रगति</string>

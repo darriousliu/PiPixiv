@@ -330,6 +330,7 @@
     <string name="ai_translation_interrupted_translated">Translated %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Cached %1$d/%2$d</string>
     <string name="ai_translation_resume">Resume</string>
+    <string name="novel_refusal_switch_model_retranslate">Switch model &amp; retranslate</string>
     <string name="ai_translation_cache_hit">Loaded translation from cache</string>
     <string name="ai_translation_deleted">Translation deleted and original text restored</string>
     <string name="ai_translation_notification_channel_progress">AI translation progress</string>

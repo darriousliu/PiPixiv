@@ -190,6 +190,7 @@ internal sealed interface NovelTranslationPresentation {
         val draftChunks: Int,
         val totalChunks: Int,
         val reason: NovelTranslationInterruptReason?,
+        val failureKind: NovelTranslationFailureKind? = null,
     ) : NovelTranslationPresentation
 }
 
@@ -855,6 +856,7 @@ class NovelViewModel(
                         draftChunks = terminal.draftChunks,
                         totalChunks = terminal.totalChunks,
                         reason = terminal.reason,
+                        failureKind = terminal.failureKind,
                         progressBeforeTranslation = progressBeforeTranslation,
                     )
                     if (terminal.reason != NovelTranslationInterruptReason.BACKGROUND_LIMIT) return
@@ -921,6 +923,7 @@ class NovelViewModel(
         draftChunks: Int,
         totalChunks: Int,
         reason: NovelTranslationInterruptReason?,
+        failureKind: NovelTranslationFailureKind? = null,
         progressBeforeTranslation: NovelReadingProgress?,
     ) {
         val presentation = interruptedNovelTranslationPresentation(
@@ -928,6 +931,7 @@ class NovelViewModel(
             draftChunks = draftChunks,
             totalChunks = totalChunks,
             reason = reason,
+            failureKind = failureKind,
         )
         if (presentation is NovelTranslationPresentation.Interrupted && presentation.prefixChunks > 0) {
             renderStreamingTranslation(prefixText)
@@ -1273,10 +1277,11 @@ internal fun interruptedNovelTranslationPresentation(
     draftChunks: Int,
     totalChunks: Int,
     reason: NovelTranslationInterruptReason?,
-): NovelTranslationPresentation = if (draftChunks == 0) {
+    failureKind: NovelTranslationFailureKind? = null,
+): NovelTranslationPresentation = if (draftChunks == 0 && failureKind != NovelTranslationFailureKind.CONTENT_FILTERED) {
     NovelTranslationPresentation.Idle
 } else {
-    NovelTranslationPresentation.Interrupted(prefixChunks, draftChunks, totalChunks, reason)
+    NovelTranslationPresentation.Interrupted(prefixChunks, draftChunks, totalChunks, reason, failureKind)
 }
 
 internal fun shouldApplyNovelScopedUpdate(
