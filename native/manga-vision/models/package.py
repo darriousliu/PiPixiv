@@ -53,11 +53,16 @@ def main():
     parser.add_argument("ort", type=Path)
     parser.add_argument("coreml", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--release-tag", help="正式构建使用当前版本标签。默认生成自带词表的本地包。")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="验证发布格式和清单，不配置正式下载地址。")
+    mode.add_argument("--release-tag", help="正式构建使用当前版本标签。默认生成自带词表的本地包。")
     args = parser.parse_args()
     tag = args.release_tag
     if tag is not None and not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?", tag):
         parser.error("无效版本标签")
+    # 本地包不生成发布清单，验证包使用空标签并保留与正式包相同的校验和词表。
+    if args.preview:
+        tag = ""
     out = args.output
     out.mkdir(exist_ok=True, parents=True)
     vocab = args.ort / "manga-ocr-base/vocab.txt"
@@ -69,7 +74,7 @@ def main():
     detector = {"detect.ort": args.ort / "ort/detect.ort"}
     ocr = {f"ocr-{k}.ort": args.ort / "ort" / f"ocr-{k}.ort" for k in ("enc", "dec")}
     ios_ocr = coreml_files(args.coreml, ("ocr-enc", "kv"))
-    if not tag:
+    if tag is None:
         ocr["vocab.txt"] = vocab
         ios_ocr["vocab.txt"] = vocab
     archives = [
@@ -78,11 +83,11 @@ def main():
         build(out, "coreml", "detector", coreml_files(args.coreml, ("detect",))),
         build(out, "coreml", "ocr", ios_ocr),
     ]
-    if tag:
+    if tag is not None:
         url = f"https://huggingface.co/{repo}/resolve/{source['revision']}/vocab.txt"
         lines = [
             "package com.mrl.pixiv.common.repository.model", "",
-            "/** 此次标签构建使用同一批已校验的发布制品。 */",
+            "/** 与本次构建配套的模型清单。空标签只允许导入，不提供版本下载。 */",
             "internal object MangaModelRelease {", f'    const val tag = "{tag}"',
             f'    const val vocabUrl = "{url}"',
             f'    const val vocabBytes = {words["bytes"]}L',

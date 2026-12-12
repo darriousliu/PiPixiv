@@ -50,6 +50,8 @@ python "$tools/package.py" "$work/ort" "$work/coreml" "$work/local"
 
 [正式构建](../../.github/workflows/release.yml) 仅在版本标签下执行模型转换。每次转换从社区获取固定源文件并验证，按上面的步骤导出，打包时额外传入 `--release-tag "$GITHUB_REF_NAME"`。生成的 `MangaModelRelease.kt` 仅覆盖该次各平台构建的工作副本，内含标签、词表地址和实际附件摘要，源码中的默认文件保持未发布状态。发布汇总再次比较标签、文件列表、包内条目、CRC、大小和摘要。在原有七个应用附件之外，草稿包含四个模型 ZIP。普通分支构建不生成公开模型附件。
 
+在 [Dev Builds](../../.github/workflows/develop.yml) 手动勾选 `buildMangaModels`，或在推送的最后一条提交消息中加入 `[manga-models]`，即可复用正式转换流程。下载同次构建的 `manga-models` 并解压外层归档，在应用中导入对应平台的两个 ZIP。OCR 词表仍从社区获取，原有完整本地包仍可使用。此模式不创建标签或 Release，应用不显示版本下载入口。
+
 可在本地演练标签打包与校验，不会创建或推送标签：
 
 ```sh

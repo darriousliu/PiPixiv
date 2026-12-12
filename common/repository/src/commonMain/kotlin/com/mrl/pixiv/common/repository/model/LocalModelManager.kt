@@ -453,7 +453,7 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
     fun spec(id: String, kind: LocalModelKind, title: String, archive: MangaModelArchive): LocalModelSpec {
         val release = MangaModelRelease.archives[archive.file]
         val file = release ?: archive
-        val source = if (release == null) "" else {
+        val source = if (release == null || MangaModelRelease.tag.isEmpty()) "" else {
             "${Constants.GITHUB_RELEASE_URL}/download/${MangaModelRelease.tag}/${file.file}"
         }
         return LocalModelSpec(
