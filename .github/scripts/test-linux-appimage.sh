@@ -171,6 +171,11 @@ log_summary "appstream_validate=ok"
 MMKV_SO="$APPDIR/lib/app/resources/composeResources/files/mmkv/libmmkvc.so"
 [[ -f "$MMKV_SO" ]] || { echo "ERROR: AppImage 中缺少 MMKV 动态库: $MMKV_SO" >&2; exit 1; }
 
+VISION_LIBS="$APPDIR/lib/app/resources/composeResources/files/manga-vision/libs"
+for lib in libonnxruntime.so.1 libpipixiv_vision.so; do
+  [[ -s "$VISION_LIBS/$lib" ]] || { echo "ERROR: AppImage 中缺少漫画识别库 $lib" >&2; exit 1; }
+done
+
 JAR_ELF_DIR="$WORK_DIR/jar-elfs"
 mkdir -p "$JAR_ELF_DIR"
 python3 - "$APPDIR/lib/app" "$JAR_ELF_DIR" <<'PY'
