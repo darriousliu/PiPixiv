@@ -32,6 +32,60 @@ import kotlin.test.assertTrue
 
 class LocalModelManagerTest {
     @Test
+    fun pinnedManifestSelectsMatchingPlatformAndIndependentRelease() {
+        val catalog = MangaModelCatalog.current
+        val release = catalog.copy(tag = "v2.3.4")
+        for ((format, platform) in listOf(
+            LocalModelRuntimeFormat.ORT_MINIMAL to "ort",
+            LocalModelRuntimeFormat.CORE_ML_PACKAGE to "coreml",
+        )) {
+            val specs = defaultLocalModelCatalog(LocalModelRuntimeInfo(setOf(format), "1.32.0", platform))
+            val detector = specs.single { it.kind == LocalModelKind.MANGA_DETECTOR }
+            val ocr = specs.single { it.kind == LocalModelKind.MANGA_OCR }
+            assertEquals("manga-detector-$platform-v1.zip", detector.fileName)
+            assertEquals("manga-ocr-$platform-v1.zip", ocr.fileName)
+            assertNotNull(ocr.localPackage)
+            assertNotNull(ocr.vocabulary)
+            assertNull(detector.vocabulary)
+            assertEquals(catalog.tag.isEmpty(), ocr.primaryUrl.isEmpty())
+            assertEquals(
+                "https://github.com/darriousliu/PiPixiv-Models/releases/download/v2.3.4/${ocr.fileName}",
+                release.downloadUrl(ocr.fileName),
+            )
+        }
+    }
+
+    @Test
+    fun restoresOnlyExplicitlyCompatibleInstalledVersions() {
+        val root = Files.createTempDirectory("pixiv-model-upgrade").toFile()
+        try {
+            val bytes = "previous".encodeToByteArray()
+            val previous = LocalModelFile(bytes.size.toLong(), bytes.toByteString().sha256().hex())
+            val spec = sampleSpec("1.0.0", "0".repeat(64)).copy(
+                version = "2.0.0",
+                compatiblePackages = mapOf("1.1.0" to previous),
+            )
+            val path = root.resolve(spec.id).apply { mkdirs() }.resolve(spec.fileName)
+            path.writeBytes(bytes)
+            fun restoredState() = LocalModelManager(
+                withHttpClient = { error("已安装模型复核不能联网") },
+                rootDirProvider = { root.absolutePath.toPath() },
+                runtimeInfo = LocalModelRuntimeInfo(setOf(LocalModelRuntimeFormat.ORT_MINIMAL), "1.32.0", "ORT"),
+                catalog = listOf(spec),
+                ioDispatcher = Dispatchers.Unconfined,
+            ).states.value[spec.id]
+
+            val installed = assertIs<LocalModelInstallState.Installed>(restoredState())
+            assertEquals("1.1.0-" + previous.sha256.take(12), installed.installedVersion)
+            assertEquals(previous.sizeBytes, installed.sizeBytes)
+            path.writeBytes(ByteArray(bytes.size))
+            assertIs<LocalModelInstallState.Failed>(restoredState())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun rejectsIncompatibleRuntimeOrUnpublishedModelBeforeDownloading() {
         val tempDir = Files.createTempDirectory("pixiv-local-model-incompat").toFile()
         try {

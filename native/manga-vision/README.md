@@ -11,10 +11,10 @@
 | Android arm64、桌面 | `manga-detector-ort-v1.zip` | `manga-ocr-ort-v1.zip` |
 | iOS 18 及以上 | `manga-detector-coreml-v1.zip` | `manga-ocr-coreml-v1.zip` |
 
-- 本地构建可用「导入模型包」分别选择两个 ZIP，无需解压。完整本地包内含词表，导入不联网。
-- 正式标签构建还可点击「下载」。由应用从对应版本的 GitHub Release 获取转换后的计算图，从 [Manga OCR 固定提交](https://huggingface.co/kha-white/manga-ocr-base/blob/aa6573bd10b0d446cbf622e29c3e084914df9741/vocab.txt) 直接下载 24,072 字节的词表。导入从 Release 取得的 OCR 包时，若本机没有通过校验的词表，也需要联网获取。正式版同时接受源码清单中锁定的完整本地包。
-- 应用分别核对字节数和 SHA-256。写入时先使用临时文件，成功后原子替换。应用重启会重新核验，模型和编译缓存不进入应用备份。删除模型不删除已翻译页面。
-- 两种 ZIP 同名但摘要可能不同。请配合所装版本使用，切勿把普通 ONNX 文件改名为 ORT 文件。
+- [PiPixiv-Models](https://github.com/darriousliu/PiPixiv-Models) 独立发布模型。应用仅使用[内置清单](manifest.json)指定的版本，空标签关闭下载。导入时直接选择与清单配套的 ZIP，无需解压。
+- 导入或下载发布版 OCR 时，应用会从清单锁定的 Manga OCR 提交获取词表，已校验的词表可复用。首批完整离线包自带词表，导入无需联网。
+- 应用核对大小和 SHA-256，临时文件验证成功后原子替换。重启时重新校验。模型和编译缓存不进入应用备份。删除模型不删除已翻译页面。
+- 文件名相同不代表内容相同。重新导出可能改变摘要，使用对应的模型制品和清单。
 
 ## 构建运行库
 
@@ -29,33 +29,11 @@ Android 和桌面共用 [JNI 推理实现](vision.cpp)，按 [精简算子配置
 
 Android 只打包 arm64-v8a，JNI 和 ORT 动态库使用 16 KiB 页对齐。桌面安装包只携带当前平台的运行库和第三方声明。iOS 通过 Core ML 编译本地模型，检测及编码优先交由系统调度，解码优先在 CPU 上执行。每个文本框新建解码状态。内存告警或连续闲置两分钟时回收会话。
 
-## 生成与发布模型
+## 更新模型版本
 
-在 Apple Silicon Mac 上使用 Python 3.12。脚本只读取 [模型锁定清单](models/model-lock.json) 中指定的 [检测器](https://huggingface.co/ogkalu/comic-text-and-bubble-detector) 和 [Manga OCR](https://huggingface.co/kha-white/manga-ocr-base) 源文件。两个模型卡均标注 Apache-2.0。模型包包含来源、转换说明和许可文本，发布前需复核上游授权及署名。
+模型转换、上游更新检查和许可审核见 [PiPixiv-Models](https://github.com/darriousliu/PiPixiv-Models)。应用 CI 不下载权重、不转换模型，也不发布模型附件。
 
-```sh
-tools=native/manga-vision/models
-work="$(mktemp -d)"
-python3.12 -m venv "$work/env"
-. "$work/env/bin/activate"
-python -m pip install -r "$tools/requirements.txt"
-python "$tools/fetch.py" "$work/sources"
-export HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
-python "$tools/prepare_ort.py" "$work/sources" "$work/ort"
-python "$tools/prepare_coreml.py" "$work/sources" "$work/coreml"
-python "$tools/package.py" "$work/ort" "$work/coreml" "$work/local"
-```
-
-本地生成的四个 ZIP 和 `MangaModelCatalog.kt` 配套使用。相同权重重新导出后，序列化顺序和包内标识可能变化。若要替换本地支持的完整包，先验证识别结果，再把同批生成的 Kotlin 清单更新至 `common/repository/src/commonMain/kotlin/com/mrl/pixiv/common/repository/model/`。不要提交权重或 ZIP。
-
-[正式构建](../../.github/workflows/release.yml) 仅在版本标签下执行模型转换。每次转换从社区获取固定源文件并验证，按上面的步骤导出，打包时额外传入 `--release-tag "$GITHUB_REF_NAME"`。生成的 `MangaModelRelease.kt` 仅覆盖该次各平台构建的工作副本，内含标签、词表地址和实际附件摘要，源码中的默认文件保持未发布状态。发布汇总再次比较标签、文件列表、包内条目、CRC、大小和摘要。在原有七个应用附件之外，草稿包含四个模型 ZIP。普通分支构建不生成公开模型附件。
-
-在 [Dev Builds](../../.github/workflows/develop.yml) 手动勾选 `buildMangaModels`，或在推送的最后一条提交消息中加入 `[manga-models]`，即可复用正式转换流程。下载同次构建的 `manga-models` 并解压外层归档，在应用中导入对应平台的两个 ZIP。OCR 词表仍从社区获取，原有完整本地包仍可使用。此模式不创建标签或 Release，应用不显示版本下载入口。
-
-可在本地演练标签打包与校验，不会创建或推送标签：
-
-```sh
-tag="v$(sed -n 's/^versionName=//p' gradle.properties)"
-python "$tools/package.py" "$work/ort" "$work/coreml" "$work/release" --release-tag "$tag"
-python "$tools/verify_release.py" "$work/release" "$work/release/MangaModelRelease.kt" "$tag"
-```
+1. 审核模型 Release 的来源、识别效果和运行时兼容性。草稿仅供测试，将配套清单的 tag 置空后可导入草稿附件。
+2. [清单更新工作流](../../.github/workflows/update-manga-manifest.yml) 每周检查公开稳定版本，基于 develop 创建候选分支并尝试发起草稿 PR。仓库禁止机器人提 PR 时，可通过运行摘要中的对比链接审核。也可在正式发布后运行 `python3 scripts/update_manga_models.py v1.0.0`，将示例标签换成目标版本。脚本核对公开附件、词表和算子配置，不修改模型文件。检查清单差异后提交。
+3. [兼容清单](compatible.json) 第一项保留自带词表的完整本地包。确认旧版本仍兼容时，可追加旧版完整发布清单。应用仅在重启复核已安装文件时接受这些旧摘要，且要求词表与当前版本一致。新下载始终按当前清单校验。
+4. 运行 `./gradlew :common:repository:jvmTest -PcomposePreview=true --tests '*LocalModelManagerTest'`，并在目标平台验证导入、下载和识别。若需回退，恢复已验证的清单并重新构建应用。

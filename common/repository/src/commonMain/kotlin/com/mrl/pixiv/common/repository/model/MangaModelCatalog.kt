@@ -1,27 +1,46 @@
 package com.mrl.pixiv.common.repository.model
 
-/** 由 native/manga-vision/models/package.py 生成，按最终分发包锁定大小和摘要。 */
-internal data class MangaModelArchive(val file: String, val bytes: Long, val sha256: String)
+import com.mrl.pixiv.common.data.translation.LocalModelFile
+import com.mrl.pixiv.common.data.translation.LocalModelVocabulary
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-internal object MangaModelCatalog {
-    val ortDetector = MangaModelArchive(
-        file = "manga-detector-ort-v1.zip",
-        bytes = 11_623_516L,
-        sha256 = "a461c831352a8eefae84246d4ca2a3ebecc357229985425a6044592b3072af88",
-    )
-    val ortOcr = MangaModelArchive(
-        file = "manga-ocr-ort-v1.zip",
-        bytes = 118_908_028L,
-        sha256 = "24953e158ac861ff9585fd05a46bff7db0cb07b0dd936af5873df4abfb6cdcef",
-    )
-    val coreMlDetector = MangaModelArchive(
-        file = "manga-detector-coreml-v1.zip",
-        bytes = 43_796_425L,
-        sha256 = "f8e39b77d3859f82047cd5425376e31c1a1471b3838b5ac6f436a395e80882dc",
-    )
-    val coreMlOcr = MangaModelArchive(
-        file = "manga-ocr-coreml-v1.zip",
-        bytes = 111_195_139L,
-        sha256 = "bc4c0e6d1a36b88df875021b0f400e4f80e6b1ed09e2a19b5786c5704a7f544f",
-    )
+/** 空标签只允许本地导入，发布标签只从独立模型仓库下载。 */
+@Serializable
+internal data class MangaModelCatalog(
+    val schemaVersion: Int,
+    val tag: String,
+    val runtimeConfigSha256: String,
+    val archives: Map<String, LocalModelFile>,
+    val vocabulary: LocalModelVocabulary? = null,
+) {
+    init {
+        require(schemaVersion == 1 && runtimeConfigSha256 == BuildKonfig.runtimeConfigSha256)
+        require(tag.isEmpty() || (tag.matches(Regex("v[0-9]+[.][0-9]+[.][0-9]+")) && vocabulary != null))
+        require(archives.keys == archiveNames)
+        val files = archives.values + listOfNotNull(vocabulary?.file)
+        require(files.all { it.sizeBytes > 0 && it.sha256.matches(Regex("[0-9a-f]{64}")) })
+    }
+
+    fun downloadUrl(file: String): String =
+        if (tag.isEmpty()) "" else "https://github.com/darriousliu/PiPixiv-Models/releases/download/$tag/$file"
+
+    companion object {
+        private val archiveNames = setOf(
+            "manga-detector-ort-v1.zip",
+            "manga-ocr-ort-v1.zip",
+            "manga-detector-coreml-v1.zip",
+            "manga-ocr-coreml-v1.zip",
+        )
+
+        val current by lazy { Json.decodeFromString<MangaModelCatalog>(BuildKonfig.modelManifest) }
+        private val compatible by lazy {
+            Json.decodeFromString<List<MangaModelCatalog>>(BuildKonfig.compatibleManifests)
+        }
+        val localPackages by lazy { compatible.single { it.vocabulary == null }.archives }
+
+        fun previousPackages(name: String): Map<String, LocalModelFile> = compatible
+            .filter { it.tag.isNotEmpty() && it.vocabulary?.file == current.vocabulary?.file }
+            .associate { it.tag.removePrefix("v") to it.archives.getValue(name) }
+    }
 }

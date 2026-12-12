@@ -9,10 +9,6 @@ on:
       name:
         description: "Dev-Build"
         default: "Generate dev build"
-      buildMangaModels:
-        description: "Build and verify manga models for local import"
-        type: boolean
-        default: false
       windowsArtifactRunId:
         description: "Existing run ID for Windows startup only; leave empty to build all platforms"
         type: string
@@ -23,28 +19,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
-  manga-models:
-    # 按需验证模型，普通推送和仅验证 Windows 启动时跳过转换。
-    if: ${{ inputs.windowsArtifactRunId == '' && (inputs.buildMangaModels || contains(github.event.head_commit.message, '[manga-models]')) }}
-    uses: ./.github/workflows/manga-models.yml
-    with:
-      convert: true
-
   android-foss:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() && inputs.windowsArtifactRunId == '' }}
+    if: ${{ inputs.windowsArtifactRunId == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - &use-model-catalog
-        name: Use verified manga model checksums
-        if: needs.manga-models.result == 'success'
-        uses: actions/download-artifact@v8
-        with:
-          name: manga-model-catalog
-          path: common/repository/src/commonMain/kotlin/com/mrl/pixiv/common/repository/model
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -91,14 +71,11 @@ jobs:
             app/release/foss/*.apk
 
   android-default:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() && inputs.windowsArtifactRunId == '' }}
+    if: ${{ inputs.windowsArtifactRunId == '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - *use-model-catalog
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -150,15 +127,12 @@ jobs:
             app/release/default/*.apk
 
   desktop-linux:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() && inputs.windowsArtifactRunId == '' }}
+    if: ${{ inputs.windowsArtifactRunId == '' }}
     # 原生识别库和 AppImage 验收使用同一套 glibc / libstdc++ 基线。
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - *use-model-catalog
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -237,8 +211,6 @@ jobs:
           if-no-files-found: ignore
 
   desktop-windows:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() }}
     runs-on: windows-latest
     permissions:
       contents: read
@@ -246,8 +218,6 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - *use-model-catalog
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -307,14 +277,11 @@ jobs:
           if-no-files-found: ignore
 
   desktop-macos:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() && inputs.windowsArtifactRunId == '' }}
+    if: ${{ inputs.windowsArtifactRunId == '' }}
     runs-on: macos-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - *use-model-catalog
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -342,16 +309,13 @@ jobs:
           path: desktopApp/build/compose/binaries/main-release/dmg/*.dmg
 
   ios:
-    needs: manga-models
-    if: ${{ !cancelled() && !failure() && inputs.windowsArtifactRunId == '' }}
+    if: ${{ inputs.windowsArtifactRunId == '' }}
     runs-on: xcode-27
     env:
       RUSTUP_TOOLCHAIN: stable
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
-
-      - *use-model-catalog
 
       - name: Set up Rust for iOS
         working-directory: common/network/rust

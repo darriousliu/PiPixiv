@@ -1,7 +1,11 @@
+import com.codingfeline.buildkonfig.compiler.FieldSpec
+import java.security.MessageDigest
+
 plugins {
     id("pixiv.multiplatform.compose")
     id("pixiv.koin-annotations")
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.build.konfig)
 }
 
 kotlin {
@@ -65,4 +69,24 @@ kotlin {
             implementation(libs.bundles.androidx.workmanager)
         }
     }
+}
+
+// 清单随源码锁定，各平台构建只读本地文件。
+buildkonfig {
+    packageName = "com.mrl.pixiv.common.repository.model"
+    val vision = rootProject.layout.projectDirectory.dir("native/manga-vision")
+    val manifest = providers.fileContents(vision.file("manifest.json")).asText.get()
+    val compatible = providers.fileContents(vision.file("compatible.json")).asText.get()
+    val config = providers.fileContents(vision.file("visual.config")).asText.get()
+        .replace("\r\n", "\n").encodeToByteArray()
+    val digest = MessageDigest.getInstance("SHA-256").digest(config).joinToString("") { "%02x".format(it) }
+    defaultConfigs {
+        buildConfigField(FieldSpec.Type.STRING, "modelManifest", manifest)
+        buildConfigField(FieldSpec.Type.STRING, "compatibleManifests", compatible)
+        buildConfigField(FieldSpec.Type.STRING, "runtimeConfigSha256", digest)
+    }
+}
+
+tasks.matching { it.name.startsWith("ksp") }.configureEach {
+    dependsOn("generateBuildKonfig")
 }

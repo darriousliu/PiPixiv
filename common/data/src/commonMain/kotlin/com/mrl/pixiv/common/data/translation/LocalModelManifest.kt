@@ -65,6 +65,8 @@ data class LocalModelSpec(
     /** 正式发布包与本地完整包共用条目，完整包自带词表。 */
     val localPackage: LocalModelFile? = null,
     val vocabulary: LocalModelVocabulary? = null,
+    /** 仅用于重启时复核已安装的兼容旧版，不作为新下载的校验依据。 */
+    val compatiblePackages: Map<String, LocalModelFile> = emptyMap(),
 )
 
 /** 当前平台可用的端侧推理运行时信息。 */

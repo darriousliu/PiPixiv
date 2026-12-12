@@ -1,7 +1,6 @@
 package com.mrl.pixiv.common.repository.model
 
 import co.touchlab.kermit.Logger
-import com.mrl.pixiv.common.data.Constants
 import com.mrl.pixiv.common.data.translation.LocalModelFile
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
 import com.mrl.pixiv.common.data.translation.LocalModelKind
@@ -114,12 +113,13 @@ class LocalModelManager internal constructor(
             if (state == LocalModelInstallState.Verifying) {
                 launchInstall(spec, state) {
                     val digest = fileDigest(targetFilePath(spec))
-                    val official = digest == spec.sha256
-                    check(official || digest == spec.localPackage?.sha256) { "SHA-256 mismatch" }
-                    if (official) spec.vocabulary?.let { vocab ->
-                        check(validVocabulary(modelDirPath(spec) / VOCAB_FILE, vocab)) { "Invalid OCR vocabulary" }
+                    val installed = installedState(spec, digest)
+                    if (digest != spec.localPackage?.sha256) {
+                        spec.vocabulary?.let { vocab ->
+                            check(validVocabulary(modelDirPath(spec) / VOCAB_FILE, vocab)) { "Invalid OCR vocabulary" }
+                        }
                     }
-                    installedState(spec, digest)
+                    installed
                 }
             }
         }
@@ -283,22 +283,26 @@ class LocalModelManager internal constructor(
 
         if (spec.sha256.length != 64 || spec.sizeBytes <= 0L) return LocalModelInstallState.Unavailable
         val size = fileSystem.metadataOrNull(targetFilePath(spec))?.size
-        return if (size != null && (size == spec.sizeBytes || size == spec.localPackage?.sizeBytes)) {
-            LocalModelInstallState.Verifying
-        } else {
-            LocalModelInstallState.NotInstalled
-        }
+            ?: return LocalModelInstallState.NotInstalled
+        val knownSize = size == spec.sizeBytes || size == spec.localPackage?.sizeBytes ||
+            spec.compatiblePackages.values.any { it.sizeBytes == size }
+        return if (knownSize) LocalModelInstallState.Verifying else LocalModelInstallState.NotInstalled
     }
 
     private fun installedState(spec: LocalModelSpec, digest: String): LocalModelInstallState.Installed {
-        val size = if (digest == spec.sha256) {
-            spec.sizeBytes + (spec.vocabulary?.file?.sizeBytes ?: 0L)
-        } else {
-            checkNotNull(spec.localPackage).sizeBytes
+        val vocabularySize = spec.vocabulary?.file?.sizeBytes ?: 0L
+        val (version, size) = when (digest) {
+            spec.sha256 -> spec.version to spec.sizeBytes + vocabularySize
+            spec.localPackage?.sha256 -> "1.0.0" to checkNotNull(spec.localPackage).sizeBytes
+            else -> {
+                val previous = spec.compatiblePackages.entries.firstOrNull { it.value.sha256 == digest }
+                    ?: error("SHA-256 mismatch")
+                previous.key to previous.value.sizeBytes + vocabularySize
+            }
         }
         return LocalModelInstallState.Installed(
             localPath = targetFilePath(spec).toString(),
-            installedVersion = spec.version + "-" + digest.take(12),
+            installedVersion = version + "-" + digest.take(12),
             sizeBytes = size,
         )
     }
@@ -450,43 +454,39 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
     }
     val coreMl = LocalModelRuntimeFormat.CORE_ML_PACKAGE in runtimeInfo.supportedFormats
     val format = if (coreMl) LocalModelRuntimeFormat.CORE_ML_PACKAGE else LocalModelRuntimeFormat.ORT_MINIMAL
-    fun spec(id: String, kind: LocalModelKind, title: String, archive: MangaModelArchive): LocalModelSpec {
-        val release = MangaModelRelease.archives[archive.file]
-        val file = release ?: archive
-        val source = if (release == null || MangaModelRelease.tag.isEmpty()) "" else {
-            "${Constants.GITHUB_RELEASE_URL}/download/${MangaModelRelease.tag}/${file.file}"
-        }
+    val catalog = MangaModelCatalog.current
+    val platform = if (coreMl) "coreml" else "ort"
+
+    fun spec(id: String, kind: LocalModelKind, title: String, component: String): LocalModelSpec {
+        val name = "manga-$component-$platform-v1.zip"
+        val file = catalog.archives.getValue(name)
         return LocalModelSpec(
             id = id,
             kind = kind,
             displayName = title,
-            version = "1.0.0",
+            version = catalog.tag.removePrefix("v").ifEmpty { "1.0.0" },
             runtimeFormat = format,
             minRuntimeVersion = if (coreMl) "1.0.0" else "1.32.0",
-            sizeBytes = file.bytes,
+            sizeBytes = file.sizeBytes,
             sha256 = file.sha256,
-            fileName = file.file,
-            primaryUrl = source,
-            localPackage = release?.let { LocalModelFile(archive.bytes, archive.sha256) },
-            vocabulary = if (release != null && kind == LocalModelKind.MANGA_OCR) {
-                LocalModelVocabulary(
-                    MangaModelRelease.vocabUrl,
-                    LocalModelFile(MangaModelRelease.vocabBytes, MangaModelRelease.vocabSha256),
-                )
-            } else null,
+            fileName = name,
+            primaryUrl = catalog.downloadUrl(name),
+            localPackage = MangaModelCatalog.localPackages.getValue(name),
+            compatiblePackages = MangaModelCatalog.previousPackages(name),
+            vocabulary = catalog.vocabulary.takeIf { kind == LocalModelKind.MANGA_OCR },
         )
     }
     items += spec(
         LocalModelManager.MODEL_ID_COMIC_DETECTOR,
         LocalModelKind.MANGA_DETECTOR,
         if (coreMl) "Comic Text Detector · RT-DETRv2 R50" else "Comic Text Detector · RT-DETRv2 S",
-        if (coreMl) MangaModelCatalog.coreMlDetector else MangaModelCatalog.ortDetector,
+        "detector",
     )
     items += spec(
         LocalModelManager.MODEL_ID_MANGA_OCR,
         LocalModelKind.MANGA_OCR,
         "Manga OCR · INT8",
-        if (coreMl) MangaModelCatalog.coreMlOcr else MangaModelCatalog.ortOcr,
+        "ocr",
     )
     return items
 }
