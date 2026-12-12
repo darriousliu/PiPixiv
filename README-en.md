@@ -241,6 +241,8 @@ For local builds, pass `-PapplyFirebasePlugins=false` to build the FOSS variant,
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
 
+Android FOSS / F-Droid uses the official ONNX Runtime from Maven Central (with telemetry removed and disabled), while Android Default and desktop consume the minimal Maven packages published by [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) (`pipixiv-onnxruntime-android`, `pipixiv-onnxruntime-jvm`, and OS-specific `pipixiv-onnxruntime-nativelib-*`). All ORT targets share a single pure-Kotlin inference implementation and the same `.ort` model packages, so building Android or desktop in this repository no longer requires the NDK, CMake, Ninja, or Python. See the [runtime guide](./native/manga-vision/README.md).
+
 For iOS, open `iosApp/PiPixiv.xcodeproj` in Xcode and run it from there.
 
 The app version is maintained in [`gradle.properties`](./gradle.properties) and the [iOS configuration](./iosApp/Configuration/Config.xcconfig).

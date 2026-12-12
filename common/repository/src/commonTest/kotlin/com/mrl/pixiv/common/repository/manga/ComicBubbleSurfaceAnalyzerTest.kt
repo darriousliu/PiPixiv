@@ -8,6 +8,7 @@ import com.mrl.pixiv.common.data.manga.MangaTranslatedBlock
 import com.mrl.pixiv.common.util.RgbaImage
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class ComicBubbleSurfaceAnalyzerTest {
     @Test
@@ -47,6 +48,42 @@ class ComicBubbleSurfaceAnalyzerTest {
             MangaNormalizedRect(0.10f, 0.55f, 0.90f, 0.95f),
         )
         assertEquals(MangaBubbleSurfaceStyle.TRANSLUCENT_SCRIM, noisy.style)
+    }
+
+    @Test
+    fun verticalBubbleKeepsTheOutlineOutsideTheMask() {
+        val pixels = IntArray(100 * 200) { -1 }
+        // 右下角的气泡边线进入检测框，末行笔画到第 177 行为止。
+        for (y in 22..177) pixels[y * 100 + 50] = 0xFF000000.toInt()
+        for (y in 182..190) pixels[y * 100 + 66] = 0xFF000000.toInt()
+        val page = ComicBubbleSurfaceAnalyzer.analyzePage(
+            rawBlocks = listOf(RawMangaBlock("待って", "等一下", MangaNormalizedRect(0.30f, 0.05f, 0.70f, 0.95f))),
+            sampledImage = RgbaImage(100, 200, pixels),
+            readingDirection = MangaReadingDirection.RTL,
+            groundingReliable = true,
+        )
+        val rect = requireNotNull(page.blocks.single().rect)
+        assertTrue(rect.top in 0.09f..0.11f && rect.bottom in 0.89f..0.91f)
+    }
+
+    @Test
+    fun spreadFinishesOnePageBeforeStartingTheNext() {
+        val blocks = listOf(
+            RawMangaBlock("左上", "A", MangaNormalizedRect(0.20f, 0.10f, 0.30f, 0.24f)),
+            RawMangaBlock("右上", "B", MangaNormalizedRect(0.70f, 0.12f, 0.80f, 0.28f)),
+            RawMangaBlock("左下", "C", MangaNormalizedRect(0.12f, 0.64f, 0.25f, 0.80f)),
+            RawMangaBlock("右下", "D", MangaNormalizedRect(0.58f, 0.62f, 0.72f, 0.84f)),
+        )
+        val page = ComicBubbleSurfaceAnalyzer.analyzePage(
+            rawBlocks = blocks,
+            sampledImage = null,
+            readingDirection = MangaReadingDirection.RTL,
+            groundingReliable = true,
+            isSpread = true,
+        )
+        assertEquals(listOf("B", "D", "A", "C"), page.blocks.map { it.translatedText })
+        val ltr = ComicBubbleSurfaceAnalyzer.reorderBlocks(page, MangaReadingDirection.LTR)
+        assertEquals(listOf("A", "C", "B", "D"), ltr.map { it.translatedText })
     }
 
     @Test

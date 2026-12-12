@@ -98,6 +98,8 @@ data class MangaPageBlocksPayload(
     val fallbackReason: String? = null,
     val isLongStrip: Boolean = false,
     val blocks: List<MangaTranslatedBlock> = emptyList(),
+    /** 扫描双页须先读完一侧，再进入另一侧。 */
+    val isSpread: Boolean = false,
 ) {
     companion object {
         const val CURRENT_VERSION = 1

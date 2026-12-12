@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">在线 VLM 模式下先由本地检测器标出编号框，显著降低气泡位置偏移</string>
     <string name="manga_error_local_ocr_unavailable">本机暂时无法使用 OCR。可在 AI 翻译设置中查看模型状态。</string>
     <string name="manga_error_page_not_cached">本机没有可用的图片，请先联网打开本页原图再重试</string>
-    <string name="local_models_group_title">端侧模型与视觉运行时</string>
+    <string name="local_models_group_title">漫画识别模型</string>
     <string name="local_models_runtime_label">当前运行时：%1$s（v%2$s）</string>
     <string name="local_models_status_installed">已就绪</string>
     <string name="local_models_status_unavailable">暂未开放下载</string>
-    <string name="local_models_status_not_installed">未下载</string>
+    <string name="local_models_status_not_installed">未安装</string>
     <string name="local_models_status_verifying">正在校验 SHA-256…</string>
     <string name="local_models_status_incompatible">需运行时 v%1$s</string>
     <string name="local_models_action_download">下载</string>
     <string name="local_models_action_cancel">取消</string>
     <string name="local_models_action_delete">删除</string>
+    <string name="local_models_usage">安装检测和 OCR 两个模型后，可在本机识别日文漫画。翻译仍需在线接口。</string>
+    <string name="local_models_action_import">导入模型包</string>
+    <string name="local_models_status_failed">安装失败，请检查网络、模型包和可用空间后重试。</string>
+    <string name="local_models_confirm_delete">删除 %1$s？</string>
+    <string name="local_models_release_sources">模型包来自 GitHub Release，OCR 词表从 Hugging Face 下载。完整本地包可离线导入。</string>
 </resources>

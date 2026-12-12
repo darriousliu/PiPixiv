@@ -241,6 +241,8 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
 
+Android FOSS / F-Droid 直接使用 Maven Central 的官方 ONNX Runtime（已移除并关闭遥测）；Android Default 和桌面端直接通过 Maven 引入 [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) 发布的精简版运行库（`pipixiv-onnxruntime-android`、`pipixiv-onnxruntime-jvm` 及各平台 `pipixiv-onnxruntime-nativelib-*`）。所有平台共用同一套纯 Kotlin 推理实现与 `.ort` 模型包，主仓库构建 Android 和桌面端均无需 NDK、CMake、Ninja 或 Python，详见[运行库说明](./native/manga-vision/README.md)。
+
 iOS 请用 Xcode 打开 `iosApp/PiPixiv.xcodeproj` 运行。
 
 应用版本号在 [`gradle.properties`](./gradle.properties) 和 [iOS 配置](./iosApp/Configuration/Config.xcconfig) 中维护。

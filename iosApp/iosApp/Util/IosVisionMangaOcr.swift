@@ -3,17 +3,14 @@ import PiPixivPlatform
 import UIKit
 import Vision
 
-/// iOS 原生 Apple Vision 漫画文本检测与 OCR 实现（零安装包体积增量，无需下载额外权重）。
-///
-/// 通过 Kotlin 2.5 Swift Export 继承 `VisionMangaOcrBridge`：
-/// - 接收临时图片文件路径，在独立后台队列运行 `VNRecognizeTextRequest(.accurate)`；
-/// - 将 Vision 默认左下角原点的归一化坐标转换为跨端统一的左上角 `0..1` 归一化矩形；
-/// - 监听系统 `didReceiveMemoryWarningNotification` 自动释放缓存并回调 Kotlin 侧内存清理钩子。
+/// 在独立串行队列运行本地漫画识别，未安装专用模型时使用系统 Vision。
 final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
     static let shared = IosVisionMangaOcr()
 
     private let ocrQueue = DispatchQueue(label: "com.mrl.pixiv.vision.manga.ocr", qos: .userInitiated)
     private var memoryObserver: NSObjectProtocol?
+    private var models: CoreMLMangaRecognizer?
+    private var idleRelease: DispatchWorkItem?
 
     private override init() {
         super.init()
@@ -38,7 +35,11 @@ final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
 
     override func detectAndRecognizeJson(
         imageFilePath: String,
-        languagesCsv: String
+        languagesCsv: String,
+        detectorPath: String,
+        ocrPath: String,
+        version: String,
+        detectOnly: Bool
     ) async throws -> String {
         let url = URL(fileURLWithPath: imageFilePath)
         let languages = languagesCsv
@@ -46,38 +47,71 @@ final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
-        return try await withCheckedThrowingContinuation { continuation in
-            ocrQueue.async {
-                autoreleasepool {
-                    do {
-                        let json = try Self.performVisionOcr(imageUrl: url, recognitionLanguages: languages)
-                        continuation.resume(returning: json)
-                    } catch {
-                        continuation.resume(throwing: error)
+        let cancelled = CancellationFlag()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                ocrQueue.async { [self] in
+                    autoreleasepool {
+                        do {
+                            if cancelled.value { throw CancellationError() }
+                            let blocks: [MangaRecognitionBox]
+                            if detectorPath.isEmpty || ocrPath.isEmpty {
+                                blocks = try Self.performVisionOcr(imageUrl: url, recognitionLanguages: languages)
+                            } else {
+                                idleRelease?.cancel()
+                                defer { scheduleRelease() }
+                                let recognizer: CoreMLMangaRecognizer
+                                if let models, models.version == version {
+                                    recognizer = models
+                                } else {
+                                    recognizer = try CoreMLMangaRecognizer(
+                                        detectorURL: URL(fileURLWithPath: detectorPath),
+                                        ocrURL: URL(fileURLWithPath: ocrPath),
+                                        version: version
+                                    )
+                                    models = recognizer
+                                }
+                                blocks = try recognizer.recognize(imageURL: url, detectOnly: detectOnly) {
+                                    cancelled.value
+                                }
+                            }
+                            let data = try JSONEncoder().encode(blocks)
+                            continuation.resume(returning: String(decoding: data, as: UTF8.self))
+                        } catch {
+                            continuation.resume(throwing: error)
+                        }
                     }
                 }
             }
+        } onCancel: {
+            cancelled.cancel()
         }
     }
 
     override func releaseResources() {
-        // Vision 请求本身按需创建并在 autoreleasepool 中释放；后续接入 Core ML 编译模型时在此清理 MLModel 实例。
+        ocrQueue.async { [weak self] in
+            self?.idleRelease?.cancel()
+            self?.models = nil
+        }
     }
 
-    private struct VisionBlockDto: Encodable {
-        let left: Double
-        let top: Double
-        let right: Double
-        let bottom: Double
-        let text: String
-        let confidence: Double
-        let isVertical: Bool
+    private func scheduleRelease() {
+        let item = DispatchWorkItem { [weak self] in self?.models = nil }
+        idleRelease = item
+        ocrQueue.asyncAfter(deadline: .now() + 120, execute: item)
+    }
+
+    private final class CancellationFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+        var value: Bool { lock.withLock { cancelled } }
+        func cancel() { lock.withLock { cancelled = true } }
     }
 
     private static func performVisionOcr(
         imageUrl: URL,
         recognitionLanguages: [String]
-    ) throws -> String {
+    ) throws -> [MangaRecognitionBox] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
@@ -90,7 +124,7 @@ final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
         try handler.perform([request])
 
         let observations = request.results ?? []
-        var blocks: [VisionBlockDto] = []
+        var blocks: [MangaRecognitionBox] = []
         blocks.reserveCapacity(observations.count)
 
         for observation in observations {
@@ -111,7 +145,7 @@ final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
             let isVertical = height > width * 1.4
 
             blocks.append(
-                VisionBlockDto(
+                MangaRecognitionBox(
                     left: left,
                     top: top,
                     right: right,
@@ -123,7 +157,6 @@ final class IosVisionMangaOcr: util.VisionMangaOcrBridge, @unchecked Sendable {
             )
         }
 
-        let data = try JSONEncoder().encode(blocks)
-        return String(data: data, encoding: .utf8) ?? "[]"
+        return blocks
     }
 }

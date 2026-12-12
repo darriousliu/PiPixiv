@@ -14,7 +14,9 @@ val uploadMappingFiles = providers.gradleProperty("uploadMappingFiles")
     .map(String::toBooleanStrict)
     .getOrElse(true)
 
-if (project.findProperty("applyFirebasePlugins") == "true") {
+val applyFirebasePlugins = project.findProperty("applyFirebasePlugins") == "true"
+
+if (applyFirebasePlugins) {
     pluginManager.apply(libs.plugins.sentry.android.get().pluginId)
     pluginManager.apply(libs.plugins.google.services.get().pluginId)
     pluginManager.apply(libs.plugins.firebase.crashlytics.get().pluginId)
@@ -22,7 +24,6 @@ if (project.findProperty("applyFirebasePlugins") == "true") {
 
 android {
     namespace = "com.mrl.pixiv"
-    ndkVersion = "28.2.13676358"
 
     lint {
         disable.add("Instantiatable")
@@ -114,6 +115,14 @@ android {
         jniLibs {
             // 通过 GitHub Release / F-Droid 直接分发 APK 时压缩 .so（安装时解压并按页映射，兼容 Android 15+ 16 KiB 页对齐）。
             useLegacyPackaging = true
+            // 在原生库合并阶段即显式排除非 arm64-v8a 架构，避免官方 AAR 中其他架构的 .so 进入中间产物。
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/riscv64/**",
+            )
         }
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
@@ -131,7 +140,7 @@ androidComponents {
             // wiring mechanism
             output.set(
                 project.layout.projectDirectory.dir(variant.name).dir(
-                    if (project.findProperty("applyFirebasePlugins") == "true") {
+                    if (applyFirebasePlugins) {
                         "default"
                     } else {
                         "foss"
@@ -179,7 +188,7 @@ dependencies {
     implementation(libs.mmkv.kotlin)
 }
 
-if (project.findProperty("applyFirebasePlugins") != "true") {
+if (!applyFirebasePlugins) {
     val verifyFossDependencies = registerFossDependencyCheck(
         providers.provider { configurations.getByName("releaseRuntimeClasspath") },
     )

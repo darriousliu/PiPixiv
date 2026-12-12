@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">オンラインVLMモード時にローカル検出器で番号枠を付与し、吹き出しの位置ずれを軽減します</string>
     <string name="manga_error_local_ocr_unavailable">端末でOCRを使用できません。AI翻訳設定でモデルの状態を確認してください。</string>
     <string name="manga_error_page_not_cached">端末に画像がありません。オンラインでこのページの原寸画像を開いてから、もう一度お試しください。</string>
-    <string name="local_models_group_title">端末内モデルと視覚ランタイム</string>
+    <string name="local_models_group_title">漫画の文字認識モデル</string>
     <string name="local_models_runtime_label">現在のランタイム：%1$s（v%2$s）</string>
     <string name="local_models_status_installed">準備完了</string>
     <string name="local_models_status_unavailable">現在ダウンロードできません</string>
-    <string name="local_models_status_not_installed">未ダウンロード</string>
+    <string name="local_models_status_not_installed">未インストール</string>
     <string name="local_models_status_verifying">SHA-256を検証中…</string>
     <string name="local_models_status_incompatible">ランタイムv%1$sが必要</string>
     <string name="local_models_action_download">ダウンロード</string>
     <string name="local_models_action_cancel">キャンセル</string>
     <string name="local_models_action_delete">削除</string>
+    <string name="local_models_usage">検出モデルとOCRモデルを両方インストールすると、端末上で日本語の漫画の文字を認識できます。翻訳にはオンラインサービスが必要です。</string>
+    <string name="local_models_action_import">モデルを読み込む</string>
+    <string name="local_models_status_failed">インストールできません。ネットワーク、モデルファイル、空き容量を確認して再試行してください。</string>
+    <string name="local_models_confirm_delete">%1$sを削除しますか？</string>
+    <string name="local_models_release_sources">モデルはGitHub Releases、OCR語彙ファイルはHugging Faceから取得します。完全版のローカルパッケージはオフラインで読み込めます。</string>
 </resources>

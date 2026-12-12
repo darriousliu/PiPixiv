@@ -267,7 +267,7 @@ private fun ArtworkMangaImagePreview(
     )
     val aiConfig = preference.aiTranslationConfig
     val mangaSettings = preference.mangaTranslationSettings
-    val isLocalOcrAvailable = coordinator.isLocalOcrAvailable
+    val isLocalOcrAvailable by coordinator.localOcrAvailability.collectAsState(coordinator.isLocalOcrAvailable)
     val mangaMode = mangaSettings.availableMode(isLocalOcrAvailable)
     val allPageStates by coordinator.pageStates.collectAsState()
     val batchTasks by coordinator.batchTasks.collectAsState()
@@ -445,9 +445,9 @@ private fun ArtworkMangaImagePreview(
     }
 
     val currentTranslated = currentPageState as? MangaPageTranslationState.Translated
-    val orderedCurrentBlocks = remember(currentTranslated?.payload?.blocks, readingDirection) {
+    val orderedCurrentBlocks = remember(currentTranslated?.payload, readingDirection) {
         currentTranslated?.let {
-            ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload.blocks, readingDirection)
+            ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload, readingDirection)
         }.orEmpty()
     }
     val overlayAvailableForCurrent = currentTranslated?.payload?.displayHint == MangaDisplayHint.OVERLAY
@@ -460,7 +460,7 @@ private fun ArtworkMangaImagePreview(
         val imageUrl = pageUrlsByIndex[pageIdx] ?: return
         val key = MangaPageTaskKey(previewContext.illustId, pageIdx, targetLanguage)
         val translated = allPageStates[key] as? MangaPageTranslationState.Translated ?: return
-        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload.blocks, readingDirection)
+        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload, readingDirection)
         if (blocks.none { it.rect?.isValid == true && it.translatedText.isNotBlank() }) {
             ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
             return
@@ -578,9 +578,9 @@ private fun ArtworkMangaImagePreview(
                         val artworkPageIdx = pageIndices.getOrElse(page) { page }
                         val pageKey = MangaPageTaskKey(previewContext.illustId, artworkPageIdx, targetLanguage)
                         val pageState = allPageStates[pageKey] as? MangaPageTranslationState.Translated
-                        val orderedBlocks = remember(pageState?.payload?.blocks, readingDirection) {
+                        val orderedBlocks = remember(pageState?.payload, readingDirection) {
                             pageState?.let {
-                                ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload.blocks, readingDirection)
+                                ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload, readingDirection)
                             }.orEmpty()
                         }
                         val showOverlay = pageState != null &&

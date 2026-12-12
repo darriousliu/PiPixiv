@@ -32,14 +32,16 @@ private data class IosVisionBlockDto(
 )
 
 /**
- * iOS Apple Vision 本地漫画检测与 OCR 引擎实现。
+ * 专用模型就绪时使用 Core ML，否则保留系统 Vision。
  *
  * 通过粗粒度桥接将当前图片写入临时文件并仅向 Swift 传递路径，识别完成后立刻清理临时文件，
  * 解析返回的 0..1 归一化文本框并滤除低置信度噪点。
  */
-internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
+internal class IosVisionLocalMangaOcrEngine(
+    private val manager: LocalModelManager,
+) : LocalMangaOcrEngine {
     override val capabilities: LocalMangaOcrCapabilities = LocalMangaOcrCapabilities(
-        engineId = "apple-vision",
+        engineId = "coreml-vision",
         supportsDetection = true,
         supportsOcr = true,
         requiresModelDownload = false,
@@ -50,6 +52,15 @@ internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
     override suspend fun detectAndRecognize(
         imageBytes: ByteArray,
         recognitionLanguages: List<String>,
+    ): List<LocalDetectedTextBlock> = runPage(imageBytes, recognitionLanguages, detectOnly = false)
+
+    override suspend fun detect(imageBytes: ByteArray) =
+        runPage(imageBytes, LocalMangaOcrEngine.DEFAULT_RECOGNITION_LANGUAGES, detectOnly = true)
+
+    private suspend fun runPage(
+        imageBytes: ByteArray,
+        recognitionLanguages: List<String>,
+        detectOnly: Boolean,
     ): List<LocalDetectedTextBlock> {
         val bridge = VisionMangaOcrBridgeRegistry.bridge
             ?.takeIf { it.isAvailable }
@@ -62,11 +73,16 @@ internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
                 FileSystem.SYSTEM.write(tempPath) {
                     write(imageBytes)
                 }
+                val models = manager.mangaModels()
                 val rawJson = bridge.detectAndRecognizeJson(
                     imageFilePath = tempPath.toString(),
                     languagesCsv = recognitionLanguages.joinToString(","),
+                    detectorPath = models?.detector.orEmpty(),
+                    ocrPath = models?.ocr.orEmpty(),
+                    version = models?.version.orEmpty(),
+                    detectOnly = detectOnly,
                 )
-                parseVisionBlocksJson(rawJson)
+                parseVisionBlocksJson(rawJson, detectOnly, models != null)
             } finally {
                 try {
                     if (FileSystem.SYSTEM.exists(tempPath)) {
@@ -83,7 +99,11 @@ internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
         VisionMangaOcrBridgeRegistry.bridge?.releaseResources()
     }
 
-    private fun parseVisionBlocksJson(rawJson: String): List<LocalDetectedTextBlock> {
+    private fun parseVisionBlocksJson(
+        rawJson: String,
+        detectOnly: Boolean,
+        isCoreMl: Boolean,
+    ): List<LocalDetectedTextBlock> {
         // 桥接数据损坏属于识别失败，不能当作无字页写入缓存。
         val dtos = iosVisionJson.decodeFromString<List<IosVisionBlockDto>>(rawJson)
         return dtos.mapNotNull { dto ->
@@ -93,8 +113,10 @@ internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
                 right = dto.right.coerceIn(0f, 1f),
                 bottom = dto.bottom.coerceIn(0f, 1f),
             )
-            val text = dto.text.trim()
-            if (!rect.isValid || text.isEmpty() || dto.confidence < MIN_CONFIDENCE) return@mapNotNull null
+            val text = if (isCoreMl) normalizeMangaOcrText(dto.text) else dto.text.trim()
+            if (!rect.isValid || (!detectOnly && text.isEmpty()) || dto.confidence < MIN_CONFIDENCE) {
+                return@mapNotNull null
+            }
             LocalDetectedTextBlock(
                 rect = rect,
                 recognizedText = text,
@@ -113,5 +135,5 @@ internal actual fun createPlatformLocalMangaOcrEngine(
     modelManager: LocalModelManager,
 ): LocalMangaOcrEngine {
     VisionMangaOcrBridgeRegistry.onMemoryWarning = modelManager::onMemoryPressure
-    return IosVisionLocalMangaOcrEngine()
+    return IosVisionLocalMangaOcrEngine(modelManager)
 }

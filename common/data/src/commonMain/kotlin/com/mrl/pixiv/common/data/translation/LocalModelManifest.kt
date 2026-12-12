@@ -31,6 +31,20 @@ enum class LocalModelRuntimeFormat {
     SYSTEM_NATIVE,
 }
 
+/** 构建时锁定的分发文件，下载期间不从服务器读取或替换校验值。 */
+@Serializable
+data class LocalModelFile(
+    val sizeBytes: Long,
+    val sha256: String,
+)
+
+/** 随 OCR 一起安装的上游词表。 */
+@Serializable
+data class LocalModelVocabulary(
+    val url: String,
+    val file: LocalModelFile,
+)
+
 /** 单个可按需下载端侧模型的清单声明。 */
 @Serializable
 data class LocalModelSpec(
@@ -48,6 +62,11 @@ data class LocalModelSpec(
     val primaryUrl: String,
     val mirrorUrl: String = "",
     val license: String = "Apache-2.0",
+    /** 正式发布包与本地完整包共用条目，完整包自带词表。 */
+    val localPackage: LocalModelFile? = null,
+    val vocabulary: LocalModelVocabulary? = null,
+    /** 仅用于重启时复核已安装的兼容旧版，不作为新下载的校验依据。 */
+    val compatiblePackages: Map<String, LocalModelFile> = emptyMap(),
 )
 
 /** 当前平台可用的端侧推理运行时信息。 */

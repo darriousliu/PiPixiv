@@ -53,3 +53,6 @@
 -keep,allowoptimization class com.mrl.pixiv.common.network.PixivEchTrustManager {
     public org.conscrypt.NetworkSecurityPolicy getNetworkSecurityPolicy();
 }
+
+# 桌面端使用 ONNX Runtime Java API；原生 JNI 库会通过 FindClass 反射构造结果、元数据与异常等类型，保留该包及其成员以避免 ProGuard 混淆或裁剪。
+-keep class ai.onnxruntime.** { *; }

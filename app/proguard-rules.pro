@@ -46,3 +46,6 @@
 -assumevalues class androidx.compose.foundation.ComposeFoundationFlags {
     public static boolean isUsingCacheWindowInStaggeredGrids return false;
 }
+
+# Android Default 与 FOSS 均使用 ONNX Runtime Java API；libonnxruntime4j_jni.so 会通过 JNI FindClass 反射构造结果、元数据与异常等类型，保留该包及其成员以避免 R8 混淆或裁剪。
+-keep class ai.onnxruntime.** { *; }

@@ -2,10 +2,7 @@
 
 package com.mrl.pixiv.setting.ai
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -29,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +61,6 @@ import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
-import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
 import com.mrl.pixiv.common.repository.AiTranslationDataRepository
@@ -142,22 +137,14 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
-import com.mrl.pixiv.strings.local_models_action_cancel
-import com.mrl.pixiv.strings.local_models_action_delete
-import com.mrl.pixiv.strings.local_models_action_download
-import com.mrl.pixiv.strings.local_models_group_title
-import com.mrl.pixiv.strings.local_models_runtime_label
-import com.mrl.pixiv.strings.local_models_status_incompatible
-import com.mrl.pixiv.strings.local_models_status_installed
-import com.mrl.pixiv.strings.local_models_status_not_installed
-import com.mrl.pixiv.strings.local_models_status_unavailable
-import com.mrl.pixiv.strings.local_models_status_verifying
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
 import com.mrl.pixiv.strings.novel_story_bible_sequential
 import com.mrl.pixiv.strings.novel_story_bible_sequential_desc
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom_desc
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -182,6 +169,12 @@ fun AiTranslationSettingScreen(
         initialValue = AiTranslationDataSnapshot(),
     )
     val localModelStates by localModelManager.states.collectAsStateWithLifecycle()
+    var pendingImport by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("zip"))) { file ->
+        val id = pendingImport
+        pendingImport = null
+        if (id != null && file != null) localModelManager.importModel(id, file)
+    }
 
     AiTranslationSettingContent(
         currentConfig = userPreference.aiTranslationConfig,
@@ -209,6 +202,10 @@ fun AiTranslationSettingScreen(
         localModelCatalog = localModelManager.catalog,
         localModelStates = localModelStates,
         onDownloadLocalModel = localModelManager::downloadModel,
+        onImportLocalModel = { modelId ->
+            pendingImport = modelId
+            picker.launch()
+        },
         onCancelLocalModelDownload = localModelManager::cancelDownload,
         onDeleteLocalModel = { modelId ->
             scope.launch { localModelManager.deleteModel(modelId) }
@@ -238,6 +235,7 @@ internal fun AiTranslationSettingContent(
     localModelCatalog: List<LocalModelSpec> = emptyList(),
     localModelStates: Map<String, LocalModelInstallState> = emptyMap(),
     onDownloadLocalModel: (String) -> Unit = {},
+    onImportLocalModel: (String) -> Unit = {},
     onCancelLocalModelDownload: (String) -> Unit = {},
     onDeleteLocalModel: (String) -> Unit = {},
 ) {
@@ -461,91 +459,15 @@ internal fun AiTranslationSettingContent(
             }
 
             if (localModelRuntime != null && localModelCatalog.isNotEmpty()) {
-                SettingGroup(title = stringResource(RStrings.local_models_group_title)) {
-                    item {
-                        SettingRow(
-                            title = stringResource(
-                                RStrings.local_models_runtime_label,
-                                localModelRuntime.runtimeDisplayName,
-                                localModelRuntime.runtimeVersion,
-                            ),
-                            icon = ProjectIcons.Rounded.Storage,
-                        )
-                    }
-                    localModelCatalog.forEach { spec ->
-                        item {
-                            val state = localModelStates[spec.id] ?: LocalModelInstallState.NotInstalled
-                            val sizeLabel = spec.sizeBytes.takeIf { it > 0L }?.adaptiveFileSize1()
-                            val statusText = when (state) {
-                                LocalModelInstallState.Unavailable ->
-                                    stringResource(RStrings.local_models_status_unavailable)
-                                LocalModelInstallState.NotInstalled ->
-                                    stringResource(RStrings.local_models_status_not_installed)
-                                is LocalModelInstallState.Downloading ->
-                                    "${state.bytesRead.adaptiveFileSize1()} / ${state.totalBytes.coerceAtLeast(1L).adaptiveFileSize1()}"
-                                LocalModelInstallState.Verifying ->
-                                    stringResource(RStrings.local_models_status_verifying)
-                                is LocalModelInstallState.Installed ->
-                                    stringResource(RStrings.local_models_status_installed)
-                                is LocalModelInstallState.IncompatibleRuntime ->
-                                    stringResource(RStrings.local_models_status_incompatible, state.requiredVersion)
-                                is LocalModelInstallState.Failed -> state.message
-                            }
-                            val subtitle = listOfNotNull(
-                                sizeLabel,
-                                spec.license,
-                                statusText,
-                            ).joinToString(" · ")
-                            SettingRow(
-                                title = spec.displayName,
-                                icon = Icons.Rounded.Translate,
-                                supportingContent = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text(text = subtitle)
-                                        if (state is LocalModelInstallState.Downloading) {
-                                            LinearProgressIndicator(
-                                                progress = { state.progress },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                        }
-                                    }
-                                },
-                                trailingContent = {
-                                    when (state) {
-                                        LocalModelInstallState.NotInstalled,
-                                        is LocalModelInstallState.Failed,
-                                        -> {
-                                            if (spec.runtimeFormat != LocalModelRuntimeFormat.SYSTEM_NATIVE) {
-                                                TextButton(onClick = { onDownloadLocalModel(spec.id) }) {
-                                                    Text(text = stringResource(RStrings.local_models_action_download))
-                                                }
-                                            }
-                                        }
-
-                                        is LocalModelInstallState.Downloading -> {
-                                            TextButton(onClick = { onCancelLocalModelDownload(spec.id) }) {
-                                                Text(text = stringResource(RStrings.local_models_action_cancel))
-                                            }
-                                        }
-
-                                        is LocalModelInstallState.Installed -> {
-                                            if (spec.runtimeFormat != LocalModelRuntimeFormat.SYSTEM_NATIVE) {
-                                                TextButton(onClick = { onDeleteLocalModel(spec.id) }) {
-                                                    Text(text = stringResource(RStrings.local_models_action_delete))
-                                                }
-                                            }
-                                        }
-
-                                        LocalModelInstallState.Unavailable,
-                                        LocalModelInstallState.Verifying,
-                                        is LocalModelInstallState.IncompatibleRuntime,
-                                        -> Unit
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
+                MangaModelSettings(
+                    runtime = localModelRuntime,
+                    catalog = localModelCatalog,
+                    states = localModelStates,
+                    onDownload = onDownloadLocalModel,
+                    onImport = onImportLocalModel,
+                    onCancel = onCancelLocalModelDownload,
+                    onDelete = onDeleteLocalModel,
+                )
             }
 
             SettingGroup(title = stringResource(RStrings.ai_data_and_usage_group)) {
