@@ -174,8 +174,8 @@ class MangaOnlineTextTranslator internal constructor(
         }
 
         val translatedById = try {
-            parseMangaBatchTranslationResponse(response.text)
-        } catch (error: AiContentFilteredException) {
+            parseMangaBatchTranslationResponse(response.text, expectedCount = detectedBlocks.size)
+        } catch (error: Exception) {
             withContext(NonCancellable) {
                 usageRecorder?.recordCall(
                     provider = config.provider,
@@ -189,13 +189,10 @@ class MangaOnlineTextTranslator internal constructor(
             throw error
         }
 
-        val rawBlocks = detectedBlocks.mapIndexedNotNull { index, detected ->
-            val id = index + 1
-            val translated = translatedById[id]?.trim().orEmpty()
-            if (translated.isEmpty()) return@mapIndexedNotNull null
+        val rawBlocks = detectedBlocks.mapIndexed { index, detected ->
             RawMangaBlock(
                 sourceText = detected.recognizedText,
-                translatedText = translated,
+                translatedText = translatedById.getValue(index + 1),
                 rect = detected.rect,
             )
         }
@@ -298,7 +295,7 @@ internal fun buildMangaTextBatchPrompt(
 }
 
 /** 解析模式 M2 纯文本批量翻译 JSON，返回 `id -> translation` 映射并检测软拒答。 */
-internal fun parseMangaBatchTranslationResponse(rawText: String): Map<Int, String> {
+internal fun parseMangaBatchTranslationResponse(rawText: String, expectedCount: Int): Map<Int, String> {
     val trimmed = rawText.trim()
     if (trimmed.isEmpty()) {
         throw IllegalArgumentException("AI returned empty manga text-batch translation response.")
@@ -337,26 +334,23 @@ internal fun parseMangaBatchTranslationResponse(rawText: String): Map<Int, Strin
         else -> throw IllegalArgumentException("Unexpected AI manga text-batch JSON root.")
     }
 
+    // 编号必须与本页识别出的文本框一一对应。不能用响应顺序猜测缺失的编号。
     val result = LinkedHashMap<Int, String>(array.size)
-    array.forEachIndexed { idx, element ->
-        val obj = element as? JsonObject ?: return@forEachIndexed
-        val id = (obj["id"] as? JsonPrimitive)?.intOrNull ?: (idx + 1)
-        val translation = (obj["translation"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["translated"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["text"] as? JsonPrimitive)?.contentOrNull
-            ?: ""
-        if (translation.isNotBlank()) {
-            result[id] = translation.trim()
+    for (element in array) {
+        val obj = element as? JsonObject ?: throw IllegalArgumentException("Invalid manga text block.")
+        val id = (obj["id"] as? JsonPrimitive)?.intOrNull
+        require(id != null && id in 1..expectedCount && id !in result) { "Invalid or duplicate manga block ID." }
+        val translation = (obj["translation"] ?: obj["translated"] ?: obj["text"]) as? JsonPrimitive
+        require(translation != null && translation.isString && translation.content.isNotBlank()) {
+            "Missing manga block translation."
         }
+        val text = translation.content.trim()
+        if (AiSoftRefusalDetector.isRefusalText(text)) {
+            throw AiContentFilteredException(rawReason = "m2_soft_refusal_block", refusalText = text)
+        }
+        result[id] = text
     }
-
-    if (result.size == 1 && AiSoftRefusalDetector.isRefusalText(result.values.single())) {
-        throw AiContentFilteredException(
-            rawReason = "m2_soft_refusal_block",
-            refusalText = result.values.single(),
-        )
-    }
-
+    require(result.size == expectedCount) { "Incomplete manga text translation." }
     return result
 }
 

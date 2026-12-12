@@ -289,6 +289,10 @@
     <string name="ai_endpoint">エンドポイント</string>
     <string name="ai_model">モデル</string>
     <string name="ai_connection_group">接続</string>
+    <string name="ai_local_service_presets_title">ローカルサービスのクイックプリセット</string>
+    <string name="ai_local_service_presets_desc">APIキーなしでローカルループバックURLを自動入力し、ローカルLLMにすぐ接続します</string>
+    <string name="ai_local_preset_ollama">Ollama（ローカル）</string>
+    <string name="ai_local_preset_llama_server">llama-server（ローカル）</string>
     <string name="ai_request_group">リクエスト</string>
     <string name="ai_advanced_group">詳細設定</string>
     <string name="ai_not_set">未設定</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">翻訳済み%1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">キャッシュ済み%1$d/%2$d</string>
     <string name="ai_translation_resume">続ける</string>
+    <string name="novel_refusal_switch_model_retranslate">モデルを変更して再翻訳</string>
     <string name="ai_translation_cache_hit">キャッシュから翻訳を読み込みました</string>
     <string name="ai_translation_deleted">翻訳を削除し原文を復元しました</string>
     <string name="ai_translation_notification_channel_progress">AI翻訳の進捗</string>

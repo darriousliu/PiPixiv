@@ -289,6 +289,10 @@
     <string name="ai_endpoint">Schnittstellenadresse</string>
     <string name="ai_model">Modell</string>
     <string name="ai_connection_group">Verbindung</string>
+    <string name="ai_local_service_presets_title">Schnellvorlagen für lokale Dienste</string>
+    <string name="ai_local_service_presets_desc">Lokale Loopback-Adresse ohne API-Schlüssel für selbst gehostete Modelle einfügen</string>
+    <string name="ai_local_preset_ollama">Ollama (Lokal)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Lokal)</string>
     <string name="ai_request_group">Anfragen</string>
     <string name="ai_advanced_group">Erweitert</string>
     <string name="ai_not_set">Nicht festgelegt</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">Übersetzt: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Zwischengespeichert: %1$d/%2$d</string>
     <string name="ai_translation_resume">Fortsetzen</string>
+    <string name="novel_refusal_switch_model_retranslate">Modell wechseln &amp; neu übersetzen</string>
     <string name="ai_translation_cache_hit">Zwischengespeicherte Übersetzung geladen</string>
     <string name="ai_translation_deleted">Übersetzung gelöscht und Originaltext wiederhergestellt</string>
     <string name="ai_translation_notification_channel_progress">Fortschritt der KI-Übersetzung</string>

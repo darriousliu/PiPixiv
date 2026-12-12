@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  */
 @Entity(
     tableName = "manga_page_translation",
-    primaryKeys = ["illustId", "pageIndex", "targetLanguage", "engineTier"],
+    primaryKeys = ["illustId", "pageIndex", "targetLanguage"],
     indices = [Index(value = ["lastAccessedAtMillis"])],
 )
 @Serializable
@@ -20,9 +20,7 @@ data class MangaPageTranslationEntity(
     val illustId: Long,
     val pageIndex: Int,
     val targetLanguage: String,
-    /** "ONLINE_AI" 或 "OFFLINE"。 */
-    val engineTier: String,
-    /** "VLM"、"OCR_ONLINE_TEXT" 或 "OFFLINE"。 */
+    /** 在线输入方式 VLM 或 OCR_ONLINE_TEXT。 */
     val mode: String,
     val provider: String,
     val model: String,

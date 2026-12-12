@@ -13,19 +13,15 @@ import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
 import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslatedBlock
-import com.mrl.pixiv.common.data.manga.MangaTranslationEngineTier
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
-import com.mrl.pixiv.common.data.translation.OfflineTranslationLanguageStatus
-import com.mrl.pixiv.common.data.translation.OfflineTranslatorIdentity
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.MangaTranslationStorageSummary
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.repository.KeepAliveCoordinatorRegistry
 import com.mrl.pixiv.common.repository.MangaKeepAliveWorkSource
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
-import com.mrl.pixiv.common.repository.offline.OfflineTextTranslator
 import com.mrl.pixiv.common.util.EncodedVlmImage
 import com.mrl.pixiv.common.util.ImageDimensions
 import com.mrl.pixiv.common.util.MangaBakeOverlayBlock
@@ -42,7 +38,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -93,7 +91,8 @@ class MangaTranslationPipelineTest {
             model = "gpt-6-luna",
         )
 
-        // 首次翻译：1 次探针 + 1 次漫画翻译。
+        // 即使在线接口支持图片，缺少本地 OCR 时也不能擅自探测或上传图片。
+        val key = MangaPageTaskKey(123456L, 0, "zh-CN")
         coordinator.translatePage(
             illustId = 123456L,
             pageIndex = 0,
@@ -101,10 +100,27 @@ class MangaTranslationPipelineTest {
             targetLanguage = "zh-CN",
             config = config,
             readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.OCR_ONLINE_TEXT,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[key]).kind,
+        )
+        assertTrue(vlmCalls.isEmpty())
+
+        // 显式选择在线识图后才会发出探针和漫画翻译请求。
+        coordinator.translatePage(
+            illustId = 123456L,
+            pageIndex = 0,
+            imageUrl = urlV1,
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
         )
         advanceUntilIdle()
         assertEquals(2, vlmCalls.size)
-        val key = MangaPageTaskKey(123456L, 0, "zh-CN")
         val first = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
         assertEquals(MangaDisplayHint.OVERLAY, first.payload.displayHint)
         assertEquals("你好", first.payload.blocks.single().translatedText)
@@ -118,6 +134,7 @@ class MangaTranslationPipelineTest {
             targetLanguage = "zh-CN",
             config = config,
             readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
         )
         advanceUntilIdle()
         assertEquals(2, vlmCalls.size)
@@ -125,7 +142,16 @@ class MangaTranslationPipelineTest {
         assertTrue(cached.fromCache)
 
         // 作者替换原图（同尺寸但 URL 上传时间戳变化）后，必须判缓存失效并重译（探针继续复用）。
-        coordinator.clearMemoryStates()
+        val estimate = coordinator.estimateFullMangaPlan(
+            illustId = 123456L,
+            pageImageUrls = mapOf(0 to urlV2),
+            targetLanguage = "zh-CN",
+            config = config,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        assertEquals(listOf(0), estimate.uncachedPageIndices)
+        coordinator.preloadCachedPages(123456L, mapOf(0 to urlV2), "zh-CN", config)
+        assertFalse(coordinator.pageStates.value[key] is MangaPageTranslationState.Translated)
         coordinator.translatePage(
             illustId = 123456L,
             pageIndex = 0,
@@ -133,6 +159,7 @@ class MangaTranslationPipelineTest {
             targetLanguage = "zh-CN",
             config = config,
             readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
         )
         advanceUntilIdle()
         assertEquals(3, vlmCalls.size)
@@ -267,6 +294,7 @@ class MangaTranslationPipelineTest {
             targetLanguage = "zh-CN",
             config = config,
             readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
         )
         advanceUntilIdle()
 
@@ -362,16 +390,21 @@ class MangaTranslationPipelineTest {
     }
 
     @Test
-    fun modeM2AndNonVisionFallbackUseTextOnlyBatchTranslation() = runTest {
+    fun localOcrSendsOneTextRequestForAllSlicesAndNeverUploadsAnImage() = runTest {
         val testDispatcher = StandardTestDispatcher(testScheduler)
         val fakeCodec = FakeImageCodec(ImageDimensions(800, 3600))
         val textRequests = mutableListOf<AiTextRequest>()
+        var refused = false
         val textTranslator = MangaOnlineTextTranslator(
             clientFor = {
                 fakeClient(AiProvider.OPENAI) { req ->
                     textRequests += req
                     assertTrue(req.messages.all { it.images.isEmpty() }, "M2 must not upload image bytes")
-                    AiTextResponse("""{"refused":false,"blocks":[{"id":1,"translation":"长图第一句"}]}""")
+                    if (refused) return@fakeClient AiTextResponse("""{"refused":true,"blocks":[]}""")
+                    val input = req.messages.last().content.substringAfter("Input OCR blocks (in reading order):")
+                    val ids = Json.parseToJsonElement(input).jsonArray.map { it.jsonObject.getValue("id") }
+                    val blocks = ids.reversed().joinToString(",") { """{"id":$it,"translation":"长图译文"}""" }
+                    AiTextResponse("""{"refused":false,"blocks":[$blocks]}""")
                 }
             },
             imageCodec = fakeCodec,
@@ -393,7 +426,7 @@ class MangaTranslationPipelineTest {
             override fun releaseSession() = Unit
         }
         val vlmService = MangaVlmTranslationService(
-            clientFor = { fakeClient(AiProvider.OPENAI) { error("VLM should not be called on long strip when local OCR is ready") } },
+            clientFor = { error("文字模式不应调用视觉接口") },
             imageCodec = fakeCodec,
             visionProfileStore = InMemoryMangaVisionProfileStore(),
             computeDispatcher = testDispatcher,
@@ -414,155 +447,60 @@ class MangaTranslationPipelineTest {
             model = "deepseek-chat",
         )
 
-        coordinator.translatePage(
-            illustId = 88L,
-            pageIndex = 0,
-            imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/88_p0.jpg",
-            targetLanguage = "zh-CN",
-            config = config,
-            readingDirection = MangaReadingDirection.RTL,
-            preferredMode = MangaTranslationMode.VLM,
-        )
+        val key = MangaPageTaskKey(88L, 0, "zh-CN")
+        fun translate(forceRefresh: Boolean = false) {
+            coordinator.translatePage(
+                illustId = key.illustId,
+                pageIndex = key.pageIndex,
+                imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/88_p0.jpg",
+                targetLanguage = key.targetLanguage,
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                preferredMode = MangaTranslationMode.OCR_ONLINE_TEXT,
+                forceRefresh = forceRefresh,
+            )
+        }
+        translate()
         advanceUntilIdle()
 
-        val state = assertIs<MangaPageTranslationState.Translated>(
-            coordinator.pageStates.value[MangaPageTaskKey(88L, 0, "zh-CN")]
-        )
+        val state = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
         assertEquals(MangaTranslationMode.OCR_ONLINE_TEXT, state.mode)
         assertEquals(MangaDisplayHint.OVERLAY, state.payload.displayHint)
         assertTrue(state.payload.isLongStrip)
+        assertTrue(state.payload.blocks.size > 1)
         assertEquals(1, textRequests.size)
+
+        // 重译被拒答时终止请求，已保存的在线译文仍可复用。
+        refused = true
+        translate(forceRefresh = true)
+        advanceUntilIdle()
+        val failure = assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[key])
+        assertEquals(MangaTranslationErrorKind.CONTENT_FILTERED, failure.kind)
+        translate()
+        advanceUntilIdle()
+        val cached = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertTrue(cached.fromCache)
+        assertEquals(state.payload, cached.payload)
+        assertEquals(2, textRequests.size)
     }
 
     @Test
-    fun modeM3FullOfflineRunsWithoutAiConfigAndAutoFallsBackOnRefusalOrNetworkError() = runTest {
-        val testDispatcher = StandardTestDispatcher(testScheduler)
-        val fakeCodec = FakeImageCodec(ImageDimensions(1000, 1400))
-        val dao = FakeMangaPageTranslationDao()
-        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 5_000L })
-        val fakeOcr = object : LocalMangaOcrEngine {
-            override val capabilities = LocalMangaOcrCapabilities("vision-test", true, true, false)
-            override fun isReady(): Boolean = true
-            override suspend fun detectAndRecognize(
-                imageBytes: ByteArray,
-                recognitionLanguages: List<String>,
-            ): List<LocalDetectedTextBlock> = listOf(
-                LocalDetectedTextBlock(
-                    rect = MangaNormalizedRect(0.6f, 0.1f, 0.9f, 0.3f),
-                    recognizedText = "やめろ！",
-                    confidence = 0.95f,
-                )
-            )
-            override fun releaseSession() = Unit
+    fun textBatchMatchesByIdAndRejectsIncompletePages() {
+        val first = """{"id":1,"translation":"一句"}"""
+        val last = """{"id":2,"translation":"二句"}"""
+        val translated = parseMangaBatchTranslationResponse("[$last,$first]", expectedCount = 2)
+        assertEquals(mapOf(1 to "一句", 2 to "二句"), translated)
+        for (invalid in listOf(
+            "[$first]",
+            "[$first,$first]",
+            """[$first,{"id":3,"translation":"三句"}]""",
+            """[$first,{"translation":"二句"}]""",
+            """[$first,{"id":2,"translation":" "}]""",
+        )) {
+            assertFailsWith<IllegalArgumentException> {
+                parseMangaBatchTranslationResponse(invalid, expectedCount = 2)
+            }
         }
-        val fakeOfflineTranslator = object : OfflineTextTranslator {
-            override val identity = OfflineTranslatorIdentity("apple-translation", "system")
-            override val isAvailable: Boolean = true
-            override suspend fun languageStatus(sourceLang: String?, targetLang: String) =
-                OfflineTranslationLanguageStatus.INSTALLED
-            override suspend fun translateBatch(
-                texts: List<String>,
-                sourceLang: String?,
-                targetLang: String,
-            ): List<String> = texts.map { "离线:$it" }
-        }
-        var onlineMode = "refusal"
-        val vlmService = MangaVlmTranslationService(
-            clientFor = {
-                fakeClient(AiProvider.OPENAI) { req ->
-                    val prompt = req.messages.last().content
-                    if (prompt.contains("Read the number")) {
-                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
-                    } else if (onlineMode == "refusal") {
-                        AiTextResponse("""{"refused":true,"blocks":[]}""")
-                    } else {
-                        throw IOException("Airplane mode offline")
-                    }
-                }
-            },
-            imageCodec = fakeCodec,
-            visionProfileStore = InMemoryMangaVisionProfileStore(),
-            computeDispatcher = testDispatcher,
-        )
-        val offlineService = MangaOfflineTranslationService(
-            localOcrEngine = fakeOcr,
-            offlineTextTranslator = fakeOfflineTranslator,
-            imageCodec = fakeCodec,
-            computeDispatcher = testDispatcher,
-        )
-        val coordinator = MangaTranslationCoordinator(
-            imageLoader = FakeMangaImageLoader(),
-            vlmService = vlmService,
-            repository = repo,
-            localOcrEngine = fakeOcr,
-            offlineService = offlineService,
-            imageCodec = fakeCodec,
-            scope = this,
-        )
-
-        // 1. 显式 M3 全离线模式：即使未配置任何 API Key 也能完成翻译并写入 OFFLINE 层级。
-        coordinator.translatePage(
-            illustId = 301L,
-            pageIndex = 0,
-            imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/301_p0.jpg",
-            targetLanguage = "zh-CN",
-            config = AiTranslationConfig(apiKey = ""),
-            readingDirection = MangaReadingDirection.RTL,
-            preferredMode = MangaTranslationMode.OFFLINE,
-        )
-        advanceUntilIdle()
-        val offlineState = assertIs<MangaPageTranslationState.Translated>(
-            coordinator.pageStates.value[MangaPageTaskKey(301L, 0, "zh-CN")]
-        )
-        assertEquals(MangaTranslationEngineTier.OFFLINE, offlineState.engineTier)
-        assertEquals(MangaTranslationMode.OFFLINE, offlineState.mode)
-        assertFalse(offlineState.fellBackToOffline)
-        assertEquals("离线:やめろ！", offlineState.payload.blocks.single().translatedText)
-
-        // 2. 在线 M1 遇软拒答且开启自动回退：自动切 M3 写 OFFLINE 层级，不污染 ONLINE_AI 缓存。
-        val onlineConfig = AiTranslationConfig(
-            provider = AiProvider.OPENAI,
-            endpoint = "https://api.example.com/v1",
-            apiKey = "sk-test",
-            model = "gpt-5.4-mini",
-        )
-        coordinator.translatePage(
-            illustId = 302L,
-            pageIndex = 0,
-            imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/302_p0.jpg",
-            targetLanguage = "zh-CN",
-            config = onlineConfig,
-            readingDirection = MangaReadingDirection.RTL,
-            preferredMode = MangaTranslationMode.VLM,
-            autoFallbackToOffline = true,
-        )
-        advanceUntilIdle()
-        val refusedFallback = assertIs<MangaPageTranslationState.Translated>(
-            coordinator.pageStates.value[MangaPageTaskKey(302L, 0, "zh-CN")]
-        )
-        assertTrue(refusedFallback.fellBackToOffline)
-        assertEquals(MangaTranslationEngineTier.OFFLINE, refusedFallback.engineTier)
-        assertEquals(null, dao.get(302L, 0, "zh-CN", MangaTranslationEngineTier.ONLINE_AI.name))
-        assertTrue(dao.get(302L, 0, "zh-CN", MangaTranslationEngineTier.OFFLINE.name) != null)
-
-        // 3. 在线 M1 遇网络断连 IOException 且开启自动回退：同样无缝切 M3。
-        onlineMode = "offline"
-        coordinator.translatePage(
-            illustId = 303L,
-            pageIndex = 0,
-            imageUrl = "https://i.pximg.net/img-original/img/2026/05/01/12/00/00/303_p0.jpg",
-            targetLanguage = "zh-CN",
-            config = onlineConfig,
-            readingDirection = MangaReadingDirection.RTL,
-            preferredMode = MangaTranslationMode.VLM,
-            autoFallbackToOffline = true,
-        )
-        advanceUntilIdle()
-        val networkFallback = assertIs<MangaPageTranslationState.Translated>(
-            coordinator.pageStates.value[MangaPageTaskKey(303L, 0, "zh-CN")]
-        )
-        assertTrue(networkFallback.fellBackToOffline)
-        assertEquals(MangaTranslationEngineTier.OFFLINE, networkFallback.engineTier)
     }
 
     @Test
@@ -587,7 +525,6 @@ class MangaTranslationPipelineTest {
             illustId = 401L,
             pageIndex = 0,
             targetLanguage = "zh-CN",
-            engineTier = MangaTranslationEngineTier.ONLINE_AI,
             mode = MangaTranslationMode.VLM,
             provider = config.provider,
             model = config.model,
@@ -643,7 +580,7 @@ class MangaTranslationPipelineTest {
             scope = backgroundScope,
         )
 
-        // 1. 启动前估算扣除第 0 页，仅计剩余 2 页请求（离线模式固定为 0 请求）。
+        // 1. 启动前估算扣除第 0 页，仅计剩余 2 页请求。
         val onlineEstimate = coordinator.estimateFullMangaPlan(
             illustId = 401L,
             pageImageUrls = pages,
@@ -655,15 +592,6 @@ class MangaTranslationPipelineTest {
         assertEquals(1, onlineEstimate.cachedPages)
         assertEquals(listOf(1, 2), onlineEstimate.uncachedPageIndices)
         assertEquals(2, onlineEstimate.estimatedApiRequests)
-
-        val offlineEstimate = coordinator.estimateFullMangaPlan(
-            illustId = 401L,
-            pageImageUrls = pages,
-            targetLanguage = "zh-CN",
-            config = config,
-            preferredMode = MangaTranslationMode.OFFLINE,
-        )
-        assertEquals(0, offlineEstimate.estimatedApiRequests)
 
         // 2. 启动整部批量翻译，验证后台保活源激活、暂停与回前台恢复续译。
         val events = mutableListOf<MangaBatchCompletionEvent>()
@@ -685,6 +613,19 @@ class MangaTranslationPipelineTest {
         assertTrue(keepAlive.hasActiveWorkNow())
         assertEquals("pixiv://illusts/401", keepAlive.currentProgress()?.deepLinkUri)
 
+        // 详情页同时请求批量任务中的同一页，不重复扣费。
+        coordinator.translatePage(
+            illustId = 401L,
+            pageIndex = 1,
+            imageUrl = pages.getValue(1),
+            targetLanguage = "zh-CN",
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        runCurrent()
+        assertEquals(2, apiCalls)
+
         // 模拟后台配额耗尽暂停再返回前台续译。
         keepAlive.pauseAllForBackgroundLimit()
         runCurrent()
@@ -704,8 +645,9 @@ class MangaTranslationPipelineTest {
         assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[MangaPageTaskKey(401L, 2, "zh-CN")])
 
         // 3. 验证 MangaImageBaker 仅将有效归一化矩形块交给底层原分辨率 PNG 烘焙。
+        val exportLoader = FakeMangaImageLoader()
         val baker = MangaImageBaker(
-            imageLoader = FakeMangaImageLoader(),
+            imageLoader = exportLoader,
             imageCodec = fakeCodec,
             computeDispatcher = testDispatcher,
         )
@@ -713,6 +655,7 @@ class MangaTranslationPipelineTest {
             illustId = 401L,
             pageIndex = 1,
             imageUrl = pages.getValue(1),
+            allowNetwork = false,
             blocks = listOf(
                 MangaTranslatedBlock(
                     id = 1,
@@ -730,6 +673,8 @@ class MangaTranslationPipelineTest {
             ),
         )
         assertTrue(bakedBytes.isNotEmpty())
+        assertEquals(listOf(false), exportLoader.networkPermissions)
+        assertEquals(null, exportLoader.lastFallbackUrl)
         assertEquals(1, fakeCodec.lastBakedBlocks.size)
         assertEquals("有效气泡", fakeCodec.lastBakedBlocks.single().translatedText)
         assertTrue(fakeCodec.lastBakedBlocks.single().drawScrimBorder)
@@ -746,12 +691,21 @@ class MangaTranslationPipelineTest {
     }
 
     private class FakeMangaImageLoader : MangaPageImageLoader {
+        val networkPermissions = mutableListOf<Boolean>()
+        var lastFallbackUrl: String? = null
+            private set
+
         override suspend fun loadImageBytes(
             illustId: Long,
             pageIndex: Int,
             imageUrl: String,
             fallbackCacheUrl: String?,
-        ): ByteArray = byteArrayOf(1, 2, 3, 4)
+            allowNetwork: Boolean,
+        ): ByteArray {
+            networkPermissions += allowNetwork
+            lastFallbackUrl = fallbackCacheUrl
+            return byteArrayOf(1, 2, 3, 4)
+        }
     }
 
     private class FakeImageCodec(
@@ -806,41 +760,38 @@ class MangaTranslationPipelineTest {
     }
 
     private class FakeMangaPageTranslationDao : MangaPageTranslationDao {
-        private data class Key(val illustId: Long, val pageIndex: Int, val lang: String, val tier: String)
+        private data class Key(val illustId: Long, val pageIndex: Int, val lang: String)
         private val store = linkedMapOf<Key, MangaPageTranslationEntity>()
 
         override suspend fun upsert(entity: MangaPageTranslationEntity) {
-            store[Key(entity.illustId, entity.pageIndex, entity.targetLanguage, entity.engineTier)] = entity
+            store[Key(entity.illustId, entity.pageIndex, entity.targetLanguage)] = entity
         }
 
         override suspend fun get(
             illustId: Long,
             pageIndex: Int,
             targetLanguage: String,
-            engineTier: String,
-        ): MangaPageTranslationEntity? = store[Key(illustId, pageIndex, targetLanguage, engineTier)]
+        ): MangaPageTranslationEntity? = store[Key(illustId, pageIndex, targetLanguage)]
 
         override suspend fun getForIllust(
             illustId: Long,
             targetLanguage: String,
-            engineTier: String,
         ): List<MangaPageTranslationEntity> = store.values
-            .filter { it.illustId == illustId && it.targetLanguage == targetLanguage && it.engineTier == engineTier }
+            .filter { it.illustId == illustId && it.targetLanguage == targetLanguage }
             .sortedBy { it.pageIndex }
 
         override suspend fun touchLastAccessed(
             illustId: Long,
             pageIndex: Int,
             targetLanguage: String,
-            engineTier: String,
             lastAccessedAtMillis: Long,
         ) {
-            val key = Key(illustId, pageIndex, targetLanguage, engineTier)
+            val key = Key(illustId, pageIndex, targetLanguage)
             store[key]?.let { store[key] = it.copy(lastAccessedAtMillis = lastAccessedAtMillis) }
         }
 
-        override suspend fun deletePage(illustId: Long, pageIndex: Int, targetLanguage: String, engineTier: String) {
-            store.remove(Key(illustId, pageIndex, targetLanguage, engineTier))
+        override suspend fun deletePage(illustId: Long, pageIndex: Int, targetLanguage: String) {
+            store.remove(Key(illustId, pageIndex, targetLanguage))
         }
 
         override suspend fun deleteIllust(illustId: Long) {

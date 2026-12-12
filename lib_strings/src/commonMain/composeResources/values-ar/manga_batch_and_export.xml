@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">ترجمة المانجا بالكامل</string>
     <string name="manga_batch_confirm_title">ترجمة المانجا بالكامل؟</string>
     <string name="manga_batch_confirm_body_online">إجمالي %1$d صفحة (%2$d مخبأة). سيتم إرسال نحو %4$d طلب ذكاء اصطناعي للصفحات المتبقية (%3$d). تستمر الترجمة في الخلفية مع إشعار بالتقدم.</string>
-    <string name="manga_batch_confirm_body_offline">إجمالي %1$d صفحة (%2$d مخبأة). ستُترجم الصفحات المتبقية (%3$d) محلياً دون اتصال بالإنترنت أو استهلاك لرصيد API.</string>
     <string name="manga_batch_confirm_start">بدء الترجمة</string>
     <string name="manga_batch_all_cached">جميع الصفحات مترجمة بالفعل</string>
     <string name="manga_batch_progress_label">جارٍ الترجمة المجمّعة %1$d / %2$d صفحة</string>

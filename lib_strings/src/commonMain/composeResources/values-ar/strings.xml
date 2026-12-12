@@ -289,6 +289,10 @@
     <string name="ai_endpoint">عنوان الواجهة</string>
     <string name="ai_model">النموذج</string>
     <string name="ai_connection_group">الاتصال</string>
+    <string name="ai_local_service_presets_title">إعدادات مسبقة سريعة للخدمات المحلية</string>
+    <string name="ai_local_service_presets_desc">تعبئة عنوان محلي تلقائياً دون مفتاح API للاتصال بالنماذج المستضافة محلياً</string>
+    <string name="ai_local_preset_ollama">Ollama (محلي)</string>
+    <string name="ai_local_preset_llama_server">llama-server (محلي)</string>
     <string name="ai_request_group">الطلبات</string>
     <string name="ai_advanced_group">إعدادات متقدمة</string>
     <string name="ai_not_set">لم يُضبط</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">تمت الترجمة: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">محفوظ في ذاكرة التخزين المؤقت: %1$d/%2$d</string>
     <string name="ai_translation_resume">متابعة</string>
+    <string name="novel_refusal_switch_model_retranslate">تغيير النموذج وإعادة الترجمة</string>
     <string name="ai_translation_cache_hit">تم تحميل الترجمة من ذاكرة التخزين المؤقت</string>
     <string name="ai_translation_deleted">تم حذف الترجمة واستعادة النص الأصلي</string>
     <string name="ai_translation_notification_channel_progress">تقدّم الترجمة بالذكاء الاصطناعي</string>

@@ -22,19 +22,11 @@ fun resolveInitialMangaReadingDirection(
     else -> fallback
 }
 
-/** 漫画译文缓存引擎层级（参与数据库复合主键）。 */
-@Serializable
-enum class MangaTranslationEngineTier {
-    ONLINE_AI,
-    OFFLINE,
-}
-
 /** 漫画翻译管线模式。 */
 @Serializable
 enum class MangaTranslationMode {
     VLM,
     OCR_ONLINE_TEXT,
-    OFFLINE,
 }
 
 /** 单个气泡或文本块的视觉表面样式。 */
@@ -112,18 +104,19 @@ data class MangaPageBlocksPayload(
     }
 }
 
-/** 漫画翻译用户偏好（默认关闭翻页预译以控制在线 VLM 费用）。 */
+/** 默认使用本地 OCR 后发送文字，翻页预译需手动开启。 */
 @Serializable
 data class MangaTranslationSettings(
     val prefetchEnabled: Boolean = false,
     val prefetchPageCount: Int = DEFAULT_PREFETCH_PAGES,
-    /** 首选漫画翻译管线：M1 在线 VLM、M2 本地 OCR + 在线文本或 M3 全离线。 */
-    val preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+    val preferredMode: MangaTranslationMode = MangaTranslationMode.OCR_ONLINE_TEXT,
     /** 在线 VLM 模式下，若本地检测器就绪则自动叠加 Set-of-Mark（SoM）编号锚框提升气泡定位精度。 */
     val useLocalSomAnchors: Boolean = true,
-    /** 在线漫画翻译遇内容拦截或离线无网时，自动回退到本地全离线管线（M3）。 */
-    val autoFallbackToOfflineOnRefusal: Boolean = false,
 ) {
+    /** 本地识别不可用时只提示选择，绝不擅自切换为发送图片。 */
+    fun availableMode(isLocalOcrAvailable: Boolean): MangaTranslationMode? =
+        preferredMode.takeIf { it == MangaTranslationMode.VLM || isLocalOcrAvailable }
+
     val safePrefetchPageCount: Int
         get() = prefetchPageCount.coerceIn(MIN_PREFETCH_PAGES, MAX_PREFETCH_PAGES)
 

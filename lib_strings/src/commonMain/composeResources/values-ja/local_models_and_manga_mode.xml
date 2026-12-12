@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">漫画翻訳モード</string>
-    <string name="manga_mode_vlm">オンラインVLM（画像直接翻訳）</string>
-    <string name="manga_mode_ocr_online">ローカルOCR＋オンラインテキスト</string>
-    <string name="manga_mode_offline">完全オフライン翻訳</string>
+    <string name="manga_mode_ocr_online">端末でOCR＋オンライン翻訳（推奨）</string>
+    <string name="manga_mode_ocr_send">認識した文字と、作品のタイトルやタグがあればそれらも%1$sに送信します。画像は送信しません。</string>
+    <string name="manga_mode_vlm">オンライン画像翻訳（VLM）</string>
+    <string name="manga_mode_vlm_send">縮小した漫画画像を%1$sに送信します。</string>
     <string name="manga_som_anchors_title">ローカルアンカー枠で位置精度を強化（SoM）</string>
     <string name="manga_som_anchors_desc">オンラインVLMモード時にローカル検出器で番号枠を付与し、吹き出しの位置ずれを軽減します</string>
-    <string name="manga_error_local_ocr_unavailable">この端末ではローカルOCRエンジンがまだ利用できません。AI翻訳設定で端末内モデルを確認してください</string>
-    <string name="manga_error_offline_unavailable">この端末では完全オフライン漫画翻訳エンジンがまだ利用できません</string>
+    <string name="manga_error_local_ocr_unavailable">端末でOCRを使用できません。AI翻訳設定でモデルの状態を確認してください。</string>
+    <string name="manga_error_page_not_cached">端末に画像がありません。オンラインでこのページの原寸画像を開いてから、もう一度お試しください。</string>
     <string name="local_models_group_title">端末内モデルと視覚ランタイム</string>
     <string name="local_models_runtime_label">現在のランタイム：%1$s（v%2$s）</string>
     <string name="local_models_status_installed">準備完了</string>
+    <string name="local_models_status_unavailable">現在ダウンロードできません</string>
     <string name="local_models_status_not_installed">未ダウンロード</string>
     <string name="local_models_status_verifying">SHA-256を検証中…</string>
     <string name="local_models_status_incompatible">ランタイムv%1$sが必要</string>
     <string name="local_models_action_download">ダウンロード</string>
     <string name="local_models_action_cancel">キャンセル</string>
     <string name="local_models_action_delete">削除</string>
-    <string name="manga_offline_fallback_title">拒否・オフライン時に自動オフライン翻訳へ切替</string>
-    <string name="manga_offline_fallback_desc">オンライン漫画翻訳が審査でブロックされたり通信不能な場合、自動的に完全オフライン翻訳（M3）へ切り替えます</string>
-    <string name="manga_offline_fallback_success">オンライン翻訳が制限されたため、ローカルオフライン翻訳に切り替えました</string>
 </resources>

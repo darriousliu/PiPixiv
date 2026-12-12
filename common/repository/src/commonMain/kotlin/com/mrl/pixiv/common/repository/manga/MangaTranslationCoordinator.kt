@@ -6,19 +6,19 @@ import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
 import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
-import com.mrl.pixiv.common.data.manga.MangaTranslationEngineTier
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
-import com.mrl.pixiv.common.repository.offline.OfflineTextTranslator
-import com.mrl.pixiv.common.repository.offline.UnavailableOfflineTextTranslator
 import com.mrl.pixiv.common.util.DefaultPlatformImageCodec
 import com.mrl.pixiv.common.util.PlatformImageCodec
 import com.mrl.pixiv.common.util.SomAnnotationBox
+import io.ktor.http.Url
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +26,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -36,8 +38,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.io.IOException
 import org.koin.core.annotation.Single
+
+/** 确认发送范围时只展示服务主机，不展示可能含凭据的路径及参数。 */
+val AiTranslationConfig.mangaServiceLabel: String
+    get() = runCatching { Url(endpoint.trim()).host }.getOrNull().orEmpty().ifBlank { provider.name }
 
 /** 漫画单页翻译状态键（按作品 + 页码 + 目标语言隔离）。 */
 data class MangaPageTaskKey(
@@ -51,7 +56,6 @@ enum class MangaTranslationErrorKind {
     CONFIG_REQUIRED,
     VISION_UNSUPPORTED,
     LOCAL_OCR_UNAVAILABLE,
-    OFFLINE_UNAVAILABLE,
     CONTENT_FILTERED,
     OUTPUT_TRUNCATED,
     GENERAL,
@@ -75,10 +79,8 @@ sealed interface MangaPageTranslationState {
         val fromCache: Boolean,
         val model: String,
         val imageRevision: String,
-        val mode: MangaTranslationMode = MangaTranslationMode.VLM,
-        val engineTier: MangaTranslationEngineTier = MangaTranslationEngineTier.ONLINE_AI,
-        /** 是否由在线模式遇拒答或断网后自动回退至 M3 全离线生成。 */
-        val fellBackToOffline: Boolean = false,
+        val mode: MangaTranslationMode,
+        val configFingerprint: String,
     ) : MangaPageTranslationState
 
     data class Failed(
@@ -102,9 +104,7 @@ data class MangaBatchEstimate(
     val uncachedPageIndices: List<Int>,
     val mode: MangaTranslationMode,
 ) {
-    /** 预计发起的远端 API 请求次数（M3 全离线模式固定为 0）。 */
-    val estimatedApiRequests: Int
-        get() = if (mode == MangaTranslationMode.OFFLINE) 0 else uncachedPageIndices.size
+    val estimatedApiRequests: Int get() = uncachedPageIndices.size
 }
 
 /** 整部漫画批量翻译的实时任务状态。 */
@@ -140,14 +140,13 @@ private data class MangaBatchRequestSpec(
     val workContext: MangaPageWorkContext?,
     val preferredMode: MangaTranslationMode,
     val useLocalSomAnchors: Boolean,
-    val autoFallbackToOffline: Boolean,
 )
 
 /**
  * 漫画单页翻译会话协调器。
  *
  * 供 `ImagePreviewScreen` 与 `PictureScreen` 共享同一份进行中任务与缓存状态：
- * - 同一页面在同一目标语言下自动去重，不重复发起 VLM 请求；
+ * - 同一页面在同一目标语言下自动去重，不重复发起翻译请求；
  * - 切换全屏/详情页时无缝复用已译结果与进行中状态；
  * - 支持透明费用预估的翻页预译（默认关闭，仅对未缓存页发请求）。
  */
@@ -157,20 +156,12 @@ class MangaTranslationCoordinator internal constructor(
     private val repository: MangaTranslationRepository,
     private val localOcrEngine: LocalMangaOcrEngine = UnavailableLocalMangaOcrEngine(),
     private val onlineTextTranslator: MangaOnlineTextTranslator? = null,
-    private val offlineService: MangaOfflineTranslationService = MangaOfflineTranslationService(
-        localOcrEngine = localOcrEngine,
-        offlineTextTranslator = UnavailableOfflineTextTranslator,
-    ),
     private val imageCodec: PlatformImageCodec = DefaultPlatformImageCodec,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     /** 当前设备是否具备可用的端侧漫画检测/OCR 能力（供界面展示 M2 / SoM 可用状态）。 */
     val isLocalOcrAvailable: Boolean
-        get() = localOcrEngine.isReady()
-
-    /** 当前设备是否具备完整的全离线漫画翻译能力（本地 OCR + 离线文本引擎均就绪）。 */
-    val isOfflineMangaAvailable: Boolean
-        get() = offlineService.isAvailable
+        get() = localOcrEngine.isReady() && onlineTextTranslator != null
 
     private val states = MutableStateFlow<Map<MangaPageTaskKey, MangaPageTranslationState>>(emptyMap())
     val pageStates: StateFlow<Map<MangaPageTaskKey, MangaPageTranslationState>> = states.asStateFlow()
@@ -191,15 +182,16 @@ class MangaTranslationCoordinator internal constructor(
     /** 仅在用户主动发起或恢复整部批量翻译时发出，供 iOS 前台申请继续处理任务。 */
     val userInitiated: SharedFlow<Unit> = _userInitiated.asSharedFlow()
 
-    private val activeJobs = mutableMapOf<MangaPageTaskKey, Job>()
+    private val pageLock = SynchronizedObject()
+    private val activeJobs = mutableMapOf<MangaPageTaskKey, Deferred<Boolean>>()
     private val batchLock = SynchronizedObject()
     private val activeBatchJobs = mutableMapOf<Long, Job>()
     private val activeBatchSpecs = mutableMapOf<Long, MangaBatchRequestSpec>()
     private val pausedBatches = mutableMapOf<Long, MangaBatchRequestSpec>()
     private val pausingBatchIds = mutableSetOf<Long>()
-    private val vlmSemaphore = Semaphore(MAX_CONCURRENT_MANGA_REQUESTS)
+    private val requestSemaphore = Semaphore(MAX_CONCURRENT_MANGA_REQUESTS)
 
-    /** 预加载指定作品已有的有效本地漫画译文缓存到内存状态流（同时存在在线与离线缓存时优先展示在线 AI 译文）。 */
+    /** 预加载指定作品已有的有效本地漫画译文缓存到内存状态流。 */
     suspend fun preloadCachedPages(
         illustId: Long,
         pageImageUrls: Map<Int, String>,
@@ -208,49 +200,28 @@ class MangaTranslationCoordinator internal constructor(
     ) {
         if (pageImageUrls.isEmpty()) return
         val fingerprint = buildNovelAiConfigFingerprint(config)
-        val cachedOnline = repository.getCachedPagesForIllust(
+        val cachedPages = repository.getCachedPagesForIllust(
             illustId = illustId,
             pageImageUrls = pageImageUrls,
             targetLanguage = targetLanguage,
-            engineTier = MangaTranslationEngineTier.ONLINE_AI,
             expectedConfigFingerprint = fingerprint,
         )
-        val offlineFingerprint = buildOfflineFingerprint()
-        val cachedOffline = repository.getCachedPagesForIllust(
-            illustId = illustId,
-            pageImageUrls = pageImageUrls,
-            targetLanguage = targetLanguage,
-            engineTier = MangaTranslationEngineTier.OFFLINE,
-            expectedConfigFingerprint = offlineFingerprint,
-        )
-        if (cachedOnline.isEmpty() && cachedOffline.isEmpty()) return
         states.update { current ->
             val mutable = current.toMutableMap()
-            // 先写入离线缓存，再由在线 AI 缓存覆盖，保证两者并存时默认优先展示 AI 译文。
-            cachedOffline.forEach { (pageIndex, entry) ->
+            // 数据库已按图片修订校验，内存中也不能继续展示作者换图前的气泡。
+            pageImageUrls.forEach { (pageIndex, url) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-                if (mutable[key] !is MangaPageTranslationState.Translating) {
-                    mutable[key] = MangaPageTranslationState.Translated(
-                        payload = entry.payload,
-                        fromCache = true,
-                        model = entry.model,
-                        imageRevision = entry.imageRevision,
-                        mode = entry.mode,
-                        engineTier = entry.engineTier,
-                    )
+                val translated = current[key] as? MangaPageTranslationState.Translated
+                if (translated != null &&
+                    (translated.imageRevision != extractMangaImageRevision(url) || translated.configFingerprint != fingerprint)
+                ) {
+                    mutable.remove(key)
                 }
             }
-            cachedOnline.forEach { (pageIndex, entry) ->
+            cachedPages.forEach { (pageIndex, entry) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
                 if (mutable[key] !is MangaPageTranslationState.Translating) {
-                    mutable[key] = MangaPageTranslationState.Translated(
-                        payload = entry.payload,
-                        fromCache = true,
-                        model = entry.model,
-                        imageRevision = entry.imageRevision,
-                        mode = entry.mode,
-                        engineTier = entry.engineTier,
-                    )
+                    mutable[key] = entry.toPageState(fromCache = true)
                 }
             }
             mutable
@@ -269,58 +240,56 @@ class MangaTranslationCoordinator internal constructor(
         workContext: MangaPageWorkContext? = null,
         forceRefresh: Boolean = false,
         allowLongStripListOnly: Boolean = false,
-        preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+        preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean = true,
-        autoFallbackToOffline: Boolean = false,
     ) {
         val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-        if (preferredMode == MangaTranslationMode.OFFLINE) {
-            if (!isOfflineMangaAvailable) {
-                setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.OFFLINE_UNAVAILABLE))
-                return
-            }
-        } else if (!config.isReadyForAiRequest()) {
-            setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.CONFIG_REQUIRED))
-            return
+        scope.pageTask(key) {
+            translatePageInternal(
+                key = key,
+                illustId = illustId,
+                pageIndex = pageIndex,
+                imageUrl = imageUrl,
+                fallbackCacheUrl = fallbackCacheUrl,
+                targetLanguage = targetLanguage,
+                config = config,
+                readingDirection = readingDirection,
+                workContext = workContext,
+                forceRefresh = forceRefresh,
+                allowLongStripListOnly = allowLongStripListOnly,
+                preferredMode = preferredMode,
+                useLocalSomAnchors = useLocalSomAnchors,
+            )
         }
-        if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT &&
-            (!localOcrEngine.isReady() || onlineTextTranslator == null)
-        ) {
-            setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE))
-            return
-        }
-        val existingJob = activeJobs[key]
-        if (existingJob != null && existingJob.isActive) {
-            return
-        }
-
-        setState(key, MangaPageTranslationState.Translating)
-        val job = scope.launch {
-            try {
-                translatePageInternal(
-                    key = key,
-                    illustId = illustId,
-                    pageIndex = pageIndex,
-                    imageUrl = imageUrl,
-                    fallbackCacheUrl = fallbackCacheUrl,
-                    targetLanguage = targetLanguage,
-                    config = config,
-                    readingDirection = readingDirection,
-                    workContext = workContext,
-                    forceRefresh = forceRefresh,
-                    allowLongStripListOnly = allowLongStripListOnly,
-                    preferredMode = preferredMode,
-                    useLocalSomAnchors = useLocalSomAnchors,
-                    autoFallbackToOffline = autoFallbackToOffline,
-                )
-            } finally {
-                if (activeJobs[key] === coroutineContext[Job]) {
-                    activeJobs.remove(key)
-                }
-            }
-        }
-        activeJobs[key] = job
     }
+
+    /** 同一页由首个调用者持有任务，批量翻译和预译等待同一份结果。 */
+    private fun CoroutineScope.pageTask(
+        key: MangaPageTaskKey,
+        translate: suspend () -> Boolean,
+    ): Deferred<Boolean> {
+        val task = synchronized(pageLock) {
+            activeJobs[key]?.takeUnless { it.isCompleted }?.let { return it }
+            async(start = CoroutineStart.LAZY) { translate() }.also { activeJobs[key] = it }
+        }
+        task.invokeOnCompletion {
+            synchronized(pageLock) {
+                if (activeJobs[key] === task) activeJobs.remove(key)
+            }
+        }
+        task.start()
+        return task
+    }
+
+    private fun MangaPageTranslationCache.toPageState(fromCache: Boolean) =
+        MangaPageTranslationState.Translated(
+            payload = payload,
+            fromCache = fromCache,
+            model = model,
+            imageRevision = imageRevision,
+            mode = mode,
+            configFingerprint = configFingerprint,
+        )
 
     /** 供单页与批量整部翻译共用的核心单页执行逻辑，返回本页是否成功得到译文。 */
     private suspend fun translatePageInternal(
@@ -337,105 +306,59 @@ class MangaTranslationCoordinator internal constructor(
         allowLongStripListOnly: Boolean,
         preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean,
-        autoFallbackToOffline: Boolean,
     ): Boolean {
         setState(key, MangaPageTranslationState.Translating)
         return try {
             val imageRevision = extractMangaImageRevision(imageUrl)
             val fingerprint = buildNovelAiConfigFingerprint(config)
 
-            if (preferredMode == MangaTranslationMode.OFFLINE) {
-                runAndStoreOfflineMangaPage(
-                    key = key,
-                    illustId = illustId,
-                    pageIndex = pageIndex,
-                    imageUrl = imageUrl,
-                    fallbackCacheUrl = fallbackCacheUrl,
-                    targetLanguage = targetLanguage,
-                    config = config,
-                    readingDirection = readingDirection,
-                    imageRevision = imageRevision,
-                    forceRefresh = forceRefresh,
-                    fellBackToOffline = false,
-                )
-                return true
-            }
-
             if (!forceRefresh) {
                 val cached = repository.getCachedPage(
                     illustId = illustId,
                     pageIndex = pageIndex,
                     targetLanguage = targetLanguage,
-                    engineTier = MangaTranslationEngineTier.ONLINE_AI,
                     expectedImageRevision = imageRevision,
                     expectedConfigFingerprint = fingerprint,
                 )
                 if (cached != null) {
-                    setState(
-                        key,
-                        MangaPageTranslationState.Translated(
-                            payload = cached.payload,
-                            fromCache = true,
-                            model = cached.model,
-                            imageRevision = cached.imageRevision,
-                            mode = cached.mode,
-                            engineTier = cached.engineTier,
-                        ),
-                    )
+                    setState(key, cached.toPageState(fromCache = true))
                     return true
                 }
             }
 
-            var loadedImageBytes: ByteArray? = null
-            val execution = try {
-                vlmSemaphore.withPermit {
-                    val bytes = imageLoader.loadImageBytes(
-                        illustId = illustId,
-                        pageIndex = pageIndex,
-                        imageUrl = imageUrl,
-                        fallbackCacheUrl = fallbackCacheUrl,
-                    )
-                    loadedImageBytes = bytes
-                    executeOnlineMangaTranslation(
-                        imageBytes = bytes,
-                        targetLanguage = targetLanguage,
-                        config = config,
-                        readingDirection = readingDirection,
-                        workContext = workContext,
-                        allowLongStripListOnly = allowLongStripListOnly,
-                        preferredMode = preferredMode,
-                        useLocalSomAnchors = useLocalSomAnchors,
-                    )
-                }
-            } catch (error: Throwable) {
-                if (autoFallbackToOffline && isOfflineMangaAvailable && error.shouldFallbackToOfflineManga()) {
-                    Logger.w(error, tag = "MangaTranslationCoordinator") {
-                        "Online manga translation refused or offline; falling back to M3 offline for illust=$illustId page=$pageIndex"
-                    }
-                    runAndStoreOfflineMangaPage(
-                        key = key,
-                        illustId = illustId,
-                        pageIndex = pageIndex,
-                        imageUrl = imageUrl,
-                        fallbackCacheUrl = fallbackCacheUrl,
-                        targetLanguage = targetLanguage,
-                        config = config,
-                        readingDirection = readingDirection,
-                        imageRevision = imageRevision,
-                        forceRefresh = forceRefresh,
-                        fellBackToOffline = true,
-                        preloadedImageBytes = loadedImageBytes,
-                    )
-                    return true
-                }
-                throw error
+            if (!config.isReadyForAiRequest()) {
+                setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.CONFIG_REQUIRED))
+                return false
+            }
+            if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT && !isLocalOcrAvailable) {
+                setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE))
+                return false
             }
 
+            val execution = requestSemaphore.withPermit {
+                val bytes = imageLoader.loadImageBytes(
+                    illustId = illustId,
+                    pageIndex = pageIndex,
+                    imageUrl = imageUrl,
+                    fallbackCacheUrl = fallbackCacheUrl,
+                    allowNetwork = true,
+                )
+                executeOnlineMangaTranslation(
+                    imageBytes = bytes,
+                    targetLanguage = targetLanguage,
+                    config = config,
+                    readingDirection = readingDirection,
+                    workContext = workContext,
+                    allowLongStripListOnly = allowLongStripListOnly,
+                    preferredMode = preferredMode,
+                    useLocalSomAnchors = useLocalSomAnchors,
+                )
+            }
+            currentCoroutineContext().ensureActive()
             val saved = repository.savePage(
                 illustId = illustId,
                 pageIndex = pageIndex,
                 targetLanguage = targetLanguage,
-                engineTier = MangaTranslationEngineTier.ONLINE_AI,
                 mode = execution.mode,
                 provider = config.provider,
                 model = config.model.trim(),
@@ -445,17 +368,7 @@ class MangaTranslationCoordinator internal constructor(
                 sourceImageHeight = execution.sourceImageHeight,
                 payload = execution.payload,
             )
-            setState(
-                key,
-                MangaPageTranslationState.Translated(
-                    payload = saved.payload,
-                    fromCache = false,
-                    model = saved.model,
-                    imageRevision = saved.imageRevision,
-                    mode = saved.mode,
-                    engineTier = saved.engineTier,
-                ),
-            )
+            setState(key, saved.toPageState(fromCache = false))
             true
         } catch (cancelled: CancellationException) {
             setState(key, MangaPageTranslationState.Idle)
@@ -477,99 +390,6 @@ class MangaTranslationCoordinator internal constructor(
             setState(key, error.toMangaFailureState())
             false
         }
-    }
-
-    private suspend fun runAndStoreOfflineMangaPage(
-        key: MangaPageTaskKey,
-        illustId: Long,
-        pageIndex: Int,
-        imageUrl: String,
-        fallbackCacheUrl: String?,
-        targetLanguage: String,
-        config: AiTranslationConfig,
-        readingDirection: MangaReadingDirection,
-        imageRevision: String,
-        forceRefresh: Boolean,
-        fellBackToOffline: Boolean,
-        preloadedImageBytes: ByteArray? = null,
-    ) {
-        val offlineFingerprint = buildOfflineFingerprint()
-        if (!forceRefresh) {
-            val cached = repository.getCachedPage(
-                illustId = illustId,
-                pageIndex = pageIndex,
-                targetLanguage = targetLanguage,
-                engineTier = MangaTranslationEngineTier.OFFLINE,
-                expectedImageRevision = imageRevision,
-                expectedConfigFingerprint = offlineFingerprint,
-            )
-            if (cached != null) {
-                setState(
-                    key,
-                    MangaPageTranslationState.Translated(
-                        payload = cached.payload,
-                        fromCache = true,
-                        model = cached.model,
-                        imageRevision = cached.imageRevision,
-                        mode = MangaTranslationMode.OFFLINE,
-                        engineTier = MangaTranslationEngineTier.OFFLINE,
-                        fellBackToOffline = fellBackToOffline,
-                    ),
-                )
-                return
-            }
-        }
-
-        val bytes = preloadedImageBytes ?: imageLoader.loadImageBytes(
-            illustId = illustId,
-            pageIndex = pageIndex,
-            imageUrl = imageUrl,
-            fallbackCacheUrl = fallbackCacheUrl,
-        )
-        val offlineOut = offlineService.translatePage(
-            imageBytes = bytes,
-            targetLanguageTag = targetLanguage,
-            readingDirection = readingDirection,
-        )
-        val saved = repository.savePage(
-            illustId = illustId,
-            pageIndex = pageIndex,
-            targetLanguage = targetLanguage,
-            engineTier = MangaTranslationEngineTier.OFFLINE,
-            mode = MangaTranslationMode.OFFLINE,
-            provider = config.provider,
-            model = "${offlineOut.ocrEngineId}+${offlineOut.textIdentity.engineId}",
-            configFingerprint = offlineFingerprint,
-            imageRevision = imageRevision,
-            sourceImageWidth = offlineOut.sourceImageWidth,
-            sourceImageHeight = offlineOut.sourceImageHeight,
-            payload = offlineOut.payload,
-        )
-        setState(
-            key,
-            MangaPageTranslationState.Translated(
-                payload = saved.payload,
-                fromCache = false,
-                model = saved.model,
-                imageRevision = saved.imageRevision,
-                mode = MangaTranslationMode.OFFLINE,
-                engineTier = MangaTranslationEngineTier.OFFLINE,
-                fellBackToOffline = fellBackToOffline,
-            ),
-        )
-    }
-
-    private fun buildOfflineFingerprint(): String =
-        "offline:${localOcrEngine.capabilities.engineId}:${offlineService.identity.engineId}:${offlineService.identity.modelId}"
-
-    private fun Throwable.shouldFallbackToOfflineManga(): Boolean {
-        var current: Throwable? = this
-        val visited = mutableSetOf<Throwable>()
-        while (current != null && visited.add(current)) {
-            if (current is AiContentFilteredException || current is IOException) return true
-            current = current.cause
-        }
-        return false
     }
 
     private data class OnlineExecutionResult(
@@ -599,21 +419,10 @@ class MangaTranslationCoordinator internal constructor(
             )
         }
 
-        // M1 在线 VLM：若本地检测器就绪，优先为常规页准备 Set-of-Mark（SoM）编号锚框；
-        // 若遇超长条图或纯文本模型不支持视觉输入，且本地 OCR 就绪，则自动切入 M2（零 VLM 切片倍增费）。
+        // 仅在用户选择在线识图后准备图片。长图和不支持视觉输入的接口都不自动切换模式。
         val dimensions = imageCodec.readDimensions(imageBytes)
         val isLongStrip = dimensions != null &&
             dimensions.heightToWidthRatio > MangaVlmTranslationService.LONG_STRIP_ASPECT_THRESHOLD
-        if (isLongStrip && !allowLongStripListOnly && localOcrEngine.isReady() && onlineTextTranslator != null) {
-            return runModeM2OcrOnlineText(
-                imageBytes = imageBytes,
-                targetLanguage = targetLanguage,
-                config = config,
-                readingDirection = readingDirection,
-                workContext = workContext,
-            )
-        }
-
         val somAnchors = if (!isLongStrip && useLocalSomAnchors && localOcrEngine.isReady()) {
             runCatching {
                 val (detected, _) = MangaLongStripSlicer.detectAndRecognizePage(
@@ -632,40 +441,29 @@ class MangaTranslationCoordinator internal constructor(
                         bottom = block.rect.bottom,
                     )
                 }
-            }.getOrElse { emptyList() }
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                emptyList()
+            }
         } else {
             emptyList()
         }
 
-        return try {
-            val vlmOut = vlmService.translatePage(
-                imageBytes = imageBytes,
-                targetLanguageTag = targetLanguage,
-                config = config,
-                readingDirection = readingDirection,
-                workContext = workContext,
-                allowLongStripListOnly = allowLongStripListOnly,
-                anchorBoxes = somAnchors,
-            )
-            OnlineExecutionResult(
-                payload = vlmOut.payload,
-                sourceImageWidth = vlmOut.sourceImageWidth,
-                sourceImageHeight = vlmOut.sourceImageHeight,
-                mode = MangaTranslationMode.VLM,
-            )
-        } catch (unsupported: MangaVisionUnsupportedException) {
-            if (localOcrEngine.isReady() && onlineTextTranslator != null) {
-                runModeM2OcrOnlineText(
-                    imageBytes = imageBytes,
-                    targetLanguage = targetLanguage,
-                    config = config,
-                    readingDirection = readingDirection,
-                    workContext = workContext,
-                )
-            } else {
-                throw unsupported
-            }
-        }
+        val vlmOut = vlmService.translatePage(
+            imageBytes = imageBytes,
+            targetLanguageTag = targetLanguage,
+            config = config,
+            readingDirection = readingDirection,
+            workContext = workContext,
+            allowLongStripListOnly = allowLongStripListOnly,
+            anchorBoxes = somAnchors,
+        )
+        return OnlineExecutionResult(
+            payload = vlmOut.payload,
+            sourceImageWidth = vlmOut.sourceImageWidth,
+            sourceImageHeight = vlmOut.sourceImageHeight,
+            mode = MangaTranslationMode.VLM,
+        )
     }
 
     private suspend fun runModeM2OcrOnlineText(
@@ -726,13 +524,9 @@ class MangaTranslationCoordinator internal constructor(
             illustId = illustId,
             pageImageUrls = pageImageUrls,
             targetLanguage = targetLanguage,
-            engineTier = MangaTranslationEngineTier.ONLINE_AI,
             expectedConfigFingerprint = fingerprint,
         )
-        val uncached = candidates.filter { idx ->
-            val key = MangaPageTaskKey(illustId, idx, targetLanguage)
-            idx !in cached && states.value[key] !is MangaPageTranslationState.Translated
-        }
+        val uncached = candidates.filterNot { it in cached }
         return MangaPrefetchPlan(
             candidatePageIndices = candidates,
             uncachedPageIndices = uncached,
@@ -750,15 +544,11 @@ class MangaTranslationCoordinator internal constructor(
         config: AiTranslationConfig,
         readingDirection: MangaReadingDirection,
         workContext: MangaPageWorkContext? = null,
-        preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+        preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean = true,
-        autoFallbackToOffline: Boolean = false,
     ) {
-        if (preferredMode == MangaTranslationMode.OFFLINE) {
-            if (!isOfflineMangaAvailable) return
-        } else if (!config.isReadyForAiRequest()) {
-            return
-        }
+        if (!config.isReadyForAiRequest()) return
+        if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT && !isLocalOcrAvailable) return
         if (prefetchCount <= 0) return
         scope.launch {
             val plan = estimatePrefetchPlan(
@@ -787,7 +577,6 @@ class MangaTranslationCoordinator internal constructor(
                         allowLongStripListOnly = false,
                         preferredMode = preferredMode,
                         useLocalSomAnchors = useLocalSomAnchors,
-                        autoFallbackToOffline = autoFallbackToOffline,
                     )
                 }
             }
@@ -800,7 +589,7 @@ class MangaTranslationCoordinator internal constructor(
         pageImageUrls: Map<Int, String>,
         targetLanguage: String,
         config: AiTranslationConfig,
-        preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+        preferredMode: MangaTranslationMode,
     ): MangaBatchEstimate {
         if (pageImageUrls.isEmpty()) {
             return MangaBatchEstimate(
@@ -811,28 +600,15 @@ class MangaTranslationCoordinator internal constructor(
             )
         }
         val sortedPages = pageImageUrls.keys.sorted()
-        val targetTier = if (preferredMode == MangaTranslationMode.OFFLINE) {
-            MangaTranslationEngineTier.OFFLINE
-        } else {
-            MangaTranslationEngineTier.ONLINE_AI
-        }
-        val expectedFingerprint = if (targetTier == MangaTranslationEngineTier.OFFLINE) {
-            buildOfflineFingerprint()
-        } else {
-            buildNovelAiConfigFingerprint(config)
-        }
+        val expectedFingerprint = buildNovelAiConfigFingerprint(config)
         val cachedMap = repository.getCachedPagesForIllust(
             illustId = illustId,
             pageImageUrls = pageImageUrls,
             targetLanguage = targetLanguage,
-            engineTier = targetTier,
             expectedConfigFingerprint = expectedFingerprint,
         )
-        val uncached = sortedPages.filter { idx ->
-            val key = MangaPageTaskKey(illustId, idx, targetLanguage)
-            val memState = states.value[key] as? MangaPageTranslationState.Translated
-            idx !in cachedMap && (memState == null || memState.engineTier != targetTier)
-        }
+        // 译文先落盘再更新页面状态，以校验过图片修订和引擎配置的缓存为准。
+        val uncached = sortedPages.filterNot { it in cachedMap }
         return MangaBatchEstimate(
             totalPages = sortedPages.size,
             cachedPages = sortedPages.size - uncached.size,
@@ -855,21 +631,12 @@ class MangaTranslationCoordinator internal constructor(
         config: AiTranslationConfig,
         readingDirection: MangaReadingDirection,
         workContext: MangaPageWorkContext? = null,
-        preferredMode: MangaTranslationMode = MangaTranslationMode.VLM,
+        preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean = true,
-        autoFallbackToOffline: Boolean = false,
     ): Boolean {
         if (pageImageUrls.isEmpty()) return false
-        if (preferredMode == MangaTranslationMode.OFFLINE) {
-            if (!isOfflineMangaAvailable) return false
-        } else if (!config.isReadyForAiRequest()) {
-            return false
-        }
-        if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT &&
-            (!localOcrEngine.isReady() || onlineTextTranslator == null)
-        ) {
-            return false
-        }
+        if (!config.isReadyForAiRequest()) return false
+        if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT && !isLocalOcrAvailable) return false
 
         val spec = MangaBatchRequestSpec(
             illustId = illustId,
@@ -882,7 +649,6 @@ class MangaTranslationCoordinator internal constructor(
             workContext = workContext,
             preferredMode = preferredMode,
             useLocalSomAnchors = useLocalSomAnchors,
-            autoFallbackToOffline = autoFallbackToOffline,
         )
         launchBatchFromSpec(spec, emitUserInitiated = true)
         return true
@@ -947,7 +713,7 @@ class MangaTranslationCoordinator internal constructor(
                     )
                 }
 
-                // 批量模式下并发度受 vlmSemaphore 约束（最多 2 页同时请求），并按页码顺序调度。
+                // 批量模式下并发度受 requestSemaphore 约束（最多 2 页同时请求），并按页码顺序调度。
                 val pageSemaphore = Semaphore(MAX_CONCURRENT_MANGA_REQUESTS)
                 coroutineScope {
                     estimate.uncachedPageIndices.map { pageIndex ->
@@ -956,22 +722,23 @@ class MangaTranslationCoordinator internal constructor(
                                 val url = spec.pageImageUrls[pageIndex] ?: return@withPermit
                                 val key = MangaPageTaskKey(illustId, pageIndex, spec.targetLanguage)
                                 // 批量场景下超长图自动允许退回列表面板，避免单页确认阻塞整部任务。
-                                val ok = translatePageInternal(
-                                    key = key,
-                                    illustId = illustId,
-                                    pageIndex = pageIndex,
-                                    imageUrl = url,
-                                    fallbackCacheUrl = spec.fallbackCacheUrls[pageIndex],
-                                    targetLanguage = spec.targetLanguage,
-                                    config = spec.config,
-                                    readingDirection = spec.readingDirection,
-                                    workContext = spec.workContext,
-                                    forceRefresh = false,
-                                    allowLongStripListOnly = true,
-                                    preferredMode = spec.preferredMode,
-                                    useLocalSomAnchors = spec.useLocalSomAnchors,
-                                    autoFallbackToOffline = spec.autoFallbackToOffline,
-                                )
+                                val ok = pageTask(key) {
+                                    translatePageInternal(
+                                        key = key,
+                                        illustId = illustId,
+                                        pageIndex = pageIndex,
+                                        imageUrl = url,
+                                        fallbackCacheUrl = spec.fallbackCacheUrls[pageIndex],
+                                        targetLanguage = spec.targetLanguage,
+                                        config = spec.config,
+                                        readingDirection = spec.readingDirection,
+                                        workContext = spec.workContext,
+                                        forceRefresh = false,
+                                        allowLongStripListOnly = true,
+                                        preferredMode = spec.preferredMode,
+                                        useLocalSomAnchors = spec.useLocalSomAnchors,
+                                    )
+                                }.await()
                                 _batchTasks.update { current ->
                                     val existing = current[illustId] ?: return@update current
                                     current + (
@@ -1086,8 +853,10 @@ class MangaTranslationCoordinator internal constructor(
     /** 清理内存中全部非运行态缓存条目（例如用户手动清空全部漫画缓存后调用）。 */
     fun clearMemoryStates() {
         stopAllBatchTranslations()
-        activeJobs.values.forEach { it.cancel() }
-        activeJobs.clear()
+        val jobs = synchronized(pageLock) {
+            activeJobs.values.toList().also { activeJobs.clear() }
+        }
+        jobs.forEach { it.cancel() }
         states.value = emptyMap()
     }
 
@@ -1136,12 +905,10 @@ fun provideMangaTranslationCoordinator(
     repository: MangaTranslationRepository,
     localOcrEngine: LocalMangaOcrEngine,
     onlineTextTranslator: MangaOnlineTextTranslator,
-    offlineService: MangaOfflineTranslationService,
 ): MangaTranslationCoordinator = MangaTranslationCoordinator(
     imageLoader = imageLoader,
     vlmService = vlmService,
     repository = repository,
     localOcrEngine = localOcrEngine,
     onlineTextTranslator = onlineTextTranslator,
-    offlineService = offlineService,
 )

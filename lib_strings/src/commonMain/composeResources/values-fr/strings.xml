@@ -289,6 +289,10 @@
     <string name="ai_endpoint">Adresse du point de terminaison</string>
     <string name="ai_model">Modèle</string>
     <string name="ai_connection_group">Connexion</string>
+    <string name="ai_local_service_presets_title">Préréglages rapides de service local</string>
+    <string name="ai_local_service_presets_desc">Renseigner une adresse locale sans clé API pour vos modèles auto-hébergés</string>
+    <string name="ai_local_preset_ollama">Ollama (Local)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Local)</string>
     <string name="ai_request_group">Requêtes</string>
     <string name="ai_advanced_group">Options avancées</string>
     <string name="ai_not_set">Non définie</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">Traduit : %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Mis en cache : %1$d/%2$d</string>
     <string name="ai_translation_resume">Reprendre</string>
+    <string name="novel_refusal_switch_model_retranslate">Changer de modèle et retraduire</string>
     <string name="ai_translation_cache_hit">Traduction en cache chargée</string>
     <string name="ai_translation_deleted">Traduction supprimée et texte original restauré</string>
     <string name="ai_translation_notification_channel_progress">Progression de la traduction par IA</string>

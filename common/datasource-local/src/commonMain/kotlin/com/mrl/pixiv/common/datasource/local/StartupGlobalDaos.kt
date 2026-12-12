@@ -4,7 +4,6 @@ import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
-import com.mrl.pixiv.common.datasource.local.dao.NovelOfflineTranslationDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
@@ -16,7 +15,6 @@ import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
-import com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
@@ -262,63 +260,27 @@ internal class StartupMangaPageTranslationDao(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
-    ) = dao().get(illustId, pageIndex, targetLanguage, engineTier)
+    ) = dao().get(illustId, pageIndex, targetLanguage)
 
     override suspend fun getForIllust(
         illustId: Long,
         targetLanguage: String,
-        engineTier: String,
-    ) = dao().getForIllust(illustId, targetLanguage, engineTier)
+    ) = dao().getForIllust(illustId, targetLanguage)
 
     override suspend fun touchLastAccessed(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
         lastAccessedAtMillis: Long,
-    ) = dao().touchLastAccessed(illustId, pageIndex, targetLanguage, engineTier, lastAccessedAtMillis)
+    ) = dao().touchLastAccessed(illustId, pageIndex, targetLanguage, lastAccessedAtMillis)
 
     override suspend fun deletePage(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
-    ) = dao().deletePage(illustId, pageIndex, targetLanguage, engineTier)
+    ) = dao().deletePage(illustId, pageIndex, targetLanguage)
 
     override suspend fun deleteIllust(illustId: Long) = dao().deleteIllust(illustId)
-
-    override suspend fun deleteExpiredBefore(cutoffMillis: Long) = dao().deleteExpiredBefore(cutoffMillis)
-
-    override suspend fun pruneToLimit(maxEntries: Int) = dao().pruneToLimit(maxEntries)
-
-    override suspend fun deleteAll() = dao().deleteAll()
-
-    override fun observeStorageSummary() = flow { emitAll(dao().observeStorageSummary()) }
-}
-
-internal class StartupNovelOfflineTranslationDao(
-    private val provider: GlobalDatabaseProvider,
-) : NovelOfflineTranslationDao {
-    private suspend fun dao() = provider.awaitOpen().novelOfflineTranslationDao()
-
-    override suspend fun upsert(entity: NovelOfflineTranslationEntity) = dao().upsert(entity)
-
-    override suspend fun getByNovelIdAndLanguage(
-        novelId: Long,
-        targetLanguage: String,
-    ) = dao().getByNovelIdAndLanguage(novelId, targetLanguage)
-
-    override suspend fun touchLastAccessed(
-        novelId: Long,
-        targetLanguage: String,
-        lastAccessedAtMillis: Long,
-    ) = dao().touchLastAccessed(novelId, targetLanguage, lastAccessedAtMillis)
-
-    override suspend fun delete(
-        novelId: Long,
-        targetLanguage: String,
-    ) = dao().delete(novelId, targetLanguage)
 
     override suspend fun deleteExpiredBefore(cutoffMillis: Long) = dao().deleteExpiredBefore(cutoffMillis)
 

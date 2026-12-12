@@ -289,6 +289,10 @@
     <string name="ai_endpoint">Адрес эндпоинта</string>
     <string name="ai_model">Модель</string>
     <string name="ai_connection_group">Подключение</string>
+    <string name="ai_local_service_presets_title">Быстрые пресеты локальных сервисов</string>
+    <string name="ai_local_service_presets_desc">Заполнить локальный адрес без API-ключа для подключения локальных моделей</string>
+    <string name="ai_local_preset_ollama">Ollama (Локально)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Локально)</string>
     <string name="ai_request_group">Запросы</string>
     <string name="ai_advanced_group">Дополнительно</string>
     <string name="ai_not_set">Ключ не задан</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">Переведено: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">В кэше: %1$d/%2$d</string>
     <string name="ai_translation_resume">Продолжить</string>
+    <string name="novel_refusal_switch_model_retranslate">Сменить модель и перевести заново</string>
     <string name="ai_translation_cache_hit">Загружен перевод из кэша</string>
     <string name="ai_translation_deleted">Перевод удален, оригинал восстановлен</string>
     <string name="ai_translation_notification_channel_progress">Ход перевода с помощью ИИ</string>

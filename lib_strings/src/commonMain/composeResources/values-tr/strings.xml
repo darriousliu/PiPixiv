@@ -289,6 +289,10 @@
     <string name="ai_endpoint">Endpoint</string>
     <string name="ai_model">Model</string>
     <string name="ai_connection_group">Bağlantı</string>
+    <string name="ai_local_service_presets_title">Yerel hizmet hızlı ön ayarları</string>
+    <string name="ai_local_service_presets_desc">Yerel açık kaynaklı modellere bağlanmak için API anahtarı olmadan yerel loopback adresini doldurun</string>
+    <string name="ai_local_preset_ollama">Ollama (Yerel)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Yerel)</string>
     <string name="ai_request_group">İstekler</string>
     <string name="ai_advanced_group">Gelişmiş</string>
     <string name="ai_not_set">Ayarlanmamış</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">Çevrilen: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Önbelleğe alınan: %1$d/%2$d</string>
     <string name="ai_translation_resume">Devam et</string>
+    <string name="novel_refusal_switch_model_retranslate">Modeli değiştir ve yeniden çevir</string>
     <string name="ai_translation_cache_hit">Çeviri önbellekten yüklendi</string>
     <string name="ai_translation_deleted">Çeviri silindi ve orijinal metin geri yüklendi</string>
     <string name="ai_translation_notification_channel_progress">Yapay zekâ çevirisinin ilerlemesi</string>

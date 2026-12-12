@@ -289,6 +289,10 @@
     <string name="ai_endpoint">एंडपॉइंट पता</string>
     <string name="ai_model">मॉडल</string>
     <string name="ai_connection_group">कनेक्शन</string>
+    <string name="ai_local_service_presets_title">स्थानीय सेवा त्वरित प्रीसेट</string>
+    <string name="ai_local_service_presets_desc">बिना API कुंजी के स्थानीय लूपबैक पता भरें और स्थानीय ओपन-सोर्स मॉडल से जुड़ें</string>
+    <string name="ai_local_preset_ollama">Ollama (स्थानीय)</string>
+    <string name="ai_local_preset_llama_server">llama-server (स्थानीय)</string>
     <string name="ai_request_group">अनुरोध</string>
     <string name="ai_advanced_group">उन्नत सेटिंग्स</string>
     <string name="ai_not_set">सेट नहीं है</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">अनुवादित %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">कैश में सहेजे गए %1$d/%2$d</string>
     <string name="ai_translation_resume">जारी रखें</string>
+    <string name="novel_refusal_switch_model_retranslate">मॉडल बदलें और फिर अनुवाद करें</string>
     <string name="ai_translation_cache_hit">कैश से अनुवाद लोड किया गया</string>
     <string name="ai_translation_deleted">अनुवाद हटाया गया और मूल पाठ पुनर्स्थापित किया गया</string>
     <string name="ai_translation_notification_channel_progress">AI अनुवाद की प्रगति</string>

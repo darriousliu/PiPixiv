@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">मंगा अनुवाद मोड</string>
-    <string name="manga_mode_vlm">ऑनलाइन VLM (सीधा दृश्य अनुवाद)</string>
-    <string name="manga_mode_ocr_online">लोकल OCR + ऑनलाइन टेक्स्ट</string>
-    <string name="manga_mode_offline">पूरी तरह ऑफ़लाइन</string>
+    <string name="manga_mode_ocr_online">डिवाइस पर OCR और ऑनलाइन अनुवाद (सुझाया गया)</string>
+    <string name="manga_mode_ocr_send">पहचाना गया टेक्स्ट और उपलब्ध होने पर रचना का शीर्षक और टैग %1$s को भेजे जाते हैं। इमेज नहीं भेजी जातीं।</string>
+    <string name="manga_mode_vlm">ऑनलाइन इमेज अनुवाद (VLM)</string>
+    <string name="manga_mode_vlm_send">मंगा की इमेज का आकार घटाकर उन्हें %1$s को भेजा जाता है।</string>
     <string name="manga_som_anchors_title">लोकल एंकर बॉक्स से स्थान सटीकता बढ़ाएँ (SoM)</string>
     <string name="manga_som_anchors_desc">VLM मोड में पहले स्थानीय डिटेक्टर से क्रमांकित बॉक्स चिह्नित कर बबल विचलन कम करें</string>
-    <string name="manga_error_local_ocr_unavailable">इस डिवाइस पर लोकल OCR इंजन अभी तैयार नहीं है। AI अनुवाद सेटिंग्स में ऑन-डिवाइस मॉडल जांचें</string>
-    <string name="manga_error_offline_unavailable">इस डिवाइस पर पूर्ण ऑफ़लाइन मंगा अनुवाद अभी तैयार नहीं है</string>
+    <string name="manga_error_local_ocr_unavailable">डिवाइस पर OCR उपलब्ध नहीं है। AI अनुवाद की सेटिंग में मॉडल की स्थिति जाँचें।</string>
+    <string name="manga_error_page_not_cached">यह इमेज ऑफ़लाइन उपलब्ध नहीं है। इंटरनेट से कनेक्ट करके इस पेज की मूल इमेज खोलें और फिर से कोशिश करें।</string>
     <string name="local_models_group_title">ऑन-डिवाइस मॉडल और विज़न रनटाइम</string>
     <string name="local_models_runtime_label">रनटाइम: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">तैयार</string>
+    <string name="local_models_status_unavailable">डाउनलोड अभी उपलब्ध नहीं है</string>
     <string name="local_models_status_not_installed">डाउनलोड नहीं</string>
     <string name="local_models_status_verifying">SHA-256 सत्यापित हो रहा है…</string>
     <string name="local_models_status_incompatible">रनटाइम v%1$s आवश्यक</string>
     <string name="local_models_action_download">डाउनलोड</string>
     <string name="local_models_action_cancel">रद्द करें</string>
     <string name="local_models_action_delete">हटाएँ</string>
-    <string name="manga_offline_fallback_title">अस्वीकृति या नेटवर्क न होने पर स्वतः ऑफ़लाइन अनुवाद करें</string>
-    <string name="manga_offline_fallback_desc">ऑनलाइन मंगा अनुवाद फ़िल्टर होने या नेटवर्क बंद होने पर स्वतः पूर्ण ऑफ़लाइन अनुवाद (M3) पर स्विच करें</string>
-    <string name="manga_offline_fallback_success">ऑनलाइन अनुवाद सीमित था; स्वतः लोकल ऑफ़लाइन अनुवाद का उपयोग किया गया</string>
 </resources>

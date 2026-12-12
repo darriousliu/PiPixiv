@@ -59,7 +59,6 @@ import com.mrl.pixiv.strings.ai_translation_error_content_filtered
 import com.mrl.pixiv.strings.ai_translation_error_output_truncated
 import com.mrl.pixiv.strings.ai_translation_failed
 import com.mrl.pixiv.strings.cancel
-import com.mrl.pixiv.strings.manga_batch_confirm_body_offline
 import com.mrl.pixiv.strings.manga_batch_confirm_body_online
 import com.mrl.pixiv.strings.manga_batch_confirm_start
 import com.mrl.pixiv.strings.manga_batch_confirm_title
@@ -68,7 +67,6 @@ import com.mrl.pixiv.strings.manga_batch_stop
 import com.mrl.pixiv.strings.manga_direction_ltr
 import com.mrl.pixiv.strings.manga_direction_rtl
 import com.mrl.pixiv.strings.manga_error_local_ocr_unavailable
-import com.mrl.pixiv.strings.manga_error_offline_unavailable
 import com.mrl.pixiv.strings.manga_error_vision_unsupported
 import com.mrl.pixiv.strings.manga_export_in_progress
 import com.mrl.pixiv.strings.manga_export_translated_png
@@ -77,11 +75,10 @@ import com.mrl.pixiv.strings.manga_long_strip_confirm_list
 import com.mrl.pixiv.strings.manga_long_strip_prompt_body
 import com.mrl.pixiv.strings.manga_long_strip_prompt_title
 import com.mrl.pixiv.strings.manga_mode_ocr_online
-import com.mrl.pixiv.strings.manga_mode_offline
+import com.mrl.pixiv.strings.manga_mode_ocr_send
 import com.mrl.pixiv.strings.manga_mode_section_title
+import com.mrl.pixiv.strings.manga_mode_vlm_send
 import com.mrl.pixiv.strings.manga_mode_vlm
-import com.mrl.pixiv.strings.manga_offline_fallback_desc
-import com.mrl.pixiv.strings.manga_offline_fallback_title
 import com.mrl.pixiv.strings.manga_peek_hint
 import com.mrl.pixiv.strings.manga_prefetch_count_label
 import com.mrl.pixiv.strings.manga_prefetch_desc
@@ -92,6 +89,7 @@ import com.mrl.pixiv.strings.manga_retranslate
 import com.mrl.pixiv.strings.manga_som_anchors_desc
 import com.mrl.pixiv.strings.manga_som_anchors_title
 import com.mrl.pixiv.strings.manga_translate_all_pages
+import com.mrl.pixiv.strings.manga_translate_page
 import com.mrl.pixiv.strings.manga_translating
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
@@ -116,20 +114,20 @@ fun MangaTranslationOptionsContent(
     readingDirection: MangaReadingDirection,
     settings: MangaTranslationSettings,
     estimatedPrefetchRequests: Int,
-    canRetranslate: Boolean,
+    serviceLabel: String,
+    hasTranslation: Boolean,
+    canTranslatePage: Boolean,
     onSelectViewMode: (MangaViewMode) -> Unit,
     onSelectReadingDirection: (MangaReadingDirection) -> Unit,
     onTogglePrefetch: (Boolean) -> Unit,
     onChangePrefetchCount: (Int) -> Unit,
-    onRetranslate: () -> Unit,
+    onTranslatePage: () -> Unit,
     modifier: Modifier = Modifier,
     showPrefetchControls: Boolean = true,
     onOpenAiSettings: (() -> Unit)? = null,
     isLocalOcrAvailable: Boolean = false,
-    isOfflineMangaAvailable: Boolean = false,
     onSelectPreferredMode: ((MangaTranslationMode) -> Unit)? = null,
     onToggleSomAnchors: ((Boolean) -> Unit)? = null,
-    onToggleOfflineFallback: ((Boolean) -> Unit)? = null,
     batchTask: MangaBatchTaskState? = null,
     canTranslateAllPages: Boolean = false,
     onRequestTranslateAllPages: (() -> Unit)? = null,
@@ -138,6 +136,8 @@ fun MangaTranslationOptionsContent(
     isExportingPng: Boolean = false,
     onExportTranslatedPng: (() -> Unit)? = null,
 ) {
+    val selectedMode = settings.availableMode(isLocalOcrAvailable)
+    val pageAction = if (hasTranslation) RStrings.manga_retranslate else RStrings.manga_translate_page
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -159,48 +159,120 @@ fun MangaTranslationOptionsContent(
             modifier = Modifier.semantics { heading() },
         )
 
-        // 展示模式切换（叠加层 / 译文列表 / 原图）
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val modes = listOf(
-                MangaViewMode.OVERLAY to stringResource(RStrings.manga_view_overlay),
-                MangaViewMode.LIST to stringResource(RStrings.manga_view_list),
-                MangaViewMode.ORIGINAL to stringResource(RStrings.manga_view_original),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            ) {
-                modes.forEachIndexed { index, (mode, label) ->
-                    val enabled = mode != MangaViewMode.OVERLAY || overlayAvailable
-                    FilledTonalToggleButton(
-                        checked = viewMode == mode,
-                        onCheckedChange = { checked ->
-                            if (checked && enabled) onSelectViewMode(mode)
-                        },
-                        enabled = enabled,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                        shapes = when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
+        // 文字模式优先。没有可用模式时保留显式选择，不默认上传图片。
+        if (onSelectPreferredMode != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                Text(
+                    text = stringResource(RStrings.manga_mode_section_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                val showSomRow = onToggleSomAnchors != null && isLocalOcrAvailable &&
+                    selectedMode == MangaTranslationMode.VLM
+                val modeCount = if (showSomRow) 3 else 2
+                SegmentedListItem(
+                    selected = selectedMode == MangaTranslationMode.OCR_ONLINE_TEXT,
+                    enabled = isLocalOcrAvailable,
+                    onClick = { onSelectPreferredMode(MangaTranslationMode.OCR_ONLINE_TEXT) },
+                    shapes = ListItemDefaults.segmentedShapes(0, modeCount),
+                    colors = itemColors,
+                    content = { Text(stringResource(RStrings.manga_mode_ocr_online)) },
+                    supportingContent = {
                         Text(
-                            text = label,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
+                            text = if (isLocalOcrAvailable) {
+                                mangaInputDescription(MangaTranslationMode.OCR_ONLINE_TEXT, serviceLabel)
+                            } else {
+                                stringResource(RStrings.manga_error_local_ocr_unavailable)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
                         )
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                SegmentedListItem(
+                    selected = selectedMode == MangaTranslationMode.VLM,
+                    onClick = { onSelectPreferredMode(MangaTranslationMode.VLM) },
+                    shapes = ListItemDefaults.segmentedShapes(1, modeCount),
+                    colors = itemColors,
+                    content = { Text(stringResource(RStrings.manga_mode_vlm)) },
+                    supportingContent = {
+                        Text(
+                            text = mangaInputDescription(MangaTranslationMode.VLM, serviceLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (showSomRow) {
+                    SegmentedListItem(
+                        checked = settings.useLocalSomAnchors,
+                        onCheckedChange = onToggleSomAnchors,
+                        shapes = ListItemDefaults.segmentedShapes(2, modeCount),
+                        colors = itemColors,
+                        content = { Text(stringResource(RStrings.manga_som_anchors_title)) },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(RStrings.manga_som_anchors_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = settings.useLocalSomAnchors,
+                                onCheckedChange = null,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
-            if (overlayAvailable) {
-                Text(
-                    text = stringResource(RStrings.manga_peek_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+
+        if (hasTranslation) {
+            // 展示模式切换（叠加层 / 译文列表 / 原图）
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val modes = listOf(
+                    MangaViewMode.OVERLAY to stringResource(RStrings.manga_view_overlay),
+                    MangaViewMode.LIST to stringResource(RStrings.manga_view_list),
+                    MangaViewMode.ORIGINAL to stringResource(RStrings.manga_view_original),
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                ) {
+                    modes.forEachIndexed { index, (mode, label) ->
+                        val enabled = mode != MangaViewMode.OVERLAY || overlayAvailable
+                        FilledTonalToggleButton(
+                            checked = viewMode == mode,
+                            onCheckedChange = { checked ->
+                                if (checked && enabled) onSelectViewMode(mode)
+                            },
+                            enabled = enabled,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = label,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+                if (overlayAvailable) {
+                    Text(
+                        text = stringResource(RStrings.manga_peek_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
@@ -230,102 +302,8 @@ fun MangaTranslationOptionsContent(
             )
         }
 
-        // 翻译管线模式（M1 在线 VLM / M2 本地 OCR + 在线文本 / M3 全离线）与 SoM 锚框增强
-        if (onSelectPreferredMode != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-                Text(
-                    text = stringResource(RStrings.manga_mode_section_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                val showSomRow = onToggleSomAnchors != null &&
-                    isLocalOcrAvailable &&
-                    settings.preferredMode == MangaTranslationMode.VLM
-                val showOfflineFallbackRow = onToggleOfflineFallback != null &&
-                    isOfflineMangaAvailable &&
-                    settings.preferredMode != MangaTranslationMode.OFFLINE
-                val modeCount = 2 +
-                    (if (isOfflineMangaAvailable) 1 else 0) +
-                    (if (showSomRow) 1 else 0) +
-                    (if (showOfflineFallbackRow) 1 else 0)
-                var modeIdx = 0
-                SegmentedListItem(
-                    selected = settings.preferredMode == MangaTranslationMode.VLM,
-                    onClick = { onSelectPreferredMode(MangaTranslationMode.VLM) },
-                    shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
-                    colors = itemColors,
-                    content = { Text(stringResource(RStrings.manga_mode_vlm)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SegmentedListItem(
-                    selected = settings.preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT,
-                    enabled = isLocalOcrAvailable,
-                    onClick = { onSelectPreferredMode(MangaTranslationMode.OCR_ONLINE_TEXT) },
-                    shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
-                    colors = itemColors,
-                    content = { Text(stringResource(RStrings.manga_mode_ocr_online)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (isOfflineMangaAvailable) {
-                    SegmentedListItem(
-                        selected = settings.preferredMode == MangaTranslationMode.OFFLINE,
-                        onClick = { onSelectPreferredMode(MangaTranslationMode.OFFLINE) },
-                        shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
-                        colors = itemColors,
-                        content = { Text(stringResource(RStrings.manga_mode_offline)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (showSomRow) {
-                    SegmentedListItem(
-                        checked = settings.useLocalSomAnchors,
-                        onCheckedChange = onToggleSomAnchors,
-                        shapes = ListItemDefaults.segmentedShapes(modeIdx++, modeCount),
-                        colors = itemColors,
-                        content = { Text(stringResource(RStrings.manga_som_anchors_title)) },
-                        supportingContent = {
-                            Text(
-                                text = stringResource(RStrings.manga_som_anchors_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        },
-                        trailingContent = {
-                            Switch(
-                                checked = settings.useLocalSomAnchors,
-                                onCheckedChange = null,
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (showOfflineFallbackRow) {
-                    SegmentedListItem(
-                        checked = settings.autoFallbackToOfflineOnRefusal,
-                        onCheckedChange = onToggleOfflineFallback,
-                        shapes = ListItemDefaults.segmentedShapes(modeIdx, modeCount),
-                        colors = itemColors,
-                        content = { Text(stringResource(RStrings.manga_offline_fallback_title)) },
-                        supportingContent = {
-                            Text(
-                                text = stringResource(RStrings.manga_offline_fallback_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        },
-                        trailingContent = {
-                            Switch(
-                                checked = settings.autoFallbackToOfflineOnRefusal,
-                                onCheckedChange = null,
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
         // 翻页预译开关与费用透明预估（仅多页看图场景展示）
-        if (showPrefetchControls) {
+        if (showPrefetchControls && selectedMode != null) {
             Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                 val segmentCount = if (settings.prefetchEnabled) 2 else 1
                 SegmentedListItem(
@@ -409,7 +387,7 @@ fun MangaTranslationOptionsContent(
         }
 
         // 操作按钮区：窄屏或大字体时自动改为纵向全宽排布，避免文案截断。
-        val showTranslateAll = canTranslateAllPages &&
+        val showTranslateAll = canTranslateAllPages && selectedMode != null &&
             onRequestTranslateAllPages != null &&
             batchTask?.isRunning != true
         val showExportPng = canExportTranslatedPng && onExportTranslatedPng != null
@@ -419,7 +397,7 @@ fun MangaTranslationOptionsContent(
                 .fillMaxWidth()
                 .padding(bottom = 12.dp),
         ) {
-            val stackButtons = maxWidth < 360.dp || fontScale > 1.15f
+            val stackButtons = maxWidth < 400.dp || fontScale > 1.15f
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -439,8 +417,7 @@ fun MangaTranslationOptionsContent(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(RStrings.manga_translate_all_pages),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
@@ -468,8 +445,7 @@ fun MangaTranslationOptionsContent(
                                             RStrings.manga_export_translated_png
                                         }
                                     ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
@@ -490,8 +466,7 @@ fun MangaTranslationOptionsContent(
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(RStrings.manga_translate_all_pages),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                             FilledTonalButton(
@@ -517,8 +492,7 @@ fun MangaTranslationOptionsContent(
                                             RStrings.manga_export_translated_png
                                         }
                                     ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
@@ -526,18 +500,18 @@ fun MangaTranslationOptionsContent(
                 }
 
                 if (stackButtons) {
-                    if (canRetranslate) {
+                    if (canTranslatePage && selectedMode != null) {
                         FilledTonalButton(
-                            onClick = onRetranslate,
+                            onClick = onTranslatePage,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Refresh,
+                                imageVector = if (hasTranslation) Icons.Rounded.Refresh else Icons.Rounded.Translate,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(RStrings.manga_retranslate), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(pageAction), textAlign = TextAlign.Center)
                         }
                     }
                     if (onOpenAiSettings != null) {
@@ -551,7 +525,7 @@ fun MangaTranslationOptionsContent(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(RStrings.manga_go_to_ai_settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(RStrings.manga_go_to_ai_settings), textAlign = TextAlign.Center)
                         }
                     }
                 } else {
@@ -559,18 +533,18 @@ fun MangaTranslationOptionsContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        if (canRetranslate) {
+                        if (canTranslatePage && selectedMode != null) {
                             FilledTonalButton(
-                                onClick = onRetranslate,
+                                onClick = onTranslatePage,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Refresh,
+                                    imageVector = if (hasTranslation) Icons.Rounded.Refresh else Icons.Rounded.Translate,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(stringResource(RStrings.manga_retranslate), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(pageAction), textAlign = TextAlign.Center)
                             }
                         }
                         if (onOpenAiSettings != null) {
@@ -584,7 +558,7 @@ fun MangaTranslationOptionsContent(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(stringResource(RStrings.manga_go_to_ai_settings), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(stringResource(RStrings.manga_go_to_ai_settings), textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -594,35 +568,43 @@ fun MangaTranslationOptionsContent(
     }
 }
 
+@Composable
+private fun mangaInputDescription(mode: MangaTranslationMode, serviceLabel: String): String =
+    stringResource(
+        when (mode) {
+            MangaTranslationMode.OCR_ONLINE_TEXT -> RStrings.manga_mode_ocr_send
+            MangaTranslationMode.VLM -> RStrings.manga_mode_vlm_send
+        },
+        // 允许长域名在分段处换行，避免窄屏把顶级域名拆开。
+        serviceLabel.replace(".", ".\u200B"),
+    )
+
 /** 启动「翻译整部漫画」前的页数与费用预估确认弹窗。 */
 @Composable
 fun MangaBatchConfirmDialog(
     estimate: MangaBatchEstimate,
+    serviceLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val body = if (estimate.mode == MangaTranslationMode.OFFLINE) {
-        stringResource(
-            RStrings.manga_batch_confirm_body_offline,
-            estimate.totalPages,
-            estimate.cachedPages,
-            estimate.uncachedPageIndices.size,
-        )
-    } else {
-        stringResource(
-            RStrings.manga_batch_confirm_body_online,
-            estimate.totalPages,
-            estimate.cachedPages,
-            estimate.uncachedPageIndices.size,
-            estimate.estimatedApiRequests,
-        )
-    }
+    val body = stringResource(
+        RStrings.manga_batch_confirm_body_online,
+        estimate.totalPages,
+        estimate.cachedPages,
+        estimate.uncachedPageIndices.size,
+        estimate.estimatedApiRequests,
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         title = { Text(stringResource(RStrings.manga_batch_confirm_title)) },
-        text = { Text(body) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(mangaInputDescription(estimate.mode, serviceLabel))
+                Text(body)
+            }
+        },
         confirmButton = {
             Button(onClick = onConfirm) {
                 Text(stringResource(RStrings.manga_batch_confirm_start))
@@ -826,9 +808,6 @@ fun mangaTranslationErrorText(
 
     MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE ->
         stringResource(RStrings.manga_error_local_ocr_unavailable)
-
-    MangaTranslationErrorKind.OFFLINE_UNAVAILABLE ->
-        stringResource(RStrings.manga_error_offline_unavailable)
 
     MangaTranslationErrorKind.CONTENT_FILTERED ->
         stringResource(RStrings.ai_translation_error_content_filtered)

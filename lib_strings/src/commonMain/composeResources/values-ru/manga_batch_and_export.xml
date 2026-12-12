@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">Перевести всю мангу</string>
     <string name="manga_batch_confirm_title">Перевести всю мангу?</string>
     <string name="manga_batch_confirm_body_online">Всего %1$d стр. (%2$d в кэше). Для оставшихся %3$d стр. будет отправлено около %4$d ИИ-запросов. Перевод продолжится в фоне с уведомлением о прогрессе.</string>
-    <string name="manga_batch_confirm_body_offline">Всего %1$d стр. (%2$d в кэше). Оставшиеся %3$d стр. будут переведены локально без доступа к сети и расхода API.</string>
     <string name="manga_batch_confirm_start">Начать перевод</string>
     <string name="manga_batch_all_cached">Все страницы уже переведены</string>
     <string name="manga_batch_progress_label">Пакетный перевод: %1$d / %2$d стр.</string>

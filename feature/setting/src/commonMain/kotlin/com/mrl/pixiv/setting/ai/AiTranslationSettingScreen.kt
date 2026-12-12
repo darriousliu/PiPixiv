@@ -62,7 +62,6 @@ import com.mrl.pixiv.common.data.translation.LocalModelInstallState
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
-import com.mrl.pixiv.common.data.translation.OfflineTranslationSettings
 import com.mrl.pixiv.common.icons.rounded.History
 import com.mrl.pixiv.common.icons.rounded.NetworkCheck
 import com.mrl.pixiv.common.icons.rounded.Storage
@@ -119,8 +118,6 @@ import com.mrl.pixiv.strings.ai_max_concurrent_requests_summary
 import com.mrl.pixiv.strings.ai_model
 import com.mrl.pixiv.strings.ai_model_suggestions
 import com.mrl.pixiv.strings.ai_not_set
-import com.mrl.pixiv.strings.ai_offline_fallback_on_refusal
-import com.mrl.pixiv.strings.ai_offline_fallback_on_refusal_desc
 import com.mrl.pixiv.strings.ai_openai_use_response_api
 import com.mrl.pixiv.strings.ai_provider
 import com.mrl.pixiv.strings.ai_provider_change_message
@@ -148,6 +145,7 @@ import com.mrl.pixiv.strings.local_models_runtime_label
 import com.mrl.pixiv.strings.local_models_status_incompatible
 import com.mrl.pixiv.strings.local_models_status_installed
 import com.mrl.pixiv.strings.local_models_status_not_installed
+import com.mrl.pixiv.strings.local_models_status_unavailable
 import com.mrl.pixiv.strings.local_models_status_verifying
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
@@ -186,8 +184,6 @@ fun AiTranslationSettingScreen(
                 userPreference.novelReaderSettings.copy(stickToBottomDuringTranslation = enabled)
             )
         },
-        offlineSettings = userPreference.offlineTranslationSettings,
-        onOfflineSettingsChange = SettingRepository::setOfflineTranslationSettings,
         onBack = navigationManager::popBackStack,
         onSave = { config, requestLocalAccess ->
             SettingRepository.setAiTranslationConfig(config)
@@ -227,8 +223,6 @@ internal fun AiTranslationSettingContent(
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
     onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
-    offlineSettings: OfflineTranslationSettings = OfflineTranslationSettings(),
-    onOfflineSettingsChange: (OfflineTranslationSettings) -> Unit = {},
     dataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
     localModelRuntime: LocalModelRuntimeInfo? = null,
     localModelCatalog: List<LocalModelSpec> = emptyList(),
@@ -462,19 +456,6 @@ internal fun AiTranslationSettingContent(
                     )
                 }
                 item {
-                    SettingSwitchRow(
-                        title = stringResource(RStrings.ai_offline_fallback_on_refusal),
-                        icon = Icons.Rounded.Translate,
-                        checked = offlineSettings.autoFallbackToOfflineOnRefusal,
-                        onCheckedChange = { enabled ->
-                            onOfflineSettingsChange(
-                                offlineSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
-                            )
-                        },
-                        supportingText = stringResource(RStrings.ai_offline_fallback_on_refusal_desc),
-                    )
-                }
-                item {
                     SettingRow(
                         title = stringResource(RStrings.ai_extra_body),
                         icon = Icons.Rounded.DataObject,
@@ -512,6 +493,8 @@ internal fun AiTranslationSettingContent(
                             val state = localModelStates[spec.id] ?: LocalModelInstallState.NotInstalled
                             val sizeLabel = spec.sizeBytes.takeIf { it > 0L }?.adaptiveFileSize1()
                             val statusText = when (state) {
+                                LocalModelInstallState.Unavailable ->
+                                    stringResource(RStrings.local_models_status_unavailable)
                                 LocalModelInstallState.NotInstalled ->
                                     stringResource(RStrings.local_models_status_not_installed)
                                 is LocalModelInstallState.Downloading ->
@@ -569,6 +552,7 @@ internal fun AiTranslationSettingContent(
                                             }
                                         }
 
+                                        LocalModelInstallState.Unavailable,
                                         LocalModelInstallState.Verifying,
                                         is LocalModelInstallState.IncompatibleRuntime,
                                         -> Unit

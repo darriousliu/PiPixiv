@@ -125,13 +125,9 @@ class LocalModelManager internal constructor(
     /** 下载并验证指定端侧模型（自动校验运行时版本、主/备链接回退与 SHA-256 完整性）。 */
     fun downloadModel(modelId: String) {
         val spec = catalog.firstOrNull { it.id == modelId } ?: return
-        if (spec.runtimeFormat == LocalModelRuntimeFormat.SYSTEM_NATIVE) {
-            setState(modelId, inspectSpecState(spec))
-            return
-        }
-        val incompatibility = checkRuntimeCompatibility(spec)
-        if (incompatibility != null) {
-            setState(modelId, incompatibility)
+        val state = inspectSpecState(spec)
+        if (state != LocalModelInstallState.NotInstalled) {
+            setState(modelId, state)
             return
         }
         synchronized(lock) {
@@ -193,7 +189,7 @@ class LocalModelManager internal constructor(
         setState(modelId, inspectSpecState(spec))
     }
 
-    /** 注册内存告警释放监听（供端侧检测/OCR/NMT 推理会话释放常驻内存）。 */
+    /** 注册内存告警释放监听（供端侧检测和 OCR 推理会话释放常驻内存）。 */
     fun registerMemoryPressureListener(listener: () -> Unit): AutoCloseable {
         synchronized(lock) {
             memoryPressureListeners += listener
@@ -236,11 +232,16 @@ class LocalModelManager internal constructor(
         val incompatibility = checkRuntimeCompatibility(spec)
         if (incompatibility != null) return incompatibility
 
+        // 只有正式发布、具备完整校验值的视觉制品才允许检查安装状态或下载。
+        if (spec.primaryUrl.isBlank() || spec.sha256.isBlank() || spec.sizeBytes <= 0L) {
+            return LocalModelInstallState.Unavailable
+        }
+
         val target = targetFilePath(spec)
         if (!fileSystem.exists(target)) return LocalModelInstallState.NotInstalled
         val metadata = fileSystem.metadataOrNull(target)
         val size = metadata?.size ?: 0L
-        if (size <= 0L) return LocalModelInstallState.NotInstalled
+        if (size != spec.sizeBytes) return LocalModelInstallState.NotInstalled
         return LocalModelInstallState.Installed(
             localPath = target.toString(),
             installedVersion = spec.version,
@@ -330,7 +331,7 @@ class LocalModelManager internal constructor(
 
             setState(spec.id, LocalModelInstallState.Verifying)
             val expectedSha = spec.sha256.trim().lowercase()
-            if (expectedSha.isNotEmpty() && actualSha256 != expectedSha) {
+            if (actualSha256 != expectedSha) {
                 throw IllegalStateException(
                     "SHA-256 mismatch for ${spec.id}: expected $expectedSha, got $actualSha256",
                 )
@@ -366,15 +367,13 @@ class LocalModelManager internal constructor(
 
     companion object {
         const val MODEL_ID_APPLE_VISION_OCR = "apple-vision-system-ocr"
-        const val MODEL_ID_APPLE_TRANSLATION = "apple-translation-system"
         const val MODEL_ID_COMIC_DETECTOR = "ogkalu-comic-text-detector-v2"
         const val MODEL_ID_MANGA_OCR = "kha-white-manga-ocr-base"
-        const val MODEL_ID_OFFLINE_NMT_JA_ZH = "opus-mt-ja-zh-int8"
         private const val DOWNLOAD_BUFFER_SIZE = 32 * 1024
     }
 }
 
-/** 根据当前平台运行时能力生成默认端侧模型清单（均符合 Apache-2.0 / 系统内置合规要求）。 */
+/** 根据当前平台运行时能力生成漫画检测与 OCR 清单。 */
 fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalModelSpec> {
     val items = mutableListOf<LocalModelSpec>()
     if (LocalModelRuntimeFormat.SYSTEM_NATIVE in runtimeInfo.supportedFormats) {
@@ -382,19 +381,6 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
             id = LocalModelManager.MODEL_ID_APPLE_VISION_OCR,
             kind = LocalModelKind.MANGA_OCR,
             displayName = "Apple Vision OCR",
-            version = "system",
-            runtimeFormat = LocalModelRuntimeFormat.SYSTEM_NATIVE,
-            minRuntimeVersion = "1.0.0",
-            sizeBytes = 0L,
-            sha256 = "",
-            fileName = "system",
-            primaryUrl = "",
-            license = "System",
-        )
-        items += LocalModelSpec(
-            id = LocalModelManager.MODEL_ID_APPLE_TRANSLATION,
-            kind = LocalModelKind.OFFLINE_NMT,
-            displayName = "Apple Translation",
             version = "system",
             runtimeFormat = LocalModelRuntimeFormat.SYSTEM_NATIVE,
             minRuntimeVersion = "1.0.0",
@@ -424,10 +410,10 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
         version = "1.0.0",
         runtimeFormat = preferredVisualFormat,
         minRuntimeVersion = "1.0.0",
-        sizeBytes = 11_639_194L,
+        sizeBytes = 0L,
         sha256 = "",
         fileName = "comic_detector_int8.$visualExt",
-        primaryUrl = "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/main/detector.onnx",
+        primaryUrl = "",
         license = "Apache-2.0",
     )
     items += LocalModelSpec(
@@ -437,27 +423,12 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
         version = "1.0.0",
         runtimeFormat = preferredVisualFormat,
         minRuntimeVersion = "1.0.0",
-        sizeBytes = 95_420_416L,
+        sizeBytes = 0L,
         sha256 = "",
         fileName = "manga_ocr_int8.$visualExt",
-        primaryUrl = "https://huggingface.co/kha-white/manga-ocr-base/resolve/main/model.onnx",
+        primaryUrl = "",
         license = "Apache-2.0",
     )
-    if (LocalModelRuntimeFormat.SYSTEM_NATIVE !in runtimeInfo.supportedFormats) {
-        items += LocalModelSpec(
-            id = LocalModelManager.MODEL_ID_OFFLINE_NMT_JA_ZH,
-            kind = LocalModelKind.OFFLINE_NMT,
-            displayName = "Offline NMT JA→ZH (INT8)",
-            version = "1.0.0",
-            runtimeFormat = preferredVisualFormat,
-            minRuntimeVersion = "1.0.0",
-            sizeBytes = 83_886_080L,
-            sha256 = "",
-            fileName = "offline_nmt_ja_zh_int8.$visualExt",
-            primaryUrl = "https://huggingface.co/shun89/opus-mt-ja-zh/resolve/main/model.onnx",
-            license = "Pending 0a License Check",
-        )
-    }
     return items
 }
 

@@ -71,12 +71,9 @@ struct ContentView: View {
     @State private var isStatusBarHidden = false
 
     var body: some View {
-        ZStack {
-            ComposeView(isStatusBarHidden: $isStatusBarHidden)
-                .ignoresSafeArea()
-                .modifier(StatusBarVisibility(isHidden: isStatusBarHidden))
-            AppleTranslationHostsOverlay()
-        }
+        ComposeView(isStatusBarHidden: $isStatusBarHidden)
+            .ignoresSafeArea()
+            .modifier(StatusBarVisibility(isHidden: isStatusBarHidden))
     }
 }
 

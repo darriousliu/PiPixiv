@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Manga translation mode</string>
-    <string name="manga_mode_vlm">Online VLM (Direct vision)</string>
-    <string name="manga_mode_ocr_online">Local OCR + Online text</string>
-    <string name="manga_mode_offline">Full offline</string>
+    <string name="manga_mode_ocr_online">Local OCR + online translation (recommended)</string>
+    <string name="manga_mode_ocr_send">Send recognized text and any available title and tags to %1$s. No images are sent.</string>
+    <string name="manga_mode_vlm">Online image translation (VLM)</string>
+    <string name="manga_mode_vlm_send">Send resized manga images to %1$s.</string>
     <string name="manga_som_anchors_title">Enhance placement with local anchors (SoM)</string>
     <string name="manga_som_anchors_desc">Pre-detect numbered anchor boxes locally in VLM mode to reduce speech bubble drift</string>
-    <string name="manga_error_local_ocr_unavailable">Local OCR engine is not ready on this device; check local models in AI translation settings</string>
-    <string name="manga_error_offline_unavailable">Full offline manga translation is not ready on this device yet</string>
+    <string name="manga_error_local_ocr_unavailable">Local OCR is unavailable. Check model status in AI translation settings.</string>
+    <string name="manga_error_page_not_cached">This image isn’t available offline. Open the original while online and try again.</string>
     <string name="local_models_group_title">On-device models &amp; visual runtime</string>
     <string name="local_models_runtime_label">Runtime: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Ready</string>
+    <string name="local_models_status_unavailable">Download not yet available</string>
     <string name="local_models_status_not_installed">Not downloaded</string>
     <string name="local_models_status_verifying">Verifying SHA-256…</string>
     <string name="local_models_status_incompatible">Requires runtime v%1$s</string>
     <string name="local_models_action_download">Download</string>
     <string name="local_models_action_cancel">Cancel</string>
     <string name="local_models_action_delete">Delete</string>
-    <string name="manga_offline_fallback_title">Auto fallback to offline on refusal or network error</string>
-    <string name="manga_offline_fallback_desc">Automatically switch to full offline translation (M3) if online manga translation is filtered or offline</string>
-    <string name="manga_offline_fallback_success">Online translation restricted; fell back to local offline translation</string>
 </resources>

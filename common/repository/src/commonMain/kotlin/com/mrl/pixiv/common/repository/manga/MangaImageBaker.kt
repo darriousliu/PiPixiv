@@ -26,14 +26,16 @@ class MangaImageBaker internal constructor(
         illustId: Long,
         pageIndex: Int,
         imageUrl: String,
-        fallbackCacheUrl: String? = null,
         blocks: List<MangaTranslatedBlock>,
+        allowNetwork: Boolean = true,
     ): ByteArray {
+        // 导出只接受原图，预览图即使已缓存也不能替代原图。
+        require(imageUrl.isNotBlank())
         val rawImageBytes = imageLoader.loadImageBytes(
             illustId = illustId,
             pageIndex = pageIndex,
             imageUrl = imageUrl,
-            fallbackCacheUrl = fallbackCacheUrl,
+            allowNetwork = allowNetwork,
         )
         return withContext(computeDispatcher) {
             bakeBytesToPng(rawImageBytes, blocks)

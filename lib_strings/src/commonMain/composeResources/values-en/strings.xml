@@ -290,6 +290,10 @@
     <string name="ai_endpoint">Endpoint</string>
     <string name="ai_model">Model</string>
     <string name="ai_connection_group">Connection</string>
+    <string name="ai_local_service_presets_title">Local service quick presets</string>
+    <string name="ai_local_service_presets_desc">Fill a local loopback endpoint without an API key for self-hosted models</string>
+    <string name="ai_local_preset_ollama">Ollama (Local)</string>
+    <string name="ai_local_preset_llama_server">llama-server (Local)</string>
     <string name="ai_request_group">Requests</string>
     <string name="ai_advanced_group">Advanced</string>
     <string name="ai_not_set">Not set</string>
@@ -330,6 +334,7 @@
     <string name="ai_translation_interrupted_translated">Translated %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Cached %1$d/%2$d</string>
     <string name="ai_translation_resume">Resume</string>
+    <string name="novel_refusal_switch_model_retranslate">Switch model &amp; retranslate</string>
     <string name="ai_translation_cache_hit">Loaded translation from cache</string>
     <string name="ai_translation_deleted">Translation deleted and original text restored</string>
     <string name="ai_translation_notification_channel_progress">AI translation progress</string>

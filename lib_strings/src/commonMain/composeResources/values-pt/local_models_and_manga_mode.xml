@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Modo de tradução de mangá</string>
-    <string name="manga_mode_vlm">VLM online (visão direta)</string>
-    <string name="manga_mode_ocr_online">OCR local + texto online</string>
-    <string name="manga_mode_offline">Totalmente offline</string>
+    <string name="manga_mode_ocr_online">OCR local + tradução online (recomendado)</string>
+    <string name="manga_mode_ocr_send">Envia o texto reconhecido e, se disponíveis, o título e as tags para %1$s. Nenhuma imagem é enviada.</string>
+    <string name="manga_mode_vlm">Tradução de imagens online (VLM)</string>
+    <string name="manga_mode_vlm_send">Envia imagens reduzidas do mangá para %1$s.</string>
     <string name="manga_som_anchors_title">Melhorar posicionamento com âncoras locais (SoM)</string>
     <string name="manga_som_anchors_desc">Pré-detecta caixas numeradas localmente no modo VLM para reduzir o desalinhamento dos balões</string>
-    <string name="manga_error_local_ocr_unavailable">O motor de OCR local ainda não está pronto neste dispositivo. Verifique os modelos locais nas configurações de tradução com IA</string>
-    <string name="manga_error_offline_unavailable">A tradução de mangá totalmente offline ainda não está pronta neste dispositivo</string>
+    <string name="manga_error_local_ocr_unavailable">O OCR local está indisponível. Verifique os modelos nas configurações de tradução por IA.</string>
+    <string name="manga_error_page_not_cached">Esta imagem não está disponível offline. Abra a imagem original com acesso à internet e tente novamente.</string>
     <string name="local_models_group_title">Modelos locais e motor visual</string>
     <string name="local_models_runtime_label">Motor: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Pronto</string>
+    <string name="local_models_status_unavailable">Download ainda indisponível</string>
     <string name="local_models_status_not_installed">Não baixado</string>
     <string name="local_models_status_verifying">Verificando SHA-256…</string>
     <string name="local_models_status_incompatible">Requer motor v%1$s</string>
     <string name="local_models_action_download">Baixar</string>
     <string name="local_models_action_cancel">Cancelar</string>
     <string name="local_models_action_delete">Excluir</string>
-    <string name="manga_offline_fallback_title">Alternar automaticamente para offline em recusa ou sem rede</string>
-    <string name="manga_offline_fallback_desc">Usa automaticamente a tradução totalmente offline (M3) se a tradução online for filtrada ou estiver sem conexão</string>
-    <string name="manga_offline_fallback_success">Tradução online restrita; alternado automaticamente para tradução offline</string>
 </resources>

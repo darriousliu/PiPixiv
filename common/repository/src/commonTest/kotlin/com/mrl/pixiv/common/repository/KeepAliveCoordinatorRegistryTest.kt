@@ -63,7 +63,7 @@ class KeepAliveCoordinatorRegistryTest {
         // 小说与漫画并发运行：聚合为多任务进度并合并 workIds 与单位数
         novelSource.setProgress(
             KeepAliveProgress(
-                activeWorkIds = setOf("novel:42:zh-CN:ONLINE_AI"),
+                activeWorkIds = setOf("novel:42:zh-CN"),
                 progressPermille = 300,
                 shortText = "3/10",
                 segmentCount = 10,
@@ -76,7 +76,7 @@ class KeepAliveCoordinatorRegistryTest {
             ),
         )
         val combined = assertNotNull(registry.currentProgress())
-        assertEquals(setOf("novel:42:zh-CN:ONLINE_AI", "manga:100:zh-CN"), combined.activeWorkIds)
+        assertEquals(setOf("novel:42:zh-CN", "manga:100:zh-CN"), combined.activeWorkIds)
         assertEquals(2, combined.taskCount)
         assertEquals(400, combined.progressPermille)
         assertEquals("40%", combined.shortText)

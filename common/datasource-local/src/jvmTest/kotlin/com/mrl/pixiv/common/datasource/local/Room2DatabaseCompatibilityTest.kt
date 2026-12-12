@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelReadingProgressEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
@@ -116,11 +117,10 @@ class Room2DatabaseCompatibilityTest {
                     database.aiUsageDao().getModelStat("OPENAI", "gpt-6-luna")?.totalTokens,
                 )
                 val mangaDao = database.mangaPageTranslationDao()
-                val mangaPage = com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity(
+                val mangaPage = MangaPageTranslationEntity(
                     illustId = 500L,
                     pageIndex = 0,
                     targetLanguage = "zh-CN",
-                    engineTier = "ONLINE_AI",
                     mode = "VLM",
                     provider = "OPENAI",
                     model = "gpt-6-luna",
@@ -133,39 +133,19 @@ class Room2DatabaseCompatibilityTest {
                     lastAccessedAtMillis = 400L,
                 )
                 mangaDao.upsert(mangaPage)
+                // 两种在线输入方式共用一条缓存，重译后只保留最近一次成功结果。
+                val retranslated = mangaPage.copy(mode = "OCR_ONLINE_TEXT")
+                mangaDao.upsert(retranslated)
+                assertEquals(listOf(retranslated), mangaDao.getForIllust(500L, "zh-CN"))
                 mangaDao.upsert(mangaPage.copy(pageIndex = 1, lastAccessedAtMillis = 500L))
                 mangaDao.upsert(mangaPage.copy(pageIndex = 2, lastAccessedAtMillis = 600L))
-                mangaDao.touchLastAccessed(500L, 0, "zh-CN", "ONLINE_AI", 700L)
+                mangaDao.touchLastAccessed(500L, 0, "zh-CN", 700L)
                 mangaDao.pruneToLimit(2)
-                assertNotNull(mangaDao.get(500L, 0, "zh-CN", "ONLINE_AI"))
-                assertNull(mangaDao.get(500L, 1, "zh-CN", "ONLINE_AI"))
-                assertNotNull(mangaDao.get(500L, 2, "zh-CN", "ONLINE_AI"))
-
-                val offlineDao = database.novelOfflineTranslationDao()
-                val offlineNovel = com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity(
-                    novelId = 700L,
-                    targetLanguage = "zh-CN",
-                    engineId = "apple_system",
-                    modelId = "apple_translation",
-                    composition = "MIXED",
-                    mixedBoundaryParagraphIndex = 3,
-                    sourceMd5 = "md5",
-                    translatedText = "混合译文",
-                    translatedTitle = "译文标题",
-                    translatedCaption = "译文简介",
-                    updatedAtMillis = 400L,
-                    lastAccessedAtMillis = 400L,
-                )
-                offlineDao.upsert(offlineNovel)
-                offlineDao.upsert(offlineNovel.copy(novelId = 701L, lastAccessedAtMillis = 500L))
-                offlineDao.upsert(offlineNovel.copy(novelId = 702L, lastAccessedAtMillis = 600L))
-                offlineDao.touchLastAccessed(700L, "zh-CN", 800L)
-                offlineDao.pruneToLimit(2)
-                assertEquals(3, offlineDao.getByNovelIdAndLanguage(700L, "zh-CN")?.mixedBoundaryParagraphIndex)
-                assertNull(offlineDao.getByNovelIdAndLanguage(701L, "zh-CN"))
-                assertNotNull(offlineDao.getByNovelIdAndLanguage(702L, "zh-CN"))
+                assertNotNull(mangaDao.get(500L, 0, "zh-CN"))
+                assertNull(mangaDao.get(500L, 1, "zh-CN"))
+                assertNotNull(mangaDao.get(500L, 2, "zh-CN"))
             }
-            assertDatabaseVersion(file, 15L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 
@@ -211,7 +191,7 @@ class Room2DatabaseCompatibilityTest {
             withRoomDatabase(file) { database ->
                 assertEquals(legacyTranslation, database.novelTranslationDao().getByNovelIdAndLanguage(10L, "en"))
             }
-            assertDatabaseVersion(file, 15L)
+            assertDatabaseVersion(file, 14L)
         }
     }
 

@@ -289,6 +289,10 @@
     <string name="ai_endpoint">엔드포인트 주소</string>
     <string name="ai_model">모델</string>
     <string name="ai_connection_group">연결</string>
+    <string name="ai_local_service_presets_title">로컬 서비스 빠른 프리셋</string>
+    <string name="ai_local_service_presets_desc">API 키 없이 로컬 루프백 주소를 자동으로 입력하여 로컬 오픈소스 모델에 연결합니다</string>
+    <string name="ai_local_preset_ollama">Ollama (로컬)</string>
+    <string name="ai_local_preset_llama_server">llama-server (로컬)</string>
     <string name="ai_request_group">요청</string>
     <string name="ai_advanced_group">고급</string>
     <string name="ai_not_set">설정되지 않음</string>
@@ -329,6 +333,7 @@
     <string name="ai_translation_interrupted_translated">번역됨 %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">캐시됨 %1$d/%2$d</string>
     <string name="ai_translation_resume">계속</string>
+    <string name="novel_refusal_switch_model_retranslate">모델 변경 후 다시 번역</string>
     <string name="ai_translation_cache_hit">캐시된 번역을 불러왔습니다</string>
     <string name="ai_translation_deleted">번역을 삭제하고 원문을 복원했습니다</string>
     <string name="ai_translation_notification_channel_progress">AI 번역 진행 상황</string>

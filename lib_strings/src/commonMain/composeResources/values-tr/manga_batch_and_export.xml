@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">Tüm mangayı çevir</string>
     <string name="manga_batch_confirm_title">Tüm manga çevrilsin mi?</string>
     <string name="manga_batch_confirm_body_online">Toplam %1$d sayfa (%2$d önbellekte). Kalan %3$d sayfa için yaklaşık %4$d yapay zeka isteği gönderilecek. Çeviri arka planda ilerleme bildirimiyle devam eder.</string>
-    <string name="manga_batch_confirm_body_offline">Toplam %1$d sayfa (%2$d önbellekte). Kalan %3$d sayfa ağ veya API kotası kullanmadan cihazda çevrimdışı çevrilecek.</string>
     <string name="manga_batch_confirm_start">Çeviriyi başlat</string>
     <string name="manga_batch_all_cached">Tüm sayfalar zaten çevrilmiş</string>
     <string name="manga_batch_progress_label">Toplu çeviri %1$d / %2$d sayfa</string>

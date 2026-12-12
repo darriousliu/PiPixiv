@@ -5,27 +5,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,8 +67,6 @@ import com.mrl.pixiv.strings.ai_translation_in_progress
 import com.mrl.pixiv.strings.ai_translation_interrupted_cached
 import com.mrl.pixiv.strings.ai_translation_interrupted_translated
 import com.mrl.pixiv.strings.ai_translation_resume
-import com.mrl.pixiv.strings.novel_mixed_offline_divider
-import com.mrl.pixiv.strings.novel_refusal_complete_with_offline
 import com.mrl.pixiv.strings.novel_refusal_switch_model_retranslate
 import com.mrl.pixiv.strings.novel_save_embedded_image
 import com.mrl.pixiv.strings.page_index
@@ -114,7 +107,6 @@ internal fun NovelTranslationStatus(
     interrupted: NovelTranslationPresentation.Interrupted? = null,
     onResume: () -> Unit = {},
     onSwitchModelRetranslate: (() -> Unit)? = null,
-    onCompleteRemainingOffline: (() -> Unit)? = null,
     statusText: String? = null,
 ) {
     val isContentFiltered = interrupted?.failureKind == NovelTranslationFailureKind.CONTENT_FILTERED
@@ -123,10 +115,7 @@ internal fun NovelTranslationStatus(
             it.prefixChunks > 0 ->
                 stringResource(RStrings.ai_translation_interrupted_translated, it.prefixChunks, it.totalChunks)
 
-            it.draftChunks > 0 ->
-                stringResource(RStrings.ai_translation_interrupted_cached, it.draftChunks, it.totalChunks)
-
-            isContentFiltered ->
+            isContentFiltered && it.draftChunks == 0 ->
                 stringResource(RStrings.ai_translation_error_content_filtered)
 
             else ->
@@ -153,31 +142,6 @@ internal fun NovelTranslationStatus(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else if (isContentFiltered && (onSwitchModelRetranslate != null || onCompleteRemainingOffline != null)) {
-            Text(
-                text = progress,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            FlowRow(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (onCompleteRemainingOffline != null) {
-                    FilledTonalButton(onClick = onCompleteRemainingOffline) {
-                        Text(text = stringResource(RStrings.novel_refusal_complete_with_offline))
-                    }
-                }
-                if (onSwitchModelRetranslate != null) {
-                    TextButton(onClick = onSwitchModelRetranslate) {
-                        Text(text = stringResource(RStrings.novel_refusal_switch_model_retranslate))
-                    }
-                }
-            }
         } else {
             FlowRow(
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -189,45 +153,17 @@ internal fun NovelTranslationStatus(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = onResume) {
-                    Text(text = stringResource(RStrings.ai_translation_resume))
+                if (isContentFiltered && onSwitchModelRetranslate != null) {
+                    TextButton(onClick = onSwitchModelRetranslate) {
+                        Text(text = stringResource(RStrings.novel_refusal_switch_model_retranslate))
+                    }
+                } else {
+                    TextButton(onClick = onResume) {
+                        Text(text = stringResource(RStrings.ai_translation_resume))
+                    }
                 }
             }
         }
-    }
-}
-
-/** 混合译文中 AI 与离线衔接边界的轻量提示条。 */
-@Composable
-internal fun NovelMixedTranslationDivider(
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = novelReaderParagraphHorizontalPadding, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-        ) {
-            Text(
-                text = stringResource(RStrings.novel_mixed_offline_divider),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
     }
 }
 

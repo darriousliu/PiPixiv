@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">وضع ترجمة المانجا</string>
-    <string name="manga_mode_vlm">VLM عبر الإنترنت (رؤية مباشرة)</string>
-    <string name="manga_mode_ocr_online">OCR محلي + نص عبر الإنترنت</string>
-    <string name="manga_mode_offline">ترجمة دون اتصال بالكامل</string>
+    <string name="manga_mode_ocr_online">التعرّف المحلي على النصوص والترجمة عبر الإنترنت (موصى به)</string>
+    <string name="manga_mode_ocr_send">يُرسل النص المستخرج إلى %1$s مع عنوان العمل ووسومه إن توفرت. لا تُرسل أي صور.</string>
+    <string name="manga_mode_vlm">ترجمة الصور عبر الإنترنت (VLM)</string>
+    <string name="manga_mode_vlm_send">تُرسل صور المانغا بعد تصغيرها إلى %1$s.</string>
     <string name="manga_som_anchors_title">تحسين الموضع بإطارات مرجعية محلية (SoM)</string>
     <string name="manga_som_anchors_desc">يكشف إطارات مرقمة محلياً في وضع VLM لتقليل انزياح فقاعات الحوار</string>
-    <string name="manga_error_local_ocr_unavailable">محرك OCR المحلي غير جاهز على هذا الجهاز بعد. تحقق من النماذج المحلية في إعدادات ترجمة الذكاء الاصطناعي</string>
-    <string name="manga_error_offline_unavailable">ترجمة المانجا دون اتصال بالكامل غير جاهزة على هذا الجهاز بعد</string>
+    <string name="manga_error_local_ocr_unavailable">التعرّف المحلي على النصوص غير متاح. تحقّق من حالة النماذج في إعدادات الترجمة بالذكاء الاصطناعي.</string>
+    <string name="manga_error_page_not_cached">هذه الصورة غير متاحة دون اتصال. افتح الصورة الأصلية لهذه الصفحة أثناء الاتصال بالإنترنت، ثم أعد المحاولة.</string>
     <string name="local_models_group_title">النماذج المحلية ومحرك الرؤية</string>
     <string name="local_models_runtime_label">المحرك: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">جاهز</string>
+    <string name="local_models_status_unavailable">التنزيل غير متاح حاليًا</string>
     <string name="local_models_status_not_installed">غير محمّل</string>
     <string name="local_models_status_verifying">جارٍ التحقق من SHA-256…</string>
     <string name="local_models_status_incompatible">يتطلب المحرك v%1$s</string>
     <string name="local_models_action_download">تنزيل</string>
     <string name="local_models_action_cancel">إلغاء</string>
     <string name="local_models_action_delete">حذف</string>
-    <string name="manga_offline_fallback_title">التحول تلقائياً إلى دون اتصال عند الرفض أو انقطاع الشبكة</string>
-    <string name="manga_offline_fallback_desc">ينتقل تلقائياً إلى الترجمة المحلية الكاملة (M3) عند حجب الترجمة عبر الإنترنت أو عدم توفر الاتصال</string>
-    <string name="manga_offline_fallback_success">تم تقييد الترجمة عبر الإنترنت؛ جرى التحول تلقائياً إلى الترجمة المحلية</string>
 </resources>

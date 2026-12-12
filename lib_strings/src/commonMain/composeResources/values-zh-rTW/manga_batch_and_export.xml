@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">翻譯整部漫畫</string>
     <string name="manga_batch_confirm_title">確認翻譯整部漫畫</string>
     <string name="manga_batch_confirm_body_online">共 %1$d 頁，已快取 %2$d 頁，本次預計對剩餘 %3$d 頁發起 %4$d 次 AI 請求。切換背景期間會保持進度通知並自動續譯。</string>
-    <string name="manga_batch_confirm_body_offline">共 %1$d 頁，已快取 %2$d 頁，將使用本機離線模式翻譯剩餘 %3$d 頁（不消耗網路與 API 額度）。</string>
     <string name="manga_batch_confirm_start">開始翻譯</string>
     <string name="manga_batch_all_cached">全部頁面皆已翻譯完成</string>
     <string name="manga_batch_progress_label">正在批次翻譯 %1$d / %2$d 頁</string>

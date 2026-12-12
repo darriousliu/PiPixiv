@@ -171,12 +171,7 @@ internal class NovelTranslationNotifications(private val context: Context) {
         return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun NovelTranslationTaskKey.notificationTag() =
-        if (mode == com.mrl.pixiv.common.data.translation.NovelTranslationMode.ONLINE_AI) {
-            "novel_translation_result:$novelId:$targetLanguage"
-        } else {
-            "novel_translation_result:$novelId:$targetLanguage:${mode.name}"
-        }
+    private fun NovelTranslationTaskKey.notificationTag() = "novel_translation_result:$novelId:$targetLanguage"
 
     companion object {
         const val PROGRESS_ID = 2301

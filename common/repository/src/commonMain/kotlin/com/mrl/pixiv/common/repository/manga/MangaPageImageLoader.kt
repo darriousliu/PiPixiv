@@ -7,6 +7,8 @@ import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
 import com.mrl.pixiv.common.network.ImageClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.util.AppUtil
+import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.strings.manga_error_page_not_cached
 import io.ktor.client.HttpClient
 import io.ktor.client.request.request
 import io.ktor.client.request.url
@@ -22,18 +24,23 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import okio.FileSystem
+import org.jetbrains.compose.resources.getString
 import org.koin.core.annotation.Single
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.qualifier.named
 
-/** 按优先级读取单页漫画字节流：`DownloadDao` 本地原图 → Coil 磁盘缓存 → `ImageClient` 远端拉取。 */
+/** 仅从已授权的本机媒体库读取下载记录对应的原图，不请求权限或从云端下载。 */
+internal expect suspend fun readDownloadedMangaUri(fileUri: String): ByteArray?
+
+/** 优先读取下载原图与磁盘缓存，只有明确允许联网时才回源。 */
 interface MangaPageImageLoader {
     suspend fun loadImageBytes(
         illustId: Long,
         pageIndex: Int,
         imageUrl: String,
         fallbackCacheUrl: String? = null,
+        allowNetwork: Boolean,
     ): ByteArray
 }
 
@@ -48,9 +55,10 @@ class DefaultMangaPageImageLoader(
         pageIndex: Int,
         imageUrl: String,
         fallbackCacheUrl: String?,
+        allowNetwork: Boolean,
     ): ByteArray = withContext(Dispatchers.IO) {
         // 1. 优先复用已下载到本地的原图文件，避免重复走网络。
-        readDownloadedFile(illustId, pageIndex)?.let { return@withContext it }
+        readDownloadedFile(illustId, pageIndex, imageUrl)?.let { return@withContext it }
 
         // 2. 尝试命中 Coil 磁盘缓存（优先原图 URL，其次当前预览图 URL）。
         readCoilDiskCache(imageUrl)?.let { return@withContext it }
@@ -58,6 +66,9 @@ class DefaultMangaPageImageLoader(
             readCoilDiskCache(fallbackCacheUrl)?.let { return@withContext it }
         }
 
+        if (!allowNetwork) {
+            throw IllegalStateException(getString(RStrings.manga_error_page_not_cached))
+        }
         // 3. 回退到带 Pixiv Referer 与代理/ECH 路由的 ImageClient 拉取。
         imageHttpClient.withClient { client ->
             val response = client.request {
@@ -70,10 +81,15 @@ class DefaultMangaPageImageLoader(
         }
     }
 
-    private suspend fun readDownloadedFile(illustId: Long, pageIndex: Int): ByteArray? {
+    private suspend fun readDownloadedFile(illustId: Long, pageIndex: Int, imageUrl: String): ByteArray? {
         return try {
             val download = downloadDao.getDownload(illustId, pageIndex) ?: return null
             if (download.status != DownloadStatus.SUCCESS.value) return null
+            // 同作品同页也可能已换图，不能用旧下载文件为新版本生成译文。
+            if (extractMangaImageRevision(download.originalUrl) != extractMangaImageRevision(imageUrl)) return null
+            if (download.fileUri.isNotBlank()) {
+                readDownloadedMangaUri(download.fileUri)?.takeIf { it.isNotEmpty() }?.let { return it }
+            }
             val pathStr = download.filePath.trim()
             if (pathStr.isEmpty()) return null
             val path = Path(pathStr)

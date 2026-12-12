@@ -81,6 +81,7 @@ import com.mrl.pixiv.common.repository.manga.MangaPageTaskKey
 import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
 import com.mrl.pixiv.common.repository.manga.MangaPageWorkContext
 import com.mrl.pixiv.common.repository.manga.MangaTranslationCoordinator
+import com.mrl.pixiv.common.repository.manga.mangaServiceLabel
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
 import com.mrl.pixiv.common.router.ImagePreviewContext
@@ -98,7 +99,7 @@ import com.mrl.pixiv.strings.manga_batch_completed_with_failures
 import com.mrl.pixiv.strings.manga_export_failed
 import com.mrl.pixiv.strings.manga_export_no_overlay
 import com.mrl.pixiv.strings.manga_export_success
-import com.mrl.pixiv.strings.manga_offline_fallback_success
+import com.mrl.pixiv.strings.manga_no_text_detected
 import com.mrl.pixiv.strings.manga_translate_action
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
@@ -266,6 +267,8 @@ private fun ArtworkMangaImagePreview(
     )
     val aiConfig = preference.aiTranslationConfig
     val mangaSettings = preference.mangaTranslationSettings
+    val isLocalOcrAvailable = coordinator.isLocalOcrAvailable
+    val mangaMode = mangaSettings.availableMode(isLocalOcrAvailable)
     val allPageStates by coordinator.pageStates.collectAsState()
     val batchTasks by coordinator.batchTasks.collectAsState()
     val currentBatchTask = batchTasks[previewContext.illustId]
@@ -312,7 +315,9 @@ private fun ArtworkMangaImagePreview(
         mutableStateMapOf<Int, Set<Int>>()
     }
     var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
-    var pendingBatchEstimate by remember(previewContext.illustId) { mutableStateOf<MangaBatchEstimate?>(null) }
+    var pendingBatchEstimate by remember(previewContext.illustId, aiConfig, mangaMode) {
+        mutableStateOf<MangaBatchEstimate?>(null)
+    }
     var isExportingPng by remember(previewContext.illustId) { mutableStateOf(false) }
     var pendingExportPageIndex by remember(previewContext.illustId) { mutableStateOf<Int?>(null) }
 
@@ -336,12 +341,13 @@ private fun ArtworkMangaImagePreview(
     LaunchedEffect(
         currentArtworkPageIndex,
         mangaSettings.prefetchEnabled,
+        mangaMode,
         mangaSettings.safePrefetchPageCount,
         targetLanguage,
         aiConfig,
         readingDirection,
     ) {
-        if (mangaSettings.prefetchEnabled && imageUrls.size > 1) {
+        if (mangaSettings.prefetchEnabled && mangaMode != null && imageUrls.size > 1) {
             coordinator.prefetchNextPages(
                 illustId = previewContext.illustId,
                 pageImageUrls = pageUrlsByIndex,
@@ -351,9 +357,8 @@ private fun ArtworkMangaImagePreview(
                 config = aiConfig,
                 readingDirection = readingDirection,
                 workContext = workContext,
-                preferredMode = mangaSettings.preferredMode,
+                preferredMode = mangaMode,
                 useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
-                autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
             )
         }
     }
@@ -379,12 +384,11 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    // 若翻译结果需要列表面板回退（如探针未达标、坐标异常或超长条图），自动切入列表模式并打开面板；
-    // 若由在线拒答或断网自动回退至 M3 本地离线译文，同步给出轻提示。
+    // 若翻译结果需要列表面板回退（如探针未达标、坐标异常或超长条图），自动切入列表模式并打开面板。
     LaunchedEffect(currentPageState) {
         if (currentPageState is MangaPageTranslationState.Translated && !currentPageState.fromCache) {
-            if (currentPageState.fellBackToOffline) {
-                ToastUtil.safeShortToast(RStrings.manga_offline_fallback_success)
+            if (currentPageState.payload.blocks.isEmpty()) {
+                ToastUtil.safeShortToast(RStrings.manga_no_text_detected)
             }
             if (currentPageState.payload.displayHint == MangaDisplayHint.LIST_PANEL) {
                 viewMode = MangaViewMode.LIST
@@ -420,6 +424,10 @@ private fun ArtworkMangaImagePreview(
 
     fun triggerTranslateCurrent(forceRefresh: Boolean = false, allowLongStripListOnly: Boolean = false) {
         val url = pageUrlsByIndex[currentArtworkPageIndex] ?: return
+        if (mangaMode == null) {
+            showOptionsSheet = true
+            return
+        }
         dismissedLongStripPage = null
         coordinator.translatePage(
             illustId = previewContext.illustId,
@@ -431,9 +439,8 @@ private fun ArtworkMangaImagePreview(
             workContext = workContext,
             forceRefresh = forceRefresh,
             allowLongStripListOnly = allowLongStripListOnly,
-            preferredMode = mangaSettings.preferredMode,
+            preferredMode = mangaMode,
             useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
-            autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
         )
     }
 
@@ -513,13 +520,14 @@ private fun ArtworkMangaImagePreview(
     }
 
     fun requestTranslateFullManga() {
+        if (mangaMode == null) return
         coroutineScope.launch {
             val estimate = coordinator.estimateFullMangaPlan(
                 illustId = previewContext.illustId,
                 pageImageUrls = pageUrlsByIndex,
                 targetLanguage = targetLanguage,
                 config = aiConfig,
-                preferredMode = mangaSettings.preferredMode,
+                preferredMode = mangaMode,
             )
             if (estimate.uncachedPageIndices.isEmpty()) {
                 ToastUtil.safeShortToast(RStrings.manga_batch_all_cached)
@@ -658,6 +666,7 @@ private fun ArtworkMangaImagePreview(
                                                 else -> MangaViewMode.ORIGINAL
                                             }
                                         }
+                                        is MangaPageTranslationState.Failed -> showOptionsSheet = true
                                         else -> triggerTranslateCurrent()
                                     }
                                 },
@@ -746,7 +755,9 @@ private fun ArtworkMangaImagePreview(
                 readingDirection = readingDirection,
                 settings = mangaSettings,
                 estimatedPrefetchRequests = estimatedPrefetchRequests,
-                canRetranslate = currentPageState !is MangaPageTranslationState.Translating,
+                serviceLabel = aiConfig.mangaServiceLabel,
+                hasTranslation = currentTranslated != null,
+                canTranslatePage = currentPageState !is MangaPageTranslationState.Translating,
                 onSelectViewMode = { selected ->
                     viewMode = selected
                     if (selected == MangaViewMode.LIST && currentTranslated != null) {
@@ -767,9 +778,9 @@ private fun ArtworkMangaImagePreview(
                         mangaSettings.copy(prefetchPageCount = count)
                     )
                 },
-                onRetranslate = {
+                onTranslatePage = {
                     showOptionsSheet = false
-                    triggerTranslateCurrent(forceRefresh = true)
+                    triggerTranslateCurrent(forceRefresh = currentTranslated != null)
                 },
                 showPrefetchControls = imageUrls.size > 1,
                 onOpenAiSettings = onOpenAiSettings?.let { open ->
@@ -778,8 +789,7 @@ private fun ArtworkMangaImagePreview(
                         open()
                     }
                 },
-                isLocalOcrAvailable = coordinator.isLocalOcrAvailable,
-                isOfflineMangaAvailable = coordinator.isOfflineMangaAvailable,
+                isLocalOcrAvailable = isLocalOcrAvailable,
                 onSelectPreferredMode = { mode ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(preferredMode = mode)
@@ -788,11 +798,6 @@ private fun ArtworkMangaImagePreview(
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(useLocalSomAnchors = enabled)
-                    )
-                },
-                onToggleOfflineFallback = { enabled ->
-                    SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(autoFallbackToOfflineOnRefusal = enabled)
                     )
                 },
                 batchTask = currentBatchTask,
@@ -804,7 +809,8 @@ private fun ArtworkMangaImagePreview(
                 onCancelBatchTranslation = {
                     coordinator.cancelBatchTranslation(previewContext.illustId)
                 },
-                canExportTranslatedPng = hasBakeableBlocksForCurrent && mangaImageBaker != null,
+                canExportTranslatedPng = hasBakeableBlocksForCurrent && mangaImageBaker != null &&
+                        !pageUrlsByIndex[currentArtworkPageIndex].isNullOrBlank(),
                 isExportingPng = isExportingPng,
                 onExportTranslatedPng = {
                     showOptionsSheet = false
@@ -818,6 +824,7 @@ private fun ArtworkMangaImagePreview(
     if (batchEstimate != null) {
         MangaBatchConfirmDialog(
             estimate = batchEstimate,
+            serviceLabel = aiConfig.mangaServiceLabel,
             onConfirm = {
                 pendingBatchEstimate = null
                 val started = coordinator.startFullMangaTranslation(
@@ -828,9 +835,8 @@ private fun ArtworkMangaImagePreview(
                     config = aiConfig,
                     readingDirection = readingDirection,
                     workContext = workContext,
-                    preferredMode = mangaSettings.preferredMode,
+                    preferredMode = batchEstimate.mode,
                     useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
-                    autoFallbackToOffline = mangaSettings.autoFallbackToOfflineOnRefusal,
                 )
                 if (!started) {
                     // 前置校验不通过时触发当前页翻译以沿用统一本地化错误提示。

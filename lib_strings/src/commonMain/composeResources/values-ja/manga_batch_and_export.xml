@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">全ページを一括翻訳</string>
     <string name="manga_batch_confirm_title">全ページを一括翻訳しますか？</string>
     <string name="manga_batch_confirm_body_online">全%1$dページ中%2$dページがキャッシュ済みです。残り%3$dページに対して約%4$d回のAIリクエストを送信します。バックグラウンドでも進捗通知を表示して翻訳を継続します。</string>
-    <string name="manga_batch_confirm_body_offline">全%1$dページ中%2$dページがキャッシュ済みです。残り%3$dページを端末上でオフライン翻訳します（通信やAPI枠は消費しません）。</string>
     <string name="manga_batch_confirm_start">翻訳を開始</string>
     <string name="manga_batch_all_cached">すべてのページは翻訳済みです</string>
     <string name="manga_batch_progress_label">一括翻訳中 %1$d / %2$dページ</string>

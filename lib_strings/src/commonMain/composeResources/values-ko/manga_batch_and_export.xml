@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">전체 만화 번역</string>
     <string name="manga_batch_confirm_title">전체 만화를 번역할까요?</string>
     <string name="manga_batch_confirm_body_online">전체 %1$d페이지 중 %2$d페이지가 캐시되어 있습니다. 남은 %3$d페이지에 대해 약 %4$d회의 AI 요청을 보냅니다. 백그라운드에서도 진행 알림을 유지하며 번역을 계속합니다.</string>
-    <string name="manga_batch_confirm_body_offline">전체 %1$d페이지 중 %2$d페이지가 캐시되어 있습니다. 남은 %3$d페이지를 네트워크나 API 사용 없이 기기에서 오프라인으로 번역합니다.</string>
     <string name="manga_batch_confirm_start">번역 시작</string>
     <string name="manga_batch_all_cached">모든 페이지가 이미 번역되었습니다</string>
     <string name="manga_batch_progress_label">일괄 번역 중 %1$d / %2$d페이지</string>

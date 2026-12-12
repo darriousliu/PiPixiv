@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.data.setting
 
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
@@ -41,6 +42,7 @@ class AccountPreferenceSplitTest {
             historyViewMode = AppViewMode.NOVEL,
             readingTab = ReadingTab.MANGA_WATCHLIST,
             aiTranslationConfig = AiTranslationConfig(apiKey = "fixture-key"),
+            mangaTranslationSettings = MangaTranslationSettings(prefetchEnabled = true),
             browsingSettings = BrowsingSettings(previewImageQuality = PreviewImageQuality.HIGH),
             searchSettings = SearchSettings(searchResultDisplayMode = SearchResultDisplayMode.PAGED),
             historySettings = HistorySettings(maxEntries = 300),

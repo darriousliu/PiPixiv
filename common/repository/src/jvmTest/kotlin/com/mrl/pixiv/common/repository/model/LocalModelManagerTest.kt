@@ -29,10 +29,11 @@ import kotlin.test.assertTrue
 
 class LocalModelManagerTest {
     @Test
-    fun rejectsIncompatibleRuntimeVersionBeforeDownloading() {
+    fun rejectsIncompatibleRuntimeOrUnpublishedModelBeforeDownloading() {
         val tempDir = Files.createTempDirectory("pixiv-local-model-incompat").toFile()
         try {
-            val spec = sampleSpec(minRuntimeVersion = "2.0.0", sha256 = "")
+            val spec = sampleSpec(minRuntimeVersion = "2.0.0", sha256 = "0".repeat(64))
+            val unpublished = spec.copy(id = "unpublished", minRuntimeVersion = "1.0.0", sha256 = "")
             val manager = LocalModelManager(
                 httpClient = HttpClient(MockEngine { error("Should not make network request") }),
                 fileSystem = FileSystem.SYSTEM,
@@ -42,7 +43,7 @@ class LocalModelManagerTest {
                     runtimeVersion = "1.2.0",
                     runtimeDisplayName = "ORT Minimal",
                 ),
-                catalog = listOf(spec),
+                catalog = listOf(spec, unpublished),
                 ioDispatcher = Dispatchers.Unconfined,
             )
 
@@ -50,6 +51,8 @@ class LocalModelManagerTest {
             assertEquals("2.0.0", state.requiredVersion)
             assertEquals("1.2.0", state.currentVersion)
             assertNull(manager.installedModelPath(spec.id))
+            manager.downloadModel(unpublished.id)
+            assertIs<LocalModelInstallState.Unavailable>(manager.states.value[unpublished.id])
         } finally {
             tempDir.deleteRecursively()
         }

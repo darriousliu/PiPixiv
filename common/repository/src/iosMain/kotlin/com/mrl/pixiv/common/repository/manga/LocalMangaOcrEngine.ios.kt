@@ -84,9 +84,8 @@ internal class IosVisionLocalMangaOcrEngine : LocalMangaOcrEngine {
     }
 
     private fun parseVisionBlocksJson(rawJson: String): List<LocalDetectedTextBlock> {
-        val dtos = runCatching {
-            iosVisionJson.decodeFromString<List<IosVisionBlockDto>>(rawJson)
-        }.getOrElse { emptyList() }
+        // 桥接数据损坏属于识别失败，不能当作无字页写入缓存。
+        val dtos = iosVisionJson.decodeFromString<List<IosVisionBlockDto>>(rawJson)
         return dtos.mapNotNull { dto ->
             val rect = MangaNormalizedRect(
                 left = dto.left.coerceIn(0f, 1f),

@@ -301,6 +301,10 @@
     <string name="ai_api_key" translatable="false">API Key</string>
     <string name="ai_model">模型</string>
     <string name="ai_connection_group">连接</string>
+    <string name="ai_local_service_presets_title">本机服务快速预设</string>
+    <string name="ai_local_service_presets_desc">一键填入本机回环地址并免填 API Key，适合连接桌面端本地开源模型</string>
+    <string name="ai_local_preset_ollama">Ollama（本机）</string>
+    <string name="ai_local_preset_llama_server">llama-server（本机）</string>
     <string name="ai_request_group">请求</string>
     <string name="ai_advanced_group">高级</string>
     <string name="ai_not_set">未设置</string>
@@ -341,6 +345,7 @@
     <string name="ai_translation_interrupted_translated">已翻译 %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">已缓存 %1$d/%2$d</string>
     <string name="ai_translation_resume">继续</string>
+    <string name="novel_refusal_switch_model_retranslate">换模型重新翻译</string>
     <string name="ai_translation_cache_hit">已加载缓存翻译</string>
     <string name="ai_translation_deleted">已删除翻译并恢复原文</string>
     <string name="ai_translation_notification_channel_progress">AI 翻译进度</string>

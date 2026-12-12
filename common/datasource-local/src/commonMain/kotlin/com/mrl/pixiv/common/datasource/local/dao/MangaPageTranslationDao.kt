@@ -25,7 +25,6 @@ interface MangaPageTranslationDao {
         WHERE illustId = :illustId
           AND pageIndex = :pageIndex
           AND targetLanguage = :targetLanguage
-          AND engineTier = :engineTier
         LIMIT 1
         """
     )
@@ -33,7 +32,6 @@ interface MangaPageTranslationDao {
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
     ): MangaPageTranslationEntity?
 
     @Query(
@@ -41,14 +39,12 @@ interface MangaPageTranslationDao {
         SELECT * FROM manga_page_translation
         WHERE illustId = :illustId
           AND targetLanguage = :targetLanguage
-          AND engineTier = :engineTier
         ORDER BY pageIndex ASC
         """
     )
     suspend fun getForIllust(
         illustId: Long,
         targetLanguage: String,
-        engineTier: String,
     ): List<MangaPageTranslationEntity>
 
     @Query(
@@ -58,14 +54,12 @@ interface MangaPageTranslationDao {
         WHERE illustId = :illustId
           AND pageIndex = :pageIndex
           AND targetLanguage = :targetLanguage
-          AND engineTier = :engineTier
         """
     )
     suspend fun touchLastAccessed(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
         lastAccessedAtMillis: Long,
     )
 
@@ -75,14 +69,12 @@ interface MangaPageTranslationDao {
         WHERE illustId = :illustId
           AND pageIndex = :pageIndex
           AND targetLanguage = :targetLanguage
-          AND engineTier = :engineTier
         """
     )
     suspend fun deletePage(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: String,
     )
 
     @Query("DELETE FROM manga_page_translation WHERE illustId = :illustId")

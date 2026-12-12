@@ -1,23 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">漫画翻译模式</string>
-    <string name="manga_mode_vlm">在线 VLM（看图直译）</string>
-    <string name="manga_mode_ocr_online">本地 OCR + 在线文本</string>
-    <string name="manga_mode_offline">全离线翻译</string>
+    <string name="manga_mode_ocr_online">本地 OCR + 在线翻译（推荐）</string>
+    <string name="manga_mode_ocr_send">将识别出的文字及可用的作品标题、标签发送至 %1$s，不发送图片。</string>
+    <string name="manga_mode_vlm">在线识图（VLM）</string>
+    <string name="manga_mode_vlm_send">将缩小后的漫画图片发送至 %1$s。</string>
     <string name="manga_som_anchors_title">使用本地锚框增强定位（SoM）</string>
     <string name="manga_som_anchors_desc">在线 VLM 模式下先由本地检测器标出编号框，显著降低气泡位置偏移</string>
-    <string name="manga_error_local_ocr_unavailable">当前设备暂未就绪本地 OCR 引擎，请在 AI 翻译设置中查看端侧模型状态</string>
-    <string name="manga_error_offline_unavailable">当前设备暂未就绪全离线漫画翻译引擎</string>
+    <string name="manga_error_local_ocr_unavailable">本机暂时无法使用 OCR。可在 AI 翻译设置中查看模型状态。</string>
+    <string name="manga_error_page_not_cached">本机没有可用的图片，请先联网打开本页原图再重试</string>
     <string name="local_models_group_title">端侧模型与视觉运行时</string>
     <string name="local_models_runtime_label">当前运行时：%1$s（v%2$s）</string>
     <string name="local_models_status_installed">已就绪</string>
+    <string name="local_models_status_unavailable">暂未开放下载</string>
     <string name="local_models_status_not_installed">未下载</string>
     <string name="local_models_status_verifying">正在校验 SHA-256…</string>
     <string name="local_models_status_incompatible">需运行时 v%1$s</string>
     <string name="local_models_action_download">下载</string>
     <string name="local_models_action_cancel">取消</string>
     <string name="local_models_action_delete">删除</string>
-    <string name="manga_offline_fallback_title">拒答或断网时自动回退离线翻译</string>
-    <string name="manga_offline_fallback_desc">在线漫画翻译被内容审核拦截或网络不可用时，自动改用本地全离线翻译（M3）</string>
-    <string name="manga_offline_fallback_success">在线翻译受限，已自动回退为本地离线译文</string>
 </resources>

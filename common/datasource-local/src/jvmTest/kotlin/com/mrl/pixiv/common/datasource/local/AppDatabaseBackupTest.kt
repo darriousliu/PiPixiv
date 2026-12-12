@@ -6,7 +6,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
-import com.mrl.pixiv.common.datasource.local.entity.NovelOfflineTranslationEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
@@ -72,7 +71,6 @@ class AppDatabaseBackupTest {
                     illustId = 999L,
                     pageIndex = 0,
                     targetLanguage = "zh-CN",
-                    engineTier = "ONLINE_AI",
                     mode = "VLM",
                     provider = "OPENAI",
                     model = "test",
@@ -90,7 +88,6 @@ class AppDatabaseBackupTest {
                     illustId = 888L,
                     pageIndex = 0,
                     targetLanguage = "zh-CN",
-                    engineTier = "ONLINE_AI",
                     mode = "VLM",
                     provider = "OPENAI",
                     model = "local-model",
@@ -99,33 +96,6 @@ class AppDatabaseBackupTest {
                     sourceImageWidth = 1000,
                     sourceImageHeight = 1400,
                     blocksJson = """{"version":1,"blocks":[]}""",
-                    updatedAtMillis = 200L,
-                    lastAccessedAtMillis = 200L,
-                )
-            )
-            sourceGlobal.novelOfflineTranslationDao().upsert(
-                NovelOfflineTranslationEntity(
-                    novelId = 555L,
-                    targetLanguage = "zh-CN",
-                    engineId = "apple_system",
-                    modelId = "apple_translation",
-                    composition = "PURE_OFFLINE",
-                    sourceMd5 = "src",
-                    translatedText = "离线译文",
-                    updatedAtMillis = 100L,
-                    lastAccessedAtMillis = 100L,
-                )
-            )
-            targetGlobal.novelOfflineTranslationDao().upsert(
-                NovelOfflineTranslationEntity(
-                    novelId = 666L,
-                    targetLanguage = "zh-CN",
-                    engineId = "apple_system",
-                    modelId = "apple_translation",
-                    composition = "MIXED",
-                    mixedBoundaryParagraphIndex = 2,
-                    sourceMd5 = "local-src",
-                    translatedText = "本地混合译文",
                     updatedAtMillis = 200L,
                     lastAccessedAtMillis = 200L,
                 )
@@ -183,7 +153,6 @@ class AppDatabaseBackupTest {
                         'browsing_history_novel',
                         'novel_translation_chunk',
                         'manga_page_translation',
-                        'novel_offline_translation',
                         'ai_usage_stats',
                         'ai_usage_meta'
                     )
@@ -232,15 +201,10 @@ class AppDatabaseBackupTest {
             // 本机 AI 用量统计与漫画译文缓存均不随备份导出，也不被导入覆盖。
             assertNull(targetGlobal.aiUsageDao().getModelStat("OPENAI", "source-model"))
             assertEquals(280L, targetGlobal.aiUsageDao().getModelStat("CLAUDE", "local-model")?.totalTokens)
-            assertNull(targetGlobal.mangaPageTranslationDao().get(999L, 0, "zh-CN", "ONLINE_AI"))
+            assertNull(targetGlobal.mangaPageTranslationDao().get(999L, 0, "zh-CN"))
             assertEquals(
                 "local-model",
-                targetGlobal.mangaPageTranslationDao().get(888L, 0, "zh-CN", "ONLINE_AI")?.model,
-            )
-            assertNull(targetGlobal.novelOfflineTranslationDao().getByNovelIdAndLanguage(555L, "zh-CN"))
-            assertEquals(
-                "MIXED",
-                targetGlobal.novelOfflineTranslationDao().getByNovelIdAndLanguage(666L, "zh-CN")?.composition,
+                targetGlobal.mangaPageTranslationDao().get(888L, 0, "zh-CN")?.model,
             )
         } finally {
             sourceGlobal.close()

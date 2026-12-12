@@ -4,11 +4,6 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
-import com.mrl.pixiv.common.data.translation.NovelOfflineComposition
-import com.mrl.pixiv.common.data.translation.NovelTranslationMode
-import com.mrl.pixiv.common.repository.offline.NovelOfflineTranslationRepository
-import com.mrl.pixiv.common.repository.offline.NovelOfflineTranslationRunner
-import com.mrl.pixiv.common.repository.offline.countMixedBoundaryParagraphs
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -42,12 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
 
-/** 小说翻译任务键：携带 [mode] 防止同篇小说的在线与离线任务在协调器中撞键。 */
-data class NovelTranslationTaskKey(
-    val novelId: Long,
-    val targetLanguage: String,
-    val mode: NovelTranslationMode = NovelTranslationMode.ONLINE_AI,
-)
+data class NovelTranslationTaskKey(val novelId: Long, val targetLanguage: String)
 
 sealed interface NovelTranslationTaskState {
     data class Running(
@@ -66,14 +56,10 @@ sealed interface NovelTranslationTaskState {
         val failureKind: NovelTranslationFailureKind? = null,
     ) : NovelTranslationTaskState
 
-    data class Completed(
-        val fromCache: Boolean,
-        val mode: NovelTranslationMode = NovelTranslationMode.ONLINE_AI,
-        val composition: NovelOfflineComposition? = null,
-    ) : NovelTranslationTaskState
+    data class Completed(val fromCache: Boolean) : NovelTranslationTaskState
 }
 
-/** 翻译失败的可区分业务分类，便于界面给出明确操作提示与后续离线降级接入。 */
+/** 翻译失败的可区分业务分类，便于界面给出明确的操作提示。 */
 enum class NovelTranslationFailureKind {
     CONTENT_FILTERED,
     OUTPUT_TRUNCATED,
@@ -97,10 +83,6 @@ data class NovelTranslationRequest(
     val origin: NovelTranslationOrigin,
     val forceRefresh: Boolean = false,
     val storyBibleScopeKey: String? = null,
-    /** 在线模式第 k 块遇内容拦截/软拒答时，是否自动将剩余分片交由离线引擎补齐为 MIXED 译文。 */
-    val autoFallbackToOfflineOnRefusal: Boolean = false,
-    /** 离线模式是否保留既有 AI 前缀草稿（0..k-1），仅将剩余分片（k..N-1）离线补齐为 MIXED 译文。 */
-    val completeRemainingWithOffline: Boolean = false,
 )
 
 data class NovelTranslationDraftSnapshot(
@@ -134,8 +116,6 @@ class NovelTranslationCoordinator internal constructor(
     dispatcher: CoroutineDispatcher,
     private val storyBibleRepository: NovelStoryBibleRepository? = null,
     private val aiUsageRepository: AiUsageRepository? = null,
-    private val offlineTranslationRunner: NovelOfflineTranslationRunner? = null,
-    private val offlineTranslationRepository: NovelOfflineTranslationRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
@@ -175,7 +155,6 @@ class NovelTranslationCoordinator internal constructor(
         draftCleanup = scope.launch {
             try {
                 translationRepository.deleteStaleChunkDrafts()
-                offlineTranslationRepository?.evictStale()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -189,17 +168,7 @@ class NovelTranslationCoordinator internal constructor(
         translationRepository: NovelTranslationRepository,
         storyBibleRepository: NovelStoryBibleRepository? = null,
         aiUsageRepository: AiUsageRepository? = null,
-        offlineTranslationRunner: NovelOfflineTranslationRunner? = null,
-        offlineTranslationRepository: NovelOfflineTranslationRepository? = null,
-    ) : this(
-        translationService = translationService,
-        translationRepository = translationRepository,
-        dispatcher = Dispatchers.IO,
-        storyBibleRepository = storyBibleRepository,
-        aiUsageRepository = aiUsageRepository,
-        offlineTranslationRunner = offlineTranslationRunner,
-        offlineTranslationRepository = offlineTranslationRepository,
-    )
+    ) : this(translationService, translationRepository, Dispatchers.IO, storyBibleRepository, aiUsageRepository)
 
     suspend fun start(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> =
         operationMutex.withLock {
@@ -218,15 +187,11 @@ class NovelTranslationCoordinator internal constructor(
                 stop(request.key)
             }
             old?.job?.join()
-            if (request.forceRefresh && request.key.mode == NovelTranslationMode.ONLINE_AI) {
+            if (request.forceRefresh) {
                 draftCleanup.join()
                 translationRepository.deleteChunkDrafts(request.key.novelId, request.key.targetLanguage)
             }
-            if (request.key.mode == NovelTranslationMode.OFFLINE) {
-                startNewOffline(request)
-            } else {
-                startNew(request)
-            }
+            startNew(request)
         }
 
     fun task(key: NovelTranslationTaskKey): StateFlow<NovelTranslationTaskState>? =
@@ -299,12 +264,7 @@ class NovelTranslationCoordinator internal constructor(
                 old.job.join()
                 operationMutex.withLock {
                     if (synchronized(taskLock) { tasks[old.request.key] === old }) {
-                        val nextReq = old.request.copy(origin = NovelTranslationOrigin.READER, forceRefresh = false)
-                        if (nextReq.key.mode == NovelTranslationMode.OFFLINE) {
-                            startNewOffline(nextReq)
-                        } else {
-                            startNew(nextReq)
-                        }
+                        startNew(old.request.copy(origin = NovelTranslationOrigin.READER, forceRefresh = false))
                     }
                 }
             }
@@ -317,11 +277,7 @@ class NovelTranslationCoordinator internal constructor(
             stop(key)
             old?.job?.join()
             synchronized(taskLock) { tasks.remove(key) }
-            if (key.mode == NovelTranslationMode.OFFLINE) {
-                offlineTranslationRepository?.deleteTranslation(key.novelId, key.targetLanguage)
-            } else {
-                translationRepository.deleteTranslation(key.novelId, key.targetLanguage)
-            }
+            translationRepository.deleteTranslation(key.novelId, key.targetLanguage)
         }
     }
 
@@ -344,7 +300,6 @@ class NovelTranslationCoordinator internal constructor(
             }
             draftCleanup.join()
             translationRepository.deleteAllTranslationsAndChunks()
-            offlineTranslationRepository?.deleteAll()
         }
     }
 
@@ -590,352 +545,32 @@ class NovelTranslationCoordinator internal constructor(
                 publishResult(task, NovelTranslationTaskState.Completed(fromCache = cachedBody != null && metadataHit))
             }
         } catch (error: Throwable) {
-            val isReaderRefusal = task.reason == null &&
-                request.origin == NovelTranslationOrigin.READER &&
-                error.toNovelTranslationFailureKind() == NovelTranslationFailureKind.CONTENT_FILTERED
-            val runner = offlineTranslationRunner
-            val offlineRepo = offlineTranslationRepository
-            if (isReaderRefusal &&
-                request.autoFallbackToOfflineOnRefusal &&
-                runner != null &&
-                runner.isAvailable &&
-                offlineRepo != null
-            ) {
-                try {
-                    val savedComposition = runMixedTailFallback(
-                        task = task,
-                        request = request,
-                        runner = runner,
-                        offlineRepo = offlineRepo,
-                        completedPrefixChunks = drafts.completedPrefix(totalChunks),
-                    )
-                    synchronized(taskLock) {
-                        currentCoroutineContext().ensureActive()
-                        if (task.reason != null) throw CancellationException("Translation interrupted")
-                        publishResult(
-                            task,
-                            NovelTranslationTaskState.Completed(
-                                fromCache = false,
-                                mode = NovelTranslationMode.OFFLINE,
-                                composition = savedComposition,
-                            ),
-                        )
-                    }
-                    return
-                } catch (fallbackError: Throwable) {
-                    // 离线补齐同样失败或被用户取消时，回落为常规中断态并保留既有 AI 草稿前缀。
-                    publishInterrupted(task, drafts, totalChunks, bodySaved, fallbackError)
-                    return
-                }
-            }
-            publishInterrupted(task, drafts, totalChunks, bodySaved, error)
-        }
-    }
-
-    private suspend fun publishInterrupted(
-        task: Task,
-        drafts: Map<Int, String>,
-        totalChunks: Int,
-        bodySaved: Boolean,
-        error: Throwable,
-    ) {
-        withContext(NonCancellable) {
-            val prefix = drafts.completedPrefix(totalChunks)
-            task.text.value = prefix.joinToString("\n")
-            synchronized(taskLock) {
-                val reason = task.reason ?: NovelTranslationInterruptReason.FAILED
-                task.reason = reason
-                val interrupted = NovelTranslationTaskState.Interrupted(
-                    reason = reason,
-                    prefixChunks = prefix.size,
-                    draftChunks = if (bodySaved) 0 else drafts.size,
-                    totalChunks = totalChunks,
-                    errorMessage = if (reason == NovelTranslationInterruptReason.FAILED) {
-                        error.message ?: error::class.simpleName
-                    } else {
-                        null
-                    },
-                    failureKind = if (reason == NovelTranslationInterruptReason.FAILED) {
-                        error.toNovelTranslationFailureKind()
-                    } else {
-                        null
-                    },
-                )
-                publishResult(task, interrupted)
-            }
-        }
-    }
-
-    private suspend fun startNewOffline(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> {
-        val key = request.key
-        val totalSourceChars = request.sourceText.trim().length.coerceAtLeast(1)
-        val task = Task(request, NovelTranslationTaskState.Running(0, 1, 0, totalSourceChars))
-        val registered = CompletableDeferred<Unit>()
-        task.job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            runOfflineTask(
-                task = task,
-                beforeWork = {
-                    registered.await()
-                    currentCoroutineContext().ensureActive()
-                },
-            )
-        }
-        task.job.invokeOnCompletion {
-            synchronized(taskLock) {
-                if (task.state.value is NovelTranslationTaskState.Completed && tasks[key] === task) {
-                    tasks.remove(key)
-                }
-            }
-        }
-        synchronized(taskLock) {
-            tasks[key] = task
-            publishActiveTasks()
-        }
-        registered.complete(Unit)
-        return task.state
-    }
-
-    private suspend fun runOfflineTask(
-        task: Task,
-        beforeWork: suspend () -> Unit,
-    ) {
-        val request = task.request
-        val key = request.key
-        val runner = offlineTranslationRunner
-        val offlineRepo = offlineTranslationRepository
-        try {
-            beforeWork()
-            check(runner != null && runner.isAvailable && offlineRepo != null) {
-                "Offline text translator is not available."
-            }
-            val rawSourceText = request.sourceText.trim()
-            val rawSourceMd5 = buildNovelTranslationSourceHash(rawSourceText, extraBody = "")
-
-            if (request.completeRemainingWithOffline) {
-                val chunks = translationService.planChunks(request.sourceText)
-                val existingDrafts = loadMatchingDraftsReadOnly(
-                    request = request,
-                    sourceMd5 = request.sourceHash(),
-                    totalChunks = chunks.size,
-                )
-                val prefixChunks = existingDrafts.completedPrefix(chunks.size)
-                val composition = runMixedTailFallback(
-                    task = task,
-                    request = request,
-                    runner = runner,
-                    offlineRepo = offlineRepo,
-                    completedPrefixChunks = prefixChunks,
-                )
-                synchronized(taskLock) {
-                    currentCoroutineContext().ensureActive()
-                    if (task.reason != null) throw CancellationException("Translation interrupted")
-                    publishResult(
-                        task,
-                        NovelTranslationTaskState.Completed(
-                            fromCache = false,
-                            mode = NovelTranslationMode.OFFLINE,
-                            composition = composition,
-                        ),
-                    )
-                }
-                return
-            }
-
-            if (!request.forceRefresh) {
-                val cached = offlineRepo.getTranslation(key.novelId, key.targetLanguage)
-                if (cached != null && cached.sourceMd5 == rawSourceMd5 && cached.translatedText.isNotBlank()) {
-                    task.text.value = cached.translatedText
-                    synchronized(taskLock) {
-                        currentCoroutineContext().ensureActive()
-                        if (task.reason != null) throw CancellationException("Translation interrupted")
-                        publishResult(
-                            task,
-                            NovelTranslationTaskState.Completed(
-                                fromCache = true,
-                                mode = NovelTranslationMode.OFFLINE,
-                                composition = cached.composition,
-                            ),
-                        )
-                    }
-                    return
-                }
-            }
-
-            val storyBibleTerms = loadStoryBibleTerms(request)
-            val result = runner.translateNovel(
-                sourceText = rawSourceText,
-                title = request.title,
-                caption = request.caption,
-                targetLanguage = key.targetLanguage,
-                storyBibleTerms = storyBibleTerms,
-                onProgress = { completedUnits, totalUnits, partialText ->
-                    task.text.value = partialText
-                    task.updateRunning {
-                        copy(
-                            completedChunks = completedUnits,
-                            totalChunks = totalUnits,
-                            completedSourceChars = ((completedUnits.toLong() * totalSourceChars) / totalUnits.coerceAtLeast(1)).toInt(),
-                        )
-                    }
-                },
-            )
-            currentCoroutineContext().ensureActive()
             withContext(NonCancellable) {
-                offlineRepo.saveTranslation(
-                    novelId = key.novelId,
-                    targetLanguage = key.targetLanguage,
-                    engineId = result.identity.engineId,
-                    modelId = result.identity.modelId,
-                    composition = NovelOfflineComposition.PURE_OFFLINE,
-                    mixedBoundaryParagraphIndex = -1,
-                    sourceMd5 = rawSourceMd5,
-                    translatedText = result.translatedText,
-                    translatedTitle = result.translatedTitle,
-                    translatedCaption = result.translatedCaption,
-                )
+                val prefix = drafts.completedPrefix(totalChunks)
+                task.text.value = prefix.joinToString("\n")
+                synchronized(taskLock) {
+                    val reason = task.reason ?: NovelTranslationInterruptReason.FAILED
+                    task.reason = reason
+                    val interrupted = NovelTranslationTaskState.Interrupted(
+                        reason = reason,
+                        prefixChunks = prefix.size,
+                        draftChunks = if (bodySaved) 0 else drafts.size,
+                        totalChunks = totalChunks,
+                        errorMessage = if (reason == NovelTranslationInterruptReason.FAILED) {
+                            error.message ?: error::class.simpleName
+                        } else {
+                            null
+                        },
+                        failureKind = if (reason == NovelTranslationInterruptReason.FAILED) {
+                            error.toNovelTranslationFailureKind()
+                        } else {
+                            null
+                        },
+                    )
+                    publishResult(task, interrupted)
+                }
             }
-            synchronized(taskLock) {
-                currentCoroutineContext().ensureActive()
-                if (task.reason != null) throw CancellationException("Translation interrupted")
-                publishResult(
-                    task,
-                    NovelTranslationTaskState.Completed(
-                        fromCache = false,
-                        mode = NovelTranslationMode.OFFLINE,
-                        composition = NovelOfflineComposition.PURE_OFFLINE,
-                    ),
-                )
-            }
-        } catch (error: Throwable) {
-            // 阶段 2 离线模式不持久化分片草稿，中断后回到原文态并提示用户重试。
-            publishInterrupted(
-                task = task,
-                drafts = emptyMap(),
-                totalChunks = 0,
-                bodySaved = false,
-                error = error,
-            )
         }
-    }
-
-    /**
-     * 保留已完成的 `0..k-1` 在线 AI 分片前缀，将 `k..N-1` 剩余全部原文分片交给离线引擎补齐，
-     * 合成写入 `novel_offline_translation`（不污染在线 `novel_translation` 表）。
-     */
-    private suspend fun runMixedTailFallback(
-        task: Task,
-        request: NovelTranslationRequest,
-        runner: NovelOfflineTranslationRunner,
-        offlineRepo: NovelOfflineTranslationRepository,
-        completedPrefixChunks: List<String>,
-    ): NovelOfflineComposition {
-        val key = request.key
-        val chunks = translationService.planChunks(request.sourceText)
-        val remainingStart = completedPrefixChunks.size.coerceIn(0, chunks.size)
-        val prefixText = completedPrefixChunks.joinToString("\n")
-        val remainingSource = chunks.drop(remainingStart).joinToString("\n")
-        val storyBibleTerms = loadStoryBibleTerms(request)
-
-        val tailTranslated = if (remainingSource.isNotBlank()) {
-            runner.translateBodyText(
-                sourceText = remainingSource,
-                targetLanguage = key.targetLanguage,
-                storyBibleTerms = storyBibleTerms,
-                onProgress = { completedUnits, totalUnits, partialTail ->
-                    val combined = if (prefixText.isEmpty()) partialTail else "$prefixText\n$partialTail"
-                    task.text.value = combined
-                    task.updateRunning {
-                        copy(
-                            completedChunks = completedPrefixChunks.size + completedUnits,
-                            totalChunks = completedPrefixChunks.size + totalUnits,
-                        )
-                    }
-                },
-            )
-        } else {
-            ""
-        }
-
-        val combinedText = when {
-            prefixText.isEmpty() -> tailTranslated
-            tailTranslated.isEmpty() -> prefixText
-            else -> "$prefixText\n$tailTranslated"
-        }
-
-        // 若线上已存在匹配的元数据译文则复用，否则用离线引擎顺带补齐标题与简介。
-        val existingOnline = runCatching {
-            translationRepository.getTranslation(key.novelId, key.targetLanguage)
-        }.getOrNull()
-        val (translatedTitle, translatedCaption) = if (
-            existingOnline != null &&
-            existingOnline.translatedTitle.isNotBlank()
-        ) {
-            existingOnline.translatedTitle to existingOnline.translatedCaption
-        } else {
-            val meta = runner.translateNovel(
-                sourceText = "",
-                title = request.title,
-                caption = request.caption,
-                targetLanguage = key.targetLanguage,
-                storyBibleTerms = storyBibleTerms,
-            )
-            meta.translatedTitle to meta.translatedCaption
-        }
-
-        val composition = if (completedPrefixChunks.isNotEmpty() && tailTranslated.isNotEmpty()) {
-            NovelOfflineComposition.MIXED
-        } else {
-            NovelOfflineComposition.PURE_OFFLINE
-        }
-        val boundaryIndex = if (composition == NovelOfflineComposition.MIXED) {
-            countMixedBoundaryParagraphs(prefixText)
-        } else {
-            -1
-        }
-        val rawSourceMd5 = buildNovelTranslationSourceHash(request.sourceText.trim(), extraBody = "")
-
-        currentCoroutineContext().ensureActive()
-        withContext(NonCancellable) {
-            offlineRepo.saveTranslation(
-                novelId = key.novelId,
-                targetLanguage = key.targetLanguage,
-                engineId = runner.identity.engineId,
-                modelId = runner.identity.modelId,
-                composition = composition,
-                mixedBoundaryParagraphIndex = boundaryIndex,
-                sourceMd5 = rawSourceMd5,
-                translatedText = combinedText,
-                translatedTitle = translatedTitle,
-                translatedCaption = translatedCaption,
-            )
-        }
-        return composition
-    }
-
-    private suspend fun loadStoryBibleTerms(request: NovelTranslationRequest): List<StoryBibleTerm> {
-        val scopeKey = request.storyBibleScopeKey ?: return emptyList()
-        return runCatching {
-            storyBibleRepository?.get(scopeKey, request.key.targetLanguage)?.terms.orEmpty()
-        }.getOrDefault(emptyList())
-    }
-
-    private suspend fun loadMatchingDraftsReadOnly(
-        request: NovelTranslationRequest,
-        sourceMd5: String,
-        totalChunks: Int,
-    ): Map<Int, String> {
-        draftCleanup.join()
-        val drafts = translationRepository.getChunkDrafts(request.key.novelId, request.key.targetLanguage)
-        val valid = drafts.filter { draft ->
-            draft.provider == request.config.provider &&
-                draft.model == request.config.model &&
-                draft.configFingerprint == request.configFingerprint &&
-                draft.sourceMd5 == sourceMd5 &&
-                draft.chunkPlanVersion == CHUNK_PLAN_VERSION &&
-                draft.chunkCount == totalChunks &&
-                draft.chunkIndex in 0 until totalChunks
-        }
-        return valid.associate { it.chunkIndex to it.translatedText }
     }
 
     private suspend fun translateAndSaveMetadata(request: NovelTranslationRequest, metadataSourceMd5: String) {
@@ -1077,13 +712,9 @@ fun provideNovelTranslationCoordinator(
     translationRepository: NovelTranslationRepository,
     storyBibleRepository: NovelStoryBibleRepository,
     aiUsageRepository: AiUsageRepository,
-    offlineTranslationRunner: NovelOfflineTranslationRunner,
-    offlineTranslationRepository: NovelOfflineTranslationRepository,
 ): NovelTranslationCoordinator = NovelTranslationCoordinator(
     translationService = translationService,
     translationRepository = translationRepository,
     storyBibleRepository = storyBibleRepository,
     aiUsageRepository = aiUsageRepository,
-    offlineTranslationRunner = offlineTranslationRunner,
-    offlineTranslationRepository = offlineTranslationRepository,
 )

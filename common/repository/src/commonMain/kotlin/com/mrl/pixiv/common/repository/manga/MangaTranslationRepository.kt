@@ -1,7 +1,6 @@
 package com.mrl.pixiv.common.repository.manga
 
 import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
-import com.mrl.pixiv.common.data.manga.MangaTranslationEngineTier
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
@@ -19,9 +18,8 @@ data class MangaPageTranslationCache(
     val illustId: Long,
     val pageIndex: Int,
     val targetLanguage: String,
-    val engineTier: MangaTranslationEngineTier,
     val mode: MangaTranslationMode,
-    val provider: AiProvider?,
+    val provider: AiProvider,
     val model: String,
     val configFingerprint: String,
     val imageRevision: String,
@@ -53,18 +51,16 @@ class MangaTranslationRepository internal constructor(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: MangaTranslationEngineTier = MangaTranslationEngineTier.ONLINE_AI,
         expectedImageRevision: String,
-        expectedConfigFingerprint: String? = null,
+        expectedConfigFingerprint: String,
     ): MangaPageTranslationCache? {
         val entity = dao.get(
             illustId = illustId,
             pageIndex = pageIndex,
             targetLanguage = targetLanguage,
-            engineTier = engineTier.name,
         ) ?: return null
 
-        if (!isCacheValid(entity, expectedImageRevision, expectedConfigFingerprint, engineTier)) {
+        if (!isCacheValid(entity, expectedImageRevision, expectedConfigFingerprint)) {
             return null
         }
 
@@ -75,7 +71,6 @@ class MangaTranslationRepository internal constructor(
                 illustId = illustId,
                 pageIndex = pageIndex,
                 targetLanguage = targetLanguage,
-                engineTier = engineTier.name,
                 lastAccessedAtMillis = now,
             )
             return parsed.copy(lastAccessedAtMillis = now)
@@ -87,13 +82,11 @@ class MangaTranslationRepository internal constructor(
         illustId: Long,
         pageImageUrls: Map<Int, String>,
         targetLanguage: String,
-        engineTier: MangaTranslationEngineTier = MangaTranslationEngineTier.ONLINE_AI,
-        expectedConfigFingerprint: String? = null,
+        expectedConfigFingerprint: String,
     ): Map<Int, MangaPageTranslationCache> {
         val entities = dao.getForIllust(
             illustId = illustId,
             targetLanguage = targetLanguage,
-            engineTier = engineTier.name,
         )
         if (entities.isEmpty()) return emptyMap()
         val now = nowProvider()
@@ -101,7 +94,7 @@ class MangaTranslationRepository internal constructor(
         for (entity in entities) {
             val url = pageImageUrls[entity.pageIndex] ?: continue
             val expectedRevision = extractMangaImageRevision(url)
-            if (!isCacheValid(entity, expectedRevision, expectedConfigFingerprint, engineTier)) {
+            if (!isCacheValid(entity, expectedRevision, expectedConfigFingerprint)) {
                 continue
             }
             val parsed = entity.toDomainOrNull() ?: continue
@@ -110,7 +103,6 @@ class MangaTranslationRepository internal constructor(
                     illustId = entity.illustId,
                     pageIndex = entity.pageIndex,
                     targetLanguage = entity.targetLanguage,
-                    engineTier = entity.engineTier,
                     lastAccessedAtMillis = now,
                 )
             }
@@ -123,9 +115,8 @@ class MangaTranslationRepository internal constructor(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: MangaTranslationEngineTier,
         mode: MangaTranslationMode,
-        provider: AiProvider?,
+        provider: AiProvider,
         model: String,
         configFingerprint: String,
         imageRevision: String,
@@ -139,9 +130,8 @@ class MangaTranslationRepository internal constructor(
             illustId = illustId,
             pageIndex = pageIndex,
             targetLanguage = targetLanguage,
-            engineTier = engineTier.name,
             mode = mode.name,
-            provider = provider?.name.orEmpty(),
+            provider = provider.name,
             model = model,
             configFingerprint = configFingerprint,
             imageRevision = imageRevision,
@@ -157,7 +147,6 @@ class MangaTranslationRepository internal constructor(
             illustId = illustId,
             pageIndex = pageIndex,
             targetLanguage = targetLanguage,
-            engineTier = engineTier,
             mode = mode,
             provider = provider,
             model = model,
@@ -175,9 +164,8 @@ class MangaTranslationRepository internal constructor(
         illustId: Long,
         pageIndex: Int,
         targetLanguage: String,
-        engineTier: MangaTranslationEngineTier = MangaTranslationEngineTier.ONLINE_AI,
     ) {
-        dao.deletePage(illustId, pageIndex, targetLanguage, engineTier.name)
+        dao.deletePage(illustId, pageIndex, targetLanguage)
     }
 
     suspend fun deleteIllust(illustId: Long) {
@@ -209,37 +197,23 @@ class MangaTranslationRepository internal constructor(
     private fun isCacheValid(
         entity: MangaPageTranslationEntity,
         expectedImageRevision: String,
-        expectedConfigFingerprint: String?,
-        engineTier: MangaTranslationEngineTier,
+        expectedConfigFingerprint: String,
     ): Boolean {
-        if (expectedImageRevision.isNotEmpty() && entity.imageRevision != expectedImageRevision) {
-            return false
-        }
-        if (engineTier == MangaTranslationEngineTier.ONLINE_AI &&
-            !expectedConfigFingerprint.isNullOrEmpty() &&
-            entity.configFingerprint != expectedConfigFingerprint
-        ) {
-            return false
-        }
-        return true
+        return entity.imageRevision == expectedImageRevision &&
+            entity.configFingerprint == expectedConfigFingerprint
     }
 
     private fun MangaPageTranslationEntity.toDomainOrNull(): MangaPageTranslationCache? {
         val parsedPayload = runCatching {
             mangaBlocksJson.decodeFromString<MangaPageBlocksPayload>(blocksJson)
         }.getOrNull() ?: return null
-        val tier = runCatching { enumValueOf<MangaTranslationEngineTier>(engineTier) }
-            .getOrDefault(MangaTranslationEngineTier.ONLINE_AI)
         val parsedMode = runCatching { enumValueOf<MangaTranslationMode>(mode) }
-            .getOrDefault(MangaTranslationMode.VLM)
-        val parsedProvider = provider.takeIf { it.isNotBlank() }?.let {
-            runCatching { enumValueOf<AiProvider>(it) }.getOrNull()
-        }
+            .getOrNull() ?: return null
+        val parsedProvider = runCatching { enumValueOf<AiProvider>(provider) }.getOrNull() ?: return null
         return MangaPageTranslationCache(
             illustId = illustId,
             pageIndex = pageIndex,
             targetLanguage = targetLanguage,
-            engineTier = tier,
             mode = parsedMode,
             provider = parsedProvider,
             model = model,

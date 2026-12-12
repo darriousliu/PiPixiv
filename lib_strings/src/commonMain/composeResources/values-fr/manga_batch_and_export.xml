@@ -3,7 +3,6 @@
     <string name="manga_translate_all_pages">Traduire tout le manga</string>
     <string name="manga_batch_confirm_title">Traduire tout le manga ?</string>
     <string name="manga_batch_confirm_body_online">%1$d pages au total (%2$d en cache). Environ %4$d requêtes IA seront envoyées pour les %3$d pages restantes. La traduction continue en arrière-plan avec une notification de progression.</string>
-    <string name="manga_batch_confirm_body_offline">%1$d pages au total (%2$d en cache). Les %3$d pages restantes seront traduites hors ligne sur l\'appareil sans consommation réseau ni API.</string>
     <string name="manga_batch_confirm_start">Démarrer la traduction</string>
     <string name="manga_batch_all_cached">Toutes les pages sont déjà traduites</string>
     <string name="manga_batch_progress_label">Traduction de %1$d / %2$d pages</string>

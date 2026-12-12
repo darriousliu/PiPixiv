@@ -281,7 +281,7 @@ internal class NovelKeepAliveWorkSource(
             progressUnits.update(tasks)
         }
         val workIds = buildSet {
-            tasks.forEach { add("novel:${it.key.novelId}:${it.key.targetLanguage}:${it.key.mode.name}") }
+            tasks.forEach { add("novel:${it.key.novelId}:${it.key.targetLanguage}") }
             if (queue != null) add("novel:read_later")
         }
         val deepLink = content.currentTask?.key?.let { key ->
