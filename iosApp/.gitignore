@@ -14,7 +14,3 @@ PiPixiv.xcodeproj/project.xcworkspace/contents.xcworkspacedata
 !PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/
 !PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 !PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-
-# Podfiles
-Podfile.lock
-Pods/*
