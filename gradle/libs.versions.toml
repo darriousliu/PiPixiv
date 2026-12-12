@@ -50,7 +50,7 @@ mmkv-kotlin = "1.5.3"
 mp_stools = "1.6.3"
 navigation-event = "1.2.0"
 navigation3 = "1.2.2"
-nucleus = "3.0.2"
+nucleus = "3.0.6"
 okhttp = "5.5.1"
 okio = "3.18.2"
 paging = "3.5.3"
@@ -64,7 +64,6 @@ splashscreen = "1.2.0"
 sqlite = "2.7.1"
 uiautomator = "2.4.1"
 webkit = "1.18.0"
-webview = "1.0.3"
 work = "2.12.0"
 zoomimage = "1.7.0"
 
@@ -133,7 +132,6 @@ compose-material3-window-size = { module = "androidx.compose.material3:material3
 compose-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigation-event" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
-compose-webview-multiplatform = { module = "dev.nucleusframework:composewebview", version.ref = "webview" }
 conscrypt-android = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 conscrypt-openjdk = { module = "org.conscrypt:conscrypt-openjdk-uber", version.ref = "conscrypt" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidx-test-espresso-espresso-core" }
@@ -189,6 +187,7 @@ mmkv-kotlin-nativelib-macos = { module = "io.github.darriousliu:mmkv-kotlin-nati
 mmkv-kotlin-nativelib-windows = { module = "io.github.darriousliu:mmkv-kotlin-nativelib-windows", version.ref = "mmkv-kotlin" }
 mp_stools = { module = "io.github.darriousliu:mp_stools", version.ref = "mp_stools" }
 nucleus-application = { module = "dev.nucleusframework:nucleus.nucleus-application", version.ref = "nucleus" }
+nucleus-webview = { module = "dev.nucleusframework:nucleus.webview", version.ref = "nucleus" }
 nucleus-window-runtime = { module = "dev.nucleusframework:nucleus.window-runtime", version.ref = "nucleus" }
 okhttp = { module = "com.squareup.okhttp3:okhttp" }
 okhttp-bom = { module = "com.squareup.okhttp3:okhttp-bom", version.ref = "okhttp" }
