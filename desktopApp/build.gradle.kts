@@ -43,6 +43,28 @@ val mmkvNativeLibraryEntryPath = if (desktopOsName.startsWith("Linux")) {
     mmkvNativeLibraryName
 }
 
+val (ortNativeEntryPrefix, visionLibraryNames, ortNativeLibraryDependency) = when {
+    desktopOsName == "Mac OS X" -> Triple(
+        "ai/onnxruntime/native/osx-aarch64",
+        listOf("libonnxruntime.dylib", "libonnxruntime4j_jni.dylib"),
+        libs.pipixiv.onnxruntime.nativelib.macos.arm64,
+    )
+
+    desktopOsName.startsWith("Windows") -> Triple(
+        "ai/onnxruntime/native/win-x64",
+        listOf("onnxruntime.dll", "onnxruntime4j_jni.dll"),
+        libs.pipixiv.onnxruntime.nativelib.windows.x8664,
+    )
+
+    desktopOsName.startsWith("Linux") -> Triple(
+        "ai/onnxruntime/native/linux-x64",
+        listOf("libonnxruntime.so", "libonnxruntime4j_jni.so"),
+        libs.pipixiv.onnxruntime.nativelib.linux.x8664,
+    )
+
+    else -> error("Unsupported desktop OS: $desktopOsName")
+}
+
 val mmkvNativeLibrary = configurations.create("mmkvNativeLibrary") {
     description = "MMKV native library packaged by the desktop launcher"
     isCanBeConsumed = false
@@ -50,13 +72,64 @@ val mmkvNativeLibrary = configurations.create("mmkvNativeLibrary") {
     isTransitive = false
 }
 
+val ortNativeLibrary = configurations.create("ortNativeLibrary") {
+    description = "ONNX Runtime native libraries packaged by the desktop launcher"
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
 dependencies {
     add(mmkvNativeLibrary.name, mmkvNativeLibraryDependency)
+    add(ortNativeLibrary.name, ortNativeLibraryDependency)
 }
 
 val desktopResourcesDirectory = layout.buildDirectory.dir("generated/desktopResources")
+val visionPath = "composeResources/files/manga-vision"
+val visionResources = desktopResourcesDirectory.map { it.dir(visionPath) }
+val ortNoticeFileNames = listOf("onnxruntime-LICENSE", "onnxruntime-ThirdPartyNotices.txt")
 val mmkvResourcesDirectory = desktopResourcesDirectory.map { it.dir("composeResources/files/mmkv") }
 val packagedMMKVLibraryPath = "composeResources/files/mmkv/$mmkvNativeLibraryName"
+
+val copyOrtNativeLibrariesToDesktopResources =
+    tasks.register("copyOrtNativeLibrariesToDesktopResources", Sync::class) {
+        group = "build"
+        description = "Copies the current platform's ONNX Runtime native libraries and notices into Compose app resources"
+
+        val nativeLibraryArchives = ortNativeLibrary.incoming.files.elements.map { artifacts ->
+            artifacts.map { zipTree(it.asFile) }
+        }
+        from(nativeLibraryArchives) {
+            visionLibraryNames.forEach { libName ->
+                include("$ortNativeEntryPrefix/$libName")
+            }
+            eachFile {
+                path = "libs/$name"
+            }
+            includeEmptyDirs = false
+        }
+        from(nativeLibraryArchives) {
+            ortNoticeFileNames.forEach { noticeName ->
+                include("META-INF/$noticeName")
+            }
+            eachFile {
+                path = "notices/$name"
+            }
+            includeEmptyDirs = false
+        }
+        into(visionResources)
+
+        doLast {
+            val expectedFiles = visionLibraryNames.map { "libs/$it" } +
+                ortNoticeFileNames.map { "notices/$it" }
+            for (relativePath in expectedFiles) {
+                val copiedFile = destinationDir.resolve(relativePath)
+                check(copiedFile.isFile && copiedFile.length() > 0) {
+                    "ONNX Runtime resource $relativePath was not found in ${ortNativeLibrary.files}"
+                }
+            }
+        }
+    }
 
 val copyMMKVNativeLibraryToDesktopResources =
     tasks.register("copyMMKVNativeLibraryToDesktopResources", Sync::class) {
@@ -87,12 +160,17 @@ val copyMMKVNativeLibraryToDesktopResources =
 val verifyDesktopNativeBundle = tasks.register("verifyDesktopNativeBundle") {
     group = "verification"
     description = "Verifies desktop packaged resources contain no dSYM bundles or foreign-OS native libraries"
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
     val resourcesDirProvider = desktopResourcesDirectory
     val currentOs = desktopOsName
+    val expectedFiles = visionLibraryNames.map { "$visionPath/libs/$it" } +
+        ortNoticeFileNames.map { "$visionPath/notices/$it" }
     doLast {
         val root = resourcesDirProvider.get().asFile
-        if (!root.exists()) return@doLast
+        for (entry in expectedFiles) {
+            val file = root.resolve(entry)
+            check(file.isFile && file.length() > 0) { "缺少漫画识别运行库或许可文件：$file" }
+        }
         val forbiddenExtensions = when {
             currentOs == "Mac OS X" -> setOf("so", "dll")
             currentOs.startsWith("Windows") -> setOf("so", "dylib")
@@ -243,10 +321,10 @@ if (desktopAotEnabled && findProperty("debug") != "true") {
 
 val prepareDesktopAppResources = tasks.withType<Sync>().matching { it.name == "prepareAppResources" }
 prepareDesktopAppResources.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(verifyDesktopNativeBundle)
     // Include a real file in the installer; loading MMKV must never extract resources at startup.
     from(desktopResourcesDirectory) {
-        include(packagedMMKVLibraryPath)
+        include(packagedMMKVLibraryPath, "$visionPath/**")
     }
 }
 
@@ -322,7 +400,7 @@ val directJvmRunTasks = setOf("run", "hotRun", "hotDev")
 tasks.withType(JavaExec::class.java).configureEach {
     if (name in directJvmRunTasks) {
         systemProperty("java.net.useSystemProxies", "true")
-        dependsOn(copyMMKVNativeLibraryToDesktopResources)
+        dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
         systemProperty(
             "compose.application.resources.dir",
             desktopResourcesDirectory.get().asFile.absolutePath,
@@ -331,7 +409,7 @@ tasks.withType(JavaExec::class.java).configureEach {
 }
 
 tasks.matching { it.name == "hotRunAsync" || it.name == "hotDevAsync" }.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
 }
 
 logger.quiet("debug: ${findProperty("debug")}")

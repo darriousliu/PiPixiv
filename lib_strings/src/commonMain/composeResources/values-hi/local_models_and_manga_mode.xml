@@ -9,14 +9,19 @@
     <string name="manga_som_anchors_desc">VLM मोड में पहले स्थानीय डिटेक्टर से क्रमांकित बॉक्स चिह्नित कर बबल विचलन कम करें</string>
     <string name="manga_error_local_ocr_unavailable">डिवाइस पर OCR उपलब्ध नहीं है। AI अनुवाद की सेटिंग में मॉडल की स्थिति जाँचें।</string>
     <string name="manga_error_page_not_cached">यह इमेज ऑफ़लाइन उपलब्ध नहीं है। इंटरनेट से कनेक्ट करके इस पेज की मूल इमेज खोलें और फिर से कोशिश करें।</string>
-    <string name="local_models_group_title">ऑन-डिवाइस मॉडल और विज़न रनटाइम</string>
+    <string name="local_models_group_title">मंगा टेक्स्ट पहचान मॉडल</string>
     <string name="local_models_runtime_label">रनटाइम: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">तैयार</string>
     <string name="local_models_status_unavailable">डाउनलोड अभी उपलब्ध नहीं है</string>
-    <string name="local_models_status_not_installed">डाउनलोड नहीं</string>
+    <string name="local_models_status_not_installed">इंस्टॉल नहीं है</string>
     <string name="local_models_status_verifying">SHA-256 सत्यापित हो रहा है…</string>
     <string name="local_models_status_incompatible">रनटाइम v%1$s आवश्यक</string>
     <string name="local_models_action_download">डाउनलोड</string>
     <string name="local_models_action_cancel">रद्द करें</string>
     <string name="local_models_action_delete">हटाएँ</string>
+    <string name="local_models_usage">डिवाइस पर जापानी मंगा का टेक्स्ट पहचानने के लिए डिटेक्शन और OCR, दोनों मॉडल इंस्टॉल करें। अनुवाद के लिए ऑनलाइन सेवा चाहिए।</string>
+    <string name="local_models_action_import">मॉडल इंपोर्ट करें</string>
+    <string name="local_models_status_failed">इंस्टॉल नहीं हुआ। कनेक्शन, मॉडल पैकेज और खाली जगह की जाँच करके फिर से कोशिश करें।</string>
+    <string name="local_models_confirm_delete">%1$s हटाएँ?</string>
+    <string name="local_models_release_sources">मॉडल पैकेज GitHub Releases से और OCR की शब्दावली Hugging Face से डाउनलोड होती है। पूरे स्थानीय पैकेज ऑफ़लाइन इंपोर्ट किए जा सकते हैं।</string>
 </resources>

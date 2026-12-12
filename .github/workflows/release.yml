@@ -122,7 +122,8 @@ jobs:
             app/build/outputs/mapping/release/mapping.txt
 
   desktop-linux:
-    runs-on: ubuntu-latest
+    # 原生识别库和 AppImage 验收使用同一套 glibc / libstdc++ 基线。
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -455,6 +456,7 @@ jobs:
           body: |
             Release ${{ env.VERSION_TAG }}
           draft: true
+          fail_on_unmatched_files: true
           prerelease: false
           files: |
             artifacts/android-foss-apk/**/*.apk

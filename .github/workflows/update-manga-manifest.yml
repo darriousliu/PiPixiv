@@ -1,0 +1,45 @@
+name: Check published manga models
+on:
+  schedule:
+    - cron: '38 4 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    if: github.repository == 'darriousliu/PiPixiv'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - name: 核对独立仓库的最新公开稳定版
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/darriousliu/PiPixiv-Models/releases --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // empty')
+          [[ -n "$tag" ]] || exit 0
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          current=$(jq -r .tag native/manga-vision/manifest.json)
+          if [[ -n "$current" && "$(printf '%s\n' "$tag" "$current" | sort -V | tail -1)" == "$current" ]]; then
+            exit 0
+          fi
+          branch="codex/manga-models-$tag"
+          if [[ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]]; then
+            exit 0
+          fi
+          python3 scripts/update_manga_models.py "$tag"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "已有候选清单，[$tag 对比链接](https://github.com/$GITHUB_REPOSITORY/compare/develop...$branch)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git switch -c "$branch"
+          git add native/manga-vision/manifest.json
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "chore(models): 更新漫画模型清单至 $tag"
+          git push origin "$branch"
+          echo "[审核 $tag 清单并创建 PR](https://github.com/$GITHUB_REPOSITORY/compare/develop...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"
+          gh pr create --draft --base develop --head "$branch" --title "chore(models): 更新漫画模型清单至 $tag" \
+            --body "请核对 [模型制品](https://github.com/darriousliu/PiPixiv-Models/releases/tag/$tag)、运行时兼容性和识别结果，确认是否将旧清单保留到 compatible.json。" || echo "::warning::未创建草稿 PR，请通过任务摘要中的链接审核分支。"

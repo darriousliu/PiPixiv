@@ -1,10 +1,13 @@
 package com.mrl.pixiv.common.repository.model
 
+import com.mrl.pixiv.common.data.translation.LocalModelFile
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
 import com.mrl.pixiv.common.data.translation.LocalModelKind
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
+import com.mrl.pixiv.common.data.translation.LocalModelVocabulary
+import io.github.vinceglb.filekit.PlatformFile
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -28,6 +31,60 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LocalModelManagerTest {
+    @Test
+    fun pinnedManifestSelectsMatchingPlatformAndIndependentRelease() {
+        val catalog = MangaModelCatalog.current
+        val release = catalog.copy(tag = "v2.3.4")
+        for ((format, platform) in listOf(
+            LocalModelRuntimeFormat.ORT_MINIMAL to "ort",
+            LocalModelRuntimeFormat.CORE_ML_PACKAGE to "coreml",
+        )) {
+            val specs = defaultLocalModelCatalog(LocalModelRuntimeInfo(setOf(format), "1.32.0", platform))
+            val detector = specs.single { it.kind == LocalModelKind.MANGA_DETECTOR }
+            val ocr = specs.single { it.kind == LocalModelKind.MANGA_OCR }
+            assertEquals("manga-detector-$platform-v1.zip", detector.fileName)
+            assertEquals("manga-ocr-$platform-v1.zip", ocr.fileName)
+            assertNotNull(ocr.localPackage)
+            assertNotNull(ocr.vocabulary)
+            assertNull(detector.vocabulary)
+            assertEquals(catalog.tag.isEmpty(), ocr.primaryUrl.isEmpty())
+            assertEquals(
+                "https://github.com/darriousliu/PiPixiv-Models/releases/download/v2.3.4/${ocr.fileName}",
+                release.downloadUrl(ocr.fileName),
+            )
+        }
+    }
+
+    @Test
+    fun restoresOnlyExplicitlyCompatibleInstalledVersions() {
+        val root = Files.createTempDirectory("pixiv-model-upgrade").toFile()
+        try {
+            val bytes = "previous".encodeToByteArray()
+            val previous = LocalModelFile(bytes.size.toLong(), bytes.toByteString().sha256().hex())
+            val spec = sampleSpec("1.0.0", "0".repeat(64)).copy(
+                version = "2.0.0",
+                compatiblePackages = mapOf("1.1.0" to previous),
+            )
+            val path = root.resolve(spec.id).apply { mkdirs() }.resolve(spec.fileName)
+            path.writeBytes(bytes)
+            fun restoredState() = LocalModelManager(
+                withHttpClient = { error("已安装模型复核不能联网") },
+                rootDirProvider = { root.absolutePath.toPath() },
+                runtimeInfo = LocalModelRuntimeInfo(setOf(LocalModelRuntimeFormat.ORT_MINIMAL), "1.32.0", "ORT"),
+                catalog = listOf(spec),
+                ioDispatcher = Dispatchers.Unconfined,
+            ).states.value[spec.id]
+
+            val installed = assertIs<LocalModelInstallState.Installed>(restoredState())
+            assertEquals("1.1.0-" + previous.sha256.take(12), installed.installedVersion)
+            assertEquals(previous.sizeBytes, installed.sizeBytes)
+            path.writeBytes(ByteArray(bytes.size))
+            assertIs<LocalModelInstallState.Failed>(restoredState())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun rejectsIncompatibleRuntimeOrUnpublishedModelBeforeDownloading() {
         val tempDir = Files.createTempDirectory("pixiv-local-model-incompat").toFile()
@@ -115,6 +172,101 @@ class LocalModelManagerTest {
             assertEquals(0L, manager.totalInstalledBytes())
         } finally {
             tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun importRequiresBothVerifiedPackagesAndRejectsSameLengthCorruptionOnRestart() {
+        val root = Files.createTempDirectory("pixiv-models").toFile()
+        try {
+            val detector = "detect".encodeToByteArray()
+            val ocr = "reader".encodeToByteArray()
+            val base = sampleSpec("1.0.0", detector.toByteString().sha256().hex(), detector.size.toLong())
+                .copy(id = LocalModelManager.MODEL_ID_COMIC_DETECTOR, primaryUrl = "", mirrorUrl = "")
+            val reader = base.copy(
+                id = LocalModelManager.MODEL_ID_MANGA_OCR,
+                kind = LocalModelKind.MANGA_OCR,
+                sha256 = ocr.toByteString().sha256().hex(),
+            )
+            fun manager() = LocalModelManager(
+                withHttpClient = { error("导入本地模型不能联网") },
+                rootDirProvider = { root.absolutePath.toPath() },
+                runtimeInfo = LocalModelRuntimeInfo(setOf(LocalModelRuntimeFormat.ORT_MINIMAL), "1.32.0", "ORT"),
+                catalog = listOf(base, reader),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+            val file = root.resolve("source.zip")
+            val initial = manager()
+            file.writeBytes(detector)
+            initial.importModel(base.id, PlatformFile(file))
+            assertNull(initial.mangaModels())
+            initial.importModel(reader.id, PlatformFile(file))
+            assertIs<LocalModelInstallState.Failed>(initial.states.value[reader.id])
+            file.writeBytes(ocr)
+            initial.importModel(reader.id, PlatformFile(file))
+            assertNotNull(initial.mangaModels())
+            val reopened = manager()
+            val installed = assertNotNull(reopened.mangaModels())
+            java.io.File(installed.ocr).writeBytes(detector)
+            val invalid = manager()
+            assertNull(invalid.mangaModels())
+            assertIs<LocalModelInstallState.Failed>(invalid.states.value[reader.id])
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun verifiedVocabularyIsRequiredForReleaseOcrButFullImportNeverUsesTheNetwork() = runTest {
+        val root = Files.createTempDirectory("pixiv-vision-sources").toFile()
+        val model = "converted".encodeToByteArray()
+        val words = "vocabulary".encodeToByteArray()
+        val bundle = "standalone model and words".encodeToByteArray()
+        fun file(bytes: ByteArray) = LocalModelFile(bytes.size.toLong(), bytes.toByteString().sha256().hex())
+        val vocabulary = LocalModelVocabulary("https://community.example/vocab.txt", file(words))
+        val spec = sampleSpec("1.0.0", file(model).sha256, model.size.toLong(), mirrorUrl = "").copy(
+            kind = LocalModelKind.MANGA_OCR,
+            localPackage = file(bundle),
+            vocabulary = vocabulary,
+        )
+        val requests = mutableListOf<String>()
+        var valid = false
+        val client = HttpClient(MockEngine { request ->
+            val url = request.url.toString()
+            requests.add(url)
+            when (url) {
+                vocabulary.url -> respond(if (valid) words else ByteArray(words.size))
+                spec.primaryUrl -> respond(model)
+                else -> error("意外请求")
+            }
+        })
+        try {
+            fun manager() = LocalModelManager(
+                httpClient = client,
+                rootDirProvider = { root.absolutePath.toPath() },
+                runtimeInfo = LocalModelRuntimeInfo(setOf(LocalModelRuntimeFormat.ORT_MINIMAL), "1.32.0", "ORT"),
+                catalog = listOf(spec),
+                ioDispatcher = Dispatchers.Unconfined,
+            )
+            val first = manager()
+            first.downloadModel(spec.id)
+            first.states.first { it[spec.id] is LocalModelInstallState.Failed }
+            assertEquals(listOf(vocabulary.url), requests)
+            valid = true
+            first.downloadModel(spec.id)
+            first.states.first { it[spec.id] is LocalModelInstallState.Installed }
+            assertEquals(listOf(vocabulary.url, spec.primaryUrl), requests.takeLast(2))
+            val restored = manager()
+            assertNotNull(restored.installedModelPath(spec.id))
+            restored.deleteModel(spec.id)
+            requests.clear()
+            val full = root.resolve("package.zip").apply { writeBytes(bundle) }
+            restored.importModel(spec.id, PlatformFile(full))
+            assertNotNull(manager().installedModelPath(spec.id))
+            assertTrue(requests.isEmpty())
+        } finally {
+            client.close()
+            root.deleteRecursively()
         }
     }
 

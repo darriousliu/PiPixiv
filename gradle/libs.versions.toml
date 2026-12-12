@@ -53,7 +53,9 @@ navigation3 = "1.2.2"
 nucleus = "3.0.6"
 okhttp = "5.5.1"
 okio = "3.18.2"
+onnxruntime = "1.32.0"
 paging = "3.5.3"
+pipixiv-onnxruntime = "1.32.0.1"
 profileinstaller = "1.4.1"
 room3 = "3.0.3"
 sentry-kmp = "0.30.0"
@@ -194,6 +196,12 @@ okhttp-bom = { module = "com.squareup.okhttp3:okhttp-bom", version.ref = "okhttp
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver3" }
 okhttp-tls = { module = "com.squareup.okhttp3:okhttp-tls" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+onnxruntime-android = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
+pipixiv-onnxruntime-android = { module = "io.github.darriousliu:pipixiv-onnxruntime-android", version.ref = "pipixiv-onnxruntime" }
+pipixiv-onnxruntime-jvm = { module = "io.github.darriousliu:pipixiv-onnxruntime-jvm", version.ref = "pipixiv-onnxruntime" }
+pipixiv-onnxruntime-nativelib-linux-x8664 = { module = "io.github.darriousliu:pipixiv-onnxruntime-nativelib-linux-x86_64", version.ref = "pipixiv-onnxruntime" }
+pipixiv-onnxruntime-nativelib-macos-arm64 = { module = "io.github.darriousliu:pipixiv-onnxruntime-nativelib-macos-arm64", version.ref = "pipixiv-onnxruntime" }
+pipixiv-onnxruntime-nativelib-windows-x8664 = { module = "io.github.darriousliu:pipixiv-onnxruntime-nativelib-windows-x86_64", version.ref = "pipixiv-onnxruntime" }
 sentry-multiplatform = { module = "io.sentry:sentry-kotlin-multiplatform", version.ref = "sentry-kmp" }
 sonner = { module = "io.github.brdominguez:compose-sonner", version.ref = "sonner" }
 uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }

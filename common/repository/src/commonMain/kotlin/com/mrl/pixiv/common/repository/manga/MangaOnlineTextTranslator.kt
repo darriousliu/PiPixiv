@@ -91,6 +91,7 @@ class MangaOnlineTextTranslator internal constructor(
         config: AiTranslationConfig,
         readingDirection: MangaReadingDirection,
         workContext: MangaPageWorkContext? = null,
+        isSpread: Boolean = false,
     ): MangaOnlineTextTranslationOutput {
         val dims = withContext(computeDispatcher) {
             imageCodec.readDimensions(imageBytes)
@@ -227,6 +228,7 @@ class MangaOnlineTextTranslator internal constructor(
             groundingReliable = true,
             isLongStrip = isLongStrip,
             allowLongStripOverlay = true,
+            isSpread = isSpread,
         )
 
         return MangaOnlineTextTranslationOutput(

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "tag": "v1.0.0",
+  "runtimeConfigSha256": "f16110c14ba0de72af9cb77ef00bd3a0c4972c3abd8fdf6b8de8c2e42fe760a1",
+  "archives": {
+    "manga-detector-ort-v1.zip": {
+      "sizeBytes": 11623516,
+      "sha256": "63de8f6db8a87f2fbddd59296208e6dbd14d58526360e475c7787bc014eb0315"
+    },
+    "manga-ocr-ort-v1.zip": {
+      "sizeBytes": 118883878,
+      "sha256": "d6e458e692bc8ab5882a94bc9419fd65e5609b5b2491471f692dcef1b29e61aa"
+    },
+    "manga-detector-coreml-v1.zip": {
+      "sizeBytes": 43796425,
+      "sha256": "7a3da711f7e4bc3551a30b8819eb67f826c4de975f2934844107671c0a53e548"
+    },
+    "manga-ocr-coreml-v1.zip": {
+      "sizeBytes": 111170973,
+      "sha256": "d89eb859cb41383a0be76a1522a51ae66b9e8c0f162ca16d224f3f028e674e4b"
+    }
+  },
+  "vocabulary": {
+    "url": "https://huggingface.co/kha-white/manga-ocr-base/resolve/aa6573bd10b0d446cbf622e29c3e084914df9741/vocab.txt",
+    "file": {
+      "sizeBytes": 24072,
+      "sha256": "344fbb6b8bf18c57839e924e2c9365434697e0227fac00b88bb4899b78aa594d"
+    }
+  }
+}
