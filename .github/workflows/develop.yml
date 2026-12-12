@@ -22,7 +22,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.windowsArtifactRunId != '' && 'windows-verify' || 'build' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
-# 两种 Android 变体和三个桌面平台只编译 JNI，运行库由独立仓库发布。
+# Android Default 和三个桌面平台复用独立仓库发布的精简 ORT 运行库（仅编译 JNI），Android FOSS 直接使用 Maven Central 官方 ONNX Runtime。
 env:
   ORG_GRADLE_PROJECT_mangaVisionPrebuilt: 'true'
 
@@ -45,7 +45,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-37.2 ndk;28.2.13676358'
+          packages: 'platform-tools platforms;android-37.2'
           log-accepted-android-sdk-licenses: false
 
       - name: Set up gradle

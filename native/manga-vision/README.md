@@ -18,14 +18,19 @@
 
 ## 构建运行库
 
-Android 和桌面共用 [JNI 推理实现](vision.cpp)，应用按当前源码编译这个桥接库。精简版 ONNX Runtime 由 [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) 单独构建。[运行库锁定清单](runtime-lock.json) 指定上游版本与提交、SDK 标签、[算子配置](visual.config) 摘要以及四个 ZIP 的大小和 SHA-256。模型下载使用另一份 [manifest.json](manifest.json)。
+不同变体和平台的本地推理运行时分工如下：
 
-- GitHub 开发和发布构建通过 `ORG_GRADLE_PROJECT_mangaVisionPrebuilt=true` 复用 SDK。支持 Android arm64-v8a、Linux x86_64、Windows x86_64 和 macOS arm64。校验失败时停止构建，避免悄悄切换到耗时的源码构建。
-- 本地和 F-Droid 默认走源码路径。需要加速时传入 `-PmangaVisionPrebuilt=true`。第一次使用需要联网，后续按摘要复用 `build/manga-vision/sdk/` 中的原始 ZIP，每次解包前重新校验。
-- 两条路径均需项目 JDK、Python 3.10 以上、CMake 和 Ninja（Windows 使用带 C++ 工具的 Visual Studio）。预编译路径需 curl，源码路径还需 Git、venv 和 CMake 3.28 以上。Android 使用项目指定的 NDK 28.2.13676358，macOS 需要 Xcode。可通过 `-PmangaVisionPython=/path/to/python3` 指定解释器，通过 `PIPIXIV_VISION_JOBS` 限制原生编译并发。
+- **Android FOSS（含 F-Droid，`-PapplyFirebasePlugins=false`）**：直接使用 Maven Central 的官方 `com.microsoft.onnxruntime:onnxruntime-android`（清单已移除 `TelemetryInitializer` 并关闭遥测），通过纯 Kotlin 调用官方 Java API，无需 NDK、CMake、Ninja、Python 或本地原生编译，可与 GitHub Release 保持 F-Droid 逐字节可复现构建；且与 Android Default 和桌面共用同一套 [PiPixiv-Models](https://github.com/darriousliu/PiPixiv-Models) 的 `.ort` 模型包。
+- **Android Default（`-PapplyFirebasePlugins=true`）和桌面**：共用 [JNI 推理实现](vision.cpp) 桥接库与精简版 ONNX Runtime。精简版运行库由 [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) 单独构建，[运行库锁定清单](runtime-lock.json) 指定上游版本与提交、SDK 标签、[算子配置](visual.config) 摘要以及四个 ZIP 的大小和 SHA-256。模型下载使用另一份 [manifest.json](manifest.json)。
+
+针对 Android Default 和桌面的精简版运行库构建：
+
+- GitHub 开发和发布构建通过 `ORG_GRADLE_PROJECT_mangaVisionPrebuilt=true` 为 Android Default（arm64-v8a）、Linux x86_64、Windows x86_64 和 macOS arm64 复用预编译 SDK。校验失败时停止构建，避免悄悄切换到耗时的源码构建。
+- 本地默认从源码编译，需要加速时传入 `-PmangaVisionPrebuilt=true`。第一次使用需要联网，后续按摘要复用 `build/manga-vision/sdk/` 中的原始 ZIP，每次解包前重新校验。
+- 预编译与源码两条路径均需项目 JDK、Python 3.10 以上、CMake 和 Ninja（Windows 使用带 C++ 工具的 Visual Studio）。预编译路径需 curl，源码路径还需 Git、venv 和 CMake 3.28 以上。Android Default 使用项目指定的 NDK 28.2.13676358，macOS 需要 Xcode。可通过 `-PmangaVisionPython=/path/to/python3` 指定解释器，通过 `PIPIXIV_VISION_JOBS` 限制原生编译并发。
 
 ```sh
-./gradlew :app:buildDebugMangaVision -PmangaVisionPrebuilt=true
+./gradlew :app:buildDebugMangaVision -PapplyFirebasePlugins=true -PmangaVisionPrebuilt=true
 ./gradlew :desktopApp:prepareAppResources :desktopApp:verifyDesktopNativeBundle -PmangaVisionPrebuilt=true
 ```
 
@@ -37,9 +42,9 @@ gh release download v1.32.0-1 -R darriousliu/PiPixiv-ONNXRuntime -p manifest.jso
 cp build/ort-manifest.json native/manga-vision/runtime-lock.json
 ```
 
-调整算子时同步核对主仓库、模型仓库和运行库仓库的 `visual.config`。仅改 `vision.cpp` 时无需重发 SDK。保留 `LocalModelManager.kt` 中模型要求的最低运行时版本，当前可用版本由 Gradle 从 SDK 清单写入应用。
+调整算子时同步核对主仓库、模型仓库和运行库仓库的 `visual.config`。仅改 `vision.cpp` 时无需重发 SDK。保留 `LocalModelManager.kt` 中模型要求的最低运行时版本，Android Default 与桌面端的当前可用版本由 Gradle 从 SDK 清单写入应用。
 
-Android 只打包 arm64-v8a，JNI 和 ORT 动态库使用 16 KiB 页对齐。桌面安装包只携带当前平台的运行库和第三方声明。iOS 通过 Core ML 编译本地模型，检测及编码优先交由系统调度，解码优先在 CPU 上执行。每个文本框新建解码状态。内存告警或连续闲置两分钟时回收会话。
+Android 两个变体均只打包 arm64-v8a；Default 的 JNI 和精简 ORT 动态库使用 16 KiB 页对齐，FOSS 复用官方 AAR 内的 arm64-v8a 动态库。桌面安装包只携带当前平台的运行库和第三方声明。iOS 通过 Core ML 编译本地模型，检测及编码优先交由系统调度，解码优先在 CPU 上执行。每个文本框新建解码状态。内存告警或连续闲置两分钟时回收会话。
 
 ## 更新模型版本
 

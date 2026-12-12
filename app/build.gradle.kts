@@ -16,7 +16,9 @@ val uploadMappingFiles = providers.gradleProperty("uploadMappingFiles")
     .map(String::toBooleanStrict)
     .getOrElse(true)
 
-if (project.findProperty("applyFirebasePlugins") == "true") {
+val applyFirebasePlugins = project.findProperty("applyFirebasePlugins") == "true"
+
+if (applyFirebasePlugins) {
     pluginManager.apply(libs.plugins.sentry.android.get().pluginId)
     pluginManager.apply(libs.plugins.google.services.get().pluginId)
     pluginManager.apply(libs.plugins.firebase.crashlytics.get().pluginId)
@@ -24,7 +26,9 @@ if (project.findProperty("applyFirebasePlugins") == "true") {
 
 android {
     namespace = "com.mrl.pixiv"
-    ndkVersion = "28.2.13676358"
+    if (applyFirebasePlugins) {
+        ndkVersion = "28.2.13676358"
+    }
 
     lint {
         disable.add("Instantiatable")
@@ -91,6 +95,16 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // 在原生库合并阶段即显式排除非 arm64-v8a 架构，避免官方 AAR 中其他架构的 .so 进入中间产物。
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/riscv64/**",
+            )
+        }
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }
@@ -99,13 +113,16 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        val visionBuild = registerMangaVisionBuild(
-            name = "build${variant.name.capitalized()}MangaVision",
-            androidSdk = sdkComponents.sdkDirectory,
-            androidNdk = sdkComponents.ndkDirectory,
-        )
-        variant.sources.jniLibs?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::libraries)
-        variant.sources.assets?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::notices)
+        // FOSS 变体直接使用 Maven Central 官方 onnxruntime-android，仅 Default 变体打包精简 ORT 与本地 JNI。
+        if (applyFirebasePlugins) {
+            val visionBuild = registerMangaVisionBuild(
+                name = "build${variant.name.capitalized()}MangaVision",
+                androidSdk = sdkComponents.sdkDirectory,
+                androidNdk = sdkComponents.ndkDirectory,
+            )
+            variant.sources.jniLibs?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::libraries)
+            variant.sources.assets?.addGeneratedSourceDirectory(visionBuild, BuildMangaVision::notices)
+        }
 
         if (variant.name.contains("debug", true)) return@onVariants
         // create a task that will be responsible for copying the APKs
@@ -115,7 +132,7 @@ androidComponents {
             // wiring mechanism
             output.set(
                 project.layout.projectDirectory.dir(variant.name).dir(
-                    if (project.findProperty("applyFirebasePlugins") == "true") {
+                    if (applyFirebasePlugins) {
                         "default"
                     } else {
                         "foss"
@@ -163,7 +180,7 @@ dependencies {
     implementation(libs.mmkv.kotlin)
 }
 
-if (project.findProperty("applyFirebasePlugins") != "true") {
+if (!applyFirebasePlugins) {
     val verifyFossDependencies = registerFossDependencyCheck(
         providers.provider { configurations.getByName("releaseRuntimeClasspath") },
     )

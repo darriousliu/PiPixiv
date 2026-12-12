@@ -49,3 +49,6 @@
 
 # JNI 按完整类名和方法名绑定本地漫画识别入口。
 -keep class com.mrl.pixiv.common.repository.manga.MangaOrt { native <methods>; }
+
+# FOSS 变体使用官方 ONNX Runtime Java API；libonnxruntime4j_jni.so 会通过 JNI FindClass 反射构造结果、元数据与异常等类型，保留该包及其成员以避免 R8 混淆或裁剪。
+-keep class ai.onnxruntime.** { *; }

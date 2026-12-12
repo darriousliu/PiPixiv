@@ -241,7 +241,7 @@ For local builds, pass `-PapplyFirebasePlugins=false` to build the FOSS variant,
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
 
-Android and desktop CI use the [minimal ONNX Runtime SDK](https://github.com/darriousliu/PiPixiv-ONNXRuntime). Local builds compile it from source by default. Add `-PmangaVisionPrebuilt=true` to speed up builds. See the [runtime build guide](./native/manga-vision/README.md).
+Android FOSS / F-Droid uses the official ONNX Runtime from Maven Central and does not require the NDK or CMake. Android Default and desktop use the [minimal ONNX Runtime SDK](https://github.com/darriousliu/PiPixiv-ONNXRuntime) (CI uses prebuilt packages; local builds compile from source by default, or pass `-PmangaVisionPrebuilt=true` to speed up builds). See the [runtime build guide](./native/manga-vision/README.md).
 
 For iOS, open `iosApp/PiPixiv.xcodeproj` in Xcode and run it from there.
 

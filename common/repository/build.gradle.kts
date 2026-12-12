@@ -9,6 +9,8 @@ plugins {
     alias(libs.plugins.build.konfig)
 }
 
+val useOfficialAndroidOrt = project.findProperty("applyFirebasePlugins") != "true"
+
 kotlin {
     android {
         namespace = "com.mrl.pixiv.common.repository"
@@ -24,7 +26,10 @@ kotlin {
         val androidJvmMain = create("androidJvmMain") {
             dependsOn(commonMain.get())
         }
-        androidMain.get().dependsOn(androidJvmMain)
+        androidMain {
+            dependsOn(androidJvmMain)
+            kotlin.srcDir(if (useOfficialAndroidOrt) "src/androidFossMain/kotlin" else "src/androidDefaultMain/kotlin")
+        }
         jvmMain.get().dependsOn(androidJvmMain)
 
         commonMain.dependencies {
@@ -68,6 +73,9 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             // WorkManager
             implementation(libs.bundles.androidx.workmanager)
+            if (useOfficialAndroidOrt) {
+                implementation(libs.onnxruntime.android)
+            }
         }
     }
 }
@@ -85,6 +93,7 @@ buildkonfig {
     val digest = MessageDigest.getInstance("SHA-256").digest(config).joinToString("") { "%02x".format(it) }
     defaultConfigs {
         buildConfigField(FieldSpec.Type.STRING, "ortVersion", ortVersion)
+        buildConfigField(FieldSpec.Type.STRING, "androidFossOrtVersion", libs.versions.onnxruntime.get())
         buildConfigField(FieldSpec.Type.STRING, "modelManifest", manifest)
         buildConfigField(FieldSpec.Type.STRING, "compatibleManifests", compatible)
         buildConfigField(FieldSpec.Type.STRING, "runtimeConfigSha256", digest)
