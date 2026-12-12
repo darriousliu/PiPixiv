@@ -220,7 +220,7 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 
 - **Convention plugins**: `pixiv.multiplatform`, `pixiv.multiplatform.compose`, `pixiv.android.application`, and `pixiv.desktop.compose` in `build-logic` keep module build configuration consistent.
 - **Dependencies**: Versions live in [`gradle/libs.versions.toml`](./gradle/libs.versions.toml), and Renovate opens upgrade PRs automatically. FOSS builds check the dependency graph to make sure no analytics dependencies slip in.
-- **CI**: Every push to `develop` builds all platforms. Pushing a version tag builds six packages (Android Default / FOSS, iOS, Windows, macOS, Linux) and collects them in a release. Localization consistency and Fastlane metadata are checked as well.
+- **CI** Pushes to `develop` and `feature/**` build all platforms. Development IPAs skip Kotlin/Native whole-program optimization. Select `fullIosRelease` in Dev Builds to test an optimized IPA. Version tags always use full optimization and publish seven packages (Android Default and FOSS, iOS, Windows, macOS, Linux AppImage and deb). CI also checks translations and Fastlane metadata.
 - **Performance and tooling**: A Baseline Profile speeds up Android startup. During development, desktop supports Compose Hot Reload and Android and the iOS Simulator support HotSwan hot reload.
 
 ## Building locally
@@ -240,6 +240,8 @@ For local builds, pass `-PapplyFirebasePlugins=false` to build the FOSS variant,
 # Desktop
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
+
+Android and desktop CI use the [minimal ONNX Runtime SDK](https://github.com/darriousliu/PiPixiv-ONNXRuntime). Local builds compile it from source by default. Add `-PmangaVisionPrebuilt=true` to speed up builds. See the [runtime build guide](./native/manga-vision/README.md).
 
 For iOS, open `iosApp/PiPixiv.xcodeproj` in Xcode and run it from there.
 

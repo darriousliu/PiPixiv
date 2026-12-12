@@ -220,7 +220,7 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 
 - **约定插件**：`build-logic` 中的 `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application` 和 `pixiv.desktop.compose` 统一各模块的构建配置。
 - **依赖管理**：版本集中在 [`gradle/libs.versions.toml`](./gradle/libs.versions.toml)，由 Renovate 自动发起升级。FOSS 构建会检查依赖图，确保不含统计类依赖。
-- **持续集成**：`develop` 分支每次推送都会构建全部平台；推送版本标签后构建 6 个安装包（Android Default / FOSS、iOS、Windows、macOS、Linux）并汇总到 Release。另有多语言一致性检查和 Fastlane 元数据校验。
+- **持续集成** 推送到 `develop` 或 `feature/**` 时构建全部平台。iOS 开发 IPA 跳过 Kotlin/Native 全程序优化，可在 Dev Builds 勾选 `fullIosRelease` 验证完整优化。版本标签始终使用完整优化，发布 Android Default / FOSS、iOS、Windows、macOS、Linux AppImage 和 deb 共 7 个安装包。另有多语言一致性检查和 Fastlane 元数据校验。
 - **性能与调试**：Android 使用 Baseline Profile 优化启动；开发时桌面端支持 Compose Hot Reload，Android 和 iOS 模拟器支持 HotSwan 热重载。
 
 ## 本地构建
@@ -240,6 +240,8 @@ PiPixiv 基于 Kotlin Multiplatform 构建，界面、业务逻辑、网络和�
 # 桌面端
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
+
+Android 和桌面端的 CI 使用 [精简版 ONNX Runtime SDK](https://github.com/darriousliu/PiPixiv-ONNXRuntime)。本地默认从源码编译，可追加 `-PmangaVisionPrebuilt=true` 加速，详见[运行库构建说明](./native/manga-vision/README.md)。
 
 iOS 请用 Xcode 打开 `iosApp/PiPixiv.xcodeproj` 运行。
 

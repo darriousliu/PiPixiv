@@ -7,6 +7,6 @@ import com.mrl.pixiv.common.repository.manga.mangaOrtAvailable
 internal actual fun platformLocalModelRuntimeInfo(): LocalModelRuntimeInfo =
     LocalModelRuntimeInfo(
         supportedFormats = if (mangaOrtAvailable) setOf(LocalModelRuntimeFormat.ORT_MINIMAL) else emptySet(),
-        runtimeVersion = "1.32.0",
+        runtimeVersion = BuildKonfig.ortVersion,
         runtimeDisplayName = "ONNX Runtime Minimal",
     )

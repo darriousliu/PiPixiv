@@ -1,4 +1,5 @@
 import com.codingfeline.buildkonfig.compiler.FieldSpec
+import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
 plugins {
@@ -77,10 +78,13 @@ buildkonfig {
     val vision = rootProject.layout.projectDirectory.dir("native/manga-vision")
     val manifest = providers.fileContents(vision.file("manifest.json")).asText.get()
     val compatible = providers.fileContents(vision.file("compatible.json")).asText.get()
+    val runtimeLock = providers.fileContents(vision.file("runtime-lock.json")).asText.get()
+    val ortVersion = (JsonSlurper().parseText(runtimeLock) as Map<*, *>)["ortVersion"] as String
     val config = providers.fileContents(vision.file("visual.config")).asText.get()
         .replace("\r\n", "\n").encodeToByteArray()
     val digest = MessageDigest.getInstance("SHA-256").digest(config).joinToString("") { "%02x".format(it) }
     defaultConfigs {
+        buildConfigField(FieldSpec.Type.STRING, "ortVersion", ortVersion)
         buildConfigField(FieldSpec.Type.STRING, "modelManifest", manifest)
         buildConfigField(FieldSpec.Type.STRING, "compatibleManifests", compatible)
         buildConfigField(FieldSpec.Type.STRING, "runtimeConfigSha256", digest)

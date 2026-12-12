@@ -1,5 +1,7 @@
 import io.sentry.kotlin.multiplatform.gradle.AppleDependencyProvider
 import io.sentry.kotlin.multiplatform.gradle.SentryExtension
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 plugins {
     id("pixiv.multiplatform.compose")
@@ -99,21 +101,6 @@ fun ipaArguments(
     )
 }
 
-val buildReleaseArchive = tasks.register("buildReleaseArchive", Exec::class) {
-    group = "build"
-    description = "Archives the iOS app with the Swift Export package"
-    workingDir(rootDir.resolve("iosApp"))
-
-    val output = layout.buildDirectory.dir("archives/release/PiPixiv.xcarchive")
-    outputs.dir(output)
-    commandLine(
-        *ipaArguments(),
-        "archive",
-        "-configuration", "Release",
-        "-archivePath", output.get().asFile.absolutePath,
-    )
-}
-
 @CacheableTask
 abstract class BuildIpaTask : DefaultTask() {
 
@@ -135,6 +122,9 @@ abstract class BuildIpaTask : DefaultTask() {
     @get:Inject
     abstract val execOperations: ExecOperations
 
+    @get:Inject
+    abstract val fileSystemOperations: FileSystemOperations
+
     /* -------------------------------------------------------------
      * Action
      * ----------------------------------------------------------- */
@@ -146,10 +136,14 @@ abstract class BuildIpaTask : DefaultTask() {
         if (!appDir.exists())
             throw GradleException("Could not find PiPixiv.app in archive at: ${appDir.absolutePath}")
 
-        // 2. Create temporary Payload directory and copy .app into it
-        val payloadDir = File(temporaryDir, "Payload").apply { mkdirs() }
+        // 每次从本次归档重新生成 Payload 和 ZIP，保留主程序及动态库的可执行权限。
+        val payloadDir = File(temporaryDir, "Payload")
         val destApp = File(payloadDir, appDir.name)
-        appDir.copyRecursively(destApp, overwrite = true)
+        val zipFile = File(temporaryDir, "PiPixiv.zip")
+        fileSystemOperations.delete { delete(payloadDir, zipFile) }
+        execOperations.exec {
+            commandLine("ditto", "--norsrc", appDir.absolutePath, destApp.absolutePath)
+        }
 
         // 3. Inject placeholder (ad‑hoc) code signature so AltStore / SideStore accept it
         logger.lifecycle("[IPA] Ad‑hoc signing ${destApp.name} …")
@@ -167,32 +161,55 @@ abstract class BuildIpaTask : DefaultTask() {
         //
         // The working directory is the temporary folder so the archive
         // has a top‑level "Payload/" directory (required for .ipa files).
-        val zipFile = File(temporaryDir, "PiPixiv.zip")
         execOperations.exec {
             workingDir(temporaryDir)
-            commandLine("zip", "-r", "-y", zipFile.absolutePath, "Payload")
+            commandLine("zip", "-q", "-r", "-y", zipFile.absolutePath, "Payload")
         }
 
-        // 5. Move to final location (with .ipa extension)
-        outputIpa.get().asFile.apply {
-            parentFile.mkdirs()
-            delete()
-            zipFile.renameTo(this)
-        }
+        // 仅在签名、压缩成功后替换上一份安装包。
+        val output = outputIpa.get().asFile
+        output.parentFile.mkdirs()
+        Files.move(zipFile.toPath(), output.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
         logger.lifecycle("[IPA] Created ad‑hoc‑signed IPA at: ${outputIpa.get().asFile.absolutePath}")
     }
 }
 
-tasks.register("buildReleaseIpa", BuildIpaTask::class) {
-    description = "Manually packages the .app from the .xcarchive into an unsigned .ipa"
-    group = "build"
+fun registerIpaBuild(variant: String, fastLink: Boolean) {
+    val output = layout.buildDirectory.dir("archives/${variant.lowercase()}")
+    val archive = output.map { it.dir("PiPixiv.xcarchive") }
+    val archiveTask = tasks.register("build${variant}Archive", Exec::class) {
+        group = "build"
+        description = "Archive the iOS app for $variant"
+        workingDir(rootDir.resolve("iosApp"))
+        outputs.dir(archive)
+        // 交给 Xcode 和内层 Gradle 判断哪些源文件发生了变动，不能仅凭旧归档跳过构建。
+        outputs.upToDateWhen { false }
+        commandLine(
+            *ipaArguments(),
+            "archive",
+            "-configuration", "Release",
+            "-archivePath", archive.get().asFile.absolutePath,
+            "PIPIXIV_FAST_IPA=${if (fastLink) "YES" else "NO"}",
+        )
+        if (fastLink) {
+            // 开发包不生成和上传 dSYM，本地执行时也不继承开发者的上传凭据。
+            environment("SENTRY_AUTH_TOKEN", "")
+            args("DEBUG_INFORMATION_FORMAT=dwarf")
+        }
+    }
 
-    // Adjust these paths as needed
-    archiveDir = layout.buildDirectory.dir("archives/release/PiPixiv.xcarchive")
-    outputIpa = layout.buildDirectory.file("archives/release/PiPixiv.ipa")
-    dependsOn(buildReleaseArchive)
+    tasks.register("build${variant}Ipa", BuildIpaTask::class) {
+        group = "build"
+        description = "Package the $variant archive as an ad-hoc-signed IPA"
+        archiveDir = archive
+        outputIpa = output.map { it.file("PiPixiv.ipa") }
+        dependsOn(archiveTask)
+    }
 }
+
+registerIpaBuild("Release", fastLink = false)
+registerIpaBuild("Development", fastLink = true)
 
 tasks.named<Test>("jvmTest") {
     systemProperty("pipixiv.benchmark.dir", rootProject.layout.buildDirectory.get().asFile.absolutePath)

@@ -18,14 +18,26 @@
 
 ## 构建运行库
 
-Android 和桌面共用 [JNI 推理实现](vision.cpp)，按 [精简算子配置](visual.config) 从锁定的 [ONNX Runtime 1.32.0](https://github.com/microsoft/onnxruntime/tree/fab30a46491a40f5e4c968b80e8a59acbbb91b53) 构建，版本信息见 [build.py](build.py)。首次打包需要联网获取源码及构建依赖，缓存位于根目录的 `build/manga-vision`。
+Android 和桌面共用 [JNI 推理实现](vision.cpp)，应用按当前源码编译这个桥接库。精简版 ONNX Runtime 由 [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) 单独构建。[运行库锁定清单](runtime-lock.json) 指定上游版本与提交、SDK 标签、[算子配置](visual.config) 摘要以及四个 ZIP 的大小和 SHA-256。模型下载使用另一份 [manifest.json](manifest.json)。
 
-准备 Git、项目 JDK、Python 3.10 以上及 venv、CMake 3.28 以上和 Ninja。Android 使用项目配置的 NDK 28.2.13676358，macOS 使用 Xcode，Windows 需安装含 C++ 工具的 Visual Studio。使用 `-PmangaVisionPython=/path/to/python3` 指定解释器，设置 `PIPIXIV_VISION_JOBS` 可调整原生编译并发。
+- GitHub 开发和发布构建通过 `ORG_GRADLE_PROJECT_mangaVisionPrebuilt=true` 复用 SDK。支持 Android arm64-v8a、Linux x86_64、Windows x86_64 和 macOS arm64。校验失败时停止构建，避免悄悄切换到耗时的源码构建。
+- 本地和 F-Droid 默认走源码路径。需要加速时传入 `-PmangaVisionPrebuilt=true`。第一次使用需要联网，后续按摘要复用 `build/manga-vision/sdk/` 中的原始 ZIP，每次解包前重新校验。
+- 两条路径均需项目 JDK、Python 3.10 以上、CMake 和 Ninja（Windows 使用带 C++ 工具的 Visual Studio）。预编译路径需 curl，源码路径还需 Git、venv 和 CMake 3.28 以上。Android 使用项目指定的 NDK 28.2.13676358，macOS 需要 Xcode。可通过 `-PmangaVisionPython=/path/to/python3` 指定解释器，通过 `PIPIXIV_VISION_JOBS` 限制原生编译并发。
 
 ```sh
-./gradlew :app:buildDebugMangaVision
-./gradlew :desktopApp:prepareAppResources :desktopApp:verifyDesktopNativeBundle
+./gradlew :app:buildDebugMangaVision -PmangaVisionPrebuilt=true
+./gradlew :desktopApp:prepareAppResources :desktopApp:verifyDesktopNativeBundle -PmangaVisionPrebuilt=true
 ```
+
+更新运行库时，先在独立仓库完成四个平台的 JNI 兼容性检查，审核后发布。在项目根目录执行下列命令，将示例版本替换为目标版本，确认清单中的上游提交、算子摘要与平台包后再提交。
+
+```sh
+mkdir -p build
+gh release download v1.32.0-1 -R darriousliu/PiPixiv-ONNXRuntime -p manifest.json -O build/ort-manifest.json --clobber
+cp build/ort-manifest.json native/manga-vision/runtime-lock.json
+```
+
+调整算子时同步核对主仓库、模型仓库和运行库仓库的 `visual.config`。仅改 `vision.cpp` 时无需重发 SDK。保留 `LocalModelManager.kt` 中模型要求的最低运行时版本，当前可用版本由 Gradle 从 SDK 清单写入应用。
 
 Android 只打包 arm64-v8a，JNI 和 ORT 动态库使用 16 KiB 页对齐。桌面安装包只携带当前平台的运行库和第三方声明。iOS 通过 Core ML 编译本地模型，检测及编码优先交由系统调度，解码优先在 CPU 上执行。每个文本框新建解码状态。内存告警或连续闲置两分钟时回收会话。
 

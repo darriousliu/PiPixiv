@@ -11,6 +11,10 @@ on:
         description: "Release-Build"
         default: "Generate release build"
 
+# 两种 Android 变体和三个桌面平台只编译 JNI，运行库由独立仓库发布。
+env:
+  ORG_GRADLE_PROJECT_mangaVisionPrebuilt: 'true'
+
 jobs:
   android-foss:
     runs-on: ubuntu-latest

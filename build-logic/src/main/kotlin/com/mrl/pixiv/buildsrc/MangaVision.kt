@@ -22,7 +22,7 @@ abstract class BuildMangaVision : Exec() {
     abstract val notices: DirectoryProperty
 }
 
-/** 权重按需获取。打包时只编译当前目标需要的精简 ORT 运行库与 JNI 桥。 */
+/** 应用只打包当前平台的运行库和 JNI 桥。本地默认从源码构建，CI 复用锁定的 SDK。 */
 fun Project.registerMangaVisionBuild(
     name: String = "buildMangaVision",
     androidSdk: Provider<Directory>? = null,
@@ -37,9 +37,11 @@ fun Project.registerMangaVisionBuild(
     val windows = System.getProperty("os.name").startsWith("Windows")
     val target = if (androidSdk == null) "desktop" else "android"
     val python = providers.gradleProperty("mangaVisionPython").orElse(if (windows) "python" else "python3")
+    val prebuilt = providers.gradleProperty("mangaVisionPrebuilt").map(String::toBooleanStrict).orElse(false)
     inputs.files(source.asFileTree.matching {
-        include("build.py", "CMakeLists.txt", "vision.cpp", "visual.config", "requirements.txt")
+        include("build.py", "CMakeLists.txt", "vision.cpp", "visual.config", "runtime-lock.json", "requirements.txt")
     }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("prebuilt", prebuilt)
     inputs.property("target", target)
     inputs.property("host", System.getProperty("os.name") + "-" + System.getProperty("os.arch"))
     inputs.property("python", python)
@@ -51,6 +53,7 @@ fun Project.registerMangaVisionBuild(
             "--libs", libraries.get().asFile, "--notices", notices.get().asFile,
             "--cache", cache.get().asFile,
         )
+        if (prebuilt.get()) args("--prebuilt")
         if (androidSdk != null && androidNdk != null) {
             args("--sdk", androidSdk.get().asFile, "--ndk", androidNdk.get().asFile)
         }

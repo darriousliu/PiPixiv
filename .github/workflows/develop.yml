@@ -13,10 +13,18 @@ on:
         description: "Existing run ID for Windows startup only; leave empty to build all platforms"
         type: string
         default: ""
+      fullIosRelease:
+        description: "Build the fully optimized iOS Release IPA"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.windowsArtifactRunId != '' && 'windows-verify' || 'build' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
+
+# 两种 Android 变体和三个桌面平台只编译 JNI，运行库由独立仓库发布。
+env:
+  ORG_GRADLE_PROJECT_mangaVisionPrebuilt: 'true'
 
 jobs:
   android-foss:
@@ -313,6 +321,8 @@ jobs:
     runs-on: xcode-27
     env:
       RUSTUP_TOOLCHAIN: stable
+      # 开发包只跳过 Kotlin/Native 全程序优化，版本标签始终走完整发布路径。
+      IPA_VARIANT: ${{ (inputs.fullIosRelease || startsWith(github.ref, 'refs/tags/v')) && 'Release' || 'Development' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -342,20 +352,38 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
           cache-cleanup: on-success
 
+      - name: Restore Kotlin/Native and SwiftPM dependencies
+        id: ios-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &ios-cache-paths |
+            ~/.konan/dependencies
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+          key: ios-deps-xcode27-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml', 'iosApp/PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
       - name: Resolve SwiftPM Dependencies
         working-directory: iosApp
         run: xcodebuild -resolvePackageDependencies -project PiPixiv.xcodeproj -scheme PiPixiv
 
-      - name: Build iOS IPA
+      - name: Build iOS ${{ env.IPA_VARIANT }} IPA
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :composeApp:buildReleaseIpa -Pdebug=false
+        run: ./gradlew ":composeApp:build${IPA_VARIANT}Ipa" -Pdebug=false
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ios-artifacts
-          path: composeApp/build/archives/release/PiPixiv.ipa
+          path: composeApp/build/archives/${{ env.IPA_VARIANT == 'Release' && 'release' || 'development' }}/PiPixiv.ipa
+          if-no-files-found: error
+
+      - name: Save Kotlin/Native and SwiftPM dependencies
+        if: github.ref == 'refs/heads/develop' && steps.ios-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *ios-cache-paths
+          key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
   release:
     needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]

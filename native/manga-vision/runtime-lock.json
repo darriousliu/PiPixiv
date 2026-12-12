@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "tag": "v1.32.0-1",
+  "ortVersion": "1.32.0",
+  "ortCommit": "fab30a46491a40f5e4c968b80e8a59acbbb91b53",
+  "runtimeConfigSha256": "f16110c14ba0de72af9cb77ef00bd3a0c4972c3abd8fdf6b8de8c2e42fe760a1",
+  "archives": {
+    "ort-android-arm64-v8a.zip": {
+      "sizeBytes": 1616013,
+      "sha256": "675a1c0fa6ffb7175f520b1fa07d4eb800c038d153e98ba78b3515accaa7fc1f"
+    },
+    "ort-linux-x86_64.zip": {
+      "sizeBytes": 1483178,
+      "sha256": "5ece253ceaa356286a15bfd87fb505d243c89826a5844818f22f2a345b063a64"
+    },
+    "ort-macos-arm64.zip": {
+      "sizeBytes": 1254140,
+      "sha256": "a56615f2effe67b383a253620f3dde64ff59ae63a40d781a9f48714275f99071"
+    },
+    "ort-windows-x86_64.zip": {
+      "sizeBytes": 1572055,
+      "sha256": "b66d3ac293d8bd528fd1648321b68060510b10a7a961ee02d09d50af9637c7ed"
+    }
+  }
+}
