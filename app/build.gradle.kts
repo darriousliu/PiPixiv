@@ -78,6 +78,7 @@ android {
         debug {
             isMinifyEnabled = false
             versionNameSuffix = "-debug"
+            applicationIdSuffix = ".debug"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
