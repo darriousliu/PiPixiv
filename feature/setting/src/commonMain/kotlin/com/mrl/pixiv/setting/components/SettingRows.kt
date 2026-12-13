@@ -90,6 +90,7 @@ internal fun SettingSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
+    enabled: Boolean = true,
 ) {
     SettingRow(
         title = title,
@@ -100,7 +101,14 @@ internal fun SettingSwitchRow(
         },
         onClick = { onCheckedChange(!checked) },
         supportingContent = supportingText?.let { text -> { Text(text) } },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+            )
+        },
+        enabled = enabled,
     )
 }
 

@@ -10,7 +10,7 @@ import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
 import com.mrl.pixiv.common.ai.internal.longOrNull
-import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
+import com.mrl.pixiv.common.ai.internal.resolveClaudeApiUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
@@ -146,14 +146,8 @@ class ClaudeTextClient(
         }
     }
 
-    private fun claudeUrl(endpoint: String): String {
-        val base = normalizeBaseUrl(endpoint)
-        return when {
-            base.endsWith("/messages") -> base
-            base.endsWith("/v1") -> "$base/messages"
-            else -> "$base/v1/messages"
-        }
-    }
+    internal fun claudeUrl(endpoint: String): String =
+        resolveClaudeApiUrl(endpoint, "messages")
 
     private companion object {
         private const val ANTHROPIC_VERSION = "2023-06-01"

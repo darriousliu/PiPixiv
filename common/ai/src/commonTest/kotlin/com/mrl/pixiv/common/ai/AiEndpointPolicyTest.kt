@@ -89,11 +89,25 @@ class AiEndpointPolicyTest {
     }
 
     @Test
-    fun blankApiKeyIsAllowedOnlyForLocalOpenAiCompatibleEndpoints() {
+    fun blankApiKeyIsAllowedOnlyForLocalOpenAiAndClaudeEndpoints() {
         assertTrue(
             config(
                 provider = AiProvider.OPENAI,
                 endpoint = "http://model.local/v1",
+                apiKey = "",
+            ).isReadyForAiRequest()
+        )
+        assertTrue(
+            config(
+                provider = AiProvider.CLAUDE,
+                endpoint = "http://model.local",
+                apiKey = "",
+            ).isReadyForAiRequest()
+        )
+        assertFalse(
+            config(
+                provider = AiProvider.GEMINI,
+                endpoint = "http://model.local",
                 apiKey = "",
             ).isReadyForAiRequest()
         )
@@ -107,7 +121,7 @@ class AiEndpointPolicyTest {
         assertFalse(
             config(
                 provider = AiProvider.CLAUDE,
-                endpoint = "http://model.local/v1",
+                endpoint = "https://api.anthropic.com",
                 apiKey = "",
             ).isReadyForAiRequest()
         )

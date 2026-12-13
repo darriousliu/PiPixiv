@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">服務預設</string>
+    <string name="ai_service_presets_desc_desktop">線上、本機或區域網路服務</string>
+    <string name="ai_service_presets_desc_mobile">線上服務或區域網路閘道</string>
+    <string name="ai_service_preset_custom">自訂</string>
+    <string name="ai_openai_response_api_unsupported_desc">目前預設僅支援傳統 Chat Completions 介面</string>
+
+    <string name="ai_service_presets_sheet_subtitle">僅顯示支援 %1$s 協定的服務</string>
+    <string name="ai_service_presets_group_local">本機服務</string>
+    <string name="ai_service_presets_group_lan">區域網路服務</string>
+    <string name="ai_service_presets_group_online">線上服務</string>
+    <string name="ai_service_preset_local_running">執行中</string>
+    <string name="ai_local_probing_title">正在偵測本機服務…</string>
+    <string name="ai_local_probing_desc">正在探測本機執行中的模型閘道</string>
+    <string name="ai_local_scan_empty_title">未偵測到本機服務</string>
+    <string name="ai_local_scan_empty_desc">啟動本機模型服務後點按重新偵測</string>
+    <string name="ai_service_preset_api_responses">支援 Responses</string>
+    <string name="ai_service_preset_api_chat_only">僅 Chat Completions</string>
+    <string name="ai_service_preset_requires_key">需 API Key</string>
+    <string name="ai_service_preset_models_count">%1$d 個模型</string>
+
+    <string name="ai_lan_rescan_action">重新掃描</string>
+    <string name="ai_lan_stop_action">停止</string>
+    <string name="ai_lan_scan_entry_title">掃描區域網路中的 LLM 服務</string>
+    <string name="ai_lan_scan_entry_desc">偵測目前區域網路內常用模型閘道連接埠</string>
+    <string name="ai_lan_scanning_title">正在掃描區域網路…</string>
+    <string name="ai_lan_scanning_progress">已偵測 %1$d / %2$d 個閘道連接埠</string>
+    <string name="ai_lan_scan_empty_title">未發現區域網路服務</string>
+    <string name="ai_lan_scan_empty_desc">請確認服務已監聽區域網路並開放連接埠，點按重試</string>
+    <string name="ai_lan_scan_no_network_title">目前未連線至區域網路</string>
+    <string name="ai_lan_scan_no_network_desc">請連線至 Wi-Fi 或區域網路後點按重試</string>
+    <string name="ai_lan_scan_permission_denied_title">需要區域網路權限</string>
+    <string name="ai_lan_scan_permission_denied_desc">授予區域網路權限後才能掃描區域網路服務，點按重試</string>
+
+    <string name="ai_online_preset_aliyun_bailian">阿里雲百煉</string>
+    <string name="ai_online_preset_volcengine_ark">火山方舟</string>
+    <string name="ai_online_preset_zhipu_bigmodel">智譜 BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">月之暗面 Kimi</string>
+    <string name="ai_online_preset_siliconflow">矽基流動</string>
+    <string name="ai_online_preset_tencent_hunyuan">騰訊混元</string>
+    <string name="ai_online_preset_baidu_qianfan">百度千帆</string>
+    <string name="ai_online_preset_stepfun">階躍星辰</string>
+</resources>

@@ -62,7 +62,7 @@ fun validateAiEndpoint(endpoint: String): AiEndpointValidation {
 fun AiTranslationConfig.isReadyForAiRequest(): Boolean {
     val endpointValidation = validateAiEndpoint(endpoint)
     val hasCredentials = apiKey.isNotBlank() ||
-            provider == AiProvider.OPENAI && endpointValidation.isLocalNetwork
+            (provider == AiProvider.OPENAI || provider == AiProvider.CLAUDE) && endpointValidation.isLocalNetwork
     val hasValidGenerationTimeout =
         generationTimeoutSeconds in AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS..
             AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS

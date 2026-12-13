@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">Пресеты сервисов</string>
+    <string name="ai_service_presets_desc_desktop">Онлайн-, локальные и LAN-сервисы</string>
+    <string name="ai_service_presets_desc_mobile">Онлайн-сервисы или поиск в LAN</string>
+    <string name="ai_service_preset_custom">Свой</string>
+    <string name="ai_openai_response_api_unsupported_desc">Выбранный пресет поддерживает только Chat Completions API</string>
+
+    <string name="ai_service_presets_sheet_subtitle">Показаны только сервисы с поддержкой %1$s</string>
+    <string name="ai_service_presets_group_local">Локальные сервисы</string>
+    <string name="ai_service_presets_group_lan">Сервисы в локальной сети</string>
+    <string name="ai_service_presets_group_online">Онлайн-сервисы</string>
+    <string name="ai_service_preset_local_running">Запущен</string>
+    <string name="ai_local_probing_title">Проверка локальных сервисов…</string>
+    <string name="ai_local_probing_desc">Поиск запущенных шлюзов моделей на этом устройстве</string>
+    <string name="ai_local_scan_empty_title">Локальные сервисы не найдены</string>
+    <string name="ai_local_scan_empty_desc">Запустите локальный сервис моделей и нажмите для повторной проверки</string>
+    <string name="ai_service_preset_api_responses">Поддерживает Responses</string>
+    <string name="ai_service_preset_api_chat_only">Только Chat Completions</string>
+    <string name="ai_service_preset_requires_key">Нужен API-ключ</string>
+    <string name="ai_service_preset_models_count">Моделей: %1$d</string>
+
+    <string name="ai_lan_rescan_action">Сканировать снова</string>
+    <string name="ai_lan_stop_action">Остановить</string>
+    <string name="ai_lan_scan_entry_title">Найти LLM-сервисы в локальной сети</string>
+    <string name="ai_lan_scan_entry_desc">Проверить популярные порты LLM-шлюзов в текущей сети</string>
+    <string name="ai_lan_scanning_title">Сканирование локальной сети…</string>
+    <string name="ai_lan_scanning_progress">Проверено портов шлюзов: %1$d / %2$d</string>
+    <string name="ai_lan_scan_empty_title">Сервисы в локальной сети не найдены</string>
+    <string name="ai_lan_scan_empty_desc">Убедитесь, что сервис доступен по LAN, и нажмите для повтора</string>
+    <string name="ai_lan_scan_no_network_title">Нет подключения к локальной сети</string>
+    <string name="ai_lan_scan_no_network_desc">Подключитесь к Wi-Fi или LAN и нажмите для повтора</string>
+    <string name="ai_lan_scan_permission_denied_title">Нужен доступ к локальной сети</string>
+    <string name="ai_lan_scan_permission_denied_desc">Разрешите доступ к локальной сети для сканирования и нажмите для повтора</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

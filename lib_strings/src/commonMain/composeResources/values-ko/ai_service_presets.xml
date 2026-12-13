@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">서비스 프리셋</string>
+    <string name="ai_service_presets_desc_desktop">온라인, 로컬 또는 LAN 서비스</string>
+    <string name="ai_service_presets_desc_mobile">온라인 서비스 또는 LAN 검색</string>
+    <string name="ai_service_preset_custom">사용자 지정</string>
+    <string name="ai_openai_response_api_unsupported_desc">선택한 프리셋은 기존 Chat Completions API만 지원합니다</string>
+
+    <string name="ai_service_presets_sheet_subtitle">%1$s 프로토콜을 지원하는 서비스만 표시</string>
+    <string name="ai_service_presets_group_local">로컬 서비스</string>
+    <string name="ai_service_presets_group_lan">LAN 서비스</string>
+    <string name="ai_service_presets_group_online">온라인 서비스</string>
+    <string name="ai_service_preset_local_running">실행 중</string>
+    <string name="ai_local_probing_title">로컬 서비스 확인 중…</string>
+    <string name="ai_local_probing_desc">이 기기에서 실행 중인 모델 게이트웨이를 확인하는 중</string>
+    <string name="ai_local_scan_empty_title">로컬 서비스를 찾지 못했습니다</string>
+    <string name="ai_local_scan_empty_desc">로컬 모델 서비스를 시작한 뒤 탭하여 다시 확인하세요</string>
+    <string name="ai_service_preset_api_responses">Responses 지원</string>
+    <string name="ai_service_preset_api_chat_only">Chat Completions 전용</string>
+    <string name="ai_service_preset_requires_key">API 키 필요</string>
+    <string name="ai_service_preset_models_count">모델 %1$d개</string>
+
+    <string name="ai_lan_rescan_action">다시 검색</string>
+    <string name="ai_lan_stop_action">중지</string>
+    <string name="ai_lan_scan_entry_title">LAN에서 LLM 서비스 검색</string>
+    <string name="ai_lan_scan_entry_desc">현재 로컬 네트워크의 주요 LLM 게이트웨이 포트를 탐색</string>
+    <string name="ai_lan_scanning_title">로컬 네트워크 검색 중…</string>
+    <string name="ai_lan_scanning_progress">게이트웨이 포트 %1$d / %2$d 확인됨</string>
+    <string name="ai_lan_scan_empty_title">LAN 서비스를 찾지 못했습니다</string>
+    <string name="ai_lan_scan_empty_desc">서비스가 LAN 수신 및 포트를 열었는지 확인 후 탭하여 재시도</string>
+    <string name="ai_lan_scan_no_network_title">로컬 네트워크에 연결되지 않음</string>
+    <string name="ai_lan_scan_no_network_desc">Wi-Fi 또는 로컬 네트워크에 연결한 뒤 탭하여 재시도</string>
+    <string name="ai_lan_scan_permission_denied_title">로컬 네트워크 권한 필요</string>
+    <string name="ai_lan_scan_permission_denied_desc">LAN 서비스를 검색하려면 로컬 네트워크 권한을 허용한 뒤 탭하여 재시도</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

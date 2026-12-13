@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">Hizmet ön ayarları</string>
+    <string name="ai_service_presets_desc_desktop">Çevrimiçi, yerel veya LAN hizmetleri</string>
+    <string name="ai_service_presets_desc_mobile">Çevrimiçi hizmetler veya LAN tarama</string>
+    <string name="ai_service_preset_custom">Özel</string>
+    <string name="ai_openai_response_api_unsupported_desc">Seçili ön ayar yalnızca klasik Chat Completions API\'sini destekler</string>
+
+    <string name="ai_service_presets_sheet_subtitle">Yalnızca %1$s protokolünü destekleyen hizmetler gösteriliyor</string>
+    <string name="ai_service_presets_group_local">Yerel hizmetler</string>
+    <string name="ai_service_presets_group_lan">LAN hizmetleri</string>
+    <string name="ai_service_presets_group_online">Çevrimiçi hizmetler</string>
+    <string name="ai_service_preset_local_running">Çalışıyor</string>
+    <string name="ai_local_probing_title">Yerel servisler kontrol ediliyor…</string>
+    <string name="ai_local_probing_desc">Bu cihazda çalışan model ağ geçitleri taranıyor</string>
+    <string name="ai_local_scan_empty_title">Yerel servis bulunamadı</string>
+    <string name="ai_local_scan_empty_desc">Yerel model servisini başlatıp yeniden kontrol etmek için dokunun</string>
+    <string name="ai_service_preset_api_responses">Responses destekli</string>
+    <string name="ai_service_preset_api_chat_only">Yalnızca Chat Completions</string>
+    <string name="ai_service_preset_requires_key">API anahtarı gerekli</string>
+    <string name="ai_service_preset_models_count">%1$d model</string>
+
+    <string name="ai_lan_rescan_action">Yeniden tara</string>
+    <string name="ai_lan_stop_action">Durdur</string>
+    <string name="ai_lan_scan_entry_title">LAN\'da LLM hizmetlerini tara</string>
+    <string name="ai_lan_scan_entry_desc">Yerel ağınızdaki yaygın LLM ağ geçidi bağlantı noktalarını algılayın</string>
+    <string name="ai_lan_scanning_title">Yerel ağ taranıyor…</string>
+    <string name="ai_lan_scanning_progress">%1$d / %2$d ağ geçidi portu kontrol edildi</string>
+    <string name="ai_lan_scan_empty_title">LAN hizmeti bulunamadı</string>
+    <string name="ai_lan_scan_empty_desc">Hizmetin LAN üzerinde dinlediğinden emin olun ve tekrar denemek için dokunun</string>
+    <string name="ai_lan_scan_no_network_title">Yerel ağa bağlı değil</string>
+    <string name="ai_lan_scan_no_network_desc">Wi-Fi veya yerel ağa bağlanın ve tekrar denemek için dokunun</string>
+    <string name="ai_lan_scan_permission_denied_title">Yerel ağ izni gerekli</string>
+    <string name="ai_lan_scan_permission_denied_desc">LAN hizmetlerini taramak için yerel ağ izni verin ve tekrar dokunun</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>
