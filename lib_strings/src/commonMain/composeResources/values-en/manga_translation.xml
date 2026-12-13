@@ -26,5 +26,10 @@
     <string name="manga_prefetch_estimate">Estimated %1$d uncached request(s)</string>
     <string name="manga_translation_settings_title">Manga translation options</string>
     <string name="manga_go_to_ai_settings">Open AI Translation Settings</string>
-    <string name="manga_original_text_label">Original</string>
+    <string name="manga_original_text_label">Original: %1$s</string>
+    <string name="manga_view_mode_section_title">Display mode</string>
+    <string name="manga_overlay_unavailable_hint">Overlay is unavailable for this page; use Text list instead</string>
+    <string name="manga_select_mode_hint">Choose Online image translation (VLM) or open AI Translation Settings to install local models</string>
+    <string name="manga_prefetch_count_decrease">Decrease prefetch pages</string>
+    <string name="manga_prefetch_count_increase">Increase prefetch pages</string>
 </resources>

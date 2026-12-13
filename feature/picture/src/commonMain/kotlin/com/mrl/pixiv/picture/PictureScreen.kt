@@ -1215,7 +1215,13 @@ internal fun PictureScreen(
             val orderedBlocks = remember(listTranslated.payload, mangaReadingDirection) {
                 ComicBubbleSurfaceAnalyzer.reorderBlocks(listTranslated.payload, mangaReadingDirection)
             }
-            ModalBottomSheet(onDismissRequest = { mangaListPageIndex = null }) {
+            ModalBottomSheet(
+                onDismissRequest = { mangaListPageIndex = null },
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+            ) {
                 MangaTranslationListContent(
                     payload = listTranslated.payload,
                     orderedBlocks = orderedBlocks,
@@ -1227,13 +1233,20 @@ internal fun PictureScreen(
                             MangaReadingDirection.RTL
                         }
                     },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                 )
             }
         }
     }
 
     if (showMangaOptionsSheet) {
-        ModalBottomSheet(onDismissRequest = { showMangaOptionsSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showMangaOptionsSheet = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        ) {
             MangaTranslationOptionsContent(
                 viewMode = mangaViewMode,
                 overlayAvailable = currentMangaTranslated?.payload?.displayHint == MangaDisplayHint.OVERLAY,
@@ -1270,6 +1283,7 @@ internal fun PictureScreen(
                     showMangaOptionsSheet = false
                     triggerTranslatePage(currPage, forceRefresh = currentMangaTranslated != null)
                 },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
                 showPrefetchControls = illust.pageCount > 1,
                 onOpenAiSettings = {
                     showMangaOptionsSheet = false

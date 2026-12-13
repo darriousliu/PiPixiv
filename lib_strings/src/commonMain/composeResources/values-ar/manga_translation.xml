@@ -26,5 +26,10 @@
     <string name="manga_prefetch_estimate">الطلبات المتوقعة بعد استبعاد المخزن مؤقتًا: %1$d</string>
     <string name="manga_translation_settings_title">خيارات ترجمة المانجا</string>
     <string name="manga_go_to_ai_settings">فتح إعدادات الترجمة بالذكاء الاصطناعي</string>
-    <string name="manga_original_text_label">الأصل</string>
+    <string name="manga_original_text_label">الأصل: %1$s</string>
+    <string name="manga_view_mode_section_title">وضع العرض</string>
+    <string name="manga_overlay_unavailable_hint">الطبقة الفوقية غير متاحة لهذه الصفحة، استخدم قائمة النصوص</string>
+    <string name="manga_select_mode_hint">اختر ترجمة الصور عبر الإنترنت (VLM) أو افتح إعدادات الترجمة بالذكاء الاصطناعي لتثبيت النماذج المحلية</string>
+    <string name="manga_prefetch_count_decrease">تقليل عدد الصفحات للترجمة المسبقة</string>
+    <string name="manga_prefetch_count_increase">زيادة عدد الصفحات للترجمة المسبقة</string>
 </resources>
