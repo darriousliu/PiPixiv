@@ -18,6 +18,7 @@ interface MMKVOwner {
         }
 
     fun contains(key: String): Boolean = accessMMKV { containsKey(key) }
+    fun isEmpty(): Boolean = accessMMKV { count == 0L }
     fun sync() = accessMMKV { sync() }
 }
 

@@ -45,6 +45,7 @@ import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.login_other_methods
 import com.mrl.pixiv.strings.login_page_load_failed
+import com.mrl.pixiv.strings.login_page_load_failed_ech
 import com.mrl.pixiv.strings.login_webview_failed
 import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
@@ -145,8 +146,9 @@ fun LoginScreen(
                 } else {
                     navigationManager::navigateToLoginOptionScreen
                 },
-                modifier = Modifier.pageViewportPadding(innerPadding),
                 bottomInset = innerPadding.calculateBottomPadding(),
+                modifier = Modifier.pageViewportPadding(innerPadding),
+                usingEch = networkPreference.bypassSetting is BypassSetting.ECH,
             )
             return@Scaffold
         }
@@ -223,12 +225,17 @@ internal fun LoginWebViewError(
     onTryOtherMethods: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
+    usingEch: Boolean = false,
 ) {
     ContentCrashState(
         message = stringResource(
             when (failure) {
                 LoginPageFailure.WebViewUnavailable -> RStrings.login_webview_failed
-                LoginPageFailure.PageLoadFailed -> RStrings.login_page_load_failed
+                LoginPageFailure.PageLoadFailed -> if (usingEch) {
+                    RStrings.login_page_load_failed_ech
+                } else {
+                    RStrings.login_page_load_failed
+                }
             }
         ),
         onAction = onTryOtherMethods,

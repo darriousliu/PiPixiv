@@ -25,6 +25,7 @@ import com.mrl.pixiv.common.mmkv.mmkvStringSet
 import com.mrl.pixiv.common.repository.LegacyAccountPreferencesMigration
 import com.mrl.pixiv.common.repository.LegacyPreferenceOutcome
 import com.mrl.pixiv.common.repository.NovelSeriesReadingProgress
+import com.mrl.pixiv.common.repository.initializeOrReadDevicePreference
 import com.mrl.pixiv.common.repository.readDevicePreference
 import java.nio.file.Files
 import kotlin.test.Test
@@ -261,6 +262,53 @@ class LegacyAccountPreferencesMigrationTest {
         val saved = DevicePreference(appLanguage = "en")
         app.mmkvSerializable(DevicePreference()).write(app, "devicePreference", saved)
         assertEquals(saved, readDevicePreference(app, legacy))
+    }
+
+    @Test
+    fun freshInstallDefaultsToEchInMainlandChinaWithoutAffectingOtherRegionsOrUpgrades() {
+        // 中国大陆全新安装默认启用 ECH，并持久化，后续切地区不覆盖。
+        withStorage { app, legacy, _ ->
+            val initial = initializeOrReadDevicePreference(app, legacy) { "CN" }
+            assertEquals(UserPreference.BypassSetting.ECH(), initial.bypassSetting)
+            assertTrue(app.contains("devicePreference"))
+            assertEquals(
+                UserPreference.BypassSetting.ECH(),
+                initializeOrReadDevicePreference(app, legacy) { "US" }.bypassSetting,
+            )
+        }
+
+        // 非中国大陆全新安装保持系统代理默认，并持久化。
+        for (region in listOf("US", "TW", "HK", "SG", null)) {
+            withStorage { app, legacy, _ ->
+                val initial = initializeOrReadDevicePreference(app, legacy) { region }
+                assertEquals(UserPreference.BypassSetting.System, initial.bypassSetting)
+                assertTrue(app.contains("devicePreference"))
+                assertEquals(
+                    UserPreference.BypassSetting.System,
+                    initializeOrReadDevicePreference(app, legacy) { "CN" }.bypassSetting,
+                )
+            }
+        }
+
+        // 已有安装（含历史迁移标记但从未改动过设置）升级时不被静默切到 ECH。
+        withStorage { app, legacy, _ ->
+            app.mmkvString().write(app, "migrationItems", "{}")
+            val upgraded = initializeOrReadDevicePreference(app, legacy) { "CN" }
+            assertEquals(UserPreference.BypassSetting.System, upgraded.bypassSetting)
+            assertFalse(app.contains("devicePreference"))
+        }
+
+        // 含旧版用户数据的安装升级时不被静默切到 ECH，且不提前写入 devicePreference。
+        withStorage { app, legacy, _ ->
+            legacy.mmkvSerializable(UserDetailResp()).write(
+                legacy,
+                "userInfo",
+                UserDetailResp(user = User(id = 42, name = "Reader", account = "reader")),
+            )
+            val upgraded = initializeOrReadDevicePreference(app, legacy) { "CN" }
+            assertEquals(UserPreference.BypassSetting.System, upgraded.bypassSetting)
+            assertFalse(app.contains("devicePreference"))
+        }
     }
 
     private fun withStorage(block: (MMKVOwner, MMKVOwner, (Long) -> MMKVOwner) -> Unit) {

@@ -106,7 +106,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Network and privacy
 
-- Use the system proxy by default, or switch to a direct connection or a manual HTTP / SOCKS proxy. New requests use the saved setting immediately. Android, iOS, and desktop also offer an ECH mode. Web sign-in uses the selected connection mode where the platform supports it and the system network otherwise.
+- On a fresh install, Mainland China defaults to ECH while other regions default to the system proxy. You can switch between system proxy, direct connection, manual HTTP / SOCKS proxy, and ECH at any time, and new requests use the saved setting immediately. In ECH mode, Pixiv-managed hosts use encrypted connections while auxiliary services and web sign-in continue to follow the system network.
 - Set a custom App API proxy domain in **Network settings**, and run a **Network check** for DNS, the Pixiv API, the Pixiv website, sign-in, and image downloads.
 - When Pixiv is under maintenance or its servers return an error, pages say so instead of showing a generic network error.
 - Choose whether R-18 content is shown and whether the clipboard is read when you open Search. Android Default, iOS, and desktop users can turn off anonymous usage statistics.
