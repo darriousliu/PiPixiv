@@ -255,7 +255,7 @@ data class PictureCoverSource(
     val thumbnailUrl: String,
 )
 
-/** 供全屏看图页识别当前作品上下文以启用漫画翻译（头像等非作品预览传 null）。 */
+/** 供全屏看图页识别当前漫画作品上下文以启用漫画翻译（普通插图、动图及头像等非漫画预览传 null）。 */
 @Serializable
 @Stable
 data class ImagePreviewContext(
