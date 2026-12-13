@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">सेवा प्रीसेट</string>
+    <string name="ai_service_presets_desc_desktop">ऑनलाइन, स्थानीय या LAN सेवाएं</string>
+    <string name="ai_service_presets_desc_mobile">ऑनलाइन सेवाएं या LAN स्कैन</string>
+    <string name="ai_service_preset_custom">कस्टम</string>
+    <string name="ai_openai_response_api_unsupported_desc">चयनित प्रीसेट केवल पारंपरिक Chat Completions API का समर्थन करता है</string>
+
+    <string name="ai_service_presets_sheet_subtitle">केवल %1$s प्रोटोकॉल समर्थित सेवाएं दिखाई जा रही हैं</string>
+    <string name="ai_service_presets_group_local">स्थानीय सेवाएं</string>
+    <string name="ai_service_presets_group_lan">LAN सेवाएं</string>
+    <string name="ai_service_presets_group_online">ऑनलाइन सेवाएं</string>
+    <string name="ai_service_preset_local_running">सक्रिय</string>
+    <string name="ai_local_probing_title">स्थानीय सेवाएं जांची जा रही हैं…</string>
+    <string name="ai_local_probing_desc">इस डिवाइस पर चल रहे मॉडल गेटवे खोजे जा रहे हैं</string>
+    <string name="ai_local_scan_empty_title">कोई स्थानीय सेवा नहीं मिली</string>
+    <string name="ai_local_scan_empty_desc">स्थानीय मॉडल सेवा शुरू करें और फिर जांचने के लिए टैप करें</string>
+    <string name="ai_service_preset_api_responses">Responses समर्थित</string>
+    <string name="ai_service_preset_api_chat_only">केवल Chat Completions</string>
+    <string name="ai_service_preset_requires_key">API कुंजी आवश्यक</string>
+    <string name="ai_service_preset_models_count">%1$d मॉडल</string>
+
+    <string name="ai_lan_rescan_action">फिर से स्कैन करें</string>
+    <string name="ai_lan_stop_action">रोकें</string>
+    <string name="ai_lan_scan_entry_title">LAN में LLM सेवाएं स्कैन करें</string>
+    <string name="ai_lan_scan_entry_desc">अपने स्थानीय नेटवर्क में सामान्य LLM गेटवे पोर्ट जांचें</string>
+    <string name="ai_lan_scanning_title">स्थानीय नेटवर्क स्कैन किया जा रहा है…</string>
+    <string name="ai_lan_scanning_progress">%1$d / %2$d गेटवे पोर्ट जांचे गए</string>
+    <string name="ai_lan_scan_empty_title">कोई LAN सेवा नहीं मिली</string>
+    <string name="ai_lan_scan_empty_desc">सुनिश्चित करें कि सेवा LAN पर उपलब्ध है, फिर पुनः प्रयास के लिए टैप करें</string>
+    <string name="ai_lan_scan_no_network_title">स्थानीय नेटवर्क से कनेक्ट नहीं है</string>
+    <string name="ai_lan_scan_no_network_desc">Wi-Fi या LAN से कनेक्ट करें और पुनः प्रयास के लिए टैप करें</string>
+    <string name="ai_lan_scan_permission_denied_title">स्थानीय नेटवर्क अनुमति आवश्यक</string>
+    <string name="ai_lan_scan_permission_denied_desc">LAN सेवाएं स्कैन करने के लिए स्थानीय नेटवर्क अनुमति दें और पुनः प्रयास करें</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

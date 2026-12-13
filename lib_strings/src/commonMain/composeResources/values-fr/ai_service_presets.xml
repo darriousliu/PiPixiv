@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">Préréglages de service</string>
+    <string name="ai_service_presets_desc_desktop">Services en ligne, locaux ou LAN</string>
+    <string name="ai_service_presets_desc_mobile">Services en ligne ou scan LAN</string>
+    <string name="ai_service_preset_custom">Personnalisé</string>
+    <string name="ai_openai_response_api_unsupported_desc">Ce préréglage ne prend en charge que Chat Completions</string>
+
+    <string name="ai_service_presets_sheet_subtitle">Services compatibles avec le protocole %1$s uniquement</string>
+    <string name="ai_service_presets_group_local">Services locaux</string>
+    <string name="ai_service_presets_group_lan">Services LAN</string>
+    <string name="ai_service_presets_group_online">Services en ligne</string>
+    <string name="ai_service_preset_local_running">Actif</string>
+    <string name="ai_local_probing_title">Recherche de services locaux…</string>
+    <string name="ai_local_probing_desc">Détection des passerelles LLM actives sur cet appareil</string>
+    <string name="ai_local_scan_empty_title">Aucun service local détecté</string>
+    <string name="ai_local_scan_empty_desc">Démarrez un service local puis appuyez pour réessayer</string>
+    <string name="ai_service_preset_api_responses">Prend en charge Responses</string>
+    <string name="ai_service_preset_api_chat_only">Chat Completions uniquement</string>
+    <string name="ai_service_preset_requires_key">Clé API requise</string>
+    <string name="ai_service_preset_models_count">%1$d modèles</string>
+
+    <string name="ai_lan_rescan_action">Rescanner</string>
+    <string name="ai_lan_stop_action">Arrêter</string>
+    <string name="ai_lan_scan_entry_title">Scanner les services LLM sur le LAN</string>
+    <string name="ai_lan_scan_entry_desc">Détecter les ports courants des passerelles LLM du réseau local</string>
+    <string name="ai_lan_scanning_title">Analyse du réseau local…</string>
+    <string name="ai_lan_scanning_progress">%1$d / %2$d ports de passerelle vérifiés</string>
+    <string name="ai_lan_scan_empty_title">Aucun service LAN détecté</string>
+    <string name="ai_lan_scan_empty_desc">Vérifiez que le service écoute sur le LAN et touchez pour réessayer</string>
+    <string name="ai_lan_scan_no_network_title">Non connecté à un réseau local</string>
+    <string name="ai_lan_scan_no_network_desc">Connectez-vous au Wi-Fi ou au LAN puis touchez pour réessayer</string>
+    <string name="ai_lan_scan_permission_denied_title">Autorisation réseau local requise</string>
+    <string name="ai_lan_scan_permission_denied_desc">Accordez l\'accès au réseau local puis touchez pour réessayer</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

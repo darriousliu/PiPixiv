@@ -10,7 +10,7 @@ import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
 import com.mrl.pixiv.common.ai.internal.longOrNull
-import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
+import com.mrl.pixiv.common.ai.internal.resolveGeminiVersionedBaseUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
@@ -23,8 +23,6 @@ import io.ktor.client.request.url
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
-import io.ktor.http.URLBuilder
-import io.ktor.http.path
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
@@ -150,10 +148,7 @@ class GeminiTextClient(
         model: String,
         streaming: Boolean = false,
     ): String {
-        val base = normalizeBaseUrl(endpoint)
-        val versionedBase = URLBuilder(base).apply {
-            path("v1beta")
-        }
+        val versionedBase = resolveGeminiVersionedBaseUrl(endpoint)
         val modelPath = if (model.startsWith("models/")) model else "models/$model"
         return if (streaming) {
             "$versionedBase/$modelPath:streamGenerateContent?alt=sse"

@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
@@ -48,6 +49,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.ai.AiEndpointError
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessGate
 import com.mrl.pixiv.common.ai.AiModelCatalogService
+import com.mrl.pixiv.common.ai.AiServicePresets
+import com.mrl.pixiv.common.ai.discovery.AiGatewayDiscoveryService
+import com.mrl.pixiv.common.ai.discovery.AiLanScanProgress
+import com.mrl.pixiv.common.ai.discovery.DiscoveredAiGateway
 import com.mrl.pixiv.common.ai.validateAiEndpoint
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -62,6 +67,8 @@ import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.adaptiveFileSize1
+import com.mrl.pixiv.common.util.isDesktop
+import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -103,6 +110,7 @@ import com.mrl.pixiv.strings.ai_max_concurrent_requests_summary
 import com.mrl.pixiv.strings.ai_model
 import com.mrl.pixiv.strings.ai_model_suggestions
 import com.mrl.pixiv.strings.ai_not_set
+import com.mrl.pixiv.strings.ai_openai_response_api_unsupported_desc
 import com.mrl.pixiv.strings.ai_openai_use_response_api
 import com.mrl.pixiv.strings.ai_provider
 import com.mrl.pixiv.strings.ai_provider_change_message
@@ -111,6 +119,9 @@ import com.mrl.pixiv.strings.ai_provider_gemini
 import com.mrl.pixiv.strings.ai_provider_openai
 import com.mrl.pixiv.strings.ai_refresh_models
 import com.mrl.pixiv.strings.ai_request_group
+import com.mrl.pixiv.strings.ai_service_presets_desc_desktop
+import com.mrl.pixiv.strings.ai_service_presets_desc_mobile
+import com.mrl.pixiv.strings.ai_service_presets_title
 import com.mrl.pixiv.strings.ai_timeout_unit_seconds
 import com.mrl.pixiv.strings.ai_timeout_value_seconds
 import com.mrl.pixiv.strings.ai_translation_data_entry_empty
@@ -129,6 +140,8 @@ import com.mrl.pixiv.strings.novel_story_bible_sequential_desc
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom_desc
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -141,6 +154,7 @@ fun AiTranslationSettingScreen(
     modifier: Modifier = Modifier,
     navigationManager: NavigationManager = currentNavigationManager(),
     modelCatalogService: AiModelCatalogService = koinInject(),
+    gatewayDiscoveryService: AiGatewayDiscoveryService = koinInject(),
     translationDataRepository: AiTranslationDataRepository = koinInject(),
 ) {
     val userPreference by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle()
@@ -166,6 +180,9 @@ fun AiTranslationSettingScreen(
         fetchModels = modelCatalogService::fetchModels,
         onOpenTranslationData = navigationManager::navigateToAiTranslationDataScreen,
         modifier = modifier,
+        isDesktop = platform.isDesktop(),
+        probeLocalGateways = gatewayDiscoveryService::probeLocalhost,
+        scanLanGateways = gatewayDiscoveryService::scanLan,
         dataSnapshot = dataSnapshot,
     )
 }
@@ -184,9 +201,13 @@ internal fun AiTranslationSettingContent(
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
     onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
+    isDesktop: Boolean = platform.isDesktop(),
+    probeLocalGateways: suspend (AiProvider) -> List<DiscoveredAiGateway> = { emptyList() },
+    scanLanGateways: (AiProvider) -> Flow<AiLanScanProgress> = { emptyFlow() },
     dataSnapshot: AiTranslationDataSnapshot = AiTranslationDataSnapshot(),
 ) {
     var editing by rememberSaveable { mutableStateOf<AiTranslationField?>(null) }
+    var showPresetsSheet by rememberSaveable { mutableStateOf(false) }
     var pendingProvider by rememberSaveable { mutableStateOf<AiProvider?>(null) }
     val provider = currentConfig.provider
     val timeoutMin = AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS
@@ -195,19 +216,22 @@ internal fun AiTranslationSettingContent(
     val timeoutDescription = stringResource(RStrings.ai_generation_timeout_desc, timeoutMin, timeoutMax)
     val concurrencyDescription = stringResource(RStrings.ai_max_concurrent_requests_desc, concurrencyMin)
     val model = currentConfig.model.trim().ifEmpty { AiTranslationConfig.defaultModel(provider).modelId }
+    val responseApiSupported = AiServicePresets.isOpenAiResponsesApiSupported(currentConfig)
+    val effectiveResponseApi = responseApiSupported && currentConfig.responseApi
 
     fun save(config: AiTranslationConfig, requestLocalAccess: Boolean = false) {
         val endpoint = validateAiEndpoint(config.endpoint)
+        val candidate = config.copy(
+            endpoint = endpoint.normalizedEndpoint ?: config.endpoint,
+            apiKey = config.apiKey.trim(),
+            model = config.model.trim().ifEmpty {
+                AiTranslationConfig.defaultModel(config.provider).modelId
+            },
+            extraBody = config.extraBody.trim(),
+        )
+        val allowResponses = AiServicePresets.isOpenAiResponsesApiSupported(candidate)
         onSave(
-            config.copy(
-                endpoint = endpoint.normalizedEndpoint ?: config.endpoint,
-                apiKey = config.apiKey.trim(),
-                model = config.model.trim().ifEmpty {
-                    AiTranslationConfig.defaultModel(config.provider).modelId
-                },
-                responseApi = config.provider == AiProvider.OPENAI && config.responseApi,
-                extraBody = config.extraBody.trim(),
-            ),
+            candidate.copy(responseApi = allowResponses && candidate.responseApi),
             requestLocalAccess && endpoint.isLocalNetwork,
         )
         editing = null
@@ -255,6 +279,27 @@ internal fun AiTranslationSettingContent(
                         selected = provider,
                         onSelect = { if (it != provider) pendingProvider = it },
                         label = { it.toDisplayName() },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_service_presets_title),
+                        icon = Icons.Rounded.Dns,
+                        onClick = { showPresetsSheet = true },
+                        supportingContent = {
+                            Text(
+                                stringResource(
+                                    if (isDesktop) {
+                                        RStrings.ai_service_presets_desc_desktop
+                                    } else {
+                                        RStrings.ai_service_presets_desc_mobile
+                                    }
+                                )
+                            )
+                        },
+                        trailingContent = {
+                            ListTrailingValue(currentPresetDisplayLabel(currentConfig))
+                        },
                     )
                 }
                 item {
@@ -322,8 +367,14 @@ internal fun AiTranslationSettingContent(
                         SettingSwitchRow(
                             title = stringResource(RStrings.ai_openai_use_response_api),
                             icon = Icons.Rounded.Code,
-                            checked = currentConfig.responseApi,
+                            checked = effectiveResponseApi,
                             onCheckedChange = { save(currentConfig.copy(responseApi = it)) },
+                            supportingText = if (responseApiSupported) {
+                                null
+                            } else {
+                                stringResource(RStrings.ai_openai_response_api_unsupported_desc)
+                            },
+                            enabled = responseApiSupported,
                         )
                     }
                 }
@@ -406,6 +457,41 @@ internal fun AiTranslationSettingContent(
         }
     }
 
+    if (showPresetsSheet) {
+        AiServicePresetSheet(
+            currentConfig = currentConfig,
+            isDesktop = isDesktop,
+            probeLocalGateways = probeLocalGateways,
+            scanLanGateways = scanLanGateways,
+            onSelectOnlinePreset = { preset ->
+                save(AiServicePresets.applyOnlinePreset(currentConfig, preset))
+            },
+            onSelectLocalGateway = { discovered ->
+                save(
+                    AiServicePresets.applyGatewayPreset(
+                        currentConfig = currentConfig,
+                        preset = discovered.gateway,
+                        host = discovered.host,
+                        port = discovered.port,
+                    ),
+                    requestLocalAccess = true,
+                )
+            },
+            onSelectLanGateway = { discovered ->
+                save(
+                    AiServicePresets.applyGatewayPreset(
+                        currentConfig = currentConfig,
+                        preset = discovered.gateway,
+                        host = discovered.host,
+                        port = discovered.port,
+                    ),
+                    requestLocalAccess = true,
+                )
+            },
+            onDismissRequest = { showPresetsSheet = false },
+        )
+    }
+
     pendingProvider?.let { nextProvider ->
         val dismiss = { pendingProvider = null }
         AlertDialog(
@@ -422,7 +508,9 @@ internal fun AiTranslationSettingContent(
                             endpoint = AiTranslationConfig.defaultEndpoint(nextProvider),
                             apiKey = "",
                             model = AiTranslationConfig.defaultModel(nextProvider).modelId,
+                            responseApi = false,
                             extraBody = "",
+                            endpointPresetId = AiServicePresets.defaultOnlinePresetId(nextProvider),
                         )
                     )
                     dismiss()
@@ -454,7 +542,17 @@ internal fun AiTranslationSettingContent(
             SettingTextFieldDialog(
                 title = stringResource(RStrings.ai_endpoint),
                 initialValue = currentConfig.endpoint,
-                onConfirm = { save(currentConfig.copy(endpoint = it), requestLocalAccess = true) },
+                onConfirm = { newEndpoint ->
+                    val unchanged = AiServicePresets.endpointsEqual(currentConfig.endpoint, newEndpoint)
+                    save(
+                        currentConfig.copy(
+                            endpoint = newEndpoint,
+                            // 手动修改为自定义地址时清除预设关联，解除预设级协议限制。
+                            endpointPresetId = if (unchanged) currentConfig.endpointPresetId else null,
+                        ),
+                        requestLocalAccess = true,
+                    )
+                },
                 onDismissRequest = dismissEditor,
                 keyboardType = KeyboardType.Uri,
                 validate = { validateAiEndpoint(it).error?.let(endpointErrors::get) },
@@ -510,7 +608,7 @@ internal fun AiTranslationSettingContent(
                 onConfirm = { save(currentConfig.copy(extraBody = it)) },
                 onDismissRequest = dismissEditor,
                 placeholder = stringResource(RStrings.ai_extra_body_hint),
-                presets = extraBodyPresets(provider, currentConfig.responseApi).map { preset ->
+                presets = extraBodyPresets(provider, effectiveResponseApi).map { preset ->
                     SettingPreset(
                         label = preset.label(),
                         value = preset.json,
@@ -774,7 +872,7 @@ private fun JsonObject.mergeWith(other: JsonObject): JsonObject {
 }
 
 @Composable
-private fun AiProvider.toDisplayName(): String {
+internal fun AiProvider.toDisplayName(): String {
     return when (this) {
         AiProvider.OPENAI -> stringResource(RStrings.ai_provider_openai)
         AiProvider.CLAUDE -> stringResource(RStrings.ai_provider_claude)

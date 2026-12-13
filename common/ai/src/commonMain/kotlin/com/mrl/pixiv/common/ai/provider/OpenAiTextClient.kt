@@ -10,7 +10,7 @@ import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
 import com.mrl.pixiv.common.ai.internal.longOrNull
-import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
+import com.mrl.pixiv.common.ai.internal.resolveOpenAiApiUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
@@ -185,15 +185,11 @@ class OpenAiTextClient(
     }
 
     internal fun openAiUrl(endpoint: String, apiType: OpenAiApiType): String {
-        val base = normalizeBaseUrl(endpoint)
-        if (base.endsWith("/responses") || base.endsWith("/chat/completions")) return base
-
         val route = when (apiType) {
             OpenAiApiType.CHAT_COMPLETIONS -> "chat/completions"
             OpenAiApiType.RESPONSES -> "responses"
         }
-
-        return if (base.endsWith("/v1")) "$base/$route" else "$base/v1/$route"
+        return resolveOpenAiApiUrl(endpoint, route)
     }
 
     internal fun buildChatCompletionsBody(request: AiTextRequest): JsonObject {

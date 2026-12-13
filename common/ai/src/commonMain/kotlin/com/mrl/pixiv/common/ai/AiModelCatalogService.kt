@@ -3,7 +3,9 @@ package com.mrl.pixiv.common.ai
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
-import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
+import com.mrl.pixiv.common.ai.internal.resolveClaudeApiUrl
+import com.mrl.pixiv.common.ai.internal.resolveGeminiVersionedBaseUrl
+import com.mrl.pixiv.common.ai.internal.resolveOpenAiApiUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -113,23 +115,19 @@ private fun JsonObject.nextModelPageCursor(provider: AiProvider): String? = when
         ?.takeIf(String::isNotBlank)
 }
 
-private fun modelCatalogUrl(
+internal fun modelCatalogUrl(
     provider: AiProvider,
     endpoint: String,
-): String {
-    val base = normalizeBaseUrl(endpoint)
-    if (base.endsWith(MODELS_PATH)) return base
-
-    val version = when (provider) {
-        AiProvider.OPENAI,
-        AiProvider.CLAUDE -> V1_PATH
-
-        AiProvider.GEMINI -> V1_BETA_PATH
-    }
-    return if (base.endsWith(version)) {
-        "$base$MODELS_PATH"
-    } else {
-        "$base$version$MODELS_PATH"
+): String = when (provider) {
+    AiProvider.OPENAI -> resolveOpenAiApiUrl(endpoint, "models")
+    AiProvider.CLAUDE -> resolveClaudeApiUrl(endpoint, "models")
+    AiProvider.GEMINI -> {
+        val normalized = requireValidAiEndpoint(endpoint)
+        if (normalized.endsWith(MODELS_PATH)) {
+            normalized
+        } else {
+            "${resolveGeminiVersionedBaseUrl(normalized)}$MODELS_PATH"
+        }
     }
 }
 
@@ -171,8 +169,6 @@ private const val MODELS_KEY = "models"
 private const val ID_KEY = "id"
 private const val NAME_KEY = "name"
 private const val MODELS_PATH = "/models"
-private const val V1_PATH = "/v1"
-private const val V1_BETA_PATH = "/v1beta"
 private const val GEMINI_MODEL_PREFIX = "models/"
 private const val CLAUDE_API_KEY_HEADER = "x-api-key"
 private const val CLAUDE_VERSION_HEADER = "anthropic-version"
