@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">Yerel OCR kullanılamıyor. Yapay zekâ çeviri ayarlarında model durumunu kontrol edin.</string>
     <string name="manga_error_page_not_cached">Bu görsel çevrimdışı kullanılamıyor. İnternete bağlıyken bu sayfanın orijinal görselini açıp tekrar deneyin.</string>
     <string name="local_models_group_title">Manga metni tanıma modelleri</string>
-    <string name="local_models_runtime_label">Çalışma zamanı: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Hazır</string>
     <string name="local_models_status_unavailable">Henüz indirilemiyor</string>
     <string name="local_models_status_not_installed">Yüklü değil</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">Yükleme başarısız. Bağlantıyı, model paketini ve boş alanı kontrol edip tekrar deneyin.</string>
     <string name="local_models_confirm_delete">%1$s silinsin mi?</string>
     <string name="local_models_release_sources">Modeller GitHub Releases üzerinden, OCR sözlüğü ise Hugging Face üzerinden indirilir. Tam yerel paketler çevrimdışı içe aktarılabilir.</string>
+    <string name="local_models_system_builtin">Sistemde yerleşik</string>
+    <string name="local_models_tap_for_details_hint">Ayrıntıları görmek, yerel paket içe aktarmak veya silmek için modele dokunun.</string>
+    <string name="local_models_detail_variant">Sürüm</string>
+    <string name="local_models_detail_size">Boyut</string>
+    <string name="local_models_detail_license">Lisans</string>
+    <string name="local_models_detail_file">Paket dosyası</string>
+    <string name="local_models_detail_runtime">Çalışma zamanı</string>
+    <string name="local_models_status_downloading">İndiriliyor</string>
 </resources>

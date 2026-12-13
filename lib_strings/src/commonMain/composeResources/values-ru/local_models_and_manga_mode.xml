@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно. Проверьте модели в настройках ИИ-перевода.</string>
     <string name="manga_error_page_not_cached">Изображение недоступно офлайн. Откройте оригинал этой страницы при подключении к интернету и повторите попытку.</string>
     <string name="local_models_group_title">Распознавание текста манги</string>
-    <string name="local_models_runtime_label">Движок: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Готово</string>
     <string name="local_models_status_unavailable">Загрузка пока недоступна</string>
     <string name="local_models_status_not_installed">Не установлено</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">Установка не удалась. Проверьте подключение, файл модели и свободное место, затем повторите попытку.</string>
     <string name="local_models_confirm_delete">Удалить %1$s?</string>
     <string name="local_models_release_sources">Модели загружаются из GitHub Releases, словарь OCR — с Hugging Face. Полные локальные пакеты можно импортировать без интернета.</string>
+    <string name="local_models_system_builtin">Встроен в систему</string>
+    <string name="local_models_tap_for_details_hint">Нажмите на модель, чтобы посмотреть подробности, импортировать локальный пакет или удалить её.</string>
+    <string name="local_models_detail_variant">Вариант</string>
+    <string name="local_models_detail_size">Размер</string>
+    <string name="local_models_detail_license">Лицензия</string>
+    <string name="local_models_detail_file">Файл пакета</string>
+    <string name="local_models_detail_runtime">Движок</string>
+    <string name="local_models_status_downloading">Загрузка</string>
 </resources>

@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">डिवाइस पर OCR उपलब्ध नहीं है। AI अनुवाद की सेटिंग में मॉडल की स्थिति जाँचें।</string>
     <string name="manga_error_page_not_cached">यह इमेज ऑफ़लाइन उपलब्ध नहीं है। इंटरनेट से कनेक्ट करके इस पेज की मूल इमेज खोलें और फिर से कोशिश करें।</string>
     <string name="local_models_group_title">मंगा टेक्स्ट पहचान मॉडल</string>
-    <string name="local_models_runtime_label">रनटाइम: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">तैयार</string>
     <string name="local_models_status_unavailable">डाउनलोड अभी उपलब्ध नहीं है</string>
     <string name="local_models_status_not_installed">इंस्टॉल नहीं है</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">इंस्टॉल नहीं हुआ। कनेक्शन, मॉडल पैकेज और खाली जगह की जाँच करके फिर से कोशिश करें।</string>
     <string name="local_models_confirm_delete">%1$s हटाएँ?</string>
     <string name="local_models_release_sources">मॉडल पैकेज GitHub Releases से और OCR की शब्दावली Hugging Face से डाउनलोड होती है। पूरे स्थानीय पैकेज ऑफ़लाइन इंपोर्ट किए जा सकते हैं।</string>
+    <string name="local_models_system_builtin">सिस्टम में अंतर्निहित</string>
+    <string name="local_models_tap_for_details_hint">विवरण देखने, स्थानीय पैकेज इंपोर्ट करने या हटाने के लिए मॉडल पर टैप करें।</string>
+    <string name="local_models_detail_variant">संस्करण</string>
+    <string name="local_models_detail_size">आकार</string>
+    <string name="local_models_detail_license">लाइसेंस</string>
+    <string name="local_models_detail_file">पैकेज फ़ाइल</string>
+    <string name="local_models_detail_runtime">रनटाइम</string>
+    <string name="local_models_status_downloading">डाउनलोड हो रहा है</string>
 </resources>

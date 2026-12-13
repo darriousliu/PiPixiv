@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">端末でOCRを使用できません。AI翻訳設定でモデルの状態を確認してください。</string>
     <string name="manga_error_page_not_cached">端末に画像がありません。オンラインでこのページの原寸画像を開いてから、もう一度お試しください。</string>
     <string name="local_models_group_title">漫画の文字認識モデル</string>
-    <string name="local_models_runtime_label">現在のランタイム：%1$s（v%2$s）</string>
     <string name="local_models_status_installed">準備完了</string>
     <string name="local_models_status_unavailable">現在ダウンロードできません</string>
     <string name="local_models_status_not_installed">未インストール</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">インストールできません。ネットワーク、モデルファイル、空き容量を確認して再試行してください。</string>
     <string name="local_models_confirm_delete">%1$sを削除しますか？</string>
     <string name="local_models_release_sources">モデルはGitHub Releases、OCR語彙ファイルはHugging Faceから取得します。完全版のローカルパッケージはオフラインで読み込めます。</string>
+    <string name="local_models_system_builtin">システム内蔵</string>
+    <string name="local_models_tap_for_details_hint">モデルをタップすると詳細の確認、オフライン読み込み、削除ができます。</string>
+    <string name="local_models_detail_variant">仕様</string>
+    <string name="local_models_detail_size">サイズ</string>
+    <string name="local_models_detail_license">ライセンス</string>
+    <string name="local_models_detail_file">パッケージファイル</string>
+    <string name="local_models_detail_runtime">ランタイム</string>
+    <string name="local_models_status_downloading">ダウンロード中</string>
 </resources>

@@ -51,6 +51,8 @@ data class LocalModelSpec(
     val id: String,
     val kind: LocalModelKind,
     val displayName: String,
+    /** 模型架构或量化规格标签（如 `RT-DETRv2 S`、`INT8`），用于独立徽章或详情展示。 */
+    val variant: String = "",
     val version: String,
     val runtimeFormat: LocalModelRuntimeFormat,
     /** 运行该模型所需的最低客户端端侧运行时版本（避免精简 ORT 算子不兼容崩溃）。 */
