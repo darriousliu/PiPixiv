@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">Yerel çeviri depolama alanını, yapay zeka kullanımını ve temizleme seçeneklerini görüntüle</string>
     <string name="ai_translation_data_entry_summary">%1$d çeviri · %2$s · %3$s token</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d çeviri · %2$s · %3$d istek</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d manga sayfası · %2$s · %3$s token</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d manga sayfası · %2$s · %3$d istek</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d roman · %2$d manga sayfası · %3$s · %4$s token</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d roman · %2$d manga sayfası · %3$s · %4$d istek</string>
     <string name="ai_translation_data_storage_entry_empty">Yerel çeviri önbelleği yok</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d çeviri · yakl. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d manga sayfası · yakl. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d roman · %2$d manga sayfası · yakl. %3$s</string>
 
     <string name="ai_data_local_section">Yerel çeviri verileri</string>
     <string name="ai_data_cached_translations_label">Kayıtlı çeviriler</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">yakl. %1$s · %2$s kar.</string>
     <string name="ai_data_cached_translations_detail_multilang">yakl. %1$s · %2$d dil · %3$s kar.</string>
+    <string name="ai_data_manga_translations_label">Manga çevirileri</string>
+    <string name="ai_data_manga_translations_value">%1$d sayfa</string>
+    <string name="ai_data_manga_translations_detail">%1$d eser · yakl. %2$s</string>
+    <string name="ai_data_manga_translations_empty">Manga çeviri önbelleği yok</string>
     <string name="ai_data_drafts_label">Taslaklar</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d parça · yakl. %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">Tüm yerel çeviriler silinsin mi?</string>
     <string name="ai_data_delete_all_translations_confirm_message">%1$d kayıtlı çeviri ve %2$d taslak parçası (yakl. %3$s) kalıcı olarak silinecek. Sonra oku listesindeki hazır öğeler otomatik yeniden çevrilmeden Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">Etkin görevler durdurulup arka plan kuyruğu duraklatıldıktan sonra %1$d kayıtlı çeviri ve %2$d taslak parçası (yakl. %3$s) kalıcı olarak silinecek. Hazır öğeler Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">%1$d roman çevirisi, %2$d manga sayfası ve %3$d taslak parçası (yakl. %4$s) kalıcı olarak silinecek. Sonra oku listesindeki hazır öğeler otomatik yeniden çevrilmeden Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">Etkin görevler durdurulup arka plan kuyruğu duraklatıldıktan sonra %1$d roman çevirisi, %2$d manga sayfası ve %3$d taslak parçası (yakl. %4$s) kalıcı olarak silinecek. Hazır öğeler Kaydedildi durumuna dönecek. Sözlükler ve istatistikler korunacak.</string>
     <string name="ai_data_delete_all_translations_confirm_button">Tümünü sil</string>
     <string name="ai_data_delete_all_translations_done">Tüm yerel çeviriler silindi</string>
 </resources>

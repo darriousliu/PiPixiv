@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">Consulter le stockage local, les statistiques IA et les options de nettoyage</string>
     <string name="ai_translation_data_entry_summary">%1$d traductions · %2$s · %3$s jetons</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d traductions · %2$s · %3$d requêtes</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d pages manga · %2$s · %3$s jetons</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d pages manga · %2$s · %3$d requêtes</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d romans · %2$d pages manga · %3$s · %4$s jetons</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d romans · %2$d pages manga · %3$s · %4$d requêtes</string>
     <string name="ai_translation_data_storage_entry_empty">Aucun cache de traduction local</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d traductions · env. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d pages manga · env. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d romans · %2$d pages manga · env. %3$s</string>
 
     <string name="ai_data_local_section">Données de traduction locales</string>
     <string name="ai_data_cached_translations_label">Traductions enregistrées</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">env. %1$s · %2$s car.</string>
     <string name="ai_data_cached_translations_detail_multilang">env. %1$s · %2$d langues · %3$s car.</string>
+    <string name="ai_data_manga_translations_label">Traductions manga</string>
+    <string name="ai_data_manga_translations_value">%1$d pages</string>
+    <string name="ai_data_manga_translations_detail">%1$d œuvres · env. %2$s</string>
+    <string name="ai_data_manga_translations_empty">Aucun cache manga</string>
     <string name="ai_data_drafts_label">Brouillons</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d segments · env. %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">Supprimer toutes les traductions locales ?</string>
     <string name="ai_data_delete_all_translations_confirm_message">Cela supprimera définitivement %1$d traductions enregistrées et %2$d segments de brouillon (env. %3$s). Les éléments prêts de « À lire plus tard » repasseront à « Enregistré » sans retraduction automatique. Les glossaires et statistiques IA seront conservés.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">Les tâches actives seront arrêtées et la file mise en pause avant de supprimer définitivement %1$d traductions enregistrées et %2$d segments de brouillon (env. %3$s). Les éléments prêts repasseront à « Enregistré ». Les glossaires et statistiques IA seront conservés.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">Cela supprimera définitivement %1$d traductions de romans, %2$d pages manga et %3$d segments de brouillon (env. %4$s). Les éléments prêts de « À lire plus tard » repasseront à « Enregistré » sans retraduction automatique. Les glossaires et statistiques IA seront conservés.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">Les tâches actives seront arrêtées et la file mise en pause avant de supprimer définitivement %1$d traductions de romans, %2$d pages manga et %3$d segments de brouillon (env. %4$s). Les éléments prêts repasseront à « Enregistré ». Les glossaires et statistiques IA seront conservés.</string>
     <string name="ai_data_delete_all_translations_confirm_button">Tout supprimer</string>
     <string name="ai_data_delete_all_translations_done">Toutes les traductions locales ont été supprimées</string>
 </resources>

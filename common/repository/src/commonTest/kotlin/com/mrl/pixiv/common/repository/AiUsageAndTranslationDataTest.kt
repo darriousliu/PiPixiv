@@ -8,6 +8,7 @@ import com.mrl.pixiv.common.ai.provider.AiTextStreamEvent
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaTranslationStorageSummary
 import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
 import com.mrl.pixiv.common.datasource.local.entity.AiUsageStatsEntity
 import kotlinx.coroutines.CompletableDeferred
@@ -206,6 +207,23 @@ class AiUsageAndTranslationDataTest {
         assertTrue(translationRepo.getChunkDrafts(2L, "zh-CN").isEmpty())
         assertEquals(0, dao.observeTranslationStorageSummary().first().translationCount)
         assertEquals(0, dao.observeChunkStorageSummary().first().chunkCount)
+    }
+
+    @Test
+    fun snapshotCountsMangaCacheAsDeletableAndIncludesBytes() {
+        val mangaOnly = AiTranslationDataSnapshot(
+            mangaTranslations = MangaTranslationStorageSummary(
+                pageCount = 5,
+                distinctIllustCount = 2,
+                approxBytes = 12_345L,
+            ),
+        )
+        assertTrue(mangaOnly.hasDeletableTranslations)
+        assertEquals(12_345L, mangaOnly.totalTranslationBytes)
+
+        val empty = AiTranslationDataSnapshot()
+        assertFalse(empty.hasDeletableTranslations)
+        assertEquals(0L, empty.totalTranslationBytes)
     }
 }
 

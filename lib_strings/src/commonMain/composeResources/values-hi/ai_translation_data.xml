@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">स्थानीय अनुवाद संग्रहण, AI उपयोग आँकड़े और सफ़ाई विकल्प देखें</string>
     <string name="ai_translation_data_entry_summary">%1$d अनुवाद · %2$s · %3$s टोकन</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d अनुवाद · %2$s · %3$d अनुरोध</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d मंगा पृष्ठ · %2$s · %3$s टोकन</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d मंगा पृष्ठ · %2$s · %3$d अनुरोध</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d उपन्यास · %2$d मंगा पृष्ठ · %3$s · %4$s टोकन</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d उपन्यास · %2$d मंगा पृष्ठ · %3$s · %4$d अनुरोध</string>
     <string name="ai_translation_data_storage_entry_empty">कोई स्थानीय अनुवाद कैश नहीं</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d अनुवाद · लगभग %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d मंगा पृष्ठ · लगभग %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d उपन्यास · %2$d मंगा पृष्ठ · लगभग %3$s</string>
 
     <string name="ai_data_local_section">स्थानीय अनुवाद डेटा</string>
     <string name="ai_data_cached_translations_label">सहेजे गए अनुवाद</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">लगभग %1$s · %2$s अक्षर</string>
     <string name="ai_data_cached_translations_detail_multilang">लगभग %1$s · %2$d भाषाएँ · %3$s अक्षर</string>
+    <string name="ai_data_manga_translations_label">मंगा अनुवाद</string>
+    <string name="ai_data_manga_translations_value">%1$d पृष्ठ</string>
+    <string name="ai_data_manga_translations_detail">%1$d रचनाएँ · लगभग %2$s</string>
+    <string name="ai_data_manga_translations_empty">कोई मंगा अनुवाद कैश नहीं</string>
     <string name="ai_data_drafts_label">अधूरे ड्राफ़्ट</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d खंड · लगभग %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">सभी स्थानीय अनुवाद हटाएँ?</string>
     <string name="ai_data_delete_all_translations_confirm_message">%1$d सहेजे गए अनुवाद और %2$d ड्राफ़्ट खंड (लगभग %3$s) स्थायी रूप से हटाए जाएँगे। बाद में पढ़ें के तैयार आइटम स्वचालित पुनर्अनुवाद के बिना सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">सक्रिय कार्य रोके जाएँगे और पृष्ठभूमि कतार विराम होगी, फिर %1$d सहेजे गए अनुवाद और %2$d ड्राफ़्ट खंड (लगभग %3$s) स्थायी रूप से हटाए जाएँगे। तैयार आइटम सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">%1$d उपन्यास अनुवाद, %2$d मंगा पृष्ठ और %3$d ड्राफ़्ट खंड (लगभग %4$s) स्थायी रूप से हटाए जाएँगे। बाद में पढ़ें के तैयार आइटम स्वचालित पुनर्अनुवाद के बिना सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">सक्रिय कार्य रोके जाएँगे और पृष्ठभूमि कतार विराम होगी, फिर %1$d उपन्यास अनुवाद, %2$d मंगा पृष्ठ और %3$d ड्राफ़्ट खंड (लगभग %4$s) स्थायी रूप से हटाए जाएँगे। तैयार आइटम सहेजे गए स्थिति में लौट जाएँगे। शब्दावली और AI आँकड़े सुरक्षित रहेंगे।</string>
     <string name="ai_data_delete_all_translations_confirm_button">सभी हटाएँ</string>
     <string name="ai_data_delete_all_translations_done">सभी स्थानीय अनुवाद हटा दिए गए</string>
 </resources>

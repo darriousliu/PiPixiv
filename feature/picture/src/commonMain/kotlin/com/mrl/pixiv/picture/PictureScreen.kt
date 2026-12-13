@@ -1242,6 +1242,9 @@ internal fun PictureScreen(
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(prefetchEnabled = enabled)
                     )
+                    if (!enabled) {
+                        mangaCoordinator?.cancelPrefetchTasks()
+                    }
                 },
                 onChangePrefetchCount = { count ->
                     SettingRepository.setMangaTranslationSettings(
@@ -1262,6 +1265,9 @@ internal fun PictureScreen(
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(preferredMode = mode)
                     )
+                    if (mode != mangaSettings.preferredMode) {
+                        mangaCoordinator?.cancelPrefetchTasks()
+                    }
                 },
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(

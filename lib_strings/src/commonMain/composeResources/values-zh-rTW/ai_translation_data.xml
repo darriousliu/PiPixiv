@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">檢視本機譯文儲存、AI 用量統計與清理選項</string>
     <string name="ai_translation_data_entry_summary">%1$d 篇譯文 · %2$s · %3$s Token</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d 篇譯文 · %2$s · %3$d 次請求</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d 頁漫畫譯文 · %2$s · %3$s Token</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d 頁漫畫譯文 · %2$s · %3$d 次請求</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d 篇小說 · %2$d 頁漫畫 · %3$s · %4$s Token</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d 篇小說 · %2$d 頁漫畫 · %3$s · %4$d 次請求</string>
     <string name="ai_translation_data_storage_entry_empty">尚無本機譯文快取</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d 篇譯文 · 約 %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d 頁漫畫譯文 · 約 %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d 篇小說 · %2$d 頁漫畫 · 約 %3$s</string>
 
     <string name="ai_data_local_section">本機翻譯資料</string>
     <string name="ai_data_cached_translations_label">已儲存譯文</string>
     <string name="ai_data_cached_translations_value">%1$d 篇</string>
     <string name="ai_data_cached_translations_detail">約 %1$s · %2$s 字</string>
     <string name="ai_data_cached_translations_detail_multilang">約 %1$s · %2$d 種語言 · %3$s 字</string>
+    <string name="ai_data_manga_translations_label">漫畫譯文</string>
+    <string name="ai_data_manga_translations_value">%1$d 頁</string>
+    <string name="ai_data_manga_translations_detail">%1$d 部作品 · 約 %2$s</string>
+    <string name="ai_data_manga_translations_empty">尚無漫畫譯文快取</string>
     <string name="ai_data_drafts_label">斷點草稿</string>
     <string name="ai_data_drafts_value">%1$d 篇</string>
     <string name="ai_data_drafts_detail">%1$d 個分片 · 約 %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">刪除所有本機譯文？</string>
     <string name="ai_data_delete_all_translations_confirm_message">將永久刪除本機 %1$d 篇已儲存譯文與 %2$d 個草稿分片（約 %3$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」，不會自動重譯；術語表與 AI 用量統計將保留。</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">目前有進行中的翻譯任務，刪除前會先停止所有任務並暫停背景佇列，隨後永久刪除 %1$d 篇已儲存譯文與 %2$d 個草稿分片（約 %3$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」；術語表與 AI 用量統計將保留。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">將永久刪除本機 %1$d 篇小說譯文、%2$d 頁漫畫譯文與 %3$d 個草稿分片（約 %4$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」，不會自動重譯；術語表與 AI 用量統計將保留。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">目前有進行中的翻譯任務，刪除前會先停止所有任務並暫停背景佇列，隨後永久刪除 %1$d 篇小說譯文、%2$d 頁漫畫譯文與 %3$d 個草稿分片（約 %4$s）。稍後閱讀中「已就緒」的項目會恢復為「已儲存」；術語表與 AI 用量統計將保留。</string>
     <string name="ai_data_delete_all_translations_confirm_button">刪除全部譯文</string>
     <string name="ai_data_delete_all_translations_done">已刪除全部本機譯文</string>
 </resources>
