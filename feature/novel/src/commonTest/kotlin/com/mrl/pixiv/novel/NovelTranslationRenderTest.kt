@@ -572,9 +572,35 @@ class NovelTranslationRenderTest {
                 totalChunks = 3,
                 reason = NovelTranslationInterruptReason.FAILED,
                 failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+                configFingerprint = "fp-old",
             )
         )
         assertEquals(NovelTranslationFailureKind.CONTENT_FILTERED, presentation.failureKind)
         assertFalse(NovelState(translationPresentation = presentation).showsTranslationSlices)
+
+        // 配置未变时保持拦截态；切换模型/配置后，零草稿回到 Idle，有草稿清除拦截标记恢复继续翻译。
+        assertEquals(presentation, presentation.clearStaleContentFilteredForConfig("fp-old"))
+        assertEquals(
+            NovelTranslationPresentation.Idle,
+            presentation.clearStaleContentFilteredForConfig("fp-new"),
+        )
+
+        val partialRefusal = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(
+                prefixChunks = 1,
+                draftChunks = 1,
+                totalChunks = 3,
+                reason = NovelTranslationInterruptReason.FAILED,
+                failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+                configFingerprint = "fp-old",
+            )
+        )
+        val recovered = assertIs<NovelTranslationPresentation.Interrupted>(
+            partialRefusal.clearStaleContentFilteredForConfig("fp-new")
+        )
+        assertEquals(null, recovered.failureKind)
+        assertEquals(1, recovered.prefixChunks)
+        assertEquals(1, recovered.draftChunks)
+        assertEquals("fp-new", recovered.configFingerprint)
     }
 }

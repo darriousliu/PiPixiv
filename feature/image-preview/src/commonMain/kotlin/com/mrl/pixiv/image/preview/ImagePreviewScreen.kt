@@ -312,7 +312,6 @@ private fun ArtworkMangaImagePreview(
     }
     var showListPanel by rememberSaveable(previewContext.illustId) { mutableStateOf(false) }
     var showOptionsSheet by rememberSaveable(previewContext.illustId) { mutableStateOf(false) }
-    var dismissedLongStripPage by remember(previewContext.illustId) { mutableStateOf<Int?>(null) }
     var highlightedBlockId by remember(currentArtworkPageIndex) { mutableStateOf<Int?>(null) }
     val peekedBlocksByPage = remember(previewContext.illustId) {
         mutableStateMapOf<Int, Set<Int>>()
@@ -387,13 +386,17 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    // 若翻译结果需要列表面板回退（如探针未达标、坐标异常或超长条图），自动切入列表模式并打开面板。
-    LaunchedEffect(currentPageState) {
-        if (currentPageState is MangaPageTranslationState.Translated && !currentPageState.fromCache) {
-            if (currentPageState.payload.blocks.isEmpty()) {
+    val latestArtworkPageIndex by rememberUpdatedState(currentArtworkPageIndex)
+
+    // 仅消费一次性在线翻译完成事件，避免翻页、进全屏或返回页面时重复弹无文字提示或强行展开列表面板。
+    LaunchedEffect(coordinator, previewContext.illustId, targetLanguage) {
+        coordinator.completionEvents.collect { event ->
+            if (event.illustId != previewContext.illustId || event.targetLanguage != targetLanguage) return@collect
+            if (event.pageIndex != latestArtworkPageIndex) return@collect
+            if (event.isEmpty) {
                 ToastUtil.safeShortToast(RStrings.manga_no_text_detected)
             }
-            if (currentPageState.payload.displayHint == MangaDisplayHint.LIST_PANEL) {
+            if (event.displayHint == MangaDisplayHint.LIST_PANEL) {
                 viewMode = MangaViewMode.LIST
                 showListPanel = true
             }
@@ -417,7 +420,6 @@ private fun ArtworkMangaImagePreview(
     }
 
     // 仅消费一次性失败事件，避免从 AI 设置页返回或切回当前页时重放旧错误提示。
-    val latestArtworkPageIndex by rememberUpdatedState(currentArtworkPageIndex)
     LaunchedEffect(coordinator, previewContext.illustId, targetLanguage) {
         coordinator.failureEvents.collect { event ->
             if (event.illustId != previewContext.illustId || event.targetLanguage != targetLanguage) return@collect
@@ -435,7 +437,6 @@ private fun ArtworkMangaImagePreview(
             showOptionsSheet = true
             return
         }
-        dismissedLongStripPage = null
         coordinator.translatePage(
             illustId = previewContext.illustId,
             pageIndex = currentArtworkPageIndex,
@@ -879,18 +880,17 @@ private fun ArtworkMangaImagePreview(
     }
 
     val longStripConfirmation = currentPageState as? MangaPageTranslationState.LongStripConfirmation
-    if (longStripConfirmation != null &&
-        dismissedLongStripPage != currentArtworkPageIndex
-    ) {
+    if (longStripConfirmation != null) {
         MangaLongStripDialog(
             onConfirmListOnly = {
+                coordinator.dismissLongStripConfirmation(currentPageKey)
                 triggerTranslateCurrent(
                     forceRefresh = longStripConfirmation.forceRefresh,
                     allowLongStripListOnly = true,
                 )
             },
             onDismiss = {
-                dismissedLongStripPage = currentArtworkPageIndex
+                coordinator.dismissLongStripConfirmation(currentPageKey)
             },
         )
     }

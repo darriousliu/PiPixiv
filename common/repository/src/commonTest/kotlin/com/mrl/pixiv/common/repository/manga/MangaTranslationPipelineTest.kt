@@ -1487,6 +1487,132 @@ class MangaTranslationPipelineTest {
         returnCollector.cancel()
     }
 
+    @Test
+    fun longStripDismissalAndCompletionEventsDoNotReplay() = runTest {
+        val urlP0 = "https://i.pximg.net/img-original/img/2026/05/01/10/20/30/707_p0.png"
+        val urlP1 = "https://i.pximg.net/img-original/img/2026/05/01/10/20/30/707_p1.png"
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key-1",
+            model = "gpt-6-luna",
+        )
+        val switchedConfig = config.copy(model = "gpt-6.2-astra")
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val repo = MangaTranslationRepository(FakeMangaPageTranslationDao())
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    if (req.messages.last().content.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        AiTextResponse("""{"refused":false,"blocks":[]}""")
+                    }
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(800, 4000)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = repo,
+            settingsProvider = {
+                MangaTranslationSettings(
+                    prefetchEnabled = true,
+                    prefetchPageCount = 1,
+                    preferredMode = MangaTranslationMode.VLM,
+                )
+            },
+            scope = this,
+        )
+        val keyP0 = MangaPageTaskKey(707L, 0, "zh-CN")
+        val keyP1 = MangaPageTaskKey(707L, 1, "zh-CN")
+
+        // 1. 触发超长条漫确认弹窗后取消：必须直接清理协调器中的待确认态，避免切全屏或返回时重弹。
+        coordinator.translatePage(
+            illustId = keyP0.illustId,
+            pageIndex = keyP0.pageIndex,
+            imageUrl = urlP0,
+            targetLanguage = keyP0.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            allowLongStripListOnly = false,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertIs<MangaPageTranslationState.LongStripConfirmation>(coordinator.pageStates.value[keyP0])
+
+        coordinator.dismissLongStripConfirmation(keyP0)
+        assertNull(coordinator.pageStates.value[keyP0])
+
+        // 2. 确认改用列表模式并完成在线翻译：仅发出一次完成事件（isEmpty=true, LIST_PANEL）。
+        val completionEvents = mutableListOf<MangaPageCompletionEvent>()
+        val firstCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.completionEvents.collect { completionEvents.add(it) }
+        }
+        coordinator.translatePage(
+            illustId = keyP0.illustId,
+            pageIndex = keyP0.pageIndex,
+            imageUrl = urlP0,
+            targetLanguage = keyP0.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            allowLongStripListOnly = true,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        firstCollector.cancel()
+
+        assertEquals(1, completionEvents.size)
+        assertTrue(completionEvents.single().isEmpty)
+        assertEquals(MangaDisplayHint.LIST_PANEL, completionEvents.single().displayHint)
+        val translatedP0 = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[keyP0])
+
+        // 模拟切到全屏页或从其他页返回：新订阅者不应重放旧完成事件。
+        val reenteredEvents = mutableListOf<MangaPageCompletionEvent>()
+        val reenteredCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.completionEvents.collect { reenteredEvents.add(it) }
+        }
+        assertTrue(reenteredEvents.isEmpty())
+
+        // 3. 已译长条页点击重译触发确认弹窗后再取消：应还原此前译文而非丢失页面译文态。
+        coordinator.translatePage(
+            illustId = keyP0.illustId,
+            pageIndex = keyP0.pageIndex,
+            imageUrl = urlP0,
+            targetLanguage = keyP0.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            forceRefresh = true,
+            allowLongStripListOnly = false,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertIs<MangaPageTranslationState.LongStripConfirmation>(coordinator.pageStates.value[keyP0])
+        coordinator.dismissLongStripConfirmation(keyP0)
+        assertEquals(translatedP0, coordinator.pageStates.value[keyP0])
+
+        // 4. 未取消的待确认态在 AI 配置切换后触发 preloadCachedPages 时也应一并清理。
+        coordinator.translatePage(
+            illustId = keyP1.illustId,
+            pageIndex = keyP1.pageIndex,
+            imageUrl = urlP1,
+            targetLanguage = keyP1.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            allowLongStripListOnly = false,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertIs<MangaPageTranslationState.LongStripConfirmation>(coordinator.pageStates.value[keyP1])
+        coordinator.preloadCachedPages(707L, mapOf(0 to urlP0, 1 to urlP1), "zh-CN", switchedConfig)
+        assertNull(coordinator.pageStates.value[keyP1])
+        assertTrue(reenteredEvents.isEmpty())
+        reenteredCollector.cancel()
+    }
+
     private fun fakeClient(
         provider: AiProvider,
         handler: suspend (AiTextRequest) -> AiTextResponse,
