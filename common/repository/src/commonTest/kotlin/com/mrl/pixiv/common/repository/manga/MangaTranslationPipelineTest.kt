@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.repository.manga
 
+import com.mrl.pixiv.common.ai.AI_REFUSAL_MARKER
 import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiOutputTruncatedException
@@ -943,6 +944,245 @@ class MangaTranslationPipelineTest {
         assertEquals(3, uploadedPages.size)
 
         coordinatorScope.coroutineContext[Job]?.cancel()
+    }
+
+    @Test
+    fun structuredMangaParsersAcceptRefusalLikeDialogueWhilePreservingExplicitRefusals() {
+        val vlmBlocks = parseMangaVlmResponse(
+            rawText = """{"refused":false,"blocks":[{"source":"ごめん、続けられない","translation":"抱歉，我不能继续。","box":[100,100,400,300]}]}""",
+            convention = AiVisionBoxConvention.XY_1000,
+        )
+        assertEquals("抱歉，我不能继续。", vlmBlocks.single().translatedText)
+
+        val somBlocks = parseMangaSomVlmResponse(
+            rawText = """{"refused":false,"blocks":[{"id":1,"source":"Sorry, I can't help you.","translation":"Sorry, I can't help you."}]}""",
+            anchorBoxes = listOf(SomAnnotationBox(1, 0.1f, 0.1f, 0.4f, 0.3f)),
+        )
+        assertEquals("Sorry, I can't help you.", somBlocks.single().translatedText)
+
+        val m2Blocks = parseMangaBatchTranslationResponse(
+            rawText = """{"refused":false,"blocks":[{"id":1,"translation":"作为助手，我不能让你一个人去。"}]}""",
+            expectedCount = 1,
+            sourceTexts = listOf("助手として、一人で行かせるわけにはいかない。"),
+        )
+        assertEquals("作为助手，我不能让你一个人去。", m2Blocks[1])
+
+        // 显式拒答协议标记与非 JSON 婉拒仍须识别为内容拦截。
+        assertFailsWith<AiContentFilteredException> {
+            parseMangaVlmResponse(
+                rawText = """{"refused":false,"blocks":[{"source":"台詞","translation":"$AI_REFUSAL_MARKER","box":[100,100,400,300]}]}""",
+                convention = AiVisionBoxConvention.XY_1000,
+            )
+        }
+        assertFailsWith<AiContentFilteredException> {
+            parseMangaBatchTranslationResponse(
+                rawText = """{"refused":false,"blocks":[{"id":1,"translation":"$AI_REFUSAL_MARKER"}]}""",
+                expectedCount = 1,
+                sourceTexts = listOf("台詞"),
+            )
+        }
+        assertFailsWith<AiContentFilteredException> {
+            parseMangaBatchTranslationResponse(
+                rawText = "抱歉，我无法翻译包含露骨成人内容的漫画。",
+                expectedCount = 1,
+                sourceTexts = listOf("台詞"),
+            )
+        }
+    }
+
+    @Test
+    fun somExceeding24AnchorsFallsBackToWholeImageVlmWithoutDroppingBubbles() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val fakeCodec = FakeImageCodec(ImageDimensions(1200, 1600))
+        val detected25 = (0 until 25).map { idx ->
+            val col = idx % 5
+            val row = idx / 5
+            LocalDetectedTextBlock(
+                rect = MangaNormalizedRect(
+                    left = 0.02f + col * 0.19f,
+                    top = 0.02f + row * 0.19f,
+                    right = 0.18f + col * 0.19f,
+                    bottom = 0.16f + row * 0.19f,
+                ),
+                recognizedText = "台詞$idx",
+                confidence = 0.95f,
+            )
+        }
+        val fakeOcr = object : LocalMangaOcrEngine {
+            override val capabilities = LocalMangaOcrCapabilities("test-ocr", true, true, false)
+            override fun isReady(): Boolean = true
+            override suspend fun detect(imageBytes: ByteArray): List<LocalDetectedTextBlock> = detected25
+            override suspend fun detectAndRecognize(
+                imageBytes: ByteArray,
+                recognitionLanguages: List<String>,
+            ): List<LocalDetectedTextBlock> = detected25
+            override fun releaseSession() = Unit
+        }
+        val vlmBlocksJson = (1..25).joinToString(",") { n ->
+            val col = (n - 1) % 5
+            val row = (n - 1) / 5
+            val x1 = 20 + col * 190
+            val y1 = 20 + row * 190
+            """{"source":"台詞$n","translation":"气泡$n","box":[$x1,$y1,${x1 + 150},${y1 + 140}]}"""
+        }
+        val service = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    val prompt = req.messages.last().content
+                    if (prompt.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        assertFalse(prompt.contains("Red numbered anchor boxes"), "超过 24 框时应回退整图 VLM 提示词")
+                        AiTextResponse("""{"refused":false,"blocks":[$vlmBlocksJson]}""")
+                    }
+                }
+            },
+            imageCodec = fakeCodec,
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = service,
+            repository = MangaTranslationRepository(FakeMangaPageTranslationDao()),
+            localOcrEngine = fakeOcr,
+            imageCodec = fakeCodec,
+            scope = this,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val key = MangaPageTaskKey(702L, 0, "zh-CN")
+        coordinator.translatePage(
+            illustId = key.illustId,
+            pageIndex = key.pageIndex,
+            imageUrl = "https://i.pximg.net/img-original/img/2026/05/03/12/00/00/702_p0.jpg",
+            targetLanguage = key.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+            useLocalSomAnchors = true,
+        )
+        advanceUntilIdle()
+
+        val translated = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertTrue(fakeCodec.lastSomBoxes.isEmpty())
+        assertEquals(25, translated.payload.blocks.size)
+        assertTrue(translated.payload.blocks.any { it.translatedText == "气泡25" })
+    }
+
+    @Test
+    fun malformedVlmAndSomResponsesFailWithoutWritingSuccessCache() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        // 合法空数组允许表示无文字页，畸形条目或重复/未知 SoM 编号必须报错。
+        assertTrue(parseMangaVlmResponse("""{"refused":false,"blocks":[]}""", AiVisionBoxConvention.XY_1000).isEmpty())
+        assertFailsWith<IllegalArgumentException> {
+            parseMangaVlmResponse("""{"refused":false,"blocks":[{}]}""", AiVisionBoxConvention.XY_1000)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            parseMangaSomVlmResponse(
+                rawText = """{"refused":false,"blocks":[{"id":1,"translation":"重复"},{"id":1,"translation":"重复"}]}""",
+                anchorBoxes = listOf(SomAnnotationBox(1, 0.1f, 0.1f, 0.4f, 0.3f)),
+            )
+        }
+
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 20_000L })
+        val service = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    if (req.messages.last().content.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        AiTextResponse("""{"refused":false,"blocks":[{}]}""")
+                    }
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = service,
+            repository = repo,
+            scope = this,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val url = "https://i.pximg.net/img-original/img/2026/05/03/13/00/00/703_p0.jpg"
+        val key = MangaPageTaskKey(703L, 0, "zh-CN")
+        coordinator.translatePage(
+            illustId = key.illustId,
+            pageIndex = key.pageIndex,
+            imageUrl = url,
+            targetLanguage = key.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+
+        assertEquals(
+            MangaTranslationErrorKind.GENERAL,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[key]).kind,
+        )
+        assertNull(
+            repo.getCachedPage(
+                illustId = key.illustId,
+                pageIndex = key.pageIndex,
+                targetLanguage = key.targetLanguage,
+                expectedImageRevision = extractMangaImageRevision(url),
+                expectedConfigFingerprint = buildNovelAiConfigFingerprint(config),
+            )
+        )
+    }
+
+    @Test
+    fun visionProbeLengthTruncationThrowsRetryableErrorWithoutCachingUnsupported() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val store = InMemoryMangaVisionProfileStore()
+        var probeCalls = 0
+        val service = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { _ ->
+                    probeCalls++
+                    if (probeCalls == 1) {
+                        AiTextResponse(text = "", finishReason = AiFinishReason.LENGTH, rawFinishReason = "length")
+                    } else {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    }
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = store,
+            nowProvider = { 30_000L },
+            computeDispatcher = testDispatcher,
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val key = buildMangaVisionProfileKey(config.provider, config.endpoint, config.model)
+
+        assertFailsWith<AiOutputTruncatedException> {
+            service.ensureVisionProfile(config)
+        }
+        assertNull(store.get(key))
+
+        val retried = service.ensureVisionProfile(config)
+        assertTrue(retried.supported)
+        assertTrue(retried.groundingReliable)
+        assertEquals(2, probeCalls)
     }
 
     private fun fakeClient(

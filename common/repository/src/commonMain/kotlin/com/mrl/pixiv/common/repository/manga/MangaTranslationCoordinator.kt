@@ -531,14 +531,19 @@ class MangaTranslationCoordinator internal constructor(
                     readingDirection = readingDirection,
                     requireNonEmptyText = false,
                 )
-                detected.take(MAX_SOM_ANCHOR_BOXES).mapIndexed { index, block ->
-                    SomAnnotationBox(
-                        id = index + 1,
-                        left = block.rect.left,
-                        top = block.rect.top,
-                        right = block.rect.right,
-                        bottom = block.rect.bottom,
-                    )
+                if (detected.size > MAX_SOM_ANCHOR_BOXES) {
+                    // 锚框数量超过单页编号上限时回退整图 VLM 识别，避免截断导致剩余气泡静默漏译。
+                    emptyList()
+                } else {
+                    detected.mapIndexed { index, block ->
+                        SomAnnotationBox(
+                            id = index + 1,
+                            left = block.rect.left,
+                            top = block.rect.top,
+                            right = block.rect.right,
+                            bottom = block.rect.bottom,
+                        )
+                    }
                 }
             }.getOrElse { error ->
                 if (error is CancellationException) throw error
