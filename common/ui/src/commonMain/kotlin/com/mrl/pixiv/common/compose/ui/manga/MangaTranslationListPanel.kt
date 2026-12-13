@@ -175,6 +175,7 @@ fun MangaTranslationListContent(
                 itemsIndexed(
                     items = orderedBlocks,
                     key = { index, block -> "${block.id}_$index" },
+                    contentType = { _, block -> block.sourceText.isNotBlank() },
                 ) { index, block ->
                     val isSelected = highlightedBlockId == block.id
                     val shapes = ListItemDefaults.segmentedShapes(index, orderedBlocks.size)
