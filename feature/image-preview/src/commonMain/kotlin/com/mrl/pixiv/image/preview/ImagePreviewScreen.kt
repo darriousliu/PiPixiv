@@ -1,10 +1,8 @@
 package com.mrl.pixiv.image.preview
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +52,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -61,16 +62,21 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.dp
 import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import com.github.panpf.zoomimage.rememberCoilZoomState
+import com.github.panpf.zoomimage.zoom.ContinuousTransformType
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.navigationSharedImage
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.manga.MangaBatchConfirmDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaBatchProgressBanner
 import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
+import com.mrl.pixiv.common.compose.ui.manga.MangaOverlayRenderCache
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
 import com.mrl.pixiv.common.compose.ui.manga.findTappedMangaBlockId
+import com.mrl.pixiv.common.compose.ui.manga.rememberMangaOverlayRenderCache
 import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
@@ -179,16 +185,17 @@ private fun PlainImagePreviewContent(
         initialPage = safeInitialIndex,
         pageCount = { imageUrls.size }
     )
-    val pageLoadStates = remember(imageUrls) { mutableStateMapOf<Int, ImageLoadState>() }
     val dismissDistance = with(LocalDensity.current) { 120.dp.toPx() }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    val backgroundAlpha = (1f - abs(dragOffsetY) / (dismissDistance * 3f))
-        .coerceIn(0.45f, 1f)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = backgroundAlpha))
+            .drawBehind {
+                val backgroundAlpha = (1f - abs(dragOffsetY) / (dismissDistance * 3f))
+                    .coerceIn(0.45f, 1f)
+                drawRect(Color.Black.copy(alpha = backgroundAlpha))
+            }
             .pointerInput(onBack, dismissDistance) {
                 detectDragGestures(
                     onDragCancel = { dragOffsetY = 0f },
@@ -213,8 +220,9 @@ private fun PlainImagePreviewContent(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
+                key = { page -> "$page:${imageUrls[page]}" },
             ) { page ->
-                val loadState = pageLoadStates[page] ?: ImageLoadState.Loading
+                var loadState by remember(imageUrls[page]) { mutableStateOf(ImageLoadState.Loading) }
                 val transitionKey = sharedImage?.takeIf {
                     page == safeInitialIndex && page == pagerState.currentPage
                 }
@@ -226,9 +234,9 @@ private fun PlainImagePreviewContent(
                             .navigationSharedImage(transitionKey)
                             .fillMaxSize(),
                         contentScale = ContentScale.Fit,
-                        onLoading = { pageLoadStates[page] = ImageLoadState.Loading },
-                        onSuccess = { pageLoadStates[page] = ImageLoadState.Loaded },
-                        onError = { pageLoadStates[page] = ImageLoadState.Failed },
+                        onLoading = { loadState = ImageLoadState.Loading },
+                        onSuccess = { loadState = ImageLoadState.Loaded },
+                        onError = { loadState = ImageLoadState.Failed },
                     )
                     when (loadState) {
                         ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -272,9 +280,12 @@ private fun ArtworkMangaImagePreview(
     val mangaSettings = preference.mangaTranslationSettings
     val isLocalOcrAvailable by coordinator.localOcrAvailability.collectAsState(coordinator.isLocalOcrAvailable)
     val mangaMode = mangaSettings.availableMode(isLocalOcrAvailable)
-    val allPageStates by coordinator.pageStates.collectAsState()
-    val batchTasks by coordinator.batchTasks.collectAsState()
-    val currentBatchTask = batchTasks[previewContext.illustId]
+    val allPageStatesState = coordinator.pageStates.collectAsState()
+    val batchTasksState = coordinator.batchTasks.collectAsState()
+    val currentBatchTask by remember(batchTasksState, previewContext.illustId) {
+        computedStateOf { batchTasksState.value[previewContext.illustId] }
+    }
+    val overlayRenderCache = rememberMangaOverlayRenderCache(previewContext.illustId)
     val mangaImageBaker = remember {
         runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
     }
@@ -304,7 +315,9 @@ private fun ArtworkMangaImagePreview(
     )
     val currentArtworkPageIndex = pageIndices.getOrElse(pagerState.currentPage) { pagerState.currentPage }
     val currentPageKey = MangaPageTaskKey(previewContext.illustId, currentArtworkPageIndex, targetLanguage)
-    val currentPageState = allPageStates[currentPageKey] ?: MangaPageTranslationState.Idle
+    val currentPageState by remember(allPageStatesState, currentPageKey) {
+        computedStateOf { allPageStatesState.value[currentPageKey] ?: MangaPageTranslationState.Idle }
+    }
 
     var viewMode by rememberSaveable(previewContext.illustId) { mutableStateOf(MangaViewMode.OVERLAY) }
     var readingDirection by rememberSaveable(previewContext.illustId, previewContext.illustBookStyle) {
@@ -323,11 +336,8 @@ private fun ArtworkMangaImagePreview(
     var isExportingPng by remember(previewContext.illustId) { mutableStateOf(false) }
     var pendingExportPageIndex by remember(previewContext.illustId) { mutableStateOf<Int?>(null) }
 
-    val pageLoadStates = remember(imageUrls) { mutableStateMapOf<Int, ImageLoadState>() }
     val dismissDistance = with(LocalDensity.current) { 120.dp.toPx() }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    val backgroundAlpha = (1f - abs(dragOffsetY) / (dismissDistance * 3f))
-        .coerceIn(0.45f, 1f)
 
     // 预加载本地已有漫画译文缓存，并清理配置或本地识别就绪后已失效的旧失败状态。
     LaunchedEffect(previewContext.illustId, pageUrlsByIndex, targetLanguage, aiConfig, isLocalOcrAvailable) {
@@ -365,16 +375,15 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    // 打开选项面板或切换页码时刷新预译实际预计请求数。
-    LaunchedEffect(
-        showOptionsSheet,
-        currentArtworkPageIndex,
-        mangaSettings.safePrefetchPageCount,
-        allPageStates,
-        targetLanguage,
-        aiConfig,
-    ) {
-        if (showOptionsSheet && imageUrls.size > 1) {
+    // 仅在选项面板打开且多页时刷新预译预计请求数，避免平时翻页或后台翻译频繁重启空协程。
+    if (showOptionsSheet && imageUrls.size > 1) {
+        LaunchedEffect(
+            currentArtworkPageIndex,
+            mangaSettings.safePrefetchPageCount,
+            allPageStatesState.value,
+            targetLanguage,
+            aiConfig,
+        ) {
             estimatedPrefetchRequests = coordinator.estimatePrefetchPlan(
                 illustId = previewContext.illustId,
                 pageImageUrls = pageUrlsByIndex,
@@ -467,7 +476,7 @@ private fun ArtworkMangaImagePreview(
         val baker = mangaImageBaker ?: return
         val imageUrl = pageUrlsByIndex[pageIdx] ?: return
         val key = MangaPageTaskKey(previewContext.illustId, pageIdx, targetLanguage)
-        val translated = allPageStates[key] as? MangaPageTranslationState.Translated ?: return
+        val translated = allPageStatesState.value[key] as? MangaPageTranslationState.Translated ?: return
         val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload, readingDirection)
         if (blocks.none { it.rect?.isValid == true && it.translatedText.isNotBlank() }) {
             ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
@@ -545,14 +554,18 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    BoxWithConstraints(
+    val useSidePanel = currentPaneLayoutInfo().sizeClass.isWidthAtLeastExpanded
+    val showSideList = useSidePanel && showListPanel && currentTranslated != null
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = backgroundAlpha))
+            .drawBehind {
+                val backgroundAlpha = (1f - abs(dragOffsetY) / (dismissDistance * 3f))
+                    .coerceIn(0.45f, 1f)
+                drawRect(Color.Black.copy(alpha = backgroundAlpha))
+            }
     ) {
-        val useSidePanel = maxWidth >= 840.dp
-        val showSideList = useSidePanel && showListPanel && currentTranslated != null
-
         Row(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
@@ -582,73 +595,34 @@ private fun ArtworkMangaImagePreview(
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
+                        key = { page -> pageIndices.getOrElse(page) { page } },
                     ) { page ->
                         val artworkPageIdx = pageIndices.getOrElse(page) { page }
                         val pageKey = MangaPageTaskKey(previewContext.illustId, artworkPageIdx, targetLanguage)
-                        val pageState = allPageStates[pageKey] as? MangaPageTranslationState.Translated
-                        val orderedBlocks = remember(pageState?.payload, readingDirection) {
-                            pageState?.let {
-                                ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload, readingDirection)
-                            }.orEmpty()
-                        }
-                        val showOverlay = pageState != null &&
-                            pageState.payload.displayHint == MangaDisplayHint.OVERLAY &&
-                            viewMode == MangaViewMode.OVERLAY
-                        val peekedIds = peekedBlocksByPage[artworkPageIdx].orEmpty()
-                        val zoomState = rememberCoilZoomState()
-                        val loadState = pageLoadStates[page] ?: ImageLoadState.Loading
                         val transitionKey = sharedImage?.takeIf {
                             page == safeInitialIndex && page == pagerState.currentPage
                         }
-
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            CoilZoomAsyncImage(
-                                model = imageUrls[page],
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .navigationSharedImage(transitionKey)
-                                    .fillMaxSize(),
-                                contentScale = ContentScale.Fit,
-                                zoomState = zoomState,
-                                onLoading = { pageLoadStates[page] = ImageLoadState.Loading },
-                                onSuccess = { pageLoadStates[page] = ImageLoadState.Loaded },
-                                onError = { pageLoadStates[page] = ImageLoadState.Failed },
-                                onTap = { tapOffset ->
-                                    if (showOverlay && orderedBlocks.isNotEmpty()) {
-                                        val hitId = findTappedMangaBlockId(
-                                            blocks = orderedBlocks,
-                                            displayRect = zoomState.zoomable.contentDisplayRectF,
-                                            tapOffset = tapOffset,
-                                        )
-                                        if (hitId != null) {
-                                            val updated = if (hitId in peekedIds) peekedIds - hitId else peekedIds + hitId
-                                            peekedBlocksByPage[artworkPageIdx] = updated
-                                        }
-                                    }
-                                },
-                            )
-
-                            if (showOverlay && loadState == ImageLoadState.Loaded) {
-                                MangaTranslationOverlay(
-                                    blocks = orderedBlocks,
-                                    displayRectProvider = { zoomState.zoomable.contentDisplayRectF },
-                                    peekedBlockIds = peekedIds,
-                                    highlightedBlockId = if (page == pagerState.currentPage) highlightedBlockId else null,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            when (loadState) {
-                                ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                                ImageLoadState.Failed -> Icon(
-                                    imageVector = Icons.Rounded.ErrorOutline,
-                                    contentDescription = null,
-                                    modifier = Modifier.align(Alignment.Center),
-                                    tint = Color.White,
-                                )
-                                ImageLoadState.Loaded -> Unit
-                            }
-                        }
+                        MangaPreviewPageItem(
+                            imageUrl = imageUrls[page],
+                            pageKey = pageKey,
+                            allPageStatesState = allPageStatesState,
+                            readingDirection = readingDirection,
+                            viewMode = viewMode,
+                            transitionKey = transitionKey,
+                            overlayRenderCache = overlayRenderCache,
+                            peekedBlockIdsProvider = { peekedBlocksByPage[artworkPageIdx].orEmpty() },
+                            highlightedBlockIdProvider = {
+                                if (page == pagerState.currentPage) highlightedBlockId else null
+                            },
+                            onTogglePeekBlock = { hitId ->
+                                val currentPeeked = peekedBlocksByPage[artworkPageIdx].orEmpty()
+                                peekedBlocksByPage[artworkPageIdx] = if (hitId in currentPeeked) {
+                                    currentPeeked - hitId
+                                } else {
+                                    currentPeeked + hitId
+                                }
+                            },
+                        )
                     }
 
                     ImagePreviewTopBar(
@@ -687,9 +661,10 @@ private fun ArtworkMangaImagePreview(
                         },
                     )
 
-                    if (currentBatchTask != null && currentBatchTask.isRunning) {
+                    val batchTask = currentBatchTask
+                    if (batchTask != null && batchTask.isRunning) {
                         MangaBatchProgressBanner(
-                            batch = currentBatchTask,
+                            batch = batchTask,
                             onStop = { coordinator.cancelBatchTranslation(previewContext.illustId) },
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
@@ -1006,5 +981,91 @@ private fun ImagePreviewTopBar(
         }
         Spacer(modifier = Modifier.weight(1f))
         trailingActions?.invoke()
+    }
+}
+
+/**
+ * 全屏看图单页组件：将单页翻译状态订阅与图片加载态隔离在页内，避免翻页或后台预译牵连其他页重组。
+ */
+@Composable
+private fun MangaPreviewPageItem(
+    imageUrl: String,
+    pageKey: MangaPageTaskKey,
+    allPageStatesState: State<Map<MangaPageTaskKey, MangaPageTranslationState>>,
+    readingDirection: MangaReadingDirection,
+    viewMode: MangaViewMode,
+    transitionKey: PictureImageKey?,
+    overlayRenderCache: MangaOverlayRenderCache,
+    peekedBlockIdsProvider: () -> Set<Int>,
+    highlightedBlockIdProvider: () -> Int?,
+    onTogglePeekBlock: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pageState by remember(allPageStatesState, pageKey) {
+        computedStateOf { allPageStatesState.value[pageKey] as? MangaPageTranslationState.Translated }
+    }
+    val translated = pageState
+    val orderedBlocks = remember(translated?.payload, readingDirection) {
+        translated?.let {
+            ComicBubbleSurfaceAnalyzer.reorderBlocks(it.payload, readingDirection)
+        }.orEmpty()
+    }
+    val showOverlay = translated != null &&
+        translated.payload.displayHint == MangaDisplayHint.OVERLAY &&
+        viewMode == MangaViewMode.OVERLAY
+    val zoomState = rememberCoilZoomState()
+    var loadState by remember(imageUrl) { mutableStateOf(ImageLoadState.Loading) }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        CoilZoomAsyncImage(
+            model = imageUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .navigationSharedImage(transitionKey)
+                .fillMaxSize(),
+            contentScale = ContentScale.Fit,
+            zoomState = zoomState,
+            onLoading = { loadState = ImageLoadState.Loading },
+            onSuccess = { loadState = ImageLoadState.Loaded },
+            onError = { loadState = ImageLoadState.Failed },
+            onTap = { tapOffset ->
+                if (showOverlay && orderedBlocks.isNotEmpty()) {
+                    val hitId = findTappedMangaBlockId(
+                        blocks = orderedBlocks,
+                        displayRect = zoomState.zoomable.contentDisplayRectF,
+                        tapOffset = tapOffset,
+                    )
+                    if (hitId != null) {
+                        onTogglePeekBlock(hitId)
+                    }
+                }
+            },
+        )
+
+        if (showOverlay && loadState == ImageLoadState.Loaded) {
+            MangaTranslationOverlay(
+                blocks = orderedBlocks,
+                displayRectProvider = { zoomState.zoomable.contentDisplayRectF },
+                peekedBlockIdsProvider = peekedBlockIdsProvider,
+                modifier = Modifier.fillMaxSize(),
+                highlightedBlockIdProvider = highlightedBlockIdProvider,
+                isTransformingProvider = {
+                    zoomState.zoomable.continuousTransformType != ContinuousTransformType.NONE
+                },
+                renderCache = overlayRenderCache,
+                pageCacheKey = pageKey,
+            )
+        }
+
+        when (loadState) {
+            ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            ImageLoadState.Failed -> Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.Center),
+                tint = Color.White,
+            )
+            ImageLoadState.Loaded -> Unit
+        }
     }
 }
