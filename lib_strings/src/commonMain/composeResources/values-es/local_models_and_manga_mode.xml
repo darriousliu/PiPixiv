@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">El OCR local no está disponible. Consulta los modelos en los ajustes de traducción con IA.</string>
     <string name="manga_error_page_not_cached">Esta imagen no está disponible sin conexión. Abre la imagen original con conexión a Internet y vuelve a intentarlo.</string>
     <string name="local_models_group_title">Reconocimiento de manga</string>
-    <string name="local_models_runtime_label">Motor: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Listo</string>
     <string name="local_models_status_unavailable">Descarga aún no disponible</string>
     <string name="local_models_status_not_installed">Sin instalar</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">Error de instalación. Comprueba la conexión, el archivo del modelo y el espacio libre e inténtalo de nuevo.</string>
     <string name="local_models_confirm_delete">¿Eliminar %1$s?</string>
     <string name="local_models_release_sources">Los modelos provienen de GitHub Releases y el vocabulario OCR de Hugging Face. Puedes importar paquetes locales completos sin conexión.</string>
+    <string name="local_models_system_builtin">Integrado en el sistema</string>
+    <string name="local_models_tap_for_details_hint">Toca un modelo para ver detalles, importar un paquete local o eliminarlo.</string>
+    <string name="local_models_detail_variant">Variante</string>
+    <string name="local_models_detail_size">Tamaño</string>
+    <string name="local_models_detail_license">Licencia</string>
+    <string name="local_models_detail_file">Archivo del paquete</string>
+    <string name="local_models_detail_runtime">Motor</string>
+    <string name="local_models_status_downloading">Descargando</string>
 </resources>

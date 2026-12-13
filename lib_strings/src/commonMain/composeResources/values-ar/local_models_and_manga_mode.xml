@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">التعرّف المحلي على النصوص غير متاح. تحقّق من حالة النماذج في إعدادات الترجمة بالذكاء الاصطناعي.</string>
     <string name="manga_error_page_not_cached">هذه الصورة غير متاحة دون اتصال. افتح الصورة الأصلية لهذه الصفحة أثناء الاتصال بالإنترنت، ثم أعد المحاولة.</string>
     <string name="local_models_group_title">نماذج التعرف على نصوص المانغا</string>
-    <string name="local_models_runtime_label">المحرك: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">جاهز</string>
     <string name="local_models_status_unavailable">التنزيل غير متاح حاليًا</string>
     <string name="local_models_status_not_installed">غير مثبّت</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">تعذّر التثبيت. تحقق من الاتصال وحزمة النموذج والمساحة المتاحة ثم أعد المحاولة.</string>
     <string name="local_models_confirm_delete">هل تريد حذف %1$s؟</string>
     <string name="local_models_release_sources">تُنزَّل النماذج من GitHub Releases ومفردات التعرّف على النصوص من Hugging Face. يمكنك استيراد الحزم المحلية الكاملة دون اتصال.</string>
+    <string name="local_models_system_builtin">مدمج في النظام</string>
+    <string name="local_models_tap_for_details_hint">اضغط على أي نموذج لعرض التفاصيل أو استيراد حزمة محلية أو حذفه.</string>
+    <string name="local_models_detail_variant">الإصدار</string>
+    <string name="local_models_detail_size">الحجم</string>
+    <string name="local_models_detail_license">الترخيص</string>
+    <string name="local_models_detail_file">ملف الحزمة</string>
+    <string name="local_models_detail_runtime">المحرك</string>
+    <string name="local_models_status_downloading">جارٍ التنزيل</string>
 </resources>

@@ -457,13 +457,20 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
     val catalog = MangaModelCatalog.current
     val platform = if (coreMl) "coreml" else "ort"
 
-    fun spec(id: String, kind: LocalModelKind, title: String, component: String): LocalModelSpec {
+    fun spec(
+        id: String,
+        kind: LocalModelKind,
+        title: String,
+        variant: String,
+        component: String,
+    ): LocalModelSpec {
         val name = "manga-$component-$platform-v1.zip"
         val file = catalog.archives.getValue(name)
         return LocalModelSpec(
             id = id,
             kind = kind,
             displayName = title,
+            variant = variant,
             version = catalog.tag.removePrefix("v").ifEmpty { "1.0.0" },
             runtimeFormat = format,
             minRuntimeVersion = if (coreMl) "1.0.0" else "1.32.0",
@@ -477,16 +484,18 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
         )
     }
     items += spec(
-        LocalModelManager.MODEL_ID_COMIC_DETECTOR,
-        LocalModelKind.MANGA_DETECTOR,
-        if (coreMl) "Comic Text Detector · RT-DETRv2 R50" else "Comic Text Detector · RT-DETRv2 S",
-        "detector",
+        id = LocalModelManager.MODEL_ID_COMIC_DETECTOR,
+        kind = LocalModelKind.MANGA_DETECTOR,
+        title = "Comic Text Detector",
+        variant = if (coreMl) "RT-DETRv2 R50" else "RT-DETRv2 S",
+        component = "detector",
     )
     items += spec(
-        LocalModelManager.MODEL_ID_MANGA_OCR,
-        LocalModelKind.MANGA_OCR,
-        "Manga OCR · INT8",
-        "ocr",
+        id = LocalModelManager.MODEL_ID_MANGA_OCR,
+        kind = LocalModelKind.MANGA_OCR,
+        title = "Manga OCR",
+        variant = "INT8",
+        component = "ocr",
     )
     return items
 }

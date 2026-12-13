@@ -10,7 +10,6 @@
     <string name="manga_error_local_ocr_unavailable">Lokale OCR ist nicht verfügbar. Prüfe den Modellstatus in den Einstellungen für KI-Übersetzung.</string>
     <string name="manga_error_page_not_cached">Dieses Bild ist offline nicht verfügbar. Öffne das Original online und versuche es erneut.</string>
     <string name="local_models_group_title">Manga-Texterkennung</string>
-    <string name="local_models_runtime_label">Laufzeit: %1$s (v%2$s)</string>
     <string name="local_models_status_installed">Bereit</string>
     <string name="local_models_status_unavailable">Download noch nicht verfügbar</string>
     <string name="local_models_status_not_installed">Nicht installiert</string>
@@ -24,4 +23,12 @@
     <string name="local_models_status_failed">Installation fehlgeschlagen. Prüfe Verbindung, Modellpaket und freien Speicherplatz und versuche es erneut.</string>
     <string name="local_models_confirm_delete">%1$s löschen?</string>
     <string name="local_models_release_sources">Die Modelle stammen aus GitHub Releases, das OCR-Wörterbuch von Hugging Face. Vollständige lokale Pakete lassen sich offline importieren.</string>
+    <string name="local_models_system_builtin">Systemintegriert</string>
+    <string name="local_models_tap_for_details_hint">Tippe auf ein Modell, um Details anzuzeigen, ein lokales Paket zu importieren oder es zu löschen.</string>
+    <string name="local_models_detail_variant">Variante</string>
+    <string name="local_models_detail_size">Größe</string>
+    <string name="local_models_detail_license">Lizenz</string>
+    <string name="local_models_detail_file">Paketdatei</string>
+    <string name="local_models_detail_runtime">Laufzeit</string>
+    <string name="local_models_status_downloading">Wird heruntergeladen</string>
 </resources>
