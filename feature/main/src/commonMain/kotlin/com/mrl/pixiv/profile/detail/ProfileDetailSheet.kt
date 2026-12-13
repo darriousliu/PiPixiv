@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -70,8 +71,6 @@ import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.user.UserDetailResp
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
-import com.mrl.pixiv.common.icons.rounded.OpenInNew
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.allowRgb565
 import com.mrl.pixiv.strings.content_loading
@@ -402,7 +401,7 @@ private fun ProfileDetailRow(
             overlineContent = overline,
             trailingContent = {
                 val icon = if (action == ProfileFieldAction.LINK) {
-                    ProjectIcons.Rounded.OpenInNew
+                    Icons.Rounded.OpenInNew
                 } else {
                     Icons.Rounded.ContentCopy
                 }

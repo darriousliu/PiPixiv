@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -26,8 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.ui.ContentErrorState
-import com.mrl.pixiv.common.icons.Icons
-import com.mrl.pixiv.common.icons.rounded.Storage
 import com.mrl.pixiv.common.logs.AppLogStore
 import com.mrl.pixiv.common.repository.recovery.MigrationReason
 import com.mrl.pixiv.common.util.RStrings

@@ -1,5 +1,12 @@
 package com.mrl.pixiv.setting.block
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Comment
+import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.unfilled.Cloud
+import androidx.compose.material.icons.rounded.unfilled.Person
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,13 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
-import com.mrl.pixiv.common.icons.Icons
-import com.mrl.pixiv.common.icons.rounded.Book
-import com.mrl.pixiv.common.icons.rounded.Comment
-import com.mrl.pixiv.common.icons.rounded.Image
-import com.mrl.pixiv.common.icons.rounded.Tag
-import com.mrl.pixiv.common.icons.rounded.unfilled.Cloud
-import com.mrl.pixiv.common.icons.rounded.unfilled.Person
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -47,7 +47,7 @@ internal enum class BlockCategory(
     Novel(RStrings.block_novel, Icons.Rounded.Book, NavigationManager::navigateToBlockNovel),
     User(RStrings.block_user, Icons.Rounded.Person, NavigationManager::navigateToBlockUser),
     Tag(RStrings.block_tags, Icons.Rounded.Tag, NavigationManager::navigateToBlockTag),
-    Comment(RStrings.block_comments, Icons.Rounded.Comment, NavigationManager::navigateToBlockComments),
+    Comment(RStrings.block_comments, Icons.AutoMirrored.Rounded.Comment, NavigationManager::navigateToBlockComments),
 }
 
 @Composable

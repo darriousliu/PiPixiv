@@ -2,8 +2,8 @@ package com.mrl.pixiv.common.compose.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import com.mrl.pixiv.common.icons.Icons
-import com.mrl.pixiv.common.icons.rounded.OpenInNew
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

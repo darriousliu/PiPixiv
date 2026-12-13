@@ -12,9 +12,12 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.AlertDialog
@@ -52,9 +55,6 @@ import com.mrl.pixiv.common.ai.validateAiEndpoint
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
-import com.mrl.pixiv.common.icons.rounded.History
-import com.mrl.pixiv.common.icons.rounded.NetworkCheck
-import com.mrl.pixiv.common.icons.rounded.Storage
 import com.mrl.pixiv.common.repository.AiTranslationDataRepository
 import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -134,7 +134,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 
 @Composable
 fun AiTranslationSettingScreen(
@@ -281,7 +280,7 @@ internal fun AiTranslationSettingContent(
                 item {
                     SettingRow(
                         title = stringResource(RStrings.ai_model),
-                        icon = ProjectIcons.Rounded.Storage,
+                        icon = Icons.Rounded.Storage,
                         onClick = { editing = AiTranslationField.Model },
                         supportingContent = { Text(model) },
                     )
@@ -292,7 +291,7 @@ internal fun AiTranslationSettingContent(
                 item {
                     SettingRow(
                         title = stringResource(RStrings.ai_generation_timeout),
-                        icon = ProjectIcons.Rounded.History,
+                        icon = Icons.Rounded.History,
                         onClick = { editing = AiTranslationField.Timeout },
                         supportingContent = { Text(stringResource(RStrings.ai_generation_timeout_summary)) },
                         trailingContent = {
@@ -308,7 +307,7 @@ internal fun AiTranslationSettingContent(
                 item {
                     SettingRow(
                         title = stringResource(RStrings.ai_max_concurrent_requests),
-                        icon = ProjectIcons.Rounded.NetworkCheck,
+                        icon = Icons.Rounded.NetworkCheck,
                         onClick = { editing = AiTranslationField.Concurrency },
                         supportingContent = { Text(stringResource(RStrings.ai_max_concurrent_requests_summary)) },
                         trailingContent = { ListTrailingValue(currentConfig.maxConcurrentRequests.toString()) },
