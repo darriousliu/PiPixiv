@@ -25,6 +25,7 @@ import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readBuffer
 import io.ktor.utils.io.writeFully
 import io.ktor.utils.io.writer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -33,6 +34,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.readByteArray
+import platform.Foundation.NSLock
 
 internal class PixivEchEngineConfig : HttpClientEngineConfig() {
     var bypassSetting: BypassSetting = BypassSetting.System
@@ -46,6 +48,10 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
     private val echSetting = (config.bypassSetting as? BypassSetting.ECH).takeIf { config.usePixivEch }
     private val dns = echSetting?.let { PixivEchDns(it.url) }
     private val native = echSetting?.let { createPixivEchTransport() }
+    private val transportLock = NSLock()
+    private var closed = false
+    private var noSniNative: PixivEchTransport? = null
+    private val imageFallbackState = PixivImageEchFallbackState()
     private val darwin = Darwin.create {
         configureProxy(config.bypassSetting)
         configureRequest { setAllowsCellularAccess(true) }
@@ -57,28 +63,11 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val resolver = dns ?: return darwin.execute(data)
         val host = data.url.host.lowercase().removeSuffix(".")
-        val policy = when (host) {
-            in PIXIV_ECH_HOSTS -> PixivTlsPolicy.ECH
-            in PIXIV_NO_SNI_HOSTS -> PixivTlsPolicy.NO_SNI
-            else -> return darwin.execute(data)
-        }
+        if (host !in PIXIV_BYPASS_HOSTS) return darwin.execute(data)
         if (data.url.protocol != URLProtocol.HTTPS) throw IOException("Pixiv TLS routes require HTTPS")
 
         val context = callContext()
         val start = GMTDate()
-        val route = try {
-            resolver.addresses(host)
-        } catch (failure: IOException) {
-            config.trace?.record(NetworkDiagnosticEvent(NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.FAILED, host))
-            throw failure
-        }
-        config.trace?.record(
-            NetworkDiagnosticEvent(
-                NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.SUCCEEDED, host,
-                addresses = route.ips, resolvers = route.resolvers,
-            )
-        )
-
         val headers = buildString {
             mergeHeaders(data.headers, data.body) { name, value ->
                 require(value.none { it == '\r' || it == '\n' || it == '\u0000' }) { "Invalid HTTP header value" }
@@ -87,65 +76,159 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
         }
         val body = data.body.buffered()
         val timeout = data.getCapabilityOrNull(HttpTimeoutCapability)
-        val configOverride = config.echConfigOverride
-        val transport = checkNotNull(native)
+        val isManagedImage = host in PIXIV_IMAGE_HOSTS && isIdempotentImageMethod(data.method.value)
 
-        suspend fun send(): HttpResponseData {
-            val ech = if (policy == PixivTlsPolicy.ECH) {
-                configOverride ?: resolver.configCache.get()
-            } else {
-                byteArrayOf()
-            }
-            var call: NativeCall? = null
-            try {
-                // 回调只复制 C 数据，由 Kotlin 调度器恢复协程。
-                val head = withContext<NativeHead>(Dispatchers.Default) {
-                    suspendCancellableCoroutine { continuation ->
-                        call = transport.start(
-                            data, host, route.ips, policy, ech, headers, body,
-                            timeout?.connectTimeoutMillis.toNativeMillis(10_000),
-                            timeout?.socketTimeoutMillis.toNativeMillis(30_000),
-                            continuation,
-                        )
-                    }
+        suspend fun executeOnRoute(policy: PixivTlsPolicy): NativeResponse {
+            val route = try {
+                if (policy == PixivTlsPolicy.ECH) {
+                    resolver.addresses(host)
+                } else {
+                    resolver.imageOriginAddresses(host)
                 }
-                val responseBody = checkNotNull(call).asChannel(context, host, timeout)
-                call = null
-                recordHead(host, data.url.port, head)
-                return HttpResponseData(HttpStatusCode.fromValue(head.status), start, head.headers, head.version, responseBody, context)
-            } catch (failure: PixivEchFailure) {
-                if (failure.error == PixivEchError.REJECTED && configOverride == null) {
-                    resolver.configCache.invalidate(ech)
-                }
+            } catch (failure: IOException) {
+                config.trace?.record(
+                    NetworkDiagnosticEvent(NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.FAILED, host)
+                )
                 throw failure
-            } finally {
-                call?.close()
+            }
+            config.trace?.record(
+                NetworkDiagnosticEvent(
+                    NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.SUCCEEDED, host,
+                    addresses = route.ips, resolvers = route.resolvers,
+                )
+            )
+            val configOverride = config.echConfigOverride
+            val transport = if (policy == PixivTlsPolicy.ECH) {
+                checkNotNull(native)
+            } else {
+                getOrCreateNoSniTransport()
+            }
+
+            suspend fun send(): NativeResponse {
+                val ech = if (policy == PixivTlsPolicy.ECH) {
+                    configOverride ?: resolver.configCache.get()
+                } else {
+                    byteArrayOf()
+                }
+                var call: NativeCall? = null
+                try {
+                    // 回调只复制 C 数据，由 Kotlin 调度器恢复协程。
+                    val head = withContext<NativeHead>(Dispatchers.Default) {
+                        suspendCancellableCoroutine { continuation ->
+                            call = transport.start(
+                                data, host, route.ips, policy, ech, headers, body,
+                                timeout?.connectTimeoutMillis.toNativeMillis(10_000),
+                                timeout?.socketTimeoutMillis.toNativeMillis(30_000),
+                                continuation,
+                            )
+                        }
+                    }
+                    val activeCall = checkNotNull(call)
+                    call = null
+                    return NativeResponse(head, activeCall)
+                } catch (failure: PixivEchFailure) {
+                    if (policy == PixivTlsPolicy.ECH && failure.error == PixivEchError.REJECTED && configOverride == null) {
+                        resolver.configCache.invalidate(ech)
+                    }
+                    throw failure
+                } finally {
+                    call?.close()
+                }
+            }
+
+            try {
+                return try {
+                    send()
+                } catch (failure: PixivEchFailure) {
+                    if (policy != PixivTlsPolicy.ECH || failure.error != PixivEchError.REJECTED || configOverride != null) {
+                        throw failure
+                    }
+                    // HTTP 尚未发送，重新查一次 ECH 配置后可安全重试。
+                    send()
+                }
+            } catch (failure: PixivEchFailure) {
+                val stage = when (failure.error) {
+                    PixivEchError.REJECTED, PixivEchError.CERTIFICATE, PixivEchError.TLS_HANDSHAKE -> NetworkDiagnosticStage.TLS
+                    PixivEchError.CONNECT_TIMEOUT -> NetworkDiagnosticStage.CONNECT
+                    else -> null
+                }
+                stage?.let {
+                    config.trace?.record(
+                        NetworkDiagnosticEvent(
+                            it, NetworkDiagnosticEventStatus.FAILED, host,
+                            sni = NetworkDiagnosticSni.REJECTED.takeIf { failure.error == PixivEchError.REJECTED },
+                        )
+                    )
+                }
+                throw failure.asKtorFailure(host, timeout)
             }
         }
 
-        try {
+        fun NativeResponse.toHttpResponse(): HttpResponseData {
+            recordHead(host, data.url.port, head)
+            val responseBody = call.asChannel(context, host, timeout)
+            return HttpResponseData(
+                HttpStatusCode.fromValue(head.status),
+                start,
+                head.headers,
+                head.version,
+                responseBody,
+                context,
+            )
+        }
+
+        if (!isManagedImage) {
+            return executeOnRoute(PixivTlsPolicy.ECH).toHttpResponse()
+        }
+
+        if (imageFallbackState.preferNoSni()) {
             return try {
-                send()
-            } catch (failure: PixivEchFailure) {
-                if (failure.error != PixivEchError.REJECTED || configOverride != null) throw failure
-                // HTTP 尚未发送，重新查一次 ECH 配置后可安全重试。
-                send()
+                executeOnRoute(PixivTlsPolicy.NO_SNI).toHttpResponse()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                // 冷却期内源站 No-SNI 也失败时清除冷却，下次重新探测 Cloudflare ECH。
+                imageFallbackState.clearCooldown()
+                throw failure
             }
-        } catch (failure: PixivEchFailure) {
-            val stage = when (failure.error) {
-                PixivEchError.REJECTED, PixivEchError.CERTIFICATE, PixivEchError.TLS_HANDSHAKE -> NetworkDiagnosticStage.TLS
-                PixivEchError.CONNECT_TIMEOUT -> NetworkDiagnosticStage.CONNECT
-                else -> null
+        }
+
+        var echFailure: Throwable? = null
+        try {
+            val attempt = executeOnRoute(PixivTlsPolicy.ECH)
+            if (!shouldFallbackPixivImageStatus(attempt.head.status)) {
+                imageFallbackState.recordEchSuccess()
+                return attempt.toHttpResponse()
             }
-            stage?.let {
-                config.trace?.record(
-                    NetworkDiagnosticEvent(
-                        it, NetworkDiagnosticEventStatus.FAILED, host,
-                        sni = NetworkDiagnosticSni.REJECTED.takeIf { failure.error == PixivEchError.REJECTED },
-                    )
-                )
+            attempt.call.close()
+            recordHead(host, data.url.port, attempt.head)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            echFailure = failure
+        }
+
+        return try {
+            val fallback = executeOnRoute(PixivTlsPolicy.NO_SNI)
+            if (!shouldFallbackPixivImageStatus(fallback.head.status)) {
+                imageFallbackState.recordFallbackSuccess()
             }
-            throw failure.asKtorFailure(host, timeout)
+            fallback.toHttpResponse()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (fallbackFailure: Exception) {
+            echFailure?.let(fallbackFailure::addSuppressed)
+            throw fallbackFailure
+        }
+    }
+
+    private fun getOrCreateNoSniTransport(): PixivEchTransport {
+        transportLock.lock()
+        try {
+            if (closed) throw CancellationException("ECH engine closed")
+            return noSniNative ?: createPixivEchTransport().also { noSniNative = it }
+        } finally {
+            transportLock.unlock()
         }
     }
 
@@ -190,7 +273,22 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
         darwin.close()
         dns?.close()
         native?.close()
+        val fallbackTransport = run {
+            transportLock.lock()
+            try {
+                closed = true
+                noSniNative.also { noSniNative = null }
+            } finally {
+                transportLock.unlock()
+            }
+        }
+        fallbackTransport?.close()
     }
+
+    private data class NativeResponse(
+        val head: NativeHead,
+        val call: NativeCall,
+    )
 
     companion object : HttpClientEngineFactory<PixivEchEngineConfig> {
         override fun create(block: PixivEchEngineConfig.() -> Unit): PixivEchEngine =

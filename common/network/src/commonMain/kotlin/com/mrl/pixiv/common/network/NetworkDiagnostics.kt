@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.network
 
+import com.mrl.pixiv.common.data.Constants.ACCOUNTS_HOST
 import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -65,7 +66,7 @@ internal data class NetworkDiagnosticEndpoints(
         val Default = NetworkDiagnosticEndpoints(
             appApi = "https://app-api.pixiv.net/v1/illust/ranking?mode=day&filter=for_android",
             web = "https://www.pixiv.net/",
-            login = "https://accounts.pixiv.net/login",
+            login = "https://$ACCOUNTS_HOST/login",
             // Fixed public CDN samples keep this probe independent of API and web availability.
             image = "https://i.pximg.net/c/540x540_70/img-master/img/2019/03/30/16/33/50/73949833_p0_master1200.jpg",
             fallbackImage = "https://i.pximg.net/user-profile/img/2017/04/27/10/00/38/12474975_a0a699ea19f387df0f98bc5a9b7d26d3_170.png",

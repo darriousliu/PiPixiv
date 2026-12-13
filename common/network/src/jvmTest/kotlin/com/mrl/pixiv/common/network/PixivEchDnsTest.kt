@@ -4,7 +4,11 @@ import okhttp3.Dns
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Proxy
+import java.net.ProxySelector
+import java.net.SocketAddress
+import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -21,14 +25,28 @@ import kotlin.test.assertTrue
 
 class PixivEchDnsTest {
     @Test
-    fun bypassClientDoesNotInheritAProcessProxy() {
-        val client = OkHttpClient.Builder()
-            .bypassECH(
-                queryUrl = "https://doh.example/dns-query",
-            )
-            .build()
+    fun bypassClientSkipsProcessProxyForPixivHostsAndDelegatesOtherHosts() {
+        val processProxy = Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved("proxy.invalid", 8080))
+        val previous = ProxySelector.getDefault()
+        ProxySelector.setDefault(object : ProxySelector() {
+            override fun select(uri: URI): List<Proxy> = listOf(processProxy)
+            override fun connectFailed(uri: URI, address: SocketAddress, exception: IOException) = Unit
+        })
+        try {
+            val client = OkHttpClient.Builder()
+                .bypassECH(
+                    queryUrl = "https://doh.example/dns-query",
+                )
+                .build()
 
-        assertEquals(Proxy.NO_PROXY, client.proxy)
+            assertNull(client.proxy)
+            for (host in PIXIV_BYPASS_HOSTS) {
+                assertEquals(listOf(Proxy.NO_PROXY), client.proxySelector.select(URI("https://$host/")))
+            }
+            assertEquals(listOf(processProxy), client.proxySelector.select(URI("https://custom-proxy.example/")))
+        } finally {
+            ProxySelector.setDefault(previous)
+        }
     }
 
     @Test
@@ -105,7 +123,25 @@ class PixivEchDnsTest {
     }
 
     @Test
-    fun builtInApiPoolUsesCdnAddressesWhenDnsFails() {
+    fun accountsUsesItsOwnCdnDohAliasAndFallback() {
+        var dohHostname: String? = null
+        val dohAddress = ipv4("104.18.42.239")
+        val fallbackAddress = ipv4("172.64.145.17")
+        val dns = PixivEchDns(
+            fallback = mapOf(ACCOUNTS_HOST to "172.64.145.17"),
+            originLookup = {
+                dohHostname = it
+                DnsLookupResult("DoH($it)", listOf(dohAddress))
+            },
+            systemDns = Dns { error("System DNS must not be used") },
+        )
+
+        assertEquals(listOf(dohAddress, fallbackAddress), dns.lookup(ACCOUNTS_HOST))
+        assertEquals("accounts.pixiv.net.cdn.cloudflare.net", dohHostname)
+    }
+
+    @Test
+    fun builtInEchPoolUsesCloudflareAddressesWhenDnsFails() {
         val dns = PixivEchDns(
             originLookup = { null },
             systemDns = Dns { error("System DNS must not be used") },
@@ -115,33 +151,61 @@ class PixivEchDnsTest {
         assertEquals(expected, dns.lookup(API_HOST))
         assertEquals(expected, dns.lookup(AUTH_HOST))
         assertEquals(expected, dns.lookup(WEB_HOST))
+        assertEquals(expected, dns.lookup(ACCOUNTS_HOST))
+        assertEquals(expected, dns.lookup(IMAGE_HOST))
+        assertEquals(expected, dns.lookup(STATIC_IMAGE_HOST))
     }
 
     @Test
-    fun imageHostsUseOriginDohAliasesBeforeTheirFallback() {
-        val queriedHosts = mutableListOf<String>()
-        val dohAddress = ipv4("210.140.139.133")
-        val fallbackAddress = ipv4("210.140.139.134")
-        val dns = PixivEchDns(
-            fallback = mapOf(
-                IMAGE_HOST to "210.140.139.134",
-                STATIC_IMAGE_HOST to "210.140.139.134",
-            ),
+    fun imageHostsUseCloudflareAliasForEchAndOriginAliasesForNoSniFallback() {
+        val echQueriedHosts = mutableListOf<String>()
+        val cloudflareAddress = ipv4("104.18.42.239")
+        val echDns = PixivEchDns(
             originLookup = {
-                queriedHosts += it
-                DnsLookupResult("DoH($it)", listOf(dohAddress))
+                echQueriedHosts += it
+                DnsLookupResult("DoH($it)", listOf(cloudflareAddress))
             },
             systemDns = Dns { error("System DNS must not be used") },
         )
 
-        assertEquals(listOf(dohAddress, fallbackAddress), dns.lookup(IMAGE_HOST))
-        assertEquals(listOf(dohAddress, fallbackAddress), dns.lookup(STATIC_IMAGE_HOST))
+        assertEquals(
+            listOf(cloudflareAddress, ipv4("172.64.145.17")),
+            echDns.lookup(IMAGE_HOST),
+        )
+        assertEquals(
+            listOf(cloudflareAddress, ipv4("172.64.145.17")),
+            echDns.lookup(STATIC_IMAGE_HOST),
+        )
+        assertEquals(
+            listOf(PIXIV_IMAGE_ECH_DNS_ALIAS, PIXIV_IMAGE_ECH_DNS_ALIAS),
+            echQueriedHosts,
+        )
+
+        val originQueriedHosts = mutableListOf<String>()
+        val originDohAddress = ipv4("210.140.139.133")
+        val originFallbackAddress = ipv4("210.140.139.134")
+        val originDns = PixivEchDns(
+            fallback = mapOf(
+                IMAGE_HOST to "210.140.139.134",
+                STATIC_IMAGE_HOST to "210.140.139.134",
+            ),
+            aliases = PIXIV_IMAGE_ORIGIN_DNS_ALIASES,
+            managedHosts = PIXIV_IMAGE_HOSTS,
+            originLookup = {
+                originQueriedHosts += it
+                DnsLookupResult("DoH($it)", listOf(originDohAddress))
+            },
+            systemDns = Dns { error("System DNS must not be used") },
+        )
+
+        assertEquals(listOf(originDohAddress, originFallbackAddress), originDns.lookup(IMAGE_HOST))
+        assertEquals(listOf(originDohAddress, originFallbackAddress), originDns.lookup(STATIC_IMAGE_HOST))
         assertEquals(
             listOf(
                 "$IMAGE_HOST.cdn.cloudflare.net",
                 "$STATIC_IMAGE_HOST.cdn.cloudflare.net",
             ),
-            queriedHosts,
+            originQueriedHosts,
         )
     }
 
@@ -422,6 +486,7 @@ class PixivEchDnsTest {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
         const val WEB_HOST = "www.pixiv.net"
+        const val ACCOUNTS_HOST = "accounts.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
     }

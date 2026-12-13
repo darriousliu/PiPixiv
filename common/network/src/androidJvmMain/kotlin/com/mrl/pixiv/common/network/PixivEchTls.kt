@@ -1,8 +1,5 @@
 package com.mrl.pixiv.common.network
 
-import com.mrl.pixiv.common.data.Constants.API_HOST
-import com.mrl.pixiv.common.data.Constants.AUTH_HOST
-import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import org.conscrypt.Conscrypt
 import org.conscrypt.ConscryptNetworkSecurityPolicy
 import org.conscrypt.DomainEncryptionMode
@@ -85,8 +82,9 @@ internal class PixivEchTrustManager(
     private companion object {
         val policy = object : ConscryptNetworkSecurityPolicy() {
             override fun getDomainEncryptionMode(hostname: String?): DomainEncryptionMode =
-                when (hostname?.lowercase()) {
-                    API_HOST, AUTH_HOST, WEB_HOST -> DomainEncryptionMode.REQUIRED
+                when (hostname?.lowercase()?.removeSuffix(".")) {
+                    // 图片回退 No-SNI 时传入对端 IP 字面量，不命中此表，仍保持禁用 ECH 并严校验域名证书。
+                    in PIXIV_ECH_HOSTS -> DomainEncryptionMode.REQUIRED
                     else -> DomainEncryptionMode.DISABLED
                 }
         }

@@ -23,14 +23,16 @@ private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWOR
 actual fun LocalNetworkPermissionEffect(bypassSetting: UserPreference.BypassSetting) {
     val context = LocalContext.current
     val systemProxy = context.getSystemService(ConnectivityManager::class.java)?.defaultProxy
+    val systemProxyNeedsLocalNetwork =
+        // 代理软件常把系统代理设为 127.0.0.1，PAC 模式的主机名固定为 localhost，二者均为回环流量，不触发授权。
+        systemProxy?.host?.requiresLocalNetworkPermission() == true ||
+            systemProxy?.pacFileUrl?.host?.requiresLocalNetworkPermission() == true
     LocalNetworkPermissionRequestEffect(
         key = bypassSetting,
         needsLocalNetworkAccess = when (bypassSetting) {
-            UserPreference.BypassSetting.System -> {
-                // 代理软件常把系统代理设为 127.0.0.1，PAC 模式的主机名固定为 localhost，二者均为回环流量，不触发授权。
-                systemProxy?.host?.requiresLocalNetworkPermission() == true ||
-                    systemProxy?.pacFileUrl?.host?.requiresLocalNetworkPermission() == true
-            }
+            UserPreference.BypassSetting.System -> systemProxyNeedsLocalNetwork
+            is UserPreference.BypassSetting.ECH ->
+                systemProxyNeedsLocalNetwork || bypassSetting.needsLocalNetworkAccess()
             else -> bypassSetting.needsLocalNetworkAccess()
         },
     )

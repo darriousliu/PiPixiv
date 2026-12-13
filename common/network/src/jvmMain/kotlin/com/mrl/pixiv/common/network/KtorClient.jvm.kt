@@ -13,7 +13,7 @@ internal actual fun baseHttpClient(
         followRedirects(allowRedirects)
         retryOnConnectionFailure(true)
     }
-    configureProxyOrECH(setting)
+    configureProxyOrECH(setting, followRedirects = allowRedirects)
 }
 
 internal actual fun baseImageHttpClient(setting: BypassSetting): HttpClient = imageHttpClient(OkHttp) {
@@ -21,7 +21,7 @@ internal actual fun baseImageHttpClient(setting: BypassSetting): HttpClient = im
         followRedirects(true)
         retryOnConnectionFailure(true)
     }
-    configureProxyOrECH(setting)
+    configureProxyOrECH(setting, followRedirects = true)
 }
 
 actual val httpEngineFactory: HttpClientEngineFactory<*> = OkHttp

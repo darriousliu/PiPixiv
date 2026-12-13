@@ -15,8 +15,8 @@ import kotlin.test.assertTrue
 
 class PixivEchSslSocketFactoryTest {
     @Test
-    fun apiAndOauthConfigureEchWhilePreservingLayeredSocketContract() {
-        for (host in listOf(API_HOST, AUTH_HOST)) {
+    fun pixivEchHostsConfigureEchWhilePreservingLayeredSocketContract() {
+        for (host in listOf(API_HOST, AUTH_HOST, WEB_HOST, ACCOUNTS_HOST, IMAGE_HOST, STATIC_IMAGE_HOST)) {
             val delegate = RecordingSslSocketFactory()
             var configuredSocket: SSLSocket? = null
             val factory = PixivEchSslSocketFactory(delegate) { configuredSocket = it }
@@ -39,10 +39,14 @@ class PixivEchSslSocketFactoryTest {
     }
 
     @Test
-    fun imageHostsDisableSni() {
+    fun imageFallbackFactoryDisablesSni() {
         for (host in listOf(IMAGE_HOST, STATIC_IMAGE_HOST)) {
             val delegate = RecordingSslSocketFactory()
-            val factory = PixivEchSslSocketFactory(delegate) {}
+            val factory = PixivEchSslSocketFactory(
+                delegate = delegate,
+                echHosts = emptySet(),
+                noSniHosts = PIXIV_IMAGE_HOSTS,
+            ) {}
             val rawSocket = connectedSocket()
 
             factory.createSocket(rawSocket, host, 443, true).use { result ->
@@ -133,6 +137,8 @@ class PixivEchSslSocketFactoryTest {
     private companion object {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
+        const val WEB_HOST = "www.pixiv.net"
+        const val ACCOUNTS_HOST = "accounts.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
     }

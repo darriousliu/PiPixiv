@@ -69,9 +69,9 @@ import kotlin.uuid.Uuid
 
 private const val LEGACY_SESSION_ID = "com.mrl.pixiv.background_download"
 
-// 后台 URLSession 在独立进程中运行，无法使用应用内的 TLS 栈。
+// 后台 URLSession 在独立进程中运行，无法使用应用内的 TLS 栈，在 ECH 模式下遵循系统网络。
 private fun BypassSetting.iosDownloadRoute(): BypassSetting =
-    if (this is BypassSetting.ECH) BypassSetting.Direct else this
+    if (this is BypassSetting.ECH) BypassSetting.System else this
 
 @Serializable
 private data class BackgroundDownloadAttempt(
