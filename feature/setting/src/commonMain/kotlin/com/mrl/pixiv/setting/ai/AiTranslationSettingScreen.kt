@@ -314,14 +314,15 @@ internal fun AiTranslationSettingContent(
 
     fun save(config: AiTranslationConfig, requestLocalAccess: Boolean = false) {
         val endpoint = validateAiEndpoint(config.endpoint)
+        val allowEmptyApiKey = config.allowEmptyApiKey && endpoint.isLocalNetwork
         val candidate = config.copy(
             endpoint = endpoint.normalizedEndpoint ?: config.endpoint,
-            apiKey = config.apiKey.trim(),
+            apiKey = if (allowEmptyApiKey) "" else config.apiKey.trim(),
             model = config.model.trim().ifEmpty {
                 AiTranslationConfig.defaultModel(config.provider).modelId
             },
             extraBody = config.extraBody.trim(),
-            allowEmptyApiKey = config.allowEmptyApiKey && endpoint.isLocalNetwork,
+            allowEmptyApiKey = allowEmptyApiKey,
         )
         onSave(
             candidate.copy(responseApi = AiServicePresets.effectiveOpenAiResponsesApi(candidate)),
@@ -946,7 +947,7 @@ private fun AiModelEditor(
 
 /**
  * API Key 编辑对话框：在线服务仅展示密钥输入框；本机或局域网服务额外提供「允许空 API Key」复选框，
- * 由用户显式决定是否免密访问。
+ * 勾选时立即清空并禁用密钥输入框，避免与已填密钥混淆。
  */
 @Composable
 internal fun AiApiKeyEditor(
@@ -960,17 +961,19 @@ internal fun AiApiKeyEditor(
     var allowEmptyApiKey by rememberSaveable(isLocalNetwork, initialAllowEmptyApiKey) {
         mutableStateOf(isLocalNetwork && initialAllowEmptyApiKey)
     }
+    val effectiveAllowEmpty = isLocalNetwork && allowEmptyApiKey
     SettingTextFieldDialog(
         title = stringResource(RStrings.ai_api_key),
-        initialValue = initialApiKey,
+        initialValue = if (isLocalNetwork && initialAllowEmptyApiKey) "" else initialApiKey,
         onConfirm = { apiKey ->
-            onConfirm(apiKey, isLocalNetwork && allowEmptyApiKey)
+            onConfirm(if (effectiveAllowEmpty) "" else apiKey, effectiveAllowEmpty)
         },
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         secret = true,
+        inputEnabled = !effectiveAllowEmpty,
         extraContent = if (isLocalNetwork) {
-            {
+            { setText ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -979,7 +982,10 @@ internal fun AiApiKeyEditor(
                         .toggleable(
                             value = allowEmptyApiKey,
                             role = Role.Checkbox,
-                            onValueChange = { allowEmptyApiKey = it },
+                            onValueChange = { checked ->
+                                allowEmptyApiKey = checked
+                                if (checked) setText("")
+                            },
                         )
                         .padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
