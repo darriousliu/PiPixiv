@@ -70,8 +70,8 @@ class PixivEchLiveTest {
             val dns = trace.events.last { it.host == IMAGE_HOST && it.stage == NetworkDiagnosticStage.DNS }
             assertTrue(NetworkDiagnosticResolver.DOH in dns.resolvers, "$IMAGE_HOST 未取得 DoH 地址")
             val tls = trace.events.last { it.host == IMAGE_HOST && it.stage == NetworkDiagnosticStage.TLS }
-            assertEquals(NetworkDiagnosticSni.OMITTED, tls.sni)
-            println("ECH LIVE $IMAGE_HOST HTTP 200 ${image.version} sni=none bytes=$size")
+            assertEquals(NetworkDiagnosticSni.ENCRYPTED, tls.sni)
+            println("ECH LIVE $IMAGE_HOST HTTP 200 ${image.version} sni=encrypted bytes=$size")
         }
     }
 

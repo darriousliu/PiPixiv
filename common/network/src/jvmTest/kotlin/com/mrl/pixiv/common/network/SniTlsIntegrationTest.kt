@@ -51,24 +51,33 @@ class SniTlsIntegrationTest {
     }
 
     @Test
-    fun imageClientHelloOmitsSniAndKeepsStrictHostnameVerification() {
-        withTlsServer(IMAGE_HOST) { server, client ->
-            val request = execute(server, client, IMAGE_HOST)
+    fun accountsKeepsOriginalInnerServerNameAndHttpHost() {
+        withTlsServer(ACCOUNTS_HOST) { server, client ->
+            val request = execute(server, client, ACCOUNTS_HOST)
 
-            assertTrue(request.handshakeServerNames.isEmpty())
-            assertEquals(IMAGE_HOST, request.url.host)
+            assertEquals(listOf(ACCOUNTS_HOST), request.handshakeServerNames)
+            assertEquals(ACCOUNTS_HOST, request.url.host)
             assertEquals(server.port, request.url.port)
         }
     }
 
     @Test
-    fun staticImageClientHelloOmitsSniAndKeepsStrictHostnameVerification() {
-        withTlsServer(STATIC_IMAGE_HOST) { server, client ->
-            val request = execute(server, client, STATIC_IMAGE_HOST)
+    fun imageHostsKeepOriginalInnerServerNameInEchModeAndOmitSniOnFallback() {
+        for (host in listOf(IMAGE_HOST, STATIC_IMAGE_HOST)) {
+            withTlsServer(host) { server, client ->
+                val request = execute(server, client, host)
 
-            assertTrue(request.handshakeServerNames.isEmpty())
-            assertEquals(STATIC_IMAGE_HOST, request.url.host)
-            assertEquals(server.port, request.url.port)
+                assertEquals(listOf(host), request.handshakeServerNames)
+                assertEquals(host, request.url.host)
+                assertEquals(server.port, request.url.port)
+            }
+            withTlsServer(host, noSniFallback = true) { server, client ->
+                val request = execute(server, client, host)
+
+                assertTrue(request.handshakeServerNames.isEmpty())
+                assertEquals(host, request.url.host)
+                assertEquals(server.port, request.url.port)
+            }
         }
     }
 
@@ -128,6 +137,7 @@ class SniTlsIntegrationTest {
     private fun withTlsServer(
         certificateHost: String,
         trustServerCertificate: Boolean = true,
+        noSniFallback: Boolean = false,
         block: (MockWebServer, OkHttpClient) -> Unit,
     ) {
         val heldCertificate = HeldCertificate.Builder()
@@ -160,7 +170,11 @@ class SniTlsIntegrationTest {
                 .dns(Dns { listOf(InetAddress.getLoopbackAddress()) })
                 .sslSocketFactory(
                     // 本地服务不支持 ECH；加密握手由 PixivEchTlsTest 单独验证。
-                    PixivEchSslSocketFactory(clientCertificates.sslSocketFactory()) {},
+                    PixivEchSslSocketFactory(
+                        delegate = clientCertificates.sslSocketFactory(),
+                        echHosts = if (noSniFallback) emptySet() else PIXIV_ECH_HOSTS,
+                        noSniHosts = if (noSniFallback) PIXIV_IMAGE_HOSTS else emptySet(),
+                    ) {},
                     clientCertificates.trustManager,
                 )
                 .build()
@@ -173,6 +187,7 @@ class SniTlsIntegrationTest {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
         const val WEB_HOST = "www.pixiv.net"
+        const val ACCOUNTS_HOST = "accounts.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
         const val UNKNOWN_HOST = "unrelated.example"

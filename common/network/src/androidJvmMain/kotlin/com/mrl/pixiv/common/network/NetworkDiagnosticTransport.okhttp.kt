@@ -10,6 +10,7 @@ import okhttp3.Handshake
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import org.conscrypt.EchRejectedException
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -28,12 +29,23 @@ internal fun createOkHttpDiagnosticClient(
 ): HttpClient = diagnosticHttpClient(OkHttp, settings, image) {
     val ech = settings.bypassSetting is BypassSetting.ECH
     val resolution = ThreadLocal<List<NetworkDiagnosticResolver>>()
-    configureProxyOrECH(settings.bypassSetting, observeDns = resolution::set)
+    val echEvents = EventListener.Factory {
+        DiagnosticEventListener(trace, ech = ech, noSniFallback = false, resolution = resolution)
+    }
+    val noSniEvents = EventListener.Factory {
+        DiagnosticEventListener(trace, ech = true, noSniFallback = true, resolution = resolution)
+    }
+    configureProxyOrECH(
+        setting = settings.bypassSetting,
+        observeDns = resolution::set,
+        followRedirects = false,
+        echEventListenerFactory = echEvents,
+        noSniEventListenerFactory = noSniEvents,
+    )
     config {
         cache(null)
         followRedirects(false)
         retryOnConnectionFailure(true)
-        eventListenerFactory { DiagnosticEventListener(trace, ech, resolution) }
         configure()
     }
 }
@@ -41,6 +53,7 @@ internal fun createOkHttpDiagnosticClient(
 private class DiagnosticEventListener(
     private val trace: NetworkDiagnosticTrace,
     private val ech: Boolean,
+    private val noSniFallback: Boolean,
     private val resolution: ThreadLocal<List<NetworkDiagnosticResolver>>,
 ) : EventListener() {
     private val dnsStarts = ConcurrentHashMap<String, TimeMark>()
@@ -78,7 +91,7 @@ private class DiagnosticEventListener(
     }
 
     override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
-        val route = diagnosticRoute(inetSocketAddress, proxy)
+        val route = diagnosticRoute(inetSocketAddress, proxy, call.request().url.host)
         connectStarts[route] = TimeSource.Monotonic.markNow()
         record(call, NetworkDiagnosticStage.CONNECT, NetworkDiagnosticEventStatus.STARTED, route = route)
     }
@@ -96,7 +109,24 @@ private class DiagnosticEventListener(
         } else {
             NetworkDiagnosticEventStatus.FAILED
         }
-        record(call, NetworkDiagnosticStage.TLS, status, elapsedMillis = duration)
+        val host = call.request().url.host.lowercase().removeSuffix(".")
+        val sni = if (handshake != null) {
+            when {
+                noSniFallback && host in PIXIV_IMAGE_HOSTS -> NetworkDiagnosticSni.OMITTED
+                ech && !noSniFallback && host in PIXIV_ECH_HOSTS -> NetworkDiagnosticSni.ENCRYPTED
+                else -> null
+            }
+        } else {
+            null
+        }
+        record(
+            call = call,
+            stage = NetworkDiagnosticStage.TLS,
+            status = status,
+            elapsedMillis = duration,
+            tlsVersion = handshake?.tlsVersion?.javaName,
+            sni = sni,
+        )
     }
 
     override fun connectEnd(
@@ -105,7 +135,7 @@ private class DiagnosticEventListener(
         proxy: Proxy,
         protocol: Protocol?,
     ) {
-        val route = diagnosticRoute(inetSocketAddress, proxy)
+        val route = diagnosticRoute(inetSocketAddress, proxy, call.request().url.host)
         val duration = connectStarts.remove(route).elapsedMillis()
         if (protocol != null) {
             establishedRoute = route
@@ -114,7 +144,7 @@ private class DiagnosticEventListener(
     }
 
     override fun connectionAcquired(call: Call, connection: Connection) {
-        val route = connection.route().let { diagnosticRoute(it.socketAddress, it.proxy) }
+        val route = connection.route().let { diagnosticRoute(it.socketAddress, it.proxy, call.request().url.host) }
         val wasEstablished = establishedRoute == route
         trace.record(
             NetworkDiagnosticEvent(
@@ -137,7 +167,7 @@ private class DiagnosticEventListener(
         protocol: Protocol?,
         ioe: IOException,
     ) {
-        val route = diagnosticRoute(inetSocketAddress, proxy)
+        val route = diagnosticRoute(inetSocketAddress, proxy, call.request().url.host)
         val connect = connectStarts.remove(route)
         val tls = tlsStart.get()
         tlsStart.remove()
@@ -163,6 +193,7 @@ private class DiagnosticEventListener(
             elapsedMillis = (tls ?: connect).elapsedMillis(),
             route = route,
             httpStatus = proxyStatus,
+            sni = NetworkDiagnosticSni.REJECTED.takeIf { ioe is EchRejectedException },
         )
     }
 
@@ -242,20 +273,40 @@ private class DiagnosticEventListener(
         elapsedMillis: Long? = null,
         route: NetworkDiagnosticRoute? = null,
         httpStatus: Int? = null,
+        tlsVersion: String? = null,
+        sni: NetworkDiagnosticSni? = null,
     ) = trace.record(
-        NetworkDiagnosticEvent(stage, status, call.request().url.host, elapsedMillis, route, httpStatus = httpStatus)
+        NetworkDiagnosticEvent(
+            stage = stage,
+            status = status,
+            host = call.request().url.host,
+            elapsedMillis = elapsedMillis,
+            route = route,
+            httpStatus = httpStatus,
+            tlsVersion = tlsVersion,
+            sni = sni,
+        )
     )
-}
 
-private fun diagnosticRoute(socketAddress: InetSocketAddress, proxy: Proxy): NetworkDiagnosticRoute {
-    val mode = when (proxy.type()) {
-        Proxy.Type.DIRECT -> NetworkDiagnosticRouteMode.DIRECT
-        Proxy.Type.HTTP -> NetworkDiagnosticRouteMode.HTTP
-        Proxy.Type.SOCKS -> NetworkDiagnosticRouteMode.SOCKS
+    private fun diagnosticRoute(
+        socketAddress: InetSocketAddress,
+        proxy: Proxy,
+        host: String,
+    ): NetworkDiagnosticRoute {
+        val normalizedHost = host.lowercase().removeSuffix(".")
+        val mode = when (proxy.type()) {
+            Proxy.Type.DIRECT -> if (ech && !noSniFallback && normalizedHost in PIXIV_ECH_HOSTS) {
+                NetworkDiagnosticRouteMode.ECH
+            } else {
+                NetworkDiagnosticRouteMode.DIRECT
+            }
+            Proxy.Type.HTTP -> NetworkDiagnosticRouteMode.HTTP
+            Proxy.Type.SOCKS -> NetworkDiagnosticRouteMode.SOCKS
+        }
+        // With SOCKS the route socket address is the origin sent to the proxy, not the connection peer.
+        val peer = if (mode == NetworkDiagnosticRouteMode.SOCKS) proxy.address() as? InetSocketAddress else socketAddress
+        return NetworkDiagnosticRoute(mode, peer?.address?.hostAddress ?: peer?.hostString, peer?.port)
     }
-    // With SOCKS the route socket address is the origin sent to the proxy, not the connection peer.
-    val peer = if (mode == NetworkDiagnosticRouteMode.SOCKS) proxy.address() as? InetSocketAddress else socketAddress
-    return NetworkDiagnosticRoute(mode, peer?.address?.hostAddress ?: peer?.hostString, peer?.port)
 }
 
 private fun proxyConnectStatus(exception: IOException): Int? {

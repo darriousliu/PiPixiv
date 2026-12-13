@@ -103,7 +103,7 @@ internal actual fun LoginWebView(
                 val proxyController = controller
                 withContext(NonCancellable) {
                     if (routeReady && state.webView != null) released.await()
-                    if (proxyController != null && bypassSetting != BypassSetting.System) {
+                    if (proxyController != null && bypassSetting != BypassSetting.System && bypassSetting !is BypassSetting.ECH) {
                         proxyController.restoreSystemRoute()
                     }
                 }
@@ -160,8 +160,8 @@ private suspend fun ProxyController.applyRoute(setting: BypassSetting) {
     suspendCancellableCoroutine { continuation ->
         val done = Runnable { continuation.resume(Unit) }
         when (setting) {
-            BypassSetting.System -> clearProxyOverride(proxyCallbackExecutor, done)
-            BypassSetting.Direct, is BypassSetting.ECH -> setProxyOverride(
+            BypassSetting.System, is BypassSetting.ECH -> clearProxyOverride(proxyCallbackExecutor, done)
+            BypassSetting.Direct -> setProxyOverride(
                 ProxyConfig.Builder().addDirect().build(),
                 proxyCallbackExecutor,
                 done,

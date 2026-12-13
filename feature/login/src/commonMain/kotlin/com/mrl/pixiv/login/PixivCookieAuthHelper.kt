@@ -1,5 +1,6 @@
 package com.mrl.pixiv.login
 
+import com.mrl.pixiv.common.data.Constants.ACCOUNTS_HOST
 import com.mrl.pixiv.common.data.auth.AuthTokenResp
 import com.mrl.pixiv.common.network.httpEngineFactory
 import com.mrl.pixiv.common.repository.AuthManager
@@ -34,10 +35,10 @@ import kotlin.time.Clock
 // ─── 常量 ─────────────────────────────────────────────────────────────────────
 
 private const val REDIRECT_LOGIN_URL = "https://app-api.pixiv.net/web/v1/login"
-private const val ORIGIN_URL = "https://accounts.pixiv.net"
-private const val LOGIN_URL = "https://accounts.pixiv.net/login"
-private const val POST_SELECTED_URL = "https://accounts.pixiv.net/account-selected"
-private const val POST_REDIRECT_URL = "https://accounts.pixiv.net/post-redirect"
+private const val ORIGIN_URL = "https://$ACCOUNTS_HOST"
+private const val LOGIN_URL = "https://$ACCOUNTS_HOST/login"
+private const val POST_SELECTED_URL = "https://$ACCOUNTS_HOST/account-selected"
+private const val POST_REDIRECT_URL = "https://$ACCOUNTS_HOST/post-redirect"
 private const val VERIFIER_CHARS =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
 private const val VERIFIER_LENGTH = 128

@@ -11,10 +11,11 @@ object Constants {
         "28c1fdd170a5204386cb1313c7077b34f83e4aaf4aa829ce78c231e05b0bae2c"
     const val API_HOST = "app-api.pixiv.net"
     const val WEB_HOST = "www.pixiv.net"
+    const val ACCOUNTS_HOST = "accounts.pixiv.net"
     const val IMAGE_HOST = "i.pximg.net"
     const val STATIC_IMAGE_HOST = "s.pximg.net"
     const val AUTH_HOST = "oauth.secure.pixiv.net"
-    // App 接口、登录与网站共用同一组 Cloudflare 入口。
+    // App 接口、OAuth、网站与账号登录共用同一组 Cloudflare 入口。
     private const val PIXIV_API_FALLBACK = "104.18.42.239,172.64.145.17"
     private const val PIXIV_IMAGE_FALLBACK =
         "210.140.139.129,210.140.139.130,210.140.139.131,210.140.139.132," +
@@ -24,6 +25,7 @@ object Constants {
         API_HOST to PIXIV_API_FALLBACK,
         AUTH_HOST to PIXIV_API_FALLBACK,
         WEB_HOST to PIXIV_API_FALLBACK,
+        ACCOUNTS_HOST to PIXIV_API_FALLBACK,
         IMAGE_HOST to PIXIV_IMAGE_FALLBACK,
         STATIC_IMAGE_HOST to PIXIV_IMAGE_FALLBACK,
         "doh" to "doh.dns.sb",
