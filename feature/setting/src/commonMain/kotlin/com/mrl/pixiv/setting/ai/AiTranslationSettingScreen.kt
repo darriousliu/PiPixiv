@@ -217,7 +217,7 @@ internal fun AiTranslationSettingContent(
     val concurrencyDescription = stringResource(RStrings.ai_max_concurrent_requests_desc, concurrencyMin)
     val model = currentConfig.model.trim().ifEmpty { AiTranslationConfig.defaultModel(provider).modelId }
     val responseApiSupported = AiServicePresets.isOpenAiResponsesApiSupported(currentConfig)
-    val effectiveResponseApi = responseApiSupported && currentConfig.responseApi
+    val effectiveResponseApi = AiServicePresets.effectiveOpenAiResponsesApi(currentConfig)
 
     fun save(config: AiTranslationConfig, requestLocalAccess: Boolean = false) {
         val endpoint = validateAiEndpoint(config.endpoint)
@@ -229,9 +229,8 @@ internal fun AiTranslationSettingContent(
             },
             extraBody = config.extraBody.trim(),
         )
-        val allowResponses = AiServicePresets.isOpenAiResponsesApiSupported(candidate)
         onSave(
-            candidate.copy(responseApi = allowResponses && candidate.responseApi),
+            candidate.copy(responseApi = AiServicePresets.effectiveOpenAiResponsesApi(candidate)),
             requestLocalAccess && endpoint.isLocalNetwork,
         )
         editing = null

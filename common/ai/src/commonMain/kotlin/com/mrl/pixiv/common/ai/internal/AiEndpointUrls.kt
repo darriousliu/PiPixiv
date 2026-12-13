@@ -7,8 +7,9 @@ private val API_VERSION_SEGMENT_REGEX = Regex("^v\\d+(?:alpha|beta)?$", RegexOpt
 /**
  * 为 OpenAI 兼容接口构造最终请求地址。
  *
- * 已包含完整终点路径时直接返回；已包含显式版本路径段（如 `/v1`、`/v2`、`/api/v3`、`/api/paas/v4`、`/v1beta/openai`）时
- * 直接追加 [route]，避免重复拼接 `/v1` 导致 404；仅在缺少版本路径时补充 `/v1/[route]`。
+ * 已包含完整终点路径时直接返回；仅当路径末尾为显式版本段（如 `/v1`、`/v2`、`/api/v3`、`/api/paas/v4`）
+ * 或明确支持的兼容后缀（如 `/v1beta/openai`、`/v1alpha/openai`）时直接追加 [route]，
+ * 避免误把自定义反向代理中间段的版本前缀（例如 `/v2/tenant-a/openai`）当作模型 API 版本。
  */
 internal fun resolveOpenAiApiUrl(endpoint: String, route: String): String {
     val base = normalizeBaseUrl(endpoint)
@@ -19,15 +20,22 @@ internal fun resolveOpenAiApiUrl(endpoint: String, route: String): String {
         return base
     }
 
-    val hasVersionSegment = runCatching { Url(base).segments }
+    val segments = runCatching { Url(base).segments.filter { it.isNotEmpty() } }
         .getOrDefault(emptyList())
-        .any { segment -> API_VERSION_SEGMENT_REGEX.matches(segment) }
 
-    return if (hasVersionSegment) {
+    return if (hasOpenAiVersionSuffix(segments)) {
         "$base/$cleanRoute"
     } else {
         "$base/v1/$cleanRoute"
     }
+}
+
+private fun hasOpenAiVersionSuffix(segments: List<String>): Boolean {
+    val last = segments.lastOrNull() ?: return false
+    if (API_VERSION_SEGMENT_REGEX.matches(last)) return true
+    val previous = segments.getOrNull(segments.size - 2) ?: return false
+    return last.equals("openai", ignoreCase = true) &&
+        (previous.equals("v1beta", ignoreCase = true) || previous.equals("v1alpha", ignoreCase = true))
 }
 
 /** 为 Anthropic Messages 兼容接口构造最终请求地址。 */

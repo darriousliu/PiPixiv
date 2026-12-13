@@ -4,12 +4,14 @@ import com.mrl.pixiv.common.ai.discovery.AiGatewayDiscoveryService
 import com.mrl.pixiv.common.ai.discovery.AiGatewayScope
 import com.mrl.pixiv.common.ai.discovery.AiLanScanState
 import com.mrl.pixiv.common.ai.discovery.LocalIpv4Subnet
+import com.mrl.pixiv.common.ai.discovery.MAX_PROBE_BODY_BYTES
 import com.mrl.pixiv.common.ai.discovery.TcpProbeTarget
 import com.mrl.pixiv.common.ai.discovery.expandLanHosts
 import com.mrl.pixiv.common.ai.discovery.fingerprintGateway
 import com.mrl.pixiv.common.ai.discovery.fingerprintPort
 import com.mrl.pixiv.common.ai.discovery.ipv4FromBytes
 import com.mrl.pixiv.common.ai.discovery.isExcludedInterfaceName
+import com.mrl.pixiv.common.ai.discovery.readBoundedText
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.model.OpenAiApiType
 import com.mrl.pixiv.common.ai.provider.ClaudeTextClient
@@ -25,10 +27,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.InternalAPI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.Buffer
+import kotlinx.io.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -93,6 +99,15 @@ class AiServicePresetsAndDiscoveryTest {
         assertEquals(
             "http://127.0.0.1:12434/engines/v1/models",
             modelCatalogUrl(AiProvider.OPENAI, "http://127.0.0.1:12434/engines/v1"),
+        )
+        // 自定义反向代理中间路径含版本前缀时，不能跳过 /v1 拼接。
+        assertEquals(
+            "https://relay.example.com/v2/tenant-a/openai/v1/chat/completions",
+            openAiClient.openAiUrl("https://relay.example.com/v2/tenant-a/openai", OpenAiApiType.CHAT_COMPLETIONS),
+        )
+        assertEquals(
+            "https://relay.example.com/v2/tenant-a/openai/v1/models",
+            modelCatalogUrl(AiProvider.OPENAI, "https://relay.example.com/v2/tenant-a/openai"),
         )
     }
 
@@ -203,6 +218,104 @@ class AiServicePresetsAndDiscoveryTest {
             responseApi = true,
         )
         assertTrue(AiServicePresets.isOpenAiResponsesApiSupported(customLanSamePort))
+
+        // 升级前已手动配置硅基流动并开启 responseApi 的旧配置，实际请求应统一降级为 Chat Completions。
+        val legacySiliconFlow = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.siliconflow.cn/v1",
+            apiKey = "sk-sf",
+            responseApi = true,
+            endpointPresetId = null,
+        )
+        assertFalse(AiServicePresets.effectiveOpenAiResponsesApi(legacySiliconFlow))
+        assertEquals(
+            OpenAiApiType.CHAT_COMPLETIONS,
+            openAiClient.resolveApiType(
+                AiTextRequest(
+                    provider = AiProvider.OPENAI,
+                    endpoint = legacySiliconFlow.endpoint,
+                    apiKey = legacySiliconFlow.apiKey,
+                    model = "Qwen/Qwen3-32B",
+                    messages = listOf(AiTextMessage(AiMessageRole.USER, "hi")),
+                    responseApi = legacySiliconFlow.responseApi,
+                )
+            ),
+        )
+    }
+
+    @Test
+    fun switchingSchemePortOrPresetOnSameHostClearsApiKey() {
+        val litellm = AiServicePresets.gatewayPresetById(AiGatewayPresetId.LITELLM)
+        val llamaServer = AiServicePresets.gatewayPresetById(AiGatewayPresetId.LLAMA_SERVER)
+        val sub2Api = AiServicePresets.gatewayPresetById(AiGatewayPresetId.SUB2API)
+
+        val httpsOtherPort = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://192.168.1.20:8443/v1",
+            apiKey = "sk-private-https",
+        )
+        assertEquals("", AiServicePresets.applyGatewayPreset(httpsOtherPort, litellm, host = "192.168.1.20").apiKey)
+
+        val httpsSamePort = httpsOtherPort.copy(endpoint = "https://192.168.1.20:4000/v1")
+        assertEquals("", AiServicePresets.applyGatewayPreset(httpsSamePort, litellm, host = "192.168.1.20").apiKey)
+
+        val onSub2Api = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "http://192.168.1.20:8080/v1",
+            apiKey = "sk-sub2api",
+            endpointPresetId = sub2Api.id.storageId,
+        )
+        assertEquals("", AiServicePresets.applyGatewayPreset(onSub2Api, llamaServer, host = "192.168.1.20").apiKey)
+        assertEquals("sk-sub2api", AiServicePresets.applyGatewayPreset(onSub2Api, sub2Api, host = "192.168.1.20").apiKey)
+    }
+
+    @Test
+    fun geminiLocalMagpieIsReadyWithoutApiKeyAndOmitsBlankKeyHeader() = runTest {
+        val magpie = AiServicePresets.gatewayPresetById(AiGatewayPresetId.MAGPIE)
+        val initial = AiTranslationConfig(
+            provider = AiProvider.GEMINI,
+            endpoint = "https://generativelanguage.googleapis.com",
+            apiKey = "old-google-key",
+            model = "gemini-4-hydrogen",
+        )
+        val appliedLocal = AiServicePresets.applyGatewayPreset(initial, magpie, host = LOCALHOST_LOOPBACK)
+        assertEquals("http://127.0.0.1:3425", appliedLocal.endpoint)
+        assertEquals("", appliedLocal.apiKey)
+        assertTrue(appliedLocal.isReadyForAiRequest())
+
+        // 局域网 Magpie 仍需密钥，不将所有局域网 Gemini 放宽为免密。
+        val appliedLan = AiServicePresets.applyGatewayPreset(initial, magpie, host = "192.168.1.10")
+        assertEquals("", appliedLan.apiKey)
+        assertFalse(appliedLan.isReadyForAiRequest())
+        assertTrue(appliedLan.copy(apiKey = "lan-key").isReadyForAiRequest())
+
+        var sentApiKeyHeader: String? = "unset"
+        val mockClient = HttpClient(
+            MockEngine { request ->
+                sentApiKeyHeader = request.headers["x-goog-api-key"]
+                respond(
+                    content = """{"candidates":[{"content":{"parts":[{"text":"译文"}]}}]}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            }
+        )
+        try {
+            val response = geminiClient.generateText(
+                request = AiTextRequest(
+                    provider = AiProvider.GEMINI,
+                    endpoint = appliedLocal.endpoint,
+                    apiKey = appliedLocal.apiKey,
+                    model = appliedLocal.model,
+                    messages = listOf(AiTextMessage(AiMessageRole.USER, "hello")),
+                ),
+                client = mockClient,
+            )
+            assertEquals("译文", response.text)
+            assertNull(sentApiKeyHeader)
+        } finally {
+            mockClient.close()
+        }
     }
 
     @Test
@@ -457,5 +570,86 @@ class AiServicePresetsAndDiscoveryTest {
         } finally {
             client.close()
         }
+    }
+
+    @Test
+    fun boundedProbeReadStopsAtLimitAndSkipsTruncatedJson() = runTest {
+        val oversizedPayload = buildString {
+            append("""{"object":"list","data":[""")
+            repeat(800) { index ->
+                if (index > 0) append(',')
+                append("""{"id":"model-$index","desc":"${"x".repeat(48)}"}""")
+            }
+            append("]}")
+        }
+        assertTrue(oversizedPayload.length > MAX_PROBE_BODY_BYTES)
+
+        var pulledBytes = 0
+        var cancelled = false
+        val channel = ChunkedTrackingByteReadChannel(
+            source = oversizedPayload.encodeToByteArray(),
+            chunkSize = 4096,
+            onChunkPulled = { pulledBytes += it },
+            onCancelled = { cancelled = true },
+        )
+        val (prefix, truncated) = readBoundedText(channel, MAX_PROBE_BODY_BYTES)
+        assertTrue(truncated)
+        assertEquals(MAX_PROBE_BODY_BYTES, prefix.length)
+        assertTrue(cancelled)
+        assertTrue(pulledBytes <= MAX_PROBE_BODY_BYTES + 4096)
+
+        val dmr = AiServicePresets.gatewayPresetById(AiGatewayPresetId.DOCKER_MODEL_RUNNER)
+        val client = HttpClient(
+            MockEngine {
+                respond(
+                    content = ByteReadChannel(oversizedPayload.encodeToByteArray()),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            }
+        )
+        try {
+            assertNull(fingerprintGateway("192.168.1.30", 12434, dmr, client))
+        } finally {
+            client.close()
+        }
+    }
+}
+
+/** 按固定分片按需喂数的测试通道，用于验证探针达字节上限后立即停止读取并取消流。 */
+@OptIn(InternalAPI::class)
+private class ChunkedTrackingByteReadChannel(
+    private val source: ByteArray,
+    private val chunkSize: Int,
+    private val onChunkPulled: (Int) -> Unit,
+    private val onCancelled: () -> Unit,
+) : ByteReadChannel {
+    private val buffer = Buffer()
+    private var offset = 0
+    private var cancelled = false
+
+    override val closedCause: Throwable? = null
+
+    override val isClosedForRead: Boolean
+        get() = (cancelled || offset >= source.size) && buffer.exhausted()
+
+    override val readBuffer: Source
+        get() = buffer
+
+    override suspend fun awaitContent(min: Int): Boolean {
+        if (cancelled) return false
+        while (buffer.size < min && offset < source.size) {
+            val count = minOf(chunkSize, source.size - offset)
+            buffer.write(source, offset, offset + count)
+            offset += count
+            onChunkPulled(count)
+        }
+        return buffer.size >= min
+    }
+
+    override fun cancel(cause: Throwable?) {
+        cancelled = true
+        buffer.clear()
+        onCancelled()
     }
 }
