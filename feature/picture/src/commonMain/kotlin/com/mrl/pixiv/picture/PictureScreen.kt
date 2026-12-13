@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,7 +105,7 @@ import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
-import com.mrl.pixiv.common.compose.ui.manga.mangaTranslationErrorText
+import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
@@ -481,7 +482,15 @@ internal fun PictureScreen(
     val currentMangaState = mangaStates[currentMangaKey] ?: MangaPageTranslationState.Idle
     val currentMangaTranslated = currentMangaState as? MangaPageTranslationState.Translated
 
-    LaunchedEffect(illust.id, illust.type, pageOriginalUrlsByIndex, mangaTargetLanguage, aiConfig, mangaCoordinator) {
+    LaunchedEffect(
+        illust.id,
+        illust.type,
+        pageOriginalUrlsByIndex,
+        mangaTargetLanguage,
+        aiConfig,
+        isLocalOcrAvailable,
+        mangaCoordinator,
+    ) {
         if (illust.type != Type.Ugoira && mangaCoordinator != null && pageOriginalUrlsByIndex.isNotEmpty()) {
             mangaCoordinator.preloadCachedPages(
                 illustId = illust.id,
@@ -539,11 +548,17 @@ internal fun PictureScreen(
         }
     }
 
-    val currentMangaFailure = currentMangaState as? MangaPageTranslationState.Failed
-    val currentMangaFailureText = currentMangaFailure?.let { mangaTranslationErrorText(it.kind, it.message) }
-    LaunchedEffect(currentMangaFailure, currentMangaFailureText) {
-        if (currentMangaFailure != null && !currentMangaFailureText.isNullOrBlank()) {
-            ToastUtil.safeShortToast(currentMangaFailureText)
+    // 仅消费一次性失败事件，避免从 AI 设置页返回或滑回当前页时重放旧错误提示。
+    val latestIsActivePage by rememberUpdatedState(isActivePage)
+    LaunchedEffect(mangaCoordinator, illust.id, mangaTargetLanguage) {
+        mangaCoordinator?.failureEvents?.collect { event ->
+            if (!latestIsActivePage()) return@collect
+            if (event.illustId != illust.id || event.targetLanguage != mangaTargetLanguage) return@collect
+            if (event.isFromBatch && event.pageIndex != currPage) return@collect
+            val failureText = resolveMangaTranslationErrorText(event.kind, event.message)
+            if (failureText.isNotBlank()) {
+                ToastUtil.safeShortToast(failureText)
+            }
         }
     }
 

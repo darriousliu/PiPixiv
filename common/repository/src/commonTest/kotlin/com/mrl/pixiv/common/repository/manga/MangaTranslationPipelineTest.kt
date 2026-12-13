@@ -1385,6 +1385,108 @@ class MangaTranslationPipelineTest {
         assertEquals("新长条译文", refreshed.payload.blocks.single().translatedText)
     }
 
+    @Test
+    fun failureEventsAreOneShotAndStaleFailuresClearWhenConfigRecovers() = runTest {
+        val urlP0 = "https://i.pximg.net/img-original/img/2026/05/01/10/20/30/706_p0.png"
+        val urlP1 = "https://i.pximg.net/img-original/img/2026/05/01/10/20/30/706_p1.png"
+        val unconfigured = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "",
+            model = "gpt-6-luna",
+        )
+        val configured = unconfigured.copy(apiKey = "valid-key")
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val repo = MangaTranslationRepository(FakeMangaPageTranslationDao())
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) {
+                    throw IllegalStateException("network boom")
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = repo,
+            settingsProvider = {
+                MangaTranslationSettings(
+                    prefetchEnabled = true,
+                    prefetchPageCount = 1,
+                    preferredMode = MangaTranslationMode.VLM,
+                )
+            },
+            scope = this,
+        )
+        val keyP0 = MangaPageTaskKey(706L, 0, "zh-CN")
+        val keyP1 = MangaPageTaskKey(706L, 1, "zh-CN")
+
+        // 首次未配置时主动触发翻译：发出一次 CONFIG_REQUIRED 失败事件并记录失败状态。
+        val firstScreenEvents = mutableListOf<MangaPageFailureEvent>()
+        val firstCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.failureEvents.collect { firstScreenEvents.add(it) }
+        }
+        coordinator.translatePage(
+            illustId = keyP0.illustId,
+            pageIndex = keyP0.pageIndex,
+            imageUrl = urlP0,
+            targetLanguage = keyP0.targetLanguage,
+            config = unconfigured,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        firstCollector.cancel()
+
+        assertEquals(1, firstScreenEvents.size)
+        assertEquals(MangaTranslationErrorKind.CONFIG_REQUIRED, firstScreenEvents.single().kind)
+        assertFalse(firstScreenEvents.single().isFromBatch)
+        assertEquals(
+            MangaTranslationErrorKind.CONFIG_REQUIRED,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[keyP0]).kind,
+        )
+
+        // 模拟离开页面去 AI 设置页再返回：新订阅者不应收到历史失败事件重放。
+        val returnedScreenEvents = mutableListOf<MangaPageFailureEvent>()
+        val returnCollector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            coordinator.failureEvents.collect { returnedScreenEvents.add(it) }
+        }
+        // 配置未变时预加载仍保留旧失败态（维持抑制重试）。
+        coordinator.preloadCachedPages(706L, mapOf(0 to urlP0, 1 to urlP1), "zh-CN", unconfigured)
+        assertEquals(
+            MangaTranslationErrorKind.CONFIG_REQUIRED,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[keyP0]).kind,
+        )
+        assertTrue(returnedScreenEvents.isEmpty())
+
+        // 完成 AI 配置后返回漫画页触发预加载：应立即清理旧的 CONFIG_REQUIRED 失败态且不弹旧错。
+        coordinator.preloadCachedPages(706L, mapOf(0 to urlP0, 1 to urlP1), "zh-CN", configured)
+        assertNull(coordinator.pageStates.value[keyP0])
+        assertTrue(returnedScreenEvents.isEmpty())
+
+        // 静默预译失败时不向页面发送失败提示事件。
+        coordinator.prefetchNextPages(
+            illustId = 706L,
+            pageImageUrls = mapOf(0 to urlP0, 1 to urlP1),
+            currentPageIndex = 0,
+            prefetchCount = 1,
+            targetLanguage = "zh-CN",
+            config = configured,
+            readingDirection = MangaReadingDirection.RTL,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            MangaTranslationErrorKind.GENERAL,
+            assertIs<MangaPageTranslationState.Failed>(coordinator.pageStates.value[keyP1]).kind,
+        )
+        assertTrue(returnedScreenEvents.isEmpty())
+        returnCollector.cancel()
+    }
+
     private fun fakeClient(
         provider: AiProvider,
         handler: suspend (AiTextRequest) -> AiTextResponse,

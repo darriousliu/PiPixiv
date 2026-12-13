@@ -91,6 +91,8 @@ sealed interface MangaPageTranslationState {
     data class Failed(
         val kind: MangaTranslationErrorKind,
         val message: String? = null,
+        val configFingerprint: String = "",
+        val imageRevision: String = "",
     ) : MangaPageTranslationState
 }
 
@@ -131,6 +133,16 @@ data class MangaBatchCompletionEvent(
     val totalPages: Int,
     val succeededPages: Int,
     val failedPages: Int,
+)
+
+/** 漫画单页翻译失败的一次性通知事件（供页面展示轻提示，避免离开页面再返回时重放旧错误）。 */
+data class MangaPageFailureEvent(
+    val illustId: Long,
+    val pageIndex: Int,
+    val targetLanguage: String,
+    val kind: MangaTranslationErrorKind,
+    val message: String? = null,
+    val isFromBatch: Boolean = false,
 )
 
 /** 用于后台配额暂停后恢复整部漫画批量翻译的请求快照。 */
@@ -192,6 +204,12 @@ class MangaTranslationCoordinator internal constructor(
     )
     val batchEvents: SharedFlow<MangaBatchCompletionEvent> = _batchEvents.asSharedFlow()
 
+    private val _failureEvents = MutableSharedFlow<MangaPageFailureEvent>(
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val failureEvents: SharedFlow<MangaPageFailureEvent> = _failureEvents.asSharedFlow()
+
     private val _userInitiated = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -210,7 +228,7 @@ class MangaTranslationCoordinator internal constructor(
     private var clearGeneration: Long = 0L
     private val requestSemaphore = Semaphore(MAX_CONCURRENT_MANGA_REQUESTS)
 
-    /** 预加载指定作品已有的有效本地漫画译文缓存到内存状态流。 */
+    /** 预加载指定作品已有的有效本地漫画译文缓存到内存状态流，并清理因配置或图片变化已失效的旧状态。 */
     suspend fun preloadCachedPages(
         illustId: Long,
         pageImageUrls: Map<Int, String>,
@@ -219,6 +237,19 @@ class MangaTranslationCoordinator internal constructor(
     ) {
         if (pageImageUrls.isEmpty()) return
         val fingerprint = buildNovelAiConfigFingerprint(config)
+        val revisions = pageImageUrls.mapValues { (_, url) -> extractMangaImageRevision(url) }
+        // 先立即清理已失效的失败状态，避免等待数据库查询期间按钮仍停留在旧失败态。
+        states.update { current ->
+            var mutable: MutableMap<MangaPageTaskKey, MangaPageTranslationState>? = null
+            revisions.forEach { (pageIndex, revision) ->
+                val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
+                val failed = current[key] as? MangaPageTranslationState.Failed
+                if (failed != null && isStaleFailure(failed, revision, fingerprint, config)) {
+                    (mutable ?: current.toMutableMap().also { mutable = it }).remove(key)
+                }
+            }
+            mutable ?: current
+        }
         val cachedPages = repository.getCachedPagesForIllust(
             illustId = illustId,
             pageImageUrls = pageImageUrls,
@@ -227,14 +258,23 @@ class MangaTranslationCoordinator internal constructor(
         )
         states.update { current ->
             val mutable = current.toMutableMap()
-            // 数据库已按图片修订校验，内存中也不能继续展示作者换图前的气泡。
-            pageImageUrls.forEach { (pageIndex, url) ->
+            // 数据库已按图片修订与配置校验，内存中也不能继续保留换图前或旧配置遗留的译文与失败状态。
+            revisions.forEach { (pageIndex, revision) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-                val translated = current[key] as? MangaPageTranslationState.Translated
-                if (translated != null &&
-                    (translated.imageRevision != extractMangaImageRevision(url) || translated.configFingerprint != fingerprint)
-                ) {
-                    mutable.remove(key)
+                when (val state = current[key]) {
+                    is MangaPageTranslationState.Translated -> {
+                        if (state.imageRevision != revision || state.configFingerprint != fingerprint) {
+                            mutable.remove(key)
+                        }
+                    }
+
+                    is MangaPageTranslationState.Failed -> {
+                        if (isStaleFailure(state, revision, fingerprint, config)) {
+                            mutable.remove(key)
+                        }
+                    }
+
+                    else -> Unit
                 }
             }
             cachedPages.forEach { (pageIndex, entry) ->
@@ -246,6 +286,16 @@ class MangaTranslationCoordinator internal constructor(
             mutable
         }
     }
+
+    private fun isStaleFailure(
+        failed: MangaPageTranslationState.Failed,
+        imageRevision: String,
+        configFingerprint: String,
+        config: AiTranslationConfig,
+    ): Boolean = (failed.imageRevision.isNotEmpty() && failed.imageRevision != imageRevision) ||
+        (failed.configFingerprint.isNotEmpty() && failed.configFingerprint != configFingerprint) ||
+        (failed.kind == MangaTranslationErrorKind.CONFIG_REQUIRED && config.isReadyForAiRequest()) ||
+        (failed.kind == MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE && isLocalOcrAvailable)
 
     /** 触发指定页漫画翻译（若同页正在翻译则自动复用，不重复扣费）。 */
     fun translatePage(
@@ -388,12 +438,13 @@ class MangaTranslationCoordinator internal constructor(
         allowLongStripListOnly: Boolean,
         preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean,
+        isFromBatch: Boolean = false,
     ): Boolean {
         setState(key, MangaPageTranslationState.Translating)
+        val imageRevision = extractMangaImageRevision(imageUrl)
+        val fingerprint = buildNovelAiConfigFingerprint(config)
         return try {
             ensurePrefetchAuthorized(task)
-            val imageRevision = extractMangaImageRevision(imageUrl)
-            val fingerprint = buildNovelAiConfigFingerprint(config)
 
             if (!forceRefresh) {
                 val cached = repository.getCachedPage(
@@ -411,11 +462,29 @@ class MangaTranslationCoordinator internal constructor(
             }
 
             if (!config.isReadyForAiRequest()) {
-                setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.CONFIG_REQUIRED))
+                recordFailure(
+                    key = key,
+                    task = task,
+                    failure = MangaPageTranslationState.Failed(
+                        kind = MangaTranslationErrorKind.CONFIG_REQUIRED,
+                        configFingerprint = fingerprint,
+                        imageRevision = imageRevision,
+                    ),
+                    isFromBatch = isFromBatch,
+                )
                 return false
             }
             if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT && !isLocalOcrAvailable) {
-                setState(key, MangaPageTranslationState.Failed(MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE))
+                recordFailure(
+                    key = key,
+                    task = task,
+                    failure = MangaPageTranslationState.Failed(
+                        kind = MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE,
+                        configFingerprint = fingerprint,
+                        imageRevision = imageRevision,
+                    ),
+                    isFromBatch = isFromBatch,
+                )
                 return false
             }
 
@@ -483,7 +552,15 @@ class MangaTranslationCoordinator internal constructor(
             Logger.w(error, tag = "MangaTranslationCoordinator") {
                 "Failed to translate manga page illust=$illustId page=$pageIndex"
             }
-            setState(key, error.toMangaFailureState())
+            recordFailure(
+                key = key,
+                task = task,
+                failure = error.toMangaFailureState(
+                    configFingerprint = fingerprint,
+                    imageRevision = imageRevision,
+                ),
+                isFromBatch = isFromBatch,
+            )
             false
         }
     }
@@ -900,6 +977,7 @@ class MangaTranslationCoordinator internal constructor(
                                         allowLongStripListOnly = true,
                                         preferredMode = spec.preferredMode,
                                         useLocalSomAnchors = spec.useLocalSomAnchors,
+                                        isFromBatch = true,
                                     )
                                 } ?: throw CancellationException("Batch translation discarded by clear-all.")
                                 val ok = deferred.await()
@@ -1058,11 +1136,36 @@ class MangaTranslationCoordinator internal constructor(
         states.value = emptyMap()
     }
 
+    private fun recordFailure(
+        key: MangaPageTaskKey,
+        task: ActivePageTask,
+        failure: MangaPageTranslationState.Failed,
+        isFromBatch: Boolean,
+    ) {
+        setState(key, failure)
+        val isPrefetchOnly = synchronized(taskLock) { task.isPrefetchOnly }
+        if (!isPrefetchOnly) {
+            _failureEvents.tryEmit(
+                MangaPageFailureEvent(
+                    illustId = key.illustId,
+                    pageIndex = key.pageIndex,
+                    targetLanguage = key.targetLanguage,
+                    kind = failure.kind,
+                    message = failure.message,
+                    isFromBatch = isFromBatch,
+                )
+            )
+        }
+    }
+
     private fun setState(key: MangaPageTaskKey, state: MangaPageTranslationState) {
         states.update { current -> current + (key to state) }
     }
 
-    private fun Throwable.toMangaFailureState(): MangaPageTranslationState.Failed {
+    private fun Throwable.toMangaFailureState(
+        configFingerprint: String,
+        imageRevision: String,
+    ): MangaPageTranslationState.Failed {
         var current: Throwable? = this
         val visited = mutableSetOf<Throwable>()
         while (current != null && visited.add(current)) {
@@ -1070,16 +1173,22 @@ class MangaTranslationCoordinator internal constructor(
                 is MangaVisionUnsupportedException -> return MangaPageTranslationState.Failed(
                     kind = MangaTranslationErrorKind.VISION_UNSUPPORTED,
                     message = current.message,
+                    configFingerprint = configFingerprint,
+                    imageRevision = imageRevision,
                 )
 
                 is AiContentFilteredException -> return MangaPageTranslationState.Failed(
                     kind = MangaTranslationErrorKind.CONTENT_FILTERED,
                     message = current.message,
+                    configFingerprint = configFingerprint,
+                    imageRevision = imageRevision,
                 )
 
                 is AiOutputTruncatedException -> return MangaPageTranslationState.Failed(
                     kind = MangaTranslationErrorKind.OUTPUT_TRUNCATED,
                     message = current.message,
+                    configFingerprint = configFingerprint,
+                    imageRevision = imageRevision,
                 )
             }
             current = current.cause
@@ -1087,6 +1196,8 @@ class MangaTranslationCoordinator internal constructor(
         return MangaPageTranslationState.Failed(
             kind = MangaTranslationErrorKind.GENERAL,
             message = message,
+            configFingerprint = configFingerprint,
+            imageRevision = imageRevision,
         )
     }
 
