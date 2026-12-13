@@ -11,7 +11,6 @@ import java.net.SocketAddress
 import java.net.URI
 import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
-import okhttp3.EventListener
 import okhttp3.OkHttpClient
 
 internal fun OkHttpClient.Builder.configureNetworkRouting(
@@ -19,48 +18,24 @@ internal fun OkHttpClient.Builder.configureNetworkRouting(
     usePixivEch: Boolean,
     dohClient: OkHttpClient? = null,
     observeDns: ((List<NetworkDiagnosticResolver>) -> Unit)? = null,
-    connectionPool: ConnectionPool? = null,
-    dispatcher: Dispatcher? = null,
-    followRedirects: Boolean = true,
-    echEventListenerFactory: EventListener.Factory? = null,
-    noSniEventListenerFactory: EventListener.Factory? = null,
 ): OkHttpClient.Builder = apply {
     // 代理由 OkHttp 选择，底层 TCP 不应再次套用 JVM 的系统 SOCKS 代理。
     socketFactory(DirectSocketFactory)
     when (setting) {
-        BypassSetting.System -> {
-            configureSystemProxy()
-            echEventListenerFactory?.let(::eventListenerFactory)
-        }
-        BypassSetting.Direct -> {
-            proxy(Proxy.NO_PROXY)
-            echEventListenerFactory?.let(::eventListenerFactory)
-        }
-        is BypassSetting.Proxy -> {
-            proxy(
-                Proxy(
-                    Proxy.Type.valueOf(setting.proxyType.name),
-                    InetSocketAddress.createUnresolved(setting.host, setting.port),
-                ),
-            )
-            echEventListenerFactory?.let(::eventListenerFactory)
-        }
+        BypassSetting.System -> configureSystemProxy()
+        BypassSetting.Direct -> proxy(Proxy.NO_PROXY)
+        is BypassSetting.Proxy -> proxy(
+            Proxy(
+                Proxy.Type.valueOf(setting.proxyType.name),
+                InetSocketAddress.createUnresolved(setting.host, setting.port),
+            ),
+        )
         is BypassSetting.ECH -> {
             if (usePixivEch) {
-                bypassECH(
-                    queryUrl = setting.url,
-                    dohClient = dohClient ?: OkHttpClient(),
-                    observeDns = observeDns,
-                    connectionPool = connectionPool,
-                    dispatcher = dispatcher,
-                    followRedirects = followRedirects,
-                    eventListenerFactory = echEventListenerFactory,
-                    noSniEventListenerFactory = noSniEventListenerFactory,
-                )
+                bypassECH(setting.url, dohClient ?: OkHttpClient(), observeDns)
             } else {
                 // AI、更新检查与模型下载在 ECH 模式下遵循系统代理；系统未配置代理时自动直连。
                 configureSystemProxy()
-                echEventListenerFactory?.let(::eventListenerFactory)
             }
         }
     }
@@ -85,9 +60,6 @@ internal fun OkHttpConfig.configureProxyOrECH(
     setting: BypassSetting,
     usePixivEch: Boolean = true,
     observeDns: ((List<NetworkDiagnosticResolver>) -> Unit)? = null,
-    followRedirects: Boolean = true,
-    echEventListenerFactory: EventListener.Factory? = null,
-    noSniEventListenerFactory: EventListener.Factory? = null,
 ) {
     val pool = ConnectionPool()
     val dispatcher = Dispatcher()
@@ -99,17 +71,7 @@ internal fun OkHttpConfig.configureProxyOrECH(
     config {
         connectionPool(pool)
         dispatcher(dispatcher)
-        configureNetworkRouting(
-            setting = setting,
-            usePixivEch = usePixivEch,
-            dohClient = dohClient,
-            observeDns = observeDns,
-            connectionPool = pool,
-            dispatcher = dispatcher,
-            followRedirects = followRedirects,
-            echEventListenerFactory = echEventListenerFactory,
-            noSniEventListenerFactory = noSniEventListenerFactory,
-        )
+        configureNetworkRouting(setting, usePixivEch, dohClient, observeDns)
     }
 }
 

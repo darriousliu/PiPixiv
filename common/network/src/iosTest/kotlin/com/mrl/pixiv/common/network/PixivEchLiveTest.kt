@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 
 class PixivEchLiveTest {
     @Test
-    fun pixivHostsUseEchAndImageOmitsSni() = runBlocking {
+    fun pixivHostsUseEch() = runBlocking {
         if (!liveEnabled()) return@runBlocking
 
         val trace = NetworkDiagnosticTrace()

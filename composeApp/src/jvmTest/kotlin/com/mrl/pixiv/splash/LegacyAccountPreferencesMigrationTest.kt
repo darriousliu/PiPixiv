@@ -24,6 +24,7 @@ import com.mrl.pixiv.common.mmkv.mmkvString
 import com.mrl.pixiv.common.mmkv.mmkvStringSet
 import com.mrl.pixiv.common.repository.LegacyAccountPreferencesMigration
 import com.mrl.pixiv.common.repository.LegacyPreferenceOutcome
+import com.mrl.pixiv.common.repository.LegacyPreferencesPackage
 import com.mrl.pixiv.common.repository.NovelSeriesReadingProgress
 import com.mrl.pixiv.common.repository.initializeOrReadDevicePreference
 import com.mrl.pixiv.common.repository.readDevicePreference
@@ -266,23 +267,25 @@ class LegacyAccountPreferencesMigrationTest {
 
     @Test
     fun freshInstallDefaultsToEchInMainlandChinaWithoutAffectingOtherRegionsOrUpgrades() {
-        // 中国大陆全新安装默认启用 ECH，并持久化，后续切地区不覆盖。
+        // 中国大陆全新安装默认启用 ECH，持久化地区默认标记但不提前写入 devicePreference，后续切地区不覆盖。
         withStorage { app, legacy, _ ->
             val initial = initializeOrReadDevicePreference(app, legacy) { "CN" }
             assertEquals(UserPreference.BypassSetting.ECH(), initial.bypassSetting)
-            assertTrue(app.contains("devicePreference"))
+            assertFalse(app.contains("devicePreference"))
+            assertEquals(UserPreference.BypassSetting.ECH(), readDevicePreference(app, legacy).bypassSetting)
             assertEquals(
                 UserPreference.BypassSetting.ECH(),
                 initializeOrReadDevicePreference(app, legacy) { "US" }.bypassSetting,
             )
         }
 
-        // 非中国大陆全新安装保持系统代理默认，并持久化。
+        // 非中国大陆全新安装保持系统代理默认，持久化地区默认标记但不提前写入 devicePreference。
         for (region in listOf("US", "TW", "HK", "SG", null)) {
             withStorage { app, legacy, _ ->
                 val initial = initializeOrReadDevicePreference(app, legacy) { region }
                 assertEquals(UserPreference.BypassSetting.System, initial.bypassSetting)
-                assertTrue(app.contains("devicePreference"))
+                assertFalse(app.contains("devicePreference"))
+                assertEquals(UserPreference.BypassSetting.System, readDevicePreference(app, legacy).bypassSetting)
                 assertEquals(
                     UserPreference.BypassSetting.System,
                     initializeOrReadDevicePreference(app, legacy) { "CN" }.bypassSetting,
@@ -308,6 +311,54 @@ class LegacyAccountPreferencesMigrationTest {
             val upgraded = initializeOrReadDevicePreference(app, legacy) { "CN" }
             assertEquals(UserPreference.BypassSetting.System, upgraded.bypassSetting)
             assertFalse(app.contains("devicePreference"))
+        }
+    }
+
+    @Test
+    fun freshInstallAllowsLegacyPackageToRestoreUnsavedDevicePreferencesOnly() {
+        val archivedPreference = UserPreference(
+            appLanguage = "ja",
+            theme = SettingTheme.DARK.name,
+            bypassSetting = UserPreference.BypassSetting.Proxy(host = "proxy.example.invalid", port = 7890),
+            appApiProxyHost = "https://app.example.invalid",
+            aiTranslationConfig = AiTranslationConfig(apiKey = "restored-key"),
+            isR18Enabled = true,
+        )
+        val archivedPackage = LegacyPreferencesPackage(userPreference = archivedPreference)
+
+        // 全新安装初始化默认方案后，用户尚未主动保存设备偏好时，导入旧数据包应完整恢复设备与账号偏好。
+        withStorage { app, legacy, account ->
+            assertEquals(
+                UserPreference.BypassSetting.ECH(),
+                initializeOrReadDevicePreference(app, legacy) { "CN" }.bypassSetting,
+            )
+            val migration = LegacyAccountPreferencesMigration(app, legacy, account)
+            val imported = migration.importSettings(archivedPackage, targetUserId = 42L)
+            assertEquals(LegacyPreferenceOutcome.Done, imported.outcome)
+            assertEquals(1L, imported.counts["deviceTheme"])
+            assertEquals(1L, imported.counts["deviceProxy"])
+            assertEquals(1L, imported.counts["deviceAiTranslation"])
+
+            val restoredDevice = readDevicePreference(app, legacy)
+            val restoredAccount = account(42L).mmkvSerializable(AccountPreference())
+                .readStrict(account(42L), "accountPreference")
+            assertEquals(archivedPreference, restoredDevice.toUserPreference(restoredAccount))
+        }
+
+        // 用户已主动修改并保存设备偏好时，后续导入旧数据包不得覆盖用户当前设备偏好。
+        withStorage { app, legacy, account ->
+            initializeOrReadDevicePreference(app, legacy) { "CN" }
+            val userSaved = DevicePreference(
+                appLanguage = "en",
+                theme = SettingTheme.LIGHT.name,
+                bypassSetting = UserPreference.BypassSetting.Direct,
+            )
+            app.mmkvSerializable(DevicePreference()).write(app, "devicePreference", userSaved)
+
+            val migration = LegacyAccountPreferencesMigration(app, legacy, account)
+            val imported = migration.importSettings(archivedPackage, targetUserId = 42L)
+            assertEquals(LegacyPreferenceOutcome.Done, imported.outcome)
+            assertEquals(userSaved, readDevicePreference(app, legacy))
         }
     }
 

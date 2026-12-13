@@ -39,24 +39,6 @@ class PixivEchSslSocketFactoryTest {
     }
 
     @Test
-    fun imageFallbackFactoryDisablesSni() {
-        for (host in listOf(IMAGE_HOST, STATIC_IMAGE_HOST)) {
-            val delegate = RecordingSslSocketFactory()
-            val factory = PixivEchSslSocketFactory(
-                delegate = delegate,
-                echHosts = emptySet(),
-                noSniHosts = PIXIV_IMAGE_HOSTS,
-            ) {}
-            val rawSocket = connectedSocket()
-
-            factory.createSocket(rawSocket, host, 443, true).use { result ->
-                assertEquals(rawSocket.inetAddress.hostAddress, delegate.layeredHost)
-                assertTrue(result.serverNames().isEmpty())
-            }
-        }
-    }
-
-    @Test
     fun unknownHostKeepsDelegateSni() {
         val delegate = RecordingSslSocketFactory()
         val factory = PixivEchSslSocketFactory(delegate) {}
