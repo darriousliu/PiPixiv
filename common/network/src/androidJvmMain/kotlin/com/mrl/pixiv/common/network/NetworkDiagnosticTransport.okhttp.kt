@@ -29,23 +29,12 @@ internal fun createOkHttpDiagnosticClient(
 ): HttpClient = diagnosticHttpClient(OkHttp, settings, image) {
     val ech = settings.bypassSetting is BypassSetting.ECH
     val resolution = ThreadLocal<List<NetworkDiagnosticResolver>>()
-    val echEvents = EventListener.Factory {
-        DiagnosticEventListener(trace, ech = ech, noSniFallback = false, resolution = resolution)
-    }
-    val noSniEvents = EventListener.Factory {
-        DiagnosticEventListener(trace, ech = true, noSniFallback = true, resolution = resolution)
-    }
-    configureProxyOrECH(
-        setting = settings.bypassSetting,
-        observeDns = resolution::set,
-        followRedirects = false,
-        echEventListenerFactory = echEvents,
-        noSniEventListenerFactory = noSniEvents,
-    )
+    configureProxyOrECH(settings.bypassSetting, observeDns = resolution::set)
     config {
         cache(null)
         followRedirects(false)
         retryOnConnectionFailure(true)
+        eventListenerFactory { DiagnosticEventListener(trace, ech, resolution) }
         configure()
     }
 }
@@ -53,7 +42,6 @@ internal fun createOkHttpDiagnosticClient(
 private class DiagnosticEventListener(
     private val trace: NetworkDiagnosticTrace,
     private val ech: Boolean,
-    private val noSniFallback: Boolean,
     private val resolution: ThreadLocal<List<NetworkDiagnosticResolver>>,
 ) : EventListener() {
     private val dnsStarts = ConcurrentHashMap<String, TimeMark>()
@@ -110,12 +98,8 @@ private class DiagnosticEventListener(
             NetworkDiagnosticEventStatus.FAILED
         }
         val host = call.request().url.host.lowercase().removeSuffix(".")
-        val sni = if (handshake != null) {
-            when {
-                noSniFallback && host in PIXIV_IMAGE_HOSTS -> NetworkDiagnosticSni.OMITTED
-                ech && !noSniFallback && host in PIXIV_ECH_HOSTS -> NetworkDiagnosticSni.ENCRYPTED
-                else -> null
-            }
+        val sni = if (handshake != null && ech && host in PIXIV_ECH_HOSTS) {
+            NetworkDiagnosticSni.ENCRYPTED
         } else {
             null
         }
@@ -295,7 +279,7 @@ private class DiagnosticEventListener(
     ): NetworkDiagnosticRoute {
         val normalizedHost = host.lowercase().removeSuffix(".")
         val mode = when (proxy.type()) {
-            Proxy.Type.DIRECT -> if (ech && !noSniFallback && normalizedHost in PIXIV_ECH_HOSTS) {
+            Proxy.Type.DIRECT -> if (ech && normalizedHost in PIXIV_ECH_HOSTS) {
                 NetworkDiagnosticRouteMode.ECH
             } else {
                 NetworkDiagnosticRouteMode.DIRECT

@@ -3,16 +3,10 @@ package com.mrl.pixiv.common.network
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.ECH
 import kotlinx.coroutines.runBlocking
-import okhttp3.Call
-import okhttp3.ConnectionPool
-import okhttp3.Dispatcher
 import okhttp3.Dns
-import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
 import org.conscrypt.EchRejectedException
 import java.io.IOException
 import java.io.InterruptedIOException
@@ -25,7 +19,6 @@ import java.net.SocketException
 import java.net.URI
 import java.net.UnknownHostException
 import java.util.concurrent.Callable
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -45,12 +38,6 @@ internal fun OkHttpClient.Builder.bypassECH(
     queryUrl: String,
     dohClient: OkHttpClient,
     observeDns: ((List<NetworkDiagnosticResolver>) -> Unit)?,
-    connectionPool: ConnectionPool? = null,
-    dispatcher: Dispatcher? = null,
-    followRedirects: Boolean = true,
-    eventListenerFactory: EventListener.Factory? = null,
-    noSniEventListenerFactory: EventListener.Factory? = null,
-    imageFallbackState: PixivImageEchFallbackState = PixivImageEchFallbackState(),
 ): OkHttpClient.Builder {
     val dohResolver = DnsJsonResolver(queryUrl, baseClient = dohClient)
     val originResolver = RacingOriginDnsResolver(
@@ -73,39 +60,6 @@ internal fun OkHttpClient.Builder.bypassECH(
             }
         },
     )
-    val activeFallbackCalls = ConcurrentHashMap<Call, Call>()
-    val noSniImageClient by lazy {
-        OkHttpClient.Builder().apply {
-            connectionPool?.let(::connectionPool)
-            dispatcher?.let(::dispatcher)
-            socketFactory(DirectSocketFactory)
-            proxy(Proxy.NO_PROXY)
-            followRedirects(followRedirects)
-            retryOnConnectionFailure(true)
-            dns(
-                PixivEchDns(
-                    originLookup = originResolver::lookup,
-                    fallback = PIXIV_IMAGE_ORIGIN_FALLBACKS,
-                    aliases = PIXIV_IMAGE_ORIGIN_DNS_ALIASES,
-                    managedHosts = PIXIV_IMAGE_HOSTS,
-                    observeDns = observeDns,
-                )
-            )
-            sslSocketFactory(
-                PixivEchSslSocketFactory(
-                    delegate = PixivEchTls.socketFactory,
-                    echHosts = emptySet(),
-                    noSniHosts = PIXIV_IMAGE_HOSTS,
-                ) {},
-                PixivEchTls.trustManager,
-            )
-            val fallbackCleanupFactory = EventListener.Factory { fallbackCall ->
-                val cleanup = FallbackCleanupEventListener(activeFallbackCalls)
-                noSniEventListenerFactory?.create(fallbackCall)?.let { cleanup + it } ?: cleanup
-            }
-            eventListenerFactory(fallbackCleanupFactory)
-        }.build()
-    }
     return dns(
         PixivEchDns(
             originLookup = originResolver::lookup,
@@ -120,17 +74,16 @@ internal fun OkHttpClient.Builder.bypassECH(
             PixivEchTls.configure(socket, runBlocking { echConfig.get() })
         },
         PixivEchTls.trustManager,
-    ).eventListenerFactory { call ->
-        val cancelBridge = CallCancellationEventListener(activeFallbackCalls)
-        eventListenerFactory?.create(call)?.let { cancelBridge + it } ?: cancelBridge
-    }.addInterceptor(
-        PixivEchRouteInterceptor(
-            onEchRejected = { runBlocking { echConfig.invalidate() } },
-            noSniClientProvider = { noSniImageClient },
-            activeFallbackCalls = activeFallbackCalls,
-            fallbackState = imageFallbackState,
-        )
-    )
+    ).addInterceptor { chain ->
+        try {
+            chain.proceed(chain.request())
+        } catch (failure: EchRejectedException) {
+            if (chain.call().isCanceled()) throw failure
+            // 握手被拒时 HTTP 请求尚未发送；密钥轮换后重新查询一次，禁止明文回退。
+            runBlocking { echConfig.invalidate() }
+            chain.proceed(chain.request())
+        }
+    }
 }
 
 /**
@@ -151,120 +104,6 @@ internal object PixivEchProxySelector : ProxySelector() {
         if (host == null || host !in PIXIV_BYPASS_HOSTS) {
             SystemProxySelector.connectFailed(uri, address, exception)
         }
-    }
-}
-
-/**
- * 协调 ECH 密钥轮换重试，以及默认图片域名在 Cloudflare ECH 不可用时自动回退到源站 No-SNI。
- */
-internal class PixivEchRouteInterceptor(
-    private val onEchRejected: () -> Unit,
-    private val noSniClientProvider: () -> OkHttpClient,
-    private val activeFallbackCalls: ConcurrentHashMap<Call, Call> = ConcurrentHashMap(),
-    private val fallbackState: PixivImageEchFallbackState = PixivImageEchFallbackState(),
-) : Interceptor {
-    override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
-        val host = request.url.host.lowercase().removeSuffix(".")
-        val isManagedImage = host in PIXIV_IMAGE_HOSTS && isIdempotentImageMethod(request.method)
-
-        if (!isManagedImage) {
-            return executeEchWithKeyRotationRetry(chain, request)
-        }
-
-        if (fallbackState.preferNoSni()) {
-            return try {
-                executeNoSniFallback(chain, request)
-            } catch (failure: IOException) {
-                if (!chain.call().isCanceled()) {
-                    // 冷却期内源站 No-SNI 也失败时清除冷却，下次重新探测 Cloudflare ECH。
-                    fallbackState.clearCooldown()
-                }
-                throw failure
-            }
-        }
-
-        var echResponse: Response? = null
-        var echFailure: IOException? = null
-        try {
-            val response = executeEchWithKeyRotationRetry(chain, request)
-            if (!shouldFallbackPixivImageStatus(response.code)) {
-                fallbackState.recordEchSuccess()
-                return response
-            }
-            Logger.w { "Pixiv image ECH returned HTTP ${response.code} for $host; falling back to No-SNI origin" }
-            echResponse = response
-        } catch (failure: IOException) {
-            if (chain.call().isCanceled()) throw failure
-            Logger.w(failure) { "Pixiv image ECH failed for $host; falling back to No-SNI origin" }
-            echFailure = failure
-        }
-
-        echResponse?.close()
-        return try {
-            executeNoSniFallback(chain, request).also { response ->
-                if (!shouldFallbackPixivImageStatus(response.code)) {
-                    fallbackState.recordFallbackSuccess()
-                }
-            }
-        } catch (fallbackFailure: IOException) {
-            echFailure?.let(fallbackFailure::addSuppressed)
-            throw fallbackFailure
-        }
-    }
-
-    private fun executeEchWithKeyRotationRetry(chain: Interceptor.Chain, request: Request): Response = try {
-        chain.proceed(request)
-    } catch (failure: EchRejectedException) {
-        if (chain.call().isCanceled()) throw failure
-        // 握手被拒时 HTTP 请求尚未发送；密钥轮换后重新查询一次，禁止明文回退。
-        onEchRejected()
-        chain.proceed(request)
-    }
-
-    private fun executeNoSniFallback(chain: Interceptor.Chain, request: Request): Response {
-        val outerCall = chain.call()
-        if (outerCall.isCanceled()) throw IOException("Canceled")
-        val fallbackCall = noSniClientProvider().newBuilder()
-            .connectTimeout(chain.connectTimeoutMillis().toLong(), TimeUnit.MILLISECONDS)
-            .readTimeout(chain.readTimeoutMillis().toLong(), TimeUnit.MILLISECONDS)
-            .writeTimeout(chain.writeTimeoutMillis().toLong(), TimeUnit.MILLISECONDS)
-            .build()
-            .newCall(request)
-        activeFallbackCalls[outerCall] = fallbackCall
-        if (outerCall.isCanceled()) {
-            activeFallbackCalls.remove(outerCall, fallbackCall)
-            fallbackCall.cancel()
-            throw IOException("Canceled")
-        }
-        return try {
-            fallbackCall.execute()
-        } catch (failure: Throwable) {
-            activeFallbackCalls.remove(outerCall, fallbackCall)
-            throw failure
-        }
-    }
-}
-
-private class CallCancellationEventListener(
-    private val activeFallbackCalls: ConcurrentHashMap<Call, Call>,
-) : EventListener() {
-    override fun canceled(call: Call) {
-        activeFallbackCalls.remove(call)?.cancel()
-    }
-}
-
-private class FallbackCleanupEventListener(
-    private val activeFallbackCalls: ConcurrentHashMap<Call, Call>,
-) : EventListener() {
-    override fun callEnd(call: Call) = removeFallback(call)
-
-    override fun callFailed(call: Call, ioe: IOException) = removeFallback(call)
-
-    override fun canceled(call: Call) = removeFallback(call)
-
-    private fun removeFallback(fallbackCall: Call) {
-        activeFallbackCalls.entries.removeIf { it.value === fallbackCall }
     }
 }
 
@@ -481,7 +320,6 @@ internal fun parseFallbackAddresses(value: String): List<InetAddress> =
 internal class PixivEchSslSocketFactory(
     private val delegate: SSLSocketFactory,
     private val echHosts: Set<String> = PIXIV_ECH_HOSTS,
-    private val noSniHosts: Set<String> = emptySet(),
     private val configureEchTls: (SSLSocket) -> Unit,
 ) : SSLSocketFactory() {
     override fun getDefaultCipherSuites(): Array<String> =
@@ -502,14 +340,9 @@ internal class PixivEchSslSocketFactory(
         val rawSocket = socket ?: throw SocketException("Socket is null")
         val peerAddress = rawSocket.inetAddress
             ?: throw SocketException("Socket is not connected")
-        val normalizedHost = host?.lowercase()?.removeSuffix(".")
-        val peerHost = when (normalizedHost) {
-            in noSniHosts -> peerAddress.hostAddress
-            else -> host ?: peerAddress.hostAddress
-        }
         return delegate.createSocket(
             rawSocket,
-            peerHost,
+            host ?: peerAddress.hostAddress,
             port,
             autoClose,
         ).configureServerName(host)
@@ -552,12 +385,9 @@ internal class PixivEchSslSocketFactory(
         val sslSocket = this as? SSLSocket
             ?: throwAndClose(SocketException("Delegate did not create an SSLSocket"))
         return try {
-            when (host?.lowercase()?.removeSuffix(".")) {
+            if (host?.lowercase()?.removeSuffix(".") in echHosts) {
                 // 保留真实的内层域名，使用 ECH 加密 ClientHello，HTTP Host 与证书校验均不变。
-                in echHosts -> configureEchTls(sslSocket)
-                in noSniHosts -> sslSocket.sslParameters = sslSocket.sslParameters.apply {
-                    serverNames = emptyList()
-                }
+                configureEchTls(sslSocket)
             }
             sslSocket
         } catch (failure: Throwable) {

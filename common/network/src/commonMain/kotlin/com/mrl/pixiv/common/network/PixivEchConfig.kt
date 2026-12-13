@@ -4,9 +4,7 @@ import com.mrl.pixiv.common.serialize.JSON
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
-import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -79,51 +77,6 @@ private fun monotonicNanoTime(): () -> Long {
     val start = TimeSource.Monotonic.markNow()
     return { start.elapsedNow().inWholeNanoseconds }
 }
-
-/**
- * 管理默认图片域名（i.pximg.net / s.pximg.net）在 Cloudflare ECH 与源站 No-SNI 之间的回退冷却状态。
- * Cloudflare ECH 失败且源站 No-SNI 成功时进入冷却，避免列表内每张图片重复等待 ECH 失败；冷却期满后自动重新探测 ECH。
- */
-internal class PixivImageEchFallbackState(
-    private val cooldownNanos: Long = IMAGE_ECH_FALLBACK_COOLDOWN_NANOS,
-    private val nanoTime: () -> Long = monotonicNanoTime(),
-) {
-    @Volatile
-    private var fallbackUntilNanos: Long = NO_COOLDOWN
-
-    fun preferNoSni(): Boolean {
-        val until = fallbackUntilNanos
-        if (until == NO_COOLDOWN) return false
-        val now = nanoTime()
-        if (now < until) return true
-        fallbackUntilNanos = NO_COOLDOWN
-        return false
-    }
-
-    fun recordFallbackSuccess() {
-        fallbackUntilNanos = nanoTime() + cooldownNanos
-    }
-
-    fun recordEchSuccess() {
-        fallbackUntilNanos = NO_COOLDOWN
-    }
-
-    fun clearCooldown() {
-        fallbackUntilNanos = NO_COOLDOWN
-    }
-
-    private companion object {
-        const val NO_COOLDOWN = -1L
-        val IMAGE_ECH_FALLBACK_COOLDOWN_NANOS = 10.minutes.inWholeNanoseconds
-    }
-}
-
-// 图片经 Cloudflare ECH 返回这些状态码时，通常是边缘代理关闭或路由异常，可安全回退源站 No-SNI。
-internal fun shouldFallbackPixivImageStatus(statusCode: Int): Boolean =
-    statusCode == 403 || statusCode == 421 || statusCode in 500..599
-
-internal fun isIdempotentImageMethod(method: String): Boolean =
-    method.equals("GET", ignoreCase = true) || method.equals("HEAD", ignoreCase = true)
 
 internal fun decodePixivEchConfig(body: String): PixivEchConfig {
     val response = try {

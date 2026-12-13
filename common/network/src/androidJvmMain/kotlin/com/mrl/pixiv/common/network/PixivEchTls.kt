@@ -83,7 +83,6 @@ internal class PixivEchTrustManager(
         val policy = object : ConscryptNetworkSecurityPolicy() {
             override fun getDomainEncryptionMode(hostname: String?): DomainEncryptionMode =
                 when (hostname?.lowercase()?.removeSuffix(".")) {
-                    // 图片回退 No-SNI 时传入对端 IP 字面量，不命中此表，仍保持禁用 ECH 并严校验域名证书。
                     in PIXIV_ECH_HOSTS -> DomainEncryptionMode.REQUIRED
                     else -> DomainEncryptionMode.DISABLED
                 }

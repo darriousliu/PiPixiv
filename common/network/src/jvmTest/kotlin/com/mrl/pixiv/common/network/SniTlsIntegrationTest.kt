@@ -62,19 +62,12 @@ class SniTlsIntegrationTest {
     }
 
     @Test
-    fun imageHostsKeepOriginalInnerServerNameInEchModeAndOmitSniOnFallback() {
+    fun imageHostsKeepOriginalInnerServerNameInEchMode() {
         for (host in listOf(IMAGE_HOST, STATIC_IMAGE_HOST)) {
             withTlsServer(host) { server, client ->
                 val request = execute(server, client, host)
 
                 assertEquals(listOf(host), request.handshakeServerNames)
-                assertEquals(host, request.url.host)
-                assertEquals(server.port, request.url.port)
-            }
-            withTlsServer(host, noSniFallback = true) { server, client ->
-                val request = execute(server, client, host)
-
-                assertTrue(request.handshakeServerNames.isEmpty())
                 assertEquals(host, request.url.host)
                 assertEquals(server.port, request.url.port)
             }
@@ -137,7 +130,6 @@ class SniTlsIntegrationTest {
     private fun withTlsServer(
         certificateHost: String,
         trustServerCertificate: Boolean = true,
-        noSniFallback: Boolean = false,
         block: (MockWebServer, OkHttpClient) -> Unit,
     ) {
         val heldCertificate = HeldCertificate.Builder()
@@ -170,11 +162,7 @@ class SniTlsIntegrationTest {
                 .dns(Dns { listOf(InetAddress.getLoopbackAddress()) })
                 .sslSocketFactory(
                     // 本地服务不支持 ECH；加密握手由 PixivEchTlsTest 单独验证。
-                    PixivEchSslSocketFactory(
-                        delegate = clientCertificates.sslSocketFactory(),
-                        echHosts = if (noSniFallback) emptySet() else PIXIV_ECH_HOSTS,
-                        noSniHosts = if (noSniFallback) PIXIV_IMAGE_HOSTS else emptySet(),
-                    ) {},
+                    PixivEchSslSocketFactory(clientCertificates.sslSocketFactory()) {},
                     clientCertificates.trustManager,
                 )
                 .build()

@@ -157,7 +157,7 @@ class PixivEchDnsTest {
     }
 
     @Test
-    fun imageHostsUseCloudflareAliasForEchAndOriginAliasesForNoSniFallback() {
+    fun imageHostsUseCloudflareAliasForEch() {
         val echQueriedHosts = mutableListOf<String>()
         val cloudflareAddress = ipv4("104.18.42.239")
         val echDns = PixivEchDns(
@@ -179,33 +179,6 @@ class PixivEchDnsTest {
         assertEquals(
             listOf(PIXIV_IMAGE_ECH_DNS_ALIAS, PIXIV_IMAGE_ECH_DNS_ALIAS),
             echQueriedHosts,
-        )
-
-        val originQueriedHosts = mutableListOf<String>()
-        val originDohAddress = ipv4("210.140.139.133")
-        val originFallbackAddress = ipv4("210.140.139.134")
-        val originDns = PixivEchDns(
-            fallback = mapOf(
-                IMAGE_HOST to "210.140.139.134",
-                STATIC_IMAGE_HOST to "210.140.139.134",
-            ),
-            aliases = PIXIV_IMAGE_ORIGIN_DNS_ALIASES,
-            managedHosts = PIXIV_IMAGE_HOSTS,
-            originLookup = {
-                originQueriedHosts += it
-                DnsLookupResult("DoH($it)", listOf(originDohAddress))
-            },
-            systemDns = Dns { error("System DNS must not be used") },
-        )
-
-        assertEquals(listOf(originDohAddress, originFallbackAddress), originDns.lookup(IMAGE_HOST))
-        assertEquals(listOf(originDohAddress, originFallbackAddress), originDns.lookup(STATIC_IMAGE_HOST))
-        assertEquals(
-            listOf(
-                "$IMAGE_HOST.cdn.cloudflare.net",
-                "$STATIC_IMAGE_HOST.cdn.cloudflare.net",
-            ),
-            originQueriedHosts,
         )
     }
 
