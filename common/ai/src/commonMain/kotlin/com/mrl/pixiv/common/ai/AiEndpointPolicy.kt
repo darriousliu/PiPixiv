@@ -61,8 +61,13 @@ fun validateAiEndpoint(endpoint: String): AiEndpointValidation {
 
 fun AiTranslationConfig.isReadyForAiRequest(): Boolean {
     val endpointValidation = validateAiEndpoint(endpoint)
+    val allowsLocalKeylessGemini = provider == AiProvider.GEMINI &&
+        endpointValidation.isLocalNetwork &&
+        (AiServicePresets.resolve(this) as? ResolvedAiServicePreset.Gateway)
+            ?.let { !it.preset.requiresApiKeyFor(it.host) } == true
     val hasCredentials = apiKey.isNotBlank() ||
-            (provider == AiProvider.OPENAI || provider == AiProvider.CLAUDE) && endpointValidation.isLocalNetwork
+            ((provider == AiProvider.OPENAI || provider == AiProvider.CLAUDE) && endpointValidation.isLocalNetwork) ||
+            allowsLocalKeylessGemini
     val hasValidGenerationTimeout =
         generationTimeoutSeconds in AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS..
             AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS

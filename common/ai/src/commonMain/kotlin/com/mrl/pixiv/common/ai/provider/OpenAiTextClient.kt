@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.ai.provider
 
 import com.mrl.pixiv.common.ai.AiHttpStatusException
 import com.mrl.pixiv.common.ai.AiMessageRole
+import com.mrl.pixiv.common.ai.AiServicePresets
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.AiTokenUsage
@@ -16,6 +17,7 @@ import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
 import com.mrl.pixiv.common.ai.model.OpenAiApiType
 import com.mrl.pixiv.common.data.setting.AiProvider
+import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.sse.SSEClientException
 import io.ktor.client.plugins.sse.serverSentEvents
@@ -52,10 +54,21 @@ class OpenAiTextClient(
 ) : AiTextProviderClient {
     override val provider: AiProvider = AiProvider.OPENAI
 
+    /** 结合请求开关与已知在线预设协议能力，统一决定走 `/responses` 还是 `/chat/completions`。 */
+    internal fun resolveApiType(request: AiTextRequest): OpenAiApiType {
+        val useResponsesApi = AiServicePresets.effectiveOpenAiResponsesApi(
+            AiTranslationConfig(
+                provider = AiProvider.OPENAI,
+                endpoint = request.endpoint,
+                responseApi = request.responseApi,
+            )
+        )
+        return if (useResponsesApi) OpenAiApiType.RESPONSES else OpenAiApiType.CHAT_COMPLETIONS
+    }
+
     override suspend fun generateText(request: AiTextRequest): AiTextResponse =
         httpClientHolder.withClient { client ->
-            val apiType =
-                if (request.responseApi) OpenAiApiType.RESPONSES else OpenAiApiType.CHAT_COMPLETIONS
+            val apiType = resolveApiType(request)
             val response = client.post {
                 url(openAiUrl(request.endpoint, apiType))
                 header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
@@ -98,8 +111,7 @@ class OpenAiTextClient(
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
-        val apiType =
-            if (request.responseApi) OpenAiApiType.RESPONSES else OpenAiApiType.CHAT_COMPLETIONS
+        val apiType = resolveApiType(request)
 
         suspend fun collectStream(includeUsage: Boolean) {
             val body = buildStreamingBody(request, apiType, includeUsage = includeUsage)

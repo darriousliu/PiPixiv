@@ -107,6 +107,10 @@ data class AiGatewayPreset(
 
     val supportsOpenAiResponsesApi: Boolean
         get() = openAi?.supportsResponsesApi == true
+
+    /** 按目标主机判断该网关是否要求 API Key（Magpie 本机回环免密，局域网需密钥）。 */
+    fun requiresApiKeyFor(host: String): Boolean =
+        if (id == AiGatewayPresetId.MAGPIE) !isLoopbackHost(host) else requiresApiKeyByDefault
 }
 
 /** 当前配置解析出的匹配预设。未匹配时视为自定义，不受预设协议能力限制。 */
@@ -455,7 +459,13 @@ object AiServicePresets {
     }
 
     /**
-     * 应用在线预设，返回更新后的配置。切换不同主机时清空 API Key 避免误发给其他服务。
+     * 结合持久化开关与预设协议能力，计算当前配置实际是否应使用 OpenAI Responses API。
+     */
+    fun effectiveOpenAiResponsesApi(config: AiTranslationConfig): Boolean =
+        config.responseApi && isOpenAiResponsesApiSupported(config)
+
+    /**
+     * 应用在线预设，返回更新后的配置。协议、主机或有效端口变化时清空 API Key 避免误发给其他服务。
      */
     fun applyOnlinePreset(
         currentConfig: AiTranslationConfig,
@@ -490,7 +500,7 @@ object AiServicePresets {
             targetEndpoint = targetEndpoint,
             presetId = preset.id.storageId,
             supportsResponsesApi = preset.supportsOpenAiResponsesApi,
-            clearApiKeyAlways = !preset.requiresApiKeyByDefault,
+            clearApiKeyAlways = !preset.requiresApiKeyFor(host),
         )
     }
 
@@ -502,13 +512,13 @@ object AiServicePresets {
         clearApiKeyAlways: Boolean,
     ): AiTranslationConfig {
         val sameEndpoint = endpointsEqual(currentConfig.endpoint, targetEndpoint)
-        val sameHost = endpointHost(currentConfig.endpoint)?.equals(
-            endpointHost(targetEndpoint),
-            ignoreCase = true,
-        ) == true
+        val samePreset = currentConfig.endpointPresetId == null || currentConfig.endpointPresetId == presetId
+        val currentOrigin = endpointOrigin(currentConfig.endpoint)
+        val targetOrigin = endpointOrigin(targetEndpoint)
+        val sameOrigin = currentOrigin != null && currentOrigin == targetOrigin
         val nextApiKey = when {
-            sameEndpoint -> currentConfig.apiKey
-            clearApiKeyAlways || !sameHost -> ""
+            sameEndpoint && samePreset -> currentConfig.apiKey
+            !samePreset || clearApiKeyAlways || !sameOrigin -> ""
             else -> currentConfig.apiKey
         }
         val nextResponseApi = currentConfig.provider == AiProvider.OPENAI &&
@@ -544,15 +554,28 @@ object AiServicePresets {
         return "$scheme://$host$portPart$path"
     }
 
-    private fun endpointHost(endpoint: String): String? {
-        val normalized = validateAiEndpoint(endpoint).normalizedEndpoint ?: return null
-        return runCatching { Url(normalized).host }.getOrNull()
-    }
+    private data class EndpointOrigin(
+        val scheme: String,
+        val host: String,
+        val effectivePort: Int,
+    )
 
-    private fun isLoopbackHost(host: String): Boolean {
-        val normalized = host.trim().trim('[', ']').lowercase()
-        return normalized == "localhost" || normalized == "127.0.0.1" || normalized == "::1"
+    /** 提取规范化后的服务来源（协议、主机与有效端口），防止同主机不同服务间复用密钥。 */
+    private fun endpointOrigin(endpoint: String): EndpointOrigin? {
+        val normalized = validateAiEndpoint(endpoint).normalizedEndpoint ?: return null
+        val url = runCatching { Url(normalized) }.getOrNull() ?: return null
+        val effectivePort = if (url.specifiedPort != 0) url.specifiedPort else url.protocol.defaultPort
+        return EndpointOrigin(
+            scheme = url.protocol.name.lowercase(),
+            host = url.host.lowercase(),
+            effectivePort = effectivePort,
+        )
     }
+}
+
+internal fun isLoopbackHost(host: String): Boolean {
+    val normalized = host.trim().trim('[', ']').lowercase()
+    return normalized == "localhost" || normalized == "127.0.0.1" || normalized == "::1"
 }
 
 const val LOCALHOST_LOOPBACK = "127.0.0.1"

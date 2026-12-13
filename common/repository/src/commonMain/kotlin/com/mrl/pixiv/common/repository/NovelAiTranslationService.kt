@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.ai.AiMessageRole
+import com.mrl.pixiv.common.ai.AiServicePresets
 import com.mrl.pixiv.common.ai.AiTextMessage
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
@@ -320,7 +321,7 @@ class NovelAiTranslationService internal constructor(
                     ),
                 )
             ),
-            responseApi = config.responseApi,
+            responseApi = AiServicePresets.effectiveOpenAiResponsesApi(config),
             extraBody = config.extraBody,
             generationTimeoutMillis = config.generationTimeoutSeconds.toLong() * MILLIS_PER_SECOND,
         )
@@ -378,7 +379,7 @@ class NovelAiTranslationService internal constructor(
                     ),
                 )
             ),
-            responseApi = config.responseApi,
+            responseApi = AiServicePresets.effectiveOpenAiResponsesApi(config),
             extraBody = config.extraBody,
             generationTimeoutMillis =
                 config.generationTimeoutSeconds.toLong() * MILLIS_PER_SECOND,
@@ -417,7 +418,7 @@ class NovelAiTranslationService internal constructor(
                     content = prompt,
                 )
             ),
-            responseApi = config.responseApi,
+            responseApi = AiServicePresets.effectiveOpenAiResponsesApi(config),
             extraBody = config.extraBody,
             generationTimeoutMillis = config.generationTimeoutSeconds.toLong() * MILLIS_PER_SECOND,
         )

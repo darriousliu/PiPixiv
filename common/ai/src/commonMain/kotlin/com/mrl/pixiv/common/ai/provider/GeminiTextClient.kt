@@ -15,6 +15,7 @@ import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
 import com.mrl.pixiv.common.data.setting.AiProvider
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.sse.serverSentEvents
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -45,24 +46,31 @@ class GeminiTextClient(
     override val provider: AiProvider = AiProvider.GEMINI
 
     override suspend fun generateText(request: AiTextRequest): AiTextResponse =
-        httpClientHolder.withClient { client ->
-            val response = client.post {
-                url(geminiUrl(request.endpoint, request.model, streaming = false))
-                header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+        httpClientHolder.withClient { client -> generateText(request, client) }
+
+    internal suspend fun generateText(
+        request: AiTextRequest,
+        client: HttpClient,
+    ): AiTextResponse {
+        val response = client.post {
+            url(geminiUrl(request.endpoint, request.model, streaming = false))
+            header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+            if (request.apiKey.isNotBlank()) {
                 header("x-goog-api-key", request.apiKey)
-                configureAiGenerationTimeout(request.generationTimeoutMillis)
-                setBody(buildRequestBody(request).toString())
             }
-
-            val payload = response.toJsonObject(providerName = provider.name)
-            val text = extractGeminiCandidateText(firstGeminiCandidate(payload).parts()).trim()
-
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
-            }
-            val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
-            AiTextResponse(text = text, usage = usage)
+            configureAiGenerationTimeout(request.generationTimeoutMillis)
+            setBody(buildRequestBody(request).toString())
         }
+
+        val payload = response.toJsonObject(providerName = provider.name)
+        val text = extractGeminiCandidateText(firstGeminiCandidate(payload).parts()).trim()
+
+        require(text.isNotBlank()) {
+            "AI returned empty text response."
+        }
+        val usage = parseGeminiUsage(payload["usageMetadata"]?.jsonObjectOrNull())
+        return AiTextResponse(text = text, usage = usage)
+    }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
         httpClientHolder.withClient { client ->
@@ -71,7 +79,9 @@ class GeminiTextClient(
                     method = HttpMethod.Post
                     url(geminiUrl(request.endpoint, request.model, streaming = true))
                     header(HttpHeaders.ContentType, ContentType.Application.Json.toString())
-                    header("x-goog-api-key", request.apiKey)
+                    if (request.apiKey.isNotBlank()) {
+                        header("x-goog-api-key", request.apiKey)
+                    }
                     configureAiGenerationTimeout(
                         generationTimeoutMillis = request.generationTimeoutMillis,
                         streaming = true,

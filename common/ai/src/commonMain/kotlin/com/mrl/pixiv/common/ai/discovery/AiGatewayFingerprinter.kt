@@ -7,11 +7,15 @@ import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import io.ktor.client.HttpClient
-import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.url
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.cancel
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
+import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -29,13 +33,14 @@ private data class ProbeHttpResponse(
     val contentType: String?,
     val serverHeader: String?,
     val body: String,
+    val truncated: Boolean,
 ) {
     val isJsonContent: Boolean
         get() = contentType?.contains("json", ignoreCase = true) == true ||
             body.trimStart().startsWith("{")
 
     fun parseJsonObjectOrNull(): JsonObject? {
-        if (!isJsonContent) return null
+        if (!isJsonContent || truncated) return null
         return runCatching { aiJson.parseToJsonElement(body).jsonObjectOrNull() }.getOrNull()
     }
 }
@@ -419,17 +424,23 @@ private fun JsonObject.hasStructuredApiError(): Boolean {
 private fun ProbeOutcome.responseOrNull(): ProbeHttpResponse? =
     (this as? ProbeOutcome.Responded)?.response
 
+/**
+ * 以流式限字节方式发起探针 GET 请求，达到 [MAX_PROBE_BODY_BYTES] 后立即停止读取并释放剩余响应流。
+ */
 private suspend fun safeGet(client: HttpClient, targetUrl: String): ProbeOutcome {
     return try {
-        val response = client.get { url(targetUrl) }
-        ProbeOutcome.Responded(
-            ProbeHttpResponse(
-                statusCode = response.status.value,
-                contentType = response.headers[HttpHeaders.ContentType],
-                serverHeader = response.headers[HttpHeaders.Server],
-                body = response.bodyAsText().take(MAX_PROBE_BODY_CHARS),
+        client.prepareGet { url(targetUrl) }.execute { response ->
+            val (body, truncated) = readBoundedText(response.bodyAsChannel(), MAX_PROBE_BODY_BYTES)
+            ProbeOutcome.Responded(
+                ProbeHttpResponse(
+                    statusCode = response.status.value,
+                    contentType = response.headers[HttpHeaders.ContentType],
+                    serverHeader = response.headers[HttpHeaders.Server],
+                    body = body,
+                    truncated = truncated,
+                )
             )
-        )
+        }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Throwable) {
@@ -437,8 +448,26 @@ private suspend fun safeGet(client: HttpClient, targetUrl: String): ProbeOutcome
     }
 }
 
+/** 按字节上限流式读取响应文本，超出上限时立即取消通道以避免将超大响应完整读入内存。 */
+internal suspend fun readBoundedText(
+    channel: ByteReadChannel,
+    maxBytes: Int = MAX_PROBE_BODY_BYTES,
+): Pair<String, Boolean> {
+    val raw = channel.readBuffer(maxBytes.toLong() + 1L).readByteArray()
+    val truncated = raw.size > maxBytes
+    if (truncated) {
+        channel.cancel()
+    }
+    val text = raw.decodeToString(
+        startIndex = 0,
+        endIndex = minOf(raw.size, maxBytes),
+        throwOnInvalidSequence = false,
+    )
+    return text to truncated
+}
+
 private fun formatHostForUrl(host: String): String =
     if (':' in host && !host.startsWith('[')) "[$host]" else host
 
 private const val PORT_SHARED_8080 = 8080
-private const val MAX_PROBE_BODY_CHARS = 32 * 1024
+internal const val MAX_PROBE_BODY_BYTES = 32 * 1024
