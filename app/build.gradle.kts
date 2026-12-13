@@ -89,7 +89,32 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // 仅保留应用支持的 13 种语言（含简繁中文与葡语地区变体），裁剪第三方库携带的其余无用语言资源。
+        localeFilters += setOf(
+            "zh-rCN",
+            "zh-rTW",
+            "en",
+            "ja",
+            "ko",
+            "de",
+            "fr",
+            "es",
+            "pt",
+            "pt-rBR",
+            "pt-rPT",
+            "ru",
+            "ar",
+            "hi",
+            "tr",
+        )
+    }
+
     packaging {
+        jniLibs {
+            // 通过 GitHub Release / F-Droid 直接分发 APK 时压缩 .so（安装时解压并按页映射，兼容 Android 15+ 16 KiB 页对齐）。
+            useLegacyPackaging = true
+        }
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }
