@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.util.RStrings
@@ -90,9 +92,10 @@ internal fun ArtworkActionToolbar(
     ) {
         if (canTranslate && onTranslate != null) {
             ArtworkActionTooltip(translateLabel) {
+                // 翻译进行中仍允许打开翻译选项面板，便于查看批量进度或停止任务。
                 IconButton(
                     onClick = onTranslate,
-                    enabled = !isTranslating,
+                    modifier = Modifier.semantics { contentDescription = translateLabel },
                     colors = if (hasTranslation) {
                         IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.primary,
@@ -104,11 +107,14 @@ internal fun ArtworkActionToolbar(
                     if (isTranslating) {
                         LoadingIndicator(modifier = Modifier.size(20.dp))
                     } else {
-                        Icon(Icons.Rounded.Translate, contentDescription = translateLabel)
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                        )
                     }
                 }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(8.dp))
         }
         ArtworkActionTooltip(downloadLabel) {
             IconButton(onClick = onDownload, enabled = canDownload) {
