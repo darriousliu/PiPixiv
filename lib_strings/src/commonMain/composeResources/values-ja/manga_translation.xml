@@ -32,4 +32,8 @@
     <string name="manga_select_mode_hint">オンライン画像翻訳（VLM）を選択するか、AI翻訳設定で文字認識モデルをインストールしてください</string>
     <string name="manga_prefetch_count_decrease">先読みページ数を減らす</string>
     <string name="manga_prefetch_count_increase">先読みページ数を増やす</string>
+    <string name="manga_prefetch_count_title">先読みページ数</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="other">%1$dページ</item>
+    </plurals>
 </resources>

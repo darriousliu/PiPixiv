@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Detectando gateways de modelos em execução neste dispositivo</string>
     <string name="ai_local_scan_empty_title">Nenhum serviço local encontrado</string>
     <string name="ai_local_scan_empty_desc">Inicie um serviço local e toque para verificar novamente</string>
-    <string name="ai_service_preset_api_responses">Suporta Responses</string>
-    <string name="ai_service_preset_api_chat_only">Apenas Chat Completions</string>
     <string name="ai_service_preset_requires_key">Requer chave de API</string>
     <string name="ai_service_preset_models_count">%1$d modelos</string>
 

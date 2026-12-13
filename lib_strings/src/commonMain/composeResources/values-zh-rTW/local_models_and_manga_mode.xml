@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">模型包檔案</string>
     <string name="local_models_detail_runtime">執行階段</string>
     <string name="local_models_status_downloading">正在下載</string>
+    <string name="manga_mode_ocr_short">本機 OCR</string>
+    <string name="manga_mode_vlm_short">線上識圖</string>
+    <string name="manga_mode_ocr_install_hint">尚未安裝本機辨識模型，請在下方「漫畫辨識模型」中安裝</string>
 </resources>

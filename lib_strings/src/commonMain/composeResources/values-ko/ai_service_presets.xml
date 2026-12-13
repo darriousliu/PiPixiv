@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">이 기기에서 실행 중인 모델 게이트웨이를 확인하는 중</string>
     <string name="ai_local_scan_empty_title">로컬 서비스를 찾지 못했습니다</string>
     <string name="ai_local_scan_empty_desc">로컬 모델 서비스를 시작한 뒤 탭하여 다시 확인하세요</string>
-    <string name="ai_service_preset_api_responses">Responses 지원</string>
-    <string name="ai_service_preset_api_chat_only">Chat Completions 전용</string>
     <string name="ai_service_preset_requires_key">API 키 필요</string>
     <string name="ai_service_preset_models_count">모델 %1$d개</string>
 

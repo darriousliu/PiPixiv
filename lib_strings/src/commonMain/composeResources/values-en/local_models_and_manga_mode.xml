@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">Package file</string>
     <string name="local_models_detail_runtime">Runtime</string>
     <string name="local_models_status_downloading">Downloading</string>
+    <string name="manga_mode_ocr_short">Local OCR</string>
+    <string name="manga_mode_vlm_short">Online VLM</string>
+    <string name="manga_mode_ocr_install_hint">Local recognition models are not installed yet; install them under Manga recognition models below</string>
 </resources>

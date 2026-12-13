@@ -32,4 +32,9 @@
     <string name="manga_select_mode_hint">Choose Online image translation (VLM) or open AI Translation Settings to install local models</string>
     <string name="manga_prefetch_count_decrease">Decrease prefetch pages</string>
     <string name="manga_prefetch_count_increase">Increase prefetch pages</string>
+    <string name="manga_prefetch_count_title">Prefetch pages</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
 </resources>

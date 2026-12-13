@@ -289,11 +289,12 @@ class NovelReadLaterRepository(
         }
     }
 
+    /** 加入稍后阅读；返回 `true` 表示当前配置可直接发起后台翻译，否则仅保存书签。 */
     suspend fun enqueue(
         novel: Novel,
         targetLanguage: String,
         config: AiTranslationConfig = requireUserPreferenceValue.aiTranslationConfig,
-    ) {
+    ): Boolean {
         val account = databases.requireCurrent()
         val normalizedConfig = config.normalizedForQueue()
         val canTranslate = normalizedConfig.isReadyForQueue()
@@ -325,6 +326,7 @@ class NovelReadLaterRepository(
             account.db.novelReadLaterDao().insert(entity)
             resumeQueue()
         }
+        return canTranslate
     }
 
     suspend fun remove(
@@ -547,6 +549,9 @@ class NovelReadLaterRepository(
             require(item.configFingerprint == buildNovelAiConfigFingerprint(config)) {
                 "AI translation configuration changed. Retry the task to use the new configuration."
             }
+            require(config.isReadyForAiRequest()) {
+                "AI translation configuration is incomplete."
+            }
             sourceContent = withContext(RequestAccount(item.userId)) { source.load(item.novelId) }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -732,6 +737,7 @@ internal fun NovelReadLaterEntity.toExecutionConfig(
         maxConcurrentRequests = currentConfig.maxConcurrentRequests,
         enableStoryBibleExtraction = currentConfig.enableStoryBibleExtraction,
         sequentialCoherenceMode = currentConfig.sequentialCoherenceMode,
+        allowEmptyApiKey = currentConfig.allowEmptyApiKey,
     )
 }
 

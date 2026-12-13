@@ -290,7 +290,11 @@
     <string name="ai_model">मॉडल</string>
     <string name="ai_connection_group">कनेक्शन</string>
     <string name="ai_request_group">अनुरोध</string>
-    <string name="ai_advanced_group">उन्नत सेटिंग्स</string>
+    <string name="ai_novel_translation_group">उपन्यास अनुवाद</string>
+    <string name="ai_manga_translation_group">मंगा अनुवाद</string>
+    <string name="ai_allow_empty_api_key">खाली API कुंजी की अनुमति दें</string>
+    <string name="ai_allow_empty_api_key_desc">बिना प्रमाणीकरण वाले स्थानीय या LAN मॉडल गेटवे के लिए</string>
+    <string name="ai_api_key_empty_allowed">खाली API कुंजी की अनुमति है</string>
     <string name="ai_not_set">सेट नहीं है</string>
     <string name="ai_generation_timeout">जनरेशन टाइमआउट</string>
     <string name="ai_timeout_unit_seconds">सेकंड</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">हर जनरेशन अनुरोध के लिए अधिकतम प्रतीक्षा समय</string>
     <string name="ai_generation_timeout_invalid">%1$d से %2$d के बीच एक पूर्णांक दर्ज करें।</string>
     <string name="ai_max_concurrent_requests">एक साथ अनुरोधों की अधिकतम संख्या</string>
-    <string name="ai_max_concurrent_requests_desc">तत्काल अनुवाद और «बाद में पढ़ें» के लिए एक साथ अनुरोधों की साझा सीमा। न्यूनतम मान %1$d है। सेवा प्रदाता के कोटे के अनुसार सेट करें।</string>
-    <string name="ai_max_concurrent_requests_summary">तत्काल अनुवाद और «बाद में पढ़ें» के लिए एक साथ अनुरोधों की साझा सीमा</string>
+    <string name="ai_max_concurrent_requests_desc">उपन्यास, मंगा और «बाद में पढ़ें» के लिए एक साथ अनुरोधों की साझा सीमा। न्यूनतम मान %1$d है। सेवा प्रदाता के कोटे के अनुसार सेट करें।</string>
+    <string name="ai_max_concurrent_requests_summary">उपन्यास, मंगा और «बाद में पढ़ें» के लिए एक साथ अनुरोधों की साझा सीमा</string>
     <string name="ai_max_concurrent_requests_invalid">%1$d या उससे बड़ा मान्य पूर्णांक दर्ज करें।</string>
     <string name="ai_refresh_models">मॉडल सूची रिफ्रेश करें</string>
     <string name="ai_openai_use_response_api">Response API का उपयोग करें</string>

@@ -3,12 +3,19 @@
     <string name="ai_data_and_usage_group">Data &amp; usage</string>
     <string name="ai_translation_data_title">Translation data &amp; usage</string>
     <string name="ai_translation_data_entry_empty">View local translation storage, AI usage stats, and cleanup tools</string>
-    <string name="ai_translation_data_entry_summary">%1$d translations · %2$s · %3$s tokens</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d translations · %2$s · %3$d requests</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d manga pages · %2$s · %3$s tokens</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d manga pages · %2$s · %3$d requests</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d novels · %2$d manga pages · %3$s · %4$s tokens</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d novels · %2$d manga pages · %3$s · %4$d requests</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="one">%1$d novel</item>
+        <item quantity="other">%1$d novels</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="one">%1$d manga page</item>
+        <item quantity="other">%1$d manga pages</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s tokens</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">No local translation cache</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d translations · ~%2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d manga pages · ~%2$s</string>

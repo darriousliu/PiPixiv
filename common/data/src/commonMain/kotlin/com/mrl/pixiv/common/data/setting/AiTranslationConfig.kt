@@ -54,6 +54,8 @@ data class AiTranslationConfig(
     val enableStoryBibleExtraction: Boolean = false,
     val sequentialCoherenceMode: Boolean = false,
     val endpointPresetId: String? = null,
+    /** 仅对本机或局域网地址生效：由用户显式允许空 API Key 发起请求。 */
+    val allowEmptyApiKey: Boolean = false,
 ) {
     companion object {
         const val GENERATION_TIMEOUT_MIN_SECONDS = 30

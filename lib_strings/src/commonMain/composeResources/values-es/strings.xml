@@ -290,7 +290,11 @@
     <string name="ai_model">Modelo</string>
     <string name="ai_connection_group">Conexión</string>
     <string name="ai_request_group">Solicitudes</string>
-    <string name="ai_advanced_group">Opciones avanzadas</string>
+    <string name="ai_novel_translation_group">Traducción de novelas</string>
+    <string name="ai_manga_translation_group">Traducción de manga</string>
+    <string name="ai_allow_empty_api_key">Permitir clave API vacía</string>
+    <string name="ai_allow_empty_api_key_desc">Para puertas de enlace de modelos locales o en LAN sin autenticación</string>
+    <string name="ai_api_key_empty_allowed">Clave API vacía permitida</string>
     <string name="ai_not_set">Sin configurar</string>
     <string name="ai_generation_timeout">Tiempo de espera de generación</string>
     <string name="ai_timeout_unit_seconds">s</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Espera máxima por cada solicitud de generación</string>
     <string name="ai_generation_timeout_invalid">Introduce un número entero entre %1$d y %2$d.</string>
     <string name="ai_max_concurrent_requests">Máximo de solicitudes simultáneas</string>
-    <string name="ai_max_concurrent_requests_desc">Límite compartido entre la traducción inmediata y Leer más tarde. Mínimo: %1$d. Ajústalo según los límites de tu proveedor.</string>
-    <string name="ai_max_concurrent_requests_summary">Límite de solicitudes simultáneas para la traducción inmediata y Leer más tarde</string>
+    <string name="ai_max_concurrent_requests_desc">Límite compartido para traducciones de novelas, manga y Leer más tarde. Mínimo: %1$d. Ajústalo según los límites de tu proveedor.</string>
+    <string name="ai_max_concurrent_requests_summary">Límite de solicitudes simultáneas compartido para novelas, manga y Leer más tarde</string>
     <string name="ai_max_concurrent_requests_invalid">Introduce un número entero válido mayor o igual que %1$d.</string>
     <string name="ai_refresh_models">Actualizar la lista de modelos</string>
     <string name="ai_openai_use_response_api">Usar Response API</string>

@@ -3,12 +3,16 @@
     <string name="ai_data_and_usage_group">データと使用量</string>
     <string name="ai_translation_data_title">翻訳データと使用量</string>
     <string name="ai_translation_data_entry_empty">ローカル翻訳の保存状況、AI使用量、削除オプションを確認</string>
-    <string name="ai_translation_data_entry_summary">翻訳%1$d件 · %2$s · %3$sトークン</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">翻訳%1$d件 · %2$s · リクエスト%3$d回</string>
-    <string name="ai_translation_data_entry_summary_manga">漫画翻訳%1$dページ · %2$s · %3$sトークン</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">漫画翻訳%1$dページ · %2$s · リクエスト%3$d回</string>
-    <string name="ai_translation_data_entry_summary_mixed">小説%1$d件 · 漫画%2$dページ · %3$s · %4$sトークン</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">小説%1$d件 · 漫画%2$dページ · %3$s · リクエスト%4$d回</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="other">小説%1$d件</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="other">漫画%1$dページ</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$sトークン</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="other">%1$d回のリクエスト</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">ローカル翻訳キャッシュはありません</string>
     <string name="ai_translation_data_storage_entry_summary">翻訳%1$d件 · 約%2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">漫画翻訳%1$dページ · 約%2$s</string>

@@ -291,7 +291,11 @@
     <string name="ai_model">Model</string>
     <string name="ai_connection_group">Connection</string>
     <string name="ai_request_group">Requests</string>
-    <string name="ai_advanced_group">Advanced</string>
+    <string name="ai_novel_translation_group">Novel translation</string>
+    <string name="ai_manga_translation_group">Manga translation</string>
+    <string name="ai_allow_empty_api_key">Allow empty API key</string>
+    <string name="ai_allow_empty_api_key_desc">For local or LAN model gateways that do not require authentication</string>
+    <string name="ai_api_key_empty_allowed">Empty API key allowed</string>
     <string name="ai_not_set">Not set</string>
     <string name="ai_generation_timeout">Generation timeout</string>
     <string name="ai_timeout_unit_seconds">sec</string>
@@ -301,8 +305,8 @@
     <string name="ai_generation_timeout_summary">Max wait for each generation request</string>
     <string name="ai_generation_timeout_invalid">Enter a whole number from %1$d to %2$d.</string>
     <string name="ai_max_concurrent_requests">Maximum concurrent requests</string>
-    <string name="ai_max_concurrent_requests_desc">Shared limit for on-demand translation and Read later. Minimum: %1$d. Set it according to your provider’s limits.</string>
-    <string name="ai_max_concurrent_requests_summary">Shared limit for instant translation and read later</string>
+    <string name="ai_max_concurrent_requests_desc">Shared limit for novel, manga, and Read later translation. Minimum: %1$d. Set it according to your provider’s limits.</string>
+    <string name="ai_max_concurrent_requests_summary">Shared limit for novel, manga, and Read later translation</string>
     <string name="ai_max_concurrent_requests_invalid">Enter a valid whole number of at least %1$d.</string>
     <string name="ai_refresh_models">Refresh model list</string>
     <string name="ai_openai_use_response_api">Use Response API</string>

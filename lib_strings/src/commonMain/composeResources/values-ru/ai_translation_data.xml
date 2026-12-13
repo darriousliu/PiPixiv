@@ -3,12 +3,25 @@
     <string name="ai_data_and_usage_group">Данные и расход</string>
     <string name="ai_translation_data_title">Данные переводов и расход</string>
     <string name="ai_translation_data_entry_empty">Хранилище переводов, статистика ИИ и очистка</string>
-    <string name="ai_translation_data_entry_summary">%1$d перев. · %2$s · %3$s токенов</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d перев. · %2$s · %3$d запросов</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d стр. манги · %2$s · %3$s токенов</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d стр. манги · %2$s · %3$d запросов</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d новелл · %2$d стр. манги · %3$s · %4$s токенов</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d новелл · %2$d стр. манги · %3$s · %4$d запросов</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="one">%1$d роман</item>
+        <item quantity="few">%1$d романа</item>
+        <item quantity="many">%1$d романов</item>
+        <item quantity="other">%1$d романа</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="one">%1$d стр. манги</item>
+        <item quantity="few">%1$d стр. манги</item>
+        <item quantity="many">%1$d стр. манги</item>
+        <item quantity="other">%1$d стр. манги</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s токенов</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="one">%1$d запрос</item>
+        <item quantity="few">%1$d запроса</item>
+        <item quantity="many">%1$d запросов</item>
+        <item quantity="other">%1$d запроса</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">Локального кэша переводов нет</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d перев. · около %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d стр. манги · около %2$s</string>

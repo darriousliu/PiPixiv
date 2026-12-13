@@ -3,12 +3,16 @@
     <string name="ai_data_and_usage_group">데이터 및 사용량</string>
     <string name="ai_translation_data_title">번역 데이터 및 사용량</string>
     <string name="ai_translation_data_entry_empty">로컬 번역 저장소, AI 사용량 통계 및 정리 옵션 보기</string>
-    <string name="ai_translation_data_entry_summary">번역 %1$d편 · %2$s · %3$s 토큰</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">번역 %1$d편 · %2$s · 요청 %3$d회</string>
-    <string name="ai_translation_data_entry_summary_manga">만화 번역 %1$d페이지 · %2$s · %3$s 토큰</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">만화 번역 %1$d페이지 · %2$s · 요청 %3$d회</string>
-    <string name="ai_translation_data_entry_summary_mixed">소설 %1$d편 · 만화 %2$d페이지 · %3$s · %4$s 토큰</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">소설 %1$d편 · 만화 %2$d페이지 · %3$s · 요청 %4$d회</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="other">소설 %1$d편</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="other">만화 %1$d페이지</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s 토큰</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="other">요청 %1$d회</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">저장된 로컬 번역 캐시 없음</string>
     <string name="ai_translation_data_storage_entry_summary">번역 %1$d편 · 약 %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">만화 번역 %1$d페이지 · 약 %2$s</string>

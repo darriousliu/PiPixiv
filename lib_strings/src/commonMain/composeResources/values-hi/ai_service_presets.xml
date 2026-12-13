@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">इस डिवाइस पर चल रहे मॉडल गेटवे खोजे जा रहे हैं</string>
     <string name="ai_local_scan_empty_title">कोई स्थानीय सेवा नहीं मिली</string>
     <string name="ai_local_scan_empty_desc">स्थानीय मॉडल सेवा शुरू करें और फिर जांचने के लिए टैप करें</string>
-    <string name="ai_service_preset_api_responses">Responses समर्थित</string>
-    <string name="ai_service_preset_api_chat_only">केवल Chat Completions</string>
     <string name="ai_service_preset_requires_key">API कुंजी आवश्यक</string>
     <string name="ai_service_preset_models_count">%1$d मॉडल</string>
 

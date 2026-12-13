@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">Paketdatei</string>
     <string name="local_models_detail_runtime">Laufzeit</string>
     <string name="local_models_status_downloading">Wird heruntergeladen</string>
+    <string name="manga_mode_ocr_short">Lokale OCR</string>
+    <string name="manga_mode_vlm_short">Online-VLM</string>
+    <string name="manga_mode_ocr_install_hint">Lokale Erkennungsmodelle sind noch nicht installiert; installiere sie unten unter „Manga-Texterkennung“</string>
 </resources>

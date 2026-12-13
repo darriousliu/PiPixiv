@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">模型包文件</string>
     <string name="local_models_detail_runtime">运行环境</string>
     <string name="local_models_status_downloading">正在下载</string>
+    <string name="manga_mode_ocr_short">本地 OCR</string>
+    <string name="manga_mode_vlm_short">在线识图</string>
+    <string name="manga_mode_ocr_install_hint">尚未安装本地识别模型，请在下方「漫画识别模型」中安装</string>
 </resources>

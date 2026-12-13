@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Bu cihazda çalışan model ağ geçitleri taranıyor</string>
     <string name="ai_local_scan_empty_title">Yerel servis bulunamadı</string>
     <string name="ai_local_scan_empty_desc">Yerel model servisini başlatıp yeniden kontrol etmek için dokunun</string>
-    <string name="ai_service_preset_api_responses">Responses destekli</string>
-    <string name="ai_service_preset_api_chat_only">Yalnızca Chat Completions</string>
     <string name="ai_service_preset_requires_key">API anahtarı gerekli</string>
     <string name="ai_service_preset_models_count">%1$d model</string>
 

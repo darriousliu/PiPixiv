@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">パッケージファイル</string>
     <string name="local_models_detail_runtime">ランタイム</string>
     <string name="local_models_status_downloading">ダウンロード中</string>
+    <string name="manga_mode_ocr_short">端末OCR</string>
+    <string name="manga_mode_vlm_short">オンラインVLM</string>
+    <string name="manga_mode_ocr_install_hint">ローカル認識モデルが未インストールです。下の「漫画の文字認識モデル」からインストールしてください</string>
 </resources>

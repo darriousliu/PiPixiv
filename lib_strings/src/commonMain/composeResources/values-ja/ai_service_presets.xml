@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">この端末で起動中のLLMゲートウェイを確認しています</string>
     <string name="ai_local_scan_empty_title">ローカルサービスが見つかりません</string>
     <string name="ai_local_scan_empty_desc">ローカルのモデルサービスを起動してタップで再検出</string>
-    <string name="ai_service_preset_api_responses">Responses対応</string>
-    <string name="ai_service_preset_api_chat_only">Chat Completionsのみ</string>
     <string name="ai_service_preset_requires_key">APIキー必要</string>
     <string name="ai_service_preset_models_count">%1$d個のモデル</string>
 

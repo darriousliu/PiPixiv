@@ -32,4 +32,8 @@
     <string name="manga_select_mode_hint">請選擇線上識圖，或前往 AI 翻譯設定安裝本機辨識模型</string>
     <string name="manga_prefetch_count_decrease">減少預譯頁數</string>
     <string name="manga_prefetch_count_increase">增加預譯頁數</string>
+    <string name="manga_prefetch_count_title">預譯頁數</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="other">%1$d 頁</item>
+    </plurals>
 </resources>

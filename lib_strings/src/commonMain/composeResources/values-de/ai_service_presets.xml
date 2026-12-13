@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Laufende Modell-Gateways auf diesem Gerät werden gesucht</string>
     <string name="ai_local_scan_empty_title">Keine lokalen Dienste gefunden</string>
     <string name="ai_local_scan_empty_desc">Lokalen Modelldienst starten und zum erneuten Prüfen tippen</string>
-    <string name="ai_service_preset_api_responses">Unterstützt Responses</string>
-    <string name="ai_service_preset_api_chat_only">Nur Chat Completions</string>
     <string name="ai_service_preset_requires_key">API-Schlüssel erforderlich</string>
     <string name="ai_service_preset_models_count">%1$d Modelle</string>
 

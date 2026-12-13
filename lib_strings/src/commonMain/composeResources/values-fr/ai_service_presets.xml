@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Détection des passerelles LLM actives sur cet appareil</string>
     <string name="ai_local_scan_empty_title">Aucun service local détecté</string>
     <string name="ai_local_scan_empty_desc">Démarrez un service local puis appuyez pour réessayer</string>
-    <string name="ai_service_preset_api_responses">Prend en charge Responses</string>
-    <string name="ai_service_preset_api_chat_only">Chat Completions uniquement</string>
     <string name="ai_service_preset_requires_key">Clé API requise</string>
     <string name="ai_service_preset_models_count">%1$d modèles</string>
 

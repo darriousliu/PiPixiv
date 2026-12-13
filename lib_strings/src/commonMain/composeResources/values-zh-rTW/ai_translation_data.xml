@@ -3,12 +3,16 @@
     <string name="ai_data_and_usage_group">資料與用量</string>
     <string name="ai_translation_data_title">翻譯資料與用量</string>
     <string name="ai_translation_data_entry_empty">檢視本機譯文儲存、AI 用量統計與清理選項</string>
-    <string name="ai_translation_data_entry_summary">%1$d 篇譯文 · %2$s · %3$s Token</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d 篇譯文 · %2$s · %3$d 次請求</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d 頁漫畫譯文 · %2$s · %3$s Token</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d 頁漫畫譯文 · %2$s · %3$d 次請求</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d 篇小說 · %2$d 頁漫畫 · %3$s · %4$s Token</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d 篇小說 · %2$d 頁漫畫 · %3$s · %4$d 次請求</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="other">%1$d 篇小說</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="other">%1$d 頁漫畫</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s Token</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="other">%1$d 次請求</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">尚無本機譯文快取</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d 篇譯文 · 約 %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d 頁漫畫譯文 · 約 %2$s</string>

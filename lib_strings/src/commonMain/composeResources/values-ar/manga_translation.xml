@@ -32,4 +32,13 @@
     <string name="manga_select_mode_hint">اختر ترجمة الصور عبر الإنترنت (VLM) أو افتح إعدادات الترجمة بالذكاء الاصطناعي لتثبيت النماذج المحلية</string>
     <string name="manga_prefetch_count_decrease">تقليل عدد الصفحات للترجمة المسبقة</string>
     <string name="manga_prefetch_count_increase">زيادة عدد الصفحات للترجمة المسبقة</string>
+    <string name="manga_prefetch_count_title">عدد صفحات الترجمة المسبقة</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="zero">%1$d صفحة</item>
+        <item quantity="one">%1$d صفحة</item>
+        <item quantity="two">%1$d صفحتان</item>
+        <item quantity="few">%1$d صفحات</item>
+        <item quantity="many">%1$d صفحة</item>
+        <item quantity="other">%1$d صفحة</item>
+    </plurals>
 </resources>
