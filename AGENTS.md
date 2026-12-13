@@ -40,6 +40,12 @@
 - 保留工作区中已有的用户修改；严禁读取打印、修改或误提交 `pipixiv.jks`、`pipixiv.base64.txt`、`local.properties` 等签名与本地敏感配置；提交前检查暂存差异并运行 `git diff --check`。
 - 提交信息使用中文，遵循 Conventional Commits，修复 Issue 时带上对应编号，例如 `feat(ui): 统一漫画与发现页面样式`。
 
+## 代码审查
+
+- 只报告本次变更引入且有证据支持的缺陷，说明触发条件和实际影响。未发现问题时直接说明，不为纯假设场景要求额外防御。
+- 综合发生概率、影响程度和修复成本判断优先级。P2 默认不阻塞合并，如需阻塞须说明理由。
+- 复审优先核对上轮修复和新增回归，同一根因合并报告。沿用已确认的验收标准和设计取舍，无新证据不重提已解决或已接受的问题。
+
 ## 状态与一次性事件规范
 
 - **一次性副作用走无重放事件流**：Toast、Snackbar、自动展开面板等一次性 UI 副作用应通过 `SharedFlow(replay = 0)`（如 `BaseMviViewModel.sideEffect` 或协调器事件流）发送并由页面消费；禁止在页面用 `LaunchedEffect` 观察持久化在 `StateFlow` / 单例中的状态（如 `Failed`、`Translated(fromCache = false)`）直接弹提示，避免从设置页返回、切全屏或翻页重建组合时重放。
