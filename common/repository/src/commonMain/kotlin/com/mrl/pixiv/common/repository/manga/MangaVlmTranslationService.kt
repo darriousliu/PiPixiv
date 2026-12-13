@@ -24,6 +24,7 @@ import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.repository.AiUsageRecorder
 import com.mrl.pixiv.common.repository.AiUsageRepository
+import com.mrl.pixiv.common.repository.NovelTranslationLimiter
 import com.mrl.pixiv.common.repository.toNovelTranslationDisplayLanguage
 import com.mrl.pixiv.common.util.DefaultPlatformImageCodec
 import com.mrl.pixiv.common.util.PlatformImageCodec
@@ -94,6 +95,7 @@ class MangaVlmTranslationService internal constructor(
     private val clientFor: (AiProvider) -> AiTextProviderClient,
     private val imageCodec: PlatformImageCodec = DefaultPlatformImageCodec,
     private val visionProfileStore: MangaVisionProfileStore,
+    private val translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
     private val usageRecorder: AiUsageRecorder? = null,
     private val nowProvider: () -> Long = { currentTimeMillis() },
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -106,6 +108,7 @@ class MangaVlmTranslationService internal constructor(
         claudeTextClient: ClaudeTextClient,
         geminiTextClient: GeminiTextClient,
         visionProfileStore: MangaVisionProfileStore,
+        translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
         usageRecorder: AiUsageRecorder? = null,
     ) : this(
         clientFor = { provider ->
@@ -117,6 +120,7 @@ class MangaVlmTranslationService internal constructor(
         },
         imageCodec = DefaultPlatformImageCodec,
         visionProfileStore = visionProfileStore,
+        translationLimiter = translationLimiter,
         usageRecorder = usageRecorder,
     )
 
@@ -151,8 +155,10 @@ class MangaVlmTranslationService internal constructor(
             )
             var usageRecorded = false
             val profile = try {
-                beforeRemoteRequest?.invoke()
-                val response = clientFor(config.provider).generateText(request)
+                val response = translationLimiter.withPermit(config.maxConcurrentRequests) {
+                    beforeRemoteRequest?.invoke()
+                    clientFor(config.provider).generateText(request)
+                }
                 val probeFailure = when (response.finishReason) {
                     AiFinishReason.REFUSAL -> AiContentFilteredException(
                         rawReason = response.rawFinishReason,
@@ -305,8 +311,10 @@ class MangaVlmTranslationService internal constructor(
 
         var usageRecorded = false
         val response = try {
-            beforeRemoteRequest?.invoke()
-            val res = clientFor(config.provider).generateText(request)
+            val res = translationLimiter.withPermit(config.maxConcurrentRequests) {
+                beforeRemoteRequest?.invoke()
+                clientFor(config.provider).generateText(request)
+            }
             val rejected = when (res.finishReason) {
                 AiFinishReason.REFUSAL -> AiContentFilteredException(
                     rawReason = res.rawFinishReason,
@@ -427,12 +435,14 @@ fun provideMangaVlmTranslationService(
     claudeTextClient: ClaudeTextClient,
     geminiTextClient: GeminiTextClient,
     visionProfileStore: MangaVisionProfileStore,
+    translationLimiter: NovelTranslationLimiter,
     aiUsageRepository: AiUsageRepository,
 ): MangaVlmTranslationService = MangaVlmTranslationService(
     openAiTextClient = openAiTextClient,
     claudeTextClient = claudeTextClient,
     geminiTextClient = geminiTextClient,
     visionProfileStore = visionProfileStore,
+    translationLimiter = translationLimiter,
     usageRecorder = aiUsageRepository,
 )
 

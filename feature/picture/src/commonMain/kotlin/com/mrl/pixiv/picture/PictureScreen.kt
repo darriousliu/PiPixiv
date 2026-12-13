@@ -1324,12 +1324,17 @@ internal fun PictureScreen(
         )
     }
 
-    if (currentMangaState is MangaPageTranslationState.LongStripConfirmation &&
+    val longStripConfirmation = currentMangaState as? MangaPageTranslationState.LongStripConfirmation
+    if (longStripConfirmation != null &&
         dismissedLongStripPage != currPage
     ) {
         MangaLongStripDialog(
             onConfirmListOnly = {
-                triggerTranslatePage(currPage, forceRefresh = false, allowLongStripListOnly = true)
+                triggerTranslatePage(
+                    currPage,
+                    forceRefresh = longStripConfirmation.forceRefresh,
+                    allowLongStripListOnly = true,
+                )
             },
             onDismiss = {
                 dismissedLongStripPage = currPage

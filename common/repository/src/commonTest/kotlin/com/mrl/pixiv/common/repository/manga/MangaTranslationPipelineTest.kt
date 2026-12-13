@@ -7,6 +7,7 @@ import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
 import com.mrl.pixiv.common.ai.AiVisionBoxConvention
+import com.mrl.pixiv.common.ai.AiVisionProfile
 import com.mrl.pixiv.common.ai.provider.AiTextProviderClient
 import com.mrl.pixiv.common.data.manga.MangaBubbleSurfaceStyle
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
@@ -23,6 +24,7 @@ import com.mrl.pixiv.common.datasource.local.dao.MangaTranslationStorageSummary
 import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
 import com.mrl.pixiv.common.repository.KeepAliveCoordinatorRegistry
 import com.mrl.pixiv.common.repository.MangaKeepAliveWorkSource
+import com.mrl.pixiv.common.repository.NovelTranslationLimiter
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
 import com.mrl.pixiv.common.util.EncodedVlmImage
 import com.mrl.pixiv.common.util.ImageDimensions
@@ -36,6 +38,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -1183,6 +1186,203 @@ class MangaTranslationPipelineTest {
         assertTrue(retried.supported)
         assertTrue(retried.groundingReliable)
         assertEquals(2, probeCalls)
+    }
+
+    @Test
+    fun sharedLimiterCapsConcurrentMangaAndNovelRemoteRequestsToOne() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val sharedLimiter = NovelTranslationLimiter()
+        val novelHoldingPermit = CompletableDeferred<Unit>()
+        val releaseNovelPermit = CompletableDeferred<Unit>()
+        val store = InMemoryMangaVisionProfileStore()
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+            maxConcurrentRequests = 1,
+        )
+        // 预先写入视觉探针缓存，专注于验证批量漫画翻译与小说共用限流器时的并发上限。
+        store.put(
+            buildMangaVisionProfileKey(config.provider, config.endpoint, config.model),
+            AiVisionProfile(
+                supported = true,
+                obeysNormalizedFormat = true,
+                groundingReliable = true,
+                boxConvention = AiVisionBoxConvention.XY_1000,
+                measuredIou = 0.95f,
+                probedAtMillis = 1_000L,
+            ),
+        )
+
+        var activeRemote = 0
+        var maxConcurrentRemote = 0
+        var mangaRemoteCalls = 0
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { _ ->
+                    mangaRemoteCalls++
+                    activeRemote++
+                    maxConcurrentRemote = maxOf(maxConcurrentRemote, activeRemote)
+                    try {
+                        delay(50)
+                        AiTextResponse("""{"refused":false,"blocks":[{"source":"a","translation":"译$mangaRemoteCalls","box":[100,100,300,300]}]}""")
+                    } finally {
+                        activeRemote--
+                    }
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(1000, 1400)),
+            visionProfileStore = store,
+            translationLimiter = sharedLimiter,
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = MangaTranslationRepository(FakeMangaPageTranslationDao()),
+            scope = this,
+        )
+        val pages = mapOf(
+            0 to "https://i.pximg.net/img-original/img/2026/05/03/14/00/00/704_p0.jpg",
+            1 to "https://i.pximg.net/img-original/img/2026/05/03/14/00/00/704_p1.jpg",
+        )
+
+        // 先模拟小说翻译占用共享限流器的唯一并发许可。
+        val novelJob = launch(testDispatcher) {
+            sharedLimiter.withPermit(1) {
+                activeRemote++
+                maxConcurrentRemote = maxOf(maxConcurrentRemote, activeRemote)
+                novelHoldingPermit.complete(Unit)
+                try {
+                    releaseNovelPermit.await()
+                } finally {
+                    activeRemote--
+                }
+            }
+        }
+        runCurrent()
+        novelHoldingPermit.await()
+
+        assertTrue(
+            coordinator.startFullMangaTranslation(
+                illustId = 704L,
+                title = "限流测试",
+                pageImageUrls = pages,
+                targetLanguage = "zh-CN",
+                config = config,
+                readingDirection = MangaReadingDirection.RTL,
+                preferredMode = MangaTranslationMode.VLM,
+            )
+        )
+        runCurrent()
+        // 小说仍持有唯一许可时，漫画远端请求必须排队等待。
+        assertEquals(0, mangaRemoteCalls)
+
+        releaseNovelPermit.complete(Unit)
+        advanceUntilIdle()
+        novelJob.join()
+
+        assertEquals(2, mangaRemoteCalls)
+        assertEquals(1, maxConcurrentRemote)
+    }
+
+    @Test
+    fun longStripConfirmationPreservesForceRefreshAndReissuesRequest() = runTest {
+        val testDispatcher = StandardTestDispatcher(testScheduler)
+        val dao = FakeMangaPageTranslationDao()
+        val repo = MangaTranslationRepository(dao = dao, nowProvider = { 40_000L })
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.example.com/v1",
+            apiKey = "sk-test",
+            model = "gpt-5.4-mini",
+        )
+        val url = "https://i.pximg.net/img-original/img/2026/05/03/15/00/00/705_p0.jpg"
+        // 预先写入旧长条漫缓存。
+        repo.savePage(
+            illustId = 705L,
+            pageIndex = 0,
+            targetLanguage = "zh-CN",
+            mode = MangaTranslationMode.VLM,
+            provider = config.provider,
+            model = config.model,
+            configFingerprint = buildNovelAiConfigFingerprint(config),
+            imageRevision = extractMangaImageRevision(url),
+            sourceImageWidth = 800,
+            sourceImageHeight = 4000,
+            payload = MangaPageBlocksPayload(
+                displayHint = MangaDisplayHint.LIST_PANEL,
+                isLongStrip = true,
+                blocks = listOf(
+                    MangaTranslatedBlock(
+                        id = 1,
+                        sourceText = "旧台詞",
+                        translatedText = "旧长条译文",
+                    )
+                ),
+            ),
+        )
+
+        var pageApiCalls = 0
+        val vlmService = MangaVlmTranslationService(
+            clientFor = {
+                fakeClient(AiProvider.OPENAI) { req ->
+                    if (req.messages.last().content.contains("Read the number")) {
+                        AiTextResponse("""{"text":"739","box":[850,800,950,900]}""")
+                    } else {
+                        pageApiCalls++
+                        AiTextResponse("""{"refused":false,"blocks":[{"source":"新台詞","translation":"新长条译文"}]}""")
+                    }
+                }
+            },
+            imageCodec = FakeImageCodec(ImageDimensions(800, 4000)),
+            visionProfileStore = InMemoryMangaVisionProfileStore(),
+            computeDispatcher = testDispatcher,
+        )
+        val coordinator = MangaTranslationCoordinator(
+            imageLoader = FakeMangaImageLoader(),
+            vlmService = vlmService,
+            repository = repo,
+            scope = this,
+        )
+        val key = MangaPageTaskKey(705L, 0, "zh-CN")
+
+        // 对已有缓存的长条漫点击重译，应进入携带 forceRefresh=true 的确认态。
+        coordinator.translatePage(
+            illustId = key.illustId,
+            pageIndex = key.pageIndex,
+            imageUrl = url,
+            targetLanguage = key.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            forceRefresh = true,
+            allowLongStripListOnly = false,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+        val confirmation = assertIs<MangaPageTranslationState.LongStripConfirmation>(coordinator.pageStates.value[key])
+        assertTrue(confirmation.forceRefresh)
+        assertEquals(0, pageApiCalls)
+
+        // 弹窗确认后透传 confirmation.forceRefresh，必须真正发起新请求而非命中旧缓存。
+        coordinator.translatePage(
+            illustId = key.illustId,
+            pageIndex = key.pageIndex,
+            imageUrl = url,
+            targetLanguage = key.targetLanguage,
+            config = config,
+            readingDirection = MangaReadingDirection.RTL,
+            forceRefresh = confirmation.forceRefresh,
+            allowLongStripListOnly = true,
+            preferredMode = MangaTranslationMode.VLM,
+        )
+        advanceUntilIdle()
+
+        assertEquals(1, pageApiCalls)
+        val refreshed = assertIs<MangaPageTranslationState.Translated>(coordinator.pageStates.value[key])
+        assertFalse(refreshed.fromCache)
+        assertEquals("新长条译文", refreshed.payload.blocks.single().translatedText)
     }
 
     private fun fakeClient(

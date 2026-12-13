@@ -20,6 +20,7 @@ import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.repository.AiUsageRecorder
 import com.mrl.pixiv.common.repository.AiUsageRepository
+import com.mrl.pixiv.common.repository.NovelTranslationLimiter
 import com.mrl.pixiv.common.repository.toNovelTranslationDisplayLanguage
 import com.mrl.pixiv.common.util.DefaultPlatformImageCodec
 import com.mrl.pixiv.common.util.PlatformImageCodec
@@ -63,6 +64,7 @@ private val mangaBatchJson = Json {
 class MangaOnlineTextTranslator internal constructor(
     private val clientFor: (AiProvider) -> AiTextProviderClient,
     private val imageCodec: PlatformImageCodec = DefaultPlatformImageCodec,
+    private val translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
     private val usageRecorder: AiUsageRecorder? = null,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
@@ -70,6 +72,7 @@ class MangaOnlineTextTranslator internal constructor(
         openAiTextClient: OpenAiTextClient,
         claudeTextClient: ClaudeTextClient,
         geminiTextClient: GeminiTextClient,
+        translationLimiter: NovelTranslationLimiter = NovelTranslationLimiter(),
         usageRecorder: AiUsageRecorder? = null,
     ) : this(
         clientFor = { provider ->
@@ -80,6 +83,7 @@ class MangaOnlineTextTranslator internal constructor(
             }
         },
         imageCodec = DefaultPlatformImageCodec,
+        translationLimiter = translationLimiter,
         usageRecorder = usageRecorder,
     )
 
@@ -133,7 +137,9 @@ class MangaOnlineTextTranslator internal constructor(
 
         var usageRecorded = false
         val response = try {
-            val res = clientFor(config.provider).generateText(request)
+            val res = translationLimiter.withPermit(config.maxConcurrentRequests) {
+                clientFor(config.provider).generateText(request)
+            }
             val rejected = when (res.finishReason) {
                 AiFinishReason.REFUSAL -> AiContentFilteredException(
                     rawReason = res.rawFinishReason,
@@ -253,11 +259,13 @@ fun provideMangaOnlineTextTranslator(
     openAiTextClient: OpenAiTextClient,
     claudeTextClient: ClaudeTextClient,
     geminiTextClient: GeminiTextClient,
+    translationLimiter: NovelTranslationLimiter,
     aiUsageRepository: AiUsageRepository,
 ): MangaOnlineTextTranslator = MangaOnlineTextTranslator(
     openAiTextClient = openAiTextClient,
     claudeTextClient = claudeTextClient,
     geminiTextClient = geminiTextClient,
+    translationLimiter = translationLimiter,
     usageRecorder = aiUsageRepository,
 )
 
