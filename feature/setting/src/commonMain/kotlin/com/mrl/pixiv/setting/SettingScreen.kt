@@ -67,6 +67,7 @@ import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.allow_open_link
 import com.mrl.pixiv.strings.app_language
@@ -350,16 +351,17 @@ internal fun SettingContent(
                     }
                     item {
                         SettingRow(
-                            title = stringResource(RStrings.sign_out),
-                            icon = Icons.AutoMirrored.Rounded.Logout,
-                            onClick = rememberThrottleClick { showSignOutConfirmation = true },
+                            title = stringResource(RStrings.switch_account),
+                            icon = Icons.Rounded.People,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.AccountManagement) },
                         )
                     }
                     item {
                         SettingRow(
-                            title = stringResource(RStrings.switch_account),
-                            icon = Icons.Rounded.People,
-                            onClick = rememberThrottleClick { onNavigate(SettingPage.AccountManagement) },
+                            title = stringResource(RStrings.sign_out),
+                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            onClick = rememberThrottleClick { showSignOutConfirmation = true },
+                            colors = settingDangerSegmentColors(),
                         )
                     }
                 }

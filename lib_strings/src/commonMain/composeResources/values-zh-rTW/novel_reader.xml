@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">小說閱讀設定</string>
+    <string name="novel_reader_setting">小說閱讀</string>
     <string name="novel_reader_setting_desc">紙張主題、排版、沉浸狀態列與閱讀偏好</string>
     <string name="novel_reader_typography">排版</string>
     <string name="novel_reader_theme">閱讀主題</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">返回 %1$s</string>
     <string name="novel_jump_back_dismiss">關閉返回提示</string>
     <string name="novel_story_bible_title">術語表（Story Bible）</string>
+    <string name="novel_more_ai_translation_setting">AI 翻譯設定</string>
     <string name="novel_story_bible_empty">暫無術語詞條，可開啟自動提煉或手動新增人名與專有名詞。</string>
     <string name="novel_story_bible_add_term">新增詞條</string>
     <string name="novel_story_bible_source_term">原文詞條</string>

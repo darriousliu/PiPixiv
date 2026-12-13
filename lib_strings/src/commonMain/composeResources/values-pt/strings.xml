@@ -71,7 +71,7 @@
     <string name="label_default">Padrão</string>
     <string name="app_language">Idioma do aplicativo</string>
     <string name="setting">Configurações</string>
-    <string name="network_setting">Configurações de rede</string>
+    <string name="network_setting">Rede</string>
     <string name="network_plan">Plano de rede</string>
     <string name="use_system_proxy">Proxy do sistema</string>
     <string name="use_system_proxy_desc">Usar as configurações de proxy do sistema e, se nenhum proxy estiver configurado, conectar diretamente</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">Seguindo</string>
     <string name="cancel_favorite">Remover marcador</string>
     <string name="artworks">Obras</string>
-    <string name="block_settings">Configurações de bloqueio</string>
+    <string name="block_settings">Bloqueio</string>
     <string name="block_user">Bloquear usuário</string>
     <string name="block_tags">Bloquear tags</string>
     <string name="block_comments">Bloquear comentários</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">Excluir tradução</string>
     <string name="show_original_text">Mostrar texto original</string>
     <string name="show_translated_text">Mostrar texto traduzido</string>
-    <string name="ai_translation_setting">Configurações de tradução por IA</string>
+    <string name="ai_translation_setting">Tradução por IA</string>
     <string name="ai_provider">Provedor de IA</string>
     <string name="ai_endpoint">Endereço do endpoint</string>
     <string name="ai_model">Modelo</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">Este romance foi bloqueado</string>
     <string name="show_novel">Mostrar este romance</string>
     <string name="block_tag_as_regex">Corresponder com expressão regular</string>
-    <string name="browsing_setting">Configurações de navegação</string>
-    <string name="privacy_setting">Configurações de privacidade</string>
+    <string name="browsing_setting">Navegação</string>
+    <string name="privacy_setting">Privacidade</string>
     <string name="read_clipboard_on_search">Ler a área de transferência ao abrir a busca</string>
     <string name="read_clipboard_on_search_desc">Quando ativado, a tela de busca lê a área de transferência e detecta links do Pixiv</string>
     <string name="select_pixiv_link">Escolha um link do Pixiv para abrir</string>
-    <string name="search_setting">Configurações de pesquisa</string>
+    <string name="search_setting">Pesquisa</string>
     <string name="default_search_target">Alvo de pesquisa padrão</string>
     <string name="default_search_sort">Ordenação de pesquisa padrão</string>
     <string name="preview_image_quality">Qualidade da imagem de pré-visualização</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">Página anterior</string>
     <string name="next_page">Próxima página</string>
     <string name="page_index">Página %1$d</string>
-    <string name="history_setting">Configurações do histórico</string>
+    <string name="history_setting">Histórico</string>
     <string name="enable_history">Ativar histórico</string>
     <string name="enable_history_desc">Quando desativado, visualizações de ilustrações e novels não serão registradas</string>
     <string name="enable_cloud_history">Ativar histórico na nuvem</string>

@@ -71,7 +71,7 @@
     <string name="label_default">기본</string>
     <string name="app_language">앱 언어</string>
     <string name="setting">설정</string>
-    <string name="network_setting">네트워크 설정</string>
+    <string name="network_setting">네트워크</string>
     <string name="network_plan">네트워크 플랜</string>
     <string name="use_system_proxy">시스템 프록시</string>
     <string name="use_system_proxy_desc">시스템 프록시 설정을 사용하며, 프록시가 설정되어 있지 않으면 직접 연결합니다</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">팔로잉</string>
     <string name="cancel_favorite">북마크 해제</string>
     <string name="artworks">작품</string>
-    <string name="block_settings">차단 설정</string>
+    <string name="block_settings">차단</string>
     <string name="block_user">사용자 차단</string>
     <string name="block_tags">태그 차단</string>
     <string name="block_comments">댓글 차단</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">번역 삭제</string>
     <string name="show_original_text">원문 보기</string>
     <string name="show_translated_text">번역문 보기</string>
-    <string name="ai_translation_setting">AI 번역 설정</string>
+    <string name="ai_translation_setting">AI 번역</string>
     <string name="ai_provider">AI 제공자</string>
     <string name="ai_endpoint">엔드포인트 주소</string>
     <string name="ai_model">모델</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">이 소설은 차단되었습니다</string>
     <string name="show_novel">이 소설 표시</string>
     <string name="block_tag_as_regex">정규식으로 매칭</string>
-    <string name="browsing_setting">탐색 설정</string>
-    <string name="privacy_setting">개인정보 설정</string>
+    <string name="browsing_setting">탐색</string>
+    <string name="privacy_setting">개인정보</string>
     <string name="read_clipboard_on_search">검색 화면을 열 때 클립보드 읽기</string>
     <string name="read_clipboard_on_search_desc">활성화하면 검색 화면을 열 때 클립보드에서 Pixiv 링크를 감지합니다</string>
     <string name="select_pixiv_link">열 Pixiv 링크 선택</string>
-    <string name="search_setting">검색 설정</string>
+    <string name="search_setting">검색</string>
     <string name="default_search_target">기본 검색 대상</string>
     <string name="default_search_sort">기본 검색 정렬</string>
     <string name="preview_image_quality">미리보기 이미지 품질</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">이전 페이지</string>
     <string name="next_page">다음 페이지</string>
     <string name="page_index">%1$d페이지</string>
-    <string name="history_setting">기록 설정</string>
+    <string name="history_setting">기록</string>
     <string name="enable_history">기록 사용</string>
     <string name="enable_history_desc">끄면 일러스트와 소설 열람 기록을 저장하지 않습니다</string>
     <string name="enable_cloud_history">클라우드 기록 사용</string>

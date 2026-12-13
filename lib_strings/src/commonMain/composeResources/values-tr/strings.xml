@@ -71,7 +71,7 @@
     <string name="label_default">Varsayılan</string>
     <string name="app_language">Uygulama Dili</string>
     <string name="setting">Ayarlar</string>
-    <string name="network_setting">Ağ Ayarları</string>
+    <string name="network_setting">Ağ</string>
     <string name="network_plan">Ağ Planı</string>
     <string name="use_system_proxy">Sistem proxy’si</string>
     <string name="use_system_proxy_desc">Sistemin proxy ayarlarını kullanır, proxy yapılandırılmamışsa doğrudan bağlanır</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">Takip Edilenler</string>
     <string name="cancel_favorite">Yer işaretini kaldır</string>
     <string name="artworks">Eserler</string>
-    <string name="block_settings">Engel Ayarları</string>
+    <string name="block_settings">Engelleme</string>
     <string name="block_user">Kullanıcıyı Engelle</string>
     <string name="block_tags">Etiketleri Engelle</string>
     <string name="block_comments">Yorumları engelle</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">Çeviriyi Sil</string>
     <string name="show_original_text">Orijinali Göster</string>
     <string name="show_translated_text">Çeviriyi Göster</string>
-    <string name="ai_translation_setting">AI Çeviri Ayarları</string>
+    <string name="ai_translation_setting">AI Çeviri</string>
     <string name="ai_provider">AI Sağlayıcı</string>
     <string name="ai_endpoint">Endpoint</string>
     <string name="ai_model">Model</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">Bu roman engellendi</string>
     <string name="show_novel">Bu romanı göster</string>
     <string name="block_tag_as_regex">Düzenli ifadeyle eşleştir</string>
-    <string name="browsing_setting">Göz atma ayarları</string>
-    <string name="privacy_setting">Gizlilik Ayarları</string>
+    <string name="browsing_setting">Göz atma</string>
+    <string name="privacy_setting">Gizlilik</string>
     <string name="read_clipboard_on_search">Arama açılırken panoyu oku</string>
     <string name="read_clipboard_on_search_desc">Etkinleştirildiğinde arama ekranı panoyu okur ve içindeki Pixiv bağlantılarını algılar</string>
     <string name="select_pixiv_link">Açılacak Pixiv bağlantısını seçin</string>
-    <string name="search_setting">Arama ayarları</string>
+    <string name="search_setting">Arama</string>
     <string name="default_search_target">Varsayılan arama hedefi</string>
     <string name="default_search_sort">Varsayılan arama sıralaması</string>
     <string name="preview_image_quality">Önizleme görüntü kalitesi</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">Önceki sayfa</string>
     <string name="next_page">Sonraki sayfa</string>
     <string name="page_index">Sayfa %1$d</string>
-    <string name="history_setting">Geçmiş ayarları</string>
+    <string name="history_setting">Geçmiş</string>
     <string name="enable_history">Geçmişi etkinleştir</string>
     <string name="enable_history_desc">Kapalıyken illüstrasyon ve roman görüntülemeleri kaydedilmez</string>
     <string name="enable_cloud_history">Bulut geçmişini etkinleştir</string>

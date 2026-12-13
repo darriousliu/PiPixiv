@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">Ajustes del lector de novelas</string>
+    <string name="novel_reader_setting">Lector de novelas</string>
     <string name="novel_reader_setting_desc">Temas de papel, tipografía, barra inmersiva y preferencias de lectura</string>
     <string name="novel_reader_typography">Tipografía</string>
     <string name="novel_reader_theme">Tema de lectura</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">Volver al %1$s</string>
     <string name="novel_jump_back_dismiss">Cerrar aviso de regreso</string>
     <string name="novel_story_bible_title">Glosario (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">Ajustes de traducción con IA</string>
     <string name="novel_story_bible_empty">Aún no hay términos. Activa la extracción automática o añade nombres y términos manualmente.</string>
     <string name="novel_story_bible_add_term">Añadir término</string>
     <string name="novel_story_bible_source_term">Término original</string>

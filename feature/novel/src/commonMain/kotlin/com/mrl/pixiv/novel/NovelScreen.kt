@@ -117,7 +117,6 @@ import com.mrl.pixiv.common.util.StatusBarVisibilityEffect
 import com.mrl.pixiv.common.util.SystemBarAppearanceEffect
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.viewmodel.asState
-import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.delete_translation
@@ -128,6 +127,7 @@ import com.mrl.pixiv.strings.novel_collection
 import com.mrl.pixiv.strings.novel_hidden
 import com.mrl.pixiv.strings.novel_marker
 import com.mrl.pixiv.strings.novel_marker_page
+import com.mrl.pixiv.strings.novel_more_ai_translation_setting
 import com.mrl.pixiv.strings.novel_story_bible_title
 import com.mrl.pixiv.strings.novel_work_information
 import com.mrl.pixiv.strings.regenerate_translation
@@ -1344,12 +1344,12 @@ internal fun NovelBottomSheetContent(
             SegmentedListItem(
                 onClick = rememberThrottleClick(onClick = onAiSetting),
                 shapes = ListItemDefaults.segmentedShapes(translationItemIndex++, translationCount),
-                content = { Text(text = stringResource(RStrings.ai_translation_setting)) },
+                content = { Text(text = stringResource(RStrings.novel_more_ai_translation_setting)) },
                 modifier = Modifier.fillMaxWidth(),
                 leadingContent = {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
-                        contentDescription = stringResource(RStrings.ai_translation_setting)
+                        contentDescription = stringResource(RStrings.novel_more_ai_translation_setting)
                     )
                 },
                 colors = colors,

@@ -31,7 +31,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +70,7 @@ import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSectionTitle
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import com.mrl.pixiv.setting.components.settingSegmentColors
 import com.mrl.pixiv.setting.components.settingSegmentShapes
 import com.mrl.pixiv.strings.ai_data_cached_tokens_label
@@ -269,13 +269,6 @@ internal fun AiTranslationDataContent(
                     )
                 }
                 item {
-                    val dangerColors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = MaterialTheme.colorScheme.error,
-                        leadingContentColor = MaterialTheme.colorScheme.error,
-                        supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     SettingRow(
                         title = stringResource(RStrings.ai_data_delete_all_translations),
                         icon = Icons.Rounded.Delete,
@@ -285,7 +278,7 @@ internal fun AiTranslationDataContent(
                             isRunning = state.runningAction == AiTranslationDataAction.DELETE_ALL_TRANSLATIONS,
                         ),
                         enabled = !state.isBusy && snapshot.hasDeletableTranslations,
-                        colors = dangerColors,
+                        colors = settingDangerSegmentColors(),
                     )
                 }
             }

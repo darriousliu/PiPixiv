@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">Novel Reader Settings</string>
+    <string name="novel_reader_setting">Novel Reader</string>
     <string name="novel_reader_setting_desc">Paper themes, typography, immersive status bar, and reading preferences</string>
     <string name="novel_reader_typography">Typography</string>
     <string name="novel_reader_theme">Reading Theme</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">Back to %1$s</string>
     <string name="novel_jump_back_dismiss">Dismiss return button</string>
     <string name="novel_story_bible_title">Glossary (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">AI Translation Settings</string>
     <string name="novel_story_bible_empty">No glossary terms yet. Enable auto-extraction or add character names and terms manually.</string>
     <string name="novel_story_bible_add_term">Add term</string>
     <string name="novel_story_bible_source_term">Source term</string>

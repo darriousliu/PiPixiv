@@ -71,7 +71,7 @@
     <string name="label_default">افتراضي</string>
     <string name="app_language">لغة التطبيق</string>
     <string name="setting">الإعدادات</string>
-    <string name="network_setting">إعدادات الشبكة</string>
+    <string name="network_setting">الشبكة</string>
     <string name="network_plan">خطة الشبكة</string>
     <string name="use_system_proxy">وكيل النظام</string>
     <string name="use_system_proxy_desc">استخدام إعدادات وكيل النظام، والاتصال مباشرة إذا لم يتم إعداد وكيل</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">المتابعون</string>
     <string name="cancel_favorite">إزالة الإشارة المرجعية</string>
     <string name="artworks">الأعمال الفنية</string>
-    <string name="block_settings">إعدادات الحظر</string>
+    <string name="block_settings">الحظر</string>
     <string name="block_user">حظر المستخدم</string>
     <string name="block_tags">حظر العلامات</string>
     <string name="block_comments">حظر التعليقات</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">حذف الترجمة</string>
     <string name="show_original_text">إظهار النص الأصلي</string>
     <string name="show_translated_text">إظهار النص المترجم</string>
-    <string name="ai_translation_setting">إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="ai_translation_setting">الترجمة بالذكاء الاصطناعي</string>
     <string name="ai_provider">مزود الذكاء الاصطناعي</string>
     <string name="ai_endpoint">عنوان الواجهة</string>
     <string name="ai_model">النموذج</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">تم حظر هذه الرواية</string>
     <string name="show_novel">إظهار هذه الرواية</string>
     <string name="block_tag_as_regex">مطابقة باستخدام تعبير نمطي</string>
-    <string name="browsing_setting">إعدادات التصفح</string>
-    <string name="privacy_setting">إعدادات الخصوصية</string>
+    <string name="browsing_setting">التصفح</string>
+    <string name="privacy_setting">الخصوصية</string>
     <string name="read_clipboard_on_search">قراءة الحافظة عند فتح البحث</string>
     <string name="read_clipboard_on_search_desc">عند التفعيل، تقرأ شاشة البحث الحافظة وتكتشف روابط Pixiv الموجودة فيها</string>
     <string name="select_pixiv_link">اختر رابط Pixiv لفتحه</string>
-    <string name="search_setting">إعدادات البحث</string>
+    <string name="search_setting">البحث</string>
     <string name="default_search_target">هدف البحث الافتراضي</string>
     <string name="default_search_sort">ترتيب البحث الافتراضي</string>
     <string name="preview_image_quality">جودة صورة المعاينة</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">الصفحة السابقة</string>
     <string name="next_page">الصفحة التالية</string>
     <string name="page_index">الصفحة %1$d</string>
-    <string name="history_setting">إعدادات السجل</string>
+    <string name="history_setting">السجل</string>
     <string name="enable_history">تفعيل السجل</string>
     <string name="enable_history_desc">عند التعطيل، لن يتم تسجيل مشاهدات الرسوم أو الروايات</string>
     <string name="enable_cloud_history">تفعيل سجل السحابة</string>

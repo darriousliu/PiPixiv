@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">소설 리더 설정</string>
+    <string name="novel_reader_setting">소설 리더</string>
     <string name="novel_reader_setting_desc">종이 테마, 조판, 몰입 상태 표시줄 및 읽기 환경 설정</string>
     <string name="novel_reader_typography">조판</string>
     <string name="novel_reader_theme">읽기 테마</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">%1$s로 돌아가기</string>
     <string name="novel_jump_back_dismiss">돌아가기 안내 닫기</string>
     <string name="novel_story_bible_title">용어집 (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">AI 번역 설정</string>
     <string name="novel_story_bible_empty">아직 용어 항목이 없습니다. 자동 추출을 켜거나 인물명과 고유명사를 직접 추가하세요.</string>
     <string name="novel_story_bible_add_term">용어 추가</string>
     <string name="novel_story_bible_source_term">원문 용어</string>

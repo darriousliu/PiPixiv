@@ -72,7 +72,7 @@
     <string name="label_default">Default</string>
     <string name="app_language">App Language</string>
     <string name="setting">Setting</string>
-    <string name="network_setting">Network Setting</string>
+    <string name="network_setting">Network</string>
     <string name="network_plan">Network Plan</string>
     <string name="use_system_proxy">System proxy</string>
     <string name="use_system_proxy_desc">Use the system proxy settings, connecting directly when no proxy is configured</string>
@@ -102,7 +102,7 @@
     <string name="latest_tab_following">Following</string>
     <string name="cancel_favorite">Remove bookmark</string>
     <string name="artworks">Artworks</string>
-    <string name="block_settings">Block Settings</string>
+    <string name="block_settings">Blocking</string>
     <string name="block_user">Block User</string>
     <string name="block_tags">Block Tags</string>
     <string name="block_comments">Block comments</string>
@@ -285,7 +285,7 @@
     <string name="delete_translation">Delete Translation</string>
     <string name="show_original_text">Show Original</string>
     <string name="show_translated_text">Show Translation</string>
-    <string name="ai_translation_setting">AI Translation Settings</string>
+    <string name="ai_translation_setting">AI Translation</string>
     <string name="ai_provider">AI Provider</string>
     <string name="ai_endpoint">Endpoint</string>
     <string name="ai_model">Model</string>
@@ -358,12 +358,12 @@
     <string name="novel_hidden">This novel is blocked</string>
     <string name="show_novel">Show this novel</string>
     <string name="block_tag_as_regex">Match using regex</string>
-    <string name="browsing_setting">Browsing Settings</string>
-    <string name="privacy_setting">Privacy Settings</string>
+    <string name="browsing_setting">Browsing</string>
+    <string name="privacy_setting">Privacy</string>
     <string name="read_clipboard_on_search">Read clipboard when opening search</string>
     <string name="read_clipboard_on_search_desc">When enabled, the search screen reads the clipboard and detects Pixiv links in it</string>
     <string name="select_pixiv_link">Choose a Pixiv link to open</string>
-    <string name="search_setting">Search Settings</string>
+    <string name="search_setting">Search</string>
     <string name="default_search_target">Default Search Target</string>
     <string name="default_search_sort">Default Search Sort</string>
     <string name="preview_image_quality">Preview Image Quality</string>
@@ -385,7 +385,7 @@
     <string name="previous_page">Previous</string>
     <string name="next_page">Next</string>
     <string name="page_index">Page %1$d</string>
-    <string name="history_setting">History Settings</string>
+    <string name="history_setting">History</string>
     <string name="enable_history">Enable history</string>
     <string name="enable_history_desc">When disabled, illustration and novel views will not be recorded</string>
     <string name="enable_cloud_history">Enable cloud history</string>

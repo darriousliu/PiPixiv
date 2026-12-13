@@ -30,6 +30,7 @@ import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import com.mrl.pixiv.strings.ai_translation_data_storage_entry_empty
 import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary
 import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary_manga
@@ -191,13 +192,6 @@ internal fun AppDataContent(
             }
             SettingGroup {
                 item {
-                    SettingRow(
-                        title = stringResource(RStrings.clear_cache, cacheSize),
-                        icon = Icons.Rounded.Delete,
-                        onClick = rememberThrottleClick(onClick = onClearCache),
-                    )
-                }
-                item {
                     val novelCount = translationDataSnapshot.translations.translationCount
                     val mangaPages = translationDataSnapshot.mangaTranslations.pageCount
                     val totalSize = translationDataSnapshot.totalTranslationBytes.adaptiveFileSize1()
@@ -228,6 +222,14 @@ internal fun AppDataContent(
                         icon = Icons.Rounded.Translate,
                         onClick = rememberThrottleClick(onClick = onOpenTranslationData),
                         supportingContent = { Text(translationSummary) },
+                    )
+                }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.clear_cache, cacheSize),
+                        icon = Icons.Rounded.Delete,
+                        onClick = rememberThrottleClick(onClick = onClearCache),
+                        colors = settingDangerSegmentColors(),
                     )
                 }
             }

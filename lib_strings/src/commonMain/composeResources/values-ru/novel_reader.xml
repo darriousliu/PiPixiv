@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">Настройки читалки романов</string>
+    <string name="novel_reader_setting">Читалка романов</string>
     <string name="novel_reader_setting_desc">Бумажные темы, типографика, иммерсивная строка состояния и параметры чтения</string>
     <string name="novel_reader_typography">Оформление</string>
     <string name="novel_reader_theme">Тема чтения</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">Вернуться к %1$s</string>
     <string name="novel_jump_back_dismiss">Скрыть кнопку возврата</string>
     <string name="novel_story_bible_title">Глоссарий (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">Настройки AI-перевода</string>
     <string name="novel_story_bible_empty">Терминов пока нет. Включите автоизвлечение или добавьте имена и названия вручную.</string>
     <string name="novel_story_bible_add_term">Добавить термин</string>
     <string name="novel_story_bible_source_term">Оригинал</string>

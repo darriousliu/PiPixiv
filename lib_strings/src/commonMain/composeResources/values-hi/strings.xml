@@ -71,7 +71,7 @@
     <string name="label_default">डिफ़ॉल्ट</string>
     <string name="app_language">ऐप भाषा</string>
     <string name="setting">सेटिंग</string>
-    <string name="network_setting">नेटवर्क सेटिंग</string>
+    <string name="network_setting">नेटवर्क</string>
     <string name="network_plan">नेटवर्क योजना</string>
     <string name="use_system_proxy">सिस्टम प्रॉक्सी</string>
     <string name="use_system_proxy_desc">सिस्टम की प्रॉक्सी सेटिंग का उपयोग करें, और प्रॉक्सी सेट न होने पर सीधे कनेक्ट करें</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">फॉलो कर रहे हैं</string>
     <string name="cancel_favorite">बुकमार्क हटाएं</string>
     <string name="artworks">कलाकृतियाँ</string>
-    <string name="block_settings">ब्लॉक सेटिंग्स</string>
+    <string name="block_settings">ब्लॉक</string>
     <string name="block_user">उपयोगकर्ता को ब्लॉक करें</string>
     <string name="block_tags">टैग ब्लॉक करें</string>
     <string name="block_comments">टिप्पणियाँ ब्लॉक करें</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">अनुवाद हटाएं</string>
     <string name="show_original_text">मूल पाठ दिखाएं</string>
     <string name="show_translated_text">अनूदित पाठ दिखाएं</string>
-    <string name="ai_translation_setting">AI अनुवाद सेटिंग्स</string>
+    <string name="ai_translation_setting">AI अनुवाद</string>
     <string name="ai_provider">AI प्रदाता</string>
     <string name="ai_endpoint">एंडपॉइंट पता</string>
     <string name="ai_model">मॉडल</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">यह उपन्यास ब्लॉक कर दिया गया है</string>
     <string name="show_novel">इस उपन्यास को दिखाएँ</string>
     <string name="block_tag_as_regex">रेगुलर एक्सप्रेशन से मिलान करें</string>
-    <string name="browsing_setting">ब्राउज़िंग सेटिंग्स</string>
-    <string name="privacy_setting">गोपनीयता सेटिंग</string>
+    <string name="browsing_setting">ब्राउज़िंग</string>
+    <string name="privacy_setting">गोपनीयता</string>
     <string name="read_clipboard_on_search">खोज खोलते समय क्लिपबोर्ड पढ़ें</string>
     <string name="read_clipboard_on_search_desc">सक्षम होने पर, खोज स्क्रीन क्लिपबोर्ड पढ़ती है और उसमें मौजूद Pixiv लिंक पहचानती है</string>
     <string name="select_pixiv_link">खोलने के लिए Pixiv लिंक चुनें</string>
-    <string name="search_setting">खोज सेटिंग्स</string>
+    <string name="search_setting">खोज</string>
     <string name="default_search_target">डिफ़ॉल्ट खोज लक्ष्य</string>
     <string name="default_search_sort">डिफ़ॉल्ट खोज क्रम</string>
     <string name="preview_image_quality">पूर्वावलोकन छवि गुणवत्ता</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">पिछला पेज</string>
     <string name="next_page">अगला पेज</string>
     <string name="page_index">पेज %1$d</string>
-    <string name="history_setting">इतिहास सेटिंग्स</string>
+    <string name="history_setting">इतिहास</string>
     <string name="enable_history">इतिहास चालू करें</string>
     <string name="enable_history_desc">बंद होने पर, चित्र और उपन्यास देखने का इतिहास रिकॉर्ड नहीं होगा</string>
     <string name="enable_cloud_history">क्लाउड इतिहास चालू करें</string>

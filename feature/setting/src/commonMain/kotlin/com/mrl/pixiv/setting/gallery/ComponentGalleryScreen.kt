@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.NetworkWifi
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
@@ -127,6 +129,7 @@ import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.maskSecret
 import com.mrl.pixiv.setting.components.menuCheckMark
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -246,6 +249,18 @@ private fun SettingsSamples() {
                 "项目主页", Icons.Rounded.Code, onClick = {},
                 supportingContent = { Text("在浏览器中打开 GitHub") },
                 trailingContent = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
+            )
+        }
+    }
+
+    SettingGroup(title = "账号") {
+        item { SettingRow("切换账户", Icons.Rounded.People, onClick = {}) }
+        item {
+            SettingRow(
+                "登出",
+                Icons.AutoMirrored.Rounded.Logout,
+                onClick = {},
+                colors = settingDangerSegmentColors(),
             )
         }
     }

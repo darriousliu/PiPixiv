@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">Roman Okuyucu Ayarları</string>
+    <string name="novel_reader_setting">Roman Okuyucu</string>
     <string name="novel_reader_setting_desc">Kağıt temaları, tipografi, tam ekran durum çubuğu ve okuma tercihleri</string>
     <string name="novel_reader_typography">Tipografi</string>
     <string name="novel_reader_theme">Okuma Teması</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">%1$s konumuna dön</string>
     <string name="novel_jump_back_dismiss">Geri dönme ipucunu kapat</string>
     <string name="novel_story_bible_title">Sözlük (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">AI Çeviri Ayarları</string>
     <string name="novel_story_bible_empty">Henüz terim yok. Otomatik çıkarmayı etkinleştirin veya adları ve özel terimleri elle ekleyin.</string>
     <string name="novel_story_bible_add_term">Terim ekle</string>
     <string name="novel_story_bible_source_term">Kaynak terim</string>

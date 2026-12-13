@@ -2,7 +2,7 @@
 <resources>
     <string name="reading_title">내 독서</string>
     <string name="data_storage_title">데이터 및 저장공간</string>
-    <string name="download_settings_title">다운로드 설정</string>
+    <string name="download_settings_title">다운로드</string>
     <string name="settings_section_content">콘텐츠 및 사용 환경</string>
     <string name="settings_section_app">앱</string>
     <string name="settings_section_account">계정</string>

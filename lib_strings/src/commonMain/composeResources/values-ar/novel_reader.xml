@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">إعدادات قارئ الروايات</string>
+    <string name="novel_reader_setting">قارئ الروايات</string>
     <string name="novel_reader_setting_desc">سمات الورق، التنسيق، شريط الحالة الغامر وتفضيلات القراءة</string>
     <string name="novel_reader_typography">التنسيق</string>
     <string name="novel_reader_theme">سمة القراءة</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">العودة إلى %1$s</string>
     <string name="novel_jump_back_dismiss">إغلاق زر العودة</string>
     <string name="novel_story_bible_title">المسرد (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">إعدادات الترجمة بالذكاء الاصطناعي</string>
     <string name="novel_story_bible_empty">لا توجد مصطلحات بعد. فعّل الاستخراج التلقائي أو أضف الأسماء والمصطلحات يدوياً.</string>
     <string name="novel_story_bible_add_term">إضافة مصطلح</string>
     <string name="novel_story_bible_source_term">المصطلح الأصلي</string>

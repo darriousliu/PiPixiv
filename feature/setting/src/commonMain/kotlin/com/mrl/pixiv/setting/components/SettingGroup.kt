@@ -151,6 +151,17 @@ internal fun settingSegmentColors(): ListItemColors =
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 
+/** 分段设置危险操作行的配色：容器保持 surfaceContainer，主文案与前置图标使用 error 警示色。 */
+@Composable
+internal fun settingDangerSegmentColors(): ListItemColors =
+    ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.error,
+        leadingContentColor = MaterialTheme.colorScheme.error,
+        supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
 /** 取当前分段行的形状，组外按单行处理。 */
 @Composable
 internal fun settingSegmentShapes(): ListItemShapes {

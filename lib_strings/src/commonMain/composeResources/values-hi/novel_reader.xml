@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">उपन्यास रीडर सेटिंग्स</string>
+    <string name="novel_reader_setting">उपन्यास रीडर</string>
     <string name="novel_reader_setting_desc">पेपर थीम, टाइपोग्राफी, इमर्सिव स्टेटस बार और पढ़ने की प्राथमिकताएँ</string>
     <string name="novel_reader_typography">टाइपोग्राफी</string>
     <string name="novel_reader_theme">पढ़ने की थीम</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">%1$s पर लौटें</string>
     <string name="novel_jump_back_dismiss">वापसी बटन बंद करें</string>
     <string name="novel_story_bible_title">शब्दावली (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">AI अनुवाद सेटिंग्स</string>
     <string name="novel_story_bible_empty">अभी कोई शब्द नहीं है। ऑटो-एक्सट्रैक्शन चालू करें या नाम और शब्द मैन्युअल रूप से जोड़ें।</string>
     <string name="novel_story_bible_add_term">शब्द जोड़ें</string>
     <string name="novel_story_bible_source_term">मूल शब्द</string>

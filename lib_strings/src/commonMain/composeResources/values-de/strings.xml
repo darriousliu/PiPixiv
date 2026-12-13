@@ -71,7 +71,7 @@
     <string name="label_default">Standard</string>
     <string name="app_language">App-Sprache</string>
     <string name="setting">Einstellungen</string>
-    <string name="network_setting">Netzwerkeinstellungen</string>
+    <string name="network_setting">Netzwerk</string>
     <string name="network_plan">Netzwerkplan</string>
     <string name="use_system_proxy">Systemproxy</string>
     <string name="use_system_proxy_desc">Die Proxy-Einstellungen des Systems verwenden und, falls kein Proxy konfiguriert ist, direkt verbinden</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">Folge ich</string>
     <string name="cancel_favorite">Lesezeichen entfernen</string>
     <string name="artworks">Werke</string>
-    <string name="block_settings">Blockierungseinstellungen</string>
+    <string name="block_settings">Blockierung</string>
     <string name="block_user">Benutzer blockieren</string>
     <string name="block_tags">Tags blockieren</string>
     <string name="block_comments">Kommentare blockieren</string>
@@ -284,7 +284,7 @@
     <string name="delete_translation">Übersetzung löschen</string>
     <string name="show_original_text">Originaltext anzeigen</string>
     <string name="show_translated_text">Übersetzten Text anzeigen</string>
-    <string name="ai_translation_setting">AI-Übersetzungseinstellungen</string>
+    <string name="ai_translation_setting">AI-Übersetzung</string>
     <string name="ai_provider">AI-Anbieter</string>
     <string name="ai_endpoint">Schnittstellenadresse</string>
     <string name="ai_model">Modell</string>
@@ -357,12 +357,12 @@
     <string name="novel_hidden">Dieser Roman wurde blockiert</string>
     <string name="show_novel">Diesen Roman anzeigen</string>
     <string name="block_tag_as_regex">Per regulärem Ausdruck abgleichen</string>
-    <string name="browsing_setting">Browsing-Einstellungen</string>
-    <string name="privacy_setting">Datenschutzeinstellungen</string>
+    <string name="browsing_setting">Browsing</string>
+    <string name="privacy_setting">Datenschutz</string>
     <string name="read_clipboard_on_search">Zwischenablage beim Öffnen der Suche lesen</string>
     <string name="read_clipboard_on_search_desc">Wenn aktiviert, liest die Suchseite die Zwischenablage und erkennt darin Pixiv-Links</string>
     <string name="select_pixiv_link">Zu öffnenden Pixiv-Link auswählen</string>
-    <string name="search_setting">Sucheinstellungen</string>
+    <string name="search_setting">Suche</string>
     <string name="default_search_target">Standard-Suchbereich</string>
     <string name="default_search_sort">Standardsortierung der Suche</string>
     <string name="preview_image_quality">Vorschaubildqualität</string>
@@ -384,7 +384,7 @@
     <string name="previous_page">Vorherige Seite</string>
     <string name="next_page">Nächste Seite</string>
     <string name="page_index">Seite %1$d</string>
-    <string name="history_setting">Verlaufseinstellungen</string>
+    <string name="history_setting">Verlauf</string>
     <string name="enable_history">Verlauf aktivieren</string>
     <string name="enable_history_desc">Wenn deaktiviert, werden Illustrationen und Romane nicht im Verlauf gespeichert</string>
     <string name="enable_cloud_history">Cloud-Verlauf aktivieren</string>

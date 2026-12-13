@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="novel_reader_setting">Roman-Reader-Einstellungen</string>
+    <string name="novel_reader_setting">Roman-Reader</string>
     <string name="novel_reader_setting_desc">Papierthemen, Typografie, immersive Statusleiste und Lesepräferenzen</string>
     <string name="novel_reader_typography">Typografie</string>
     <string name="novel_reader_theme">Lesethema</string>
@@ -39,6 +39,7 @@
     <string name="novel_jump_back_to_percent">Zurück zu %1$s</string>
     <string name="novel_jump_back_dismiss">Rücksprung schließen</string>
     <string name="novel_story_bible_title">Glossar (Story Bible)</string>
+    <string name="novel_more_ai_translation_setting">AI-Übersetzungseinstellungen</string>
     <string name="novel_story_bible_empty">Noch keine Einträge. Aktiviere die automatische Extraktion oder füge Namen und Begriffe manuell hinzu.</string>
     <string name="novel_story_bible_add_term">Begriff hinzufügen</string>
     <string name="novel_story_bible_source_term">Originalbegriff</string>
