@@ -2,8 +2,14 @@ package com.mrl.pixiv.common.network
 
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting.ECH
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
 import okhttp3.Dns
+import okhttp3.EventListener
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -26,6 +32,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
 
@@ -50,8 +57,10 @@ internal fun OkHttpClient.Builder.bypassECH(
         lookup = {
             try {
                 dohResolver.lookupEchConfig()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Exception) {
-                if (Thread.currentThread().isInterrupted || queryUrl == ECH.DEFAULT_DOH_URL) {
+                if (queryUrl == ECH.DEFAULT_DOH_URL) {
                     throw failure
                 }
                 // 自定义解析器不支持 HTTPS 记录时，使用内置解析器并严格验证证书。
@@ -60,6 +69,7 @@ internal fun OkHttpClient.Builder.bypassECH(
             }
         },
     )
+    val activeCall = ThreadLocal<Call>()
     return dns(
         PixivEchDns(
             originLookup = originResolver::lookup,
@@ -71,18 +81,52 @@ internal fun OkHttpClient.Builder.bypassECH(
         PixivEchProxySelector
     ).sslSocketFactory(
         PixivEchSslSocketFactory(PixivEchTls.socketFactory) { socket ->
-            PixivEchTls.configure(socket, runBlocking { echConfig.get() })
+            PixivEchTls.configure(socket, fetchEchConfigForCall(socket, activeCall, echConfig))
         },
         PixivEchTls.trustManager,
     ).addInterceptor { chain ->
+        val call = chain.call()
+        val previous = activeCall.get()
+        activeCall.set(call)
         try {
-            chain.proceed(chain.request())
-        } catch (failure: EchRejectedException) {
-            if (chain.call().isCanceled()) throw failure
-            // 握手被拒时 HTTP 请求尚未发送；密钥轮换后重新查询一次，禁止明文回退。
-            runBlocking { echConfig.invalidate() }
-            chain.proceed(chain.request())
+            try {
+                chain.proceed(chain.request())
+            } catch (failure: EchRejectedException) {
+                if (call.isCanceled()) throw failure
+                // 握手被拒时 HTTP 请求尚未发送；密钥轮换后重新查询一次，禁止明文回退。
+                runBlocking { echConfig.invalidate() }
+                chain.proceed(chain.request())
+            }
+        } finally {
+            if (previous == null) activeCall.remove() else activeCall.set(previous)
         }
+    }
+}
+
+internal fun fetchEchConfigForCall(
+    sslSocket: SSLSocket,
+    activeCall: ThreadLocal<Call>,
+    echConfig: PixivEchConfigCache,
+): ByteArray {
+    val call = activeCall.get()
+    if (call?.isCanceled() == true || sslSocket.isClosed) {
+        throw IOException("Canceled")
+    }
+    return try {
+        runBlocking {
+            val job = coroutineContext.job
+            call?.addEventListener(object : EventListener() {
+                override fun canceled(call: Call) {
+                    job.cancel(CancellationException("Call canceled"))
+                }
+            })
+            if (call?.isCanceled() == true || sslSocket.isClosed) {
+                throw IOException("Canceled")
+            }
+            echConfig.get()
+        }
+    } catch (cancelled: CancellationException) {
+        throw IOException("Canceled", cancelled)
     }
 }
 
@@ -281,10 +325,10 @@ internal class DnsJsonResolver(
     fun lookup(hostname: String): List<InetAddress> =
         decodeDnsJsonAddresses(query(hostname, "A"))
 
-    fun lookupEchConfig(): PixivEchConfig =
-        decodePixivEchConfig(query(PIXIV_ECH_CONFIG_HOST, "HTTPS"))
+    suspend fun lookupEchConfig(): PixivEchConfig =
+        decodePixivEchConfig(queryCancellable(PIXIV_ECH_CONFIG_HOST, "HTTPS"))
 
-    private fun query(hostname: String, type: String): String {
+    private fun newQueryCall(hostname: String, type: String): Call {
         val url = endpoint.newBuilder()
             .setQueryParameter("name", hostname)
             .setQueryParameter("type", type)
@@ -294,13 +338,32 @@ internal class DnsJsonResolver(
                 .url(url)
                 .header("Accept", "application/dns-json")
                 .build()
-        ).execute().use { response ->
+        )
+    }
+
+    private fun query(hostname: String, type: String): String =
+        executeQueryCall(newQueryCall(hostname, type))
+
+    private suspend fun queryCancellable(hostname: String, type: String): String =
+        suspendCancellableCoroutine { continuation ->
+            val call = newQueryCall(hostname, type)
+            continuation.invokeOnCancellation { call.cancel() }
+            if (!continuation.isActive) return@suspendCancellableCoroutine
+            Dispatchers.IO.dispatch(EmptyCoroutineContext) {
+                val result = runCatching { executeQueryCall(call) }
+                if (continuation.isActive) {
+                    continuation.resumeWith(result)
+                }
+            }
+        }
+
+    private fun executeQueryCall(call: Call): String =
+        call.execute().use { response ->
             if (!response.isSuccessful) {
                 throw IOException("DoH request failed with HTTP ${response.code}")
             }
             response.body.string()
         }
-    }
 }
 
 internal fun decodeDnsJsonAddresses(body: String): List<InetAddress> = try {
