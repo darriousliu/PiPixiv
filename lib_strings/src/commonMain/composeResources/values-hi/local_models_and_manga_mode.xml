@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">पैकेज फ़ाइल</string>
     <string name="local_models_detail_runtime">रनटाइम</string>
     <string name="local_models_status_downloading">डाउनलोड हो रहा है</string>
+    <string name="manga_mode_ocr_short">स्थानीय OCR</string>
+    <string name="manga_mode_vlm_short">ऑनलाइन VLM</string>
+    <string name="manga_mode_ocr_install_hint">स्थानीय पहचान मॉडल अभी इंस्टॉल नहीं हैं; उन्हें नीचे «मंगा टेक्स्ट पहचान मॉडल» में इंस्टॉल करें</string>
 </resources>

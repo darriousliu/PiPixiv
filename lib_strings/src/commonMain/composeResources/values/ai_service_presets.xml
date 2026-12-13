@@ -15,8 +15,8 @@
     <string name="ai_local_probing_desc">正在探测本机运行中的模型网关</string>
     <string name="ai_local_scan_empty_title">未检测到本机服务</string>
     <string name="ai_local_scan_empty_desc">启动本机模型服务后点按重新检测</string>
-    <string name="ai_service_preset_api_responses">支持 Responses</string>
-    <string name="ai_service_preset_api_chat_only">仅 Chat Completions</string>
+    <string name="ai_service_preset_api_responses" translatable="false">Responses</string>
+    <string name="ai_service_preset_api_chat_completions" translatable="false">Chat Completions</string>
     <string name="ai_service_preset_requires_key">需 API Key</string>
     <string name="ai_service_preset_models_count">%1$d 个模型</string>
 

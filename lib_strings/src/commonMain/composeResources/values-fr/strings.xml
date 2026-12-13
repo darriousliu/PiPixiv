@@ -290,7 +290,11 @@
     <string name="ai_model">Modèle</string>
     <string name="ai_connection_group">Connexion</string>
     <string name="ai_request_group">Requêtes</string>
-    <string name="ai_advanced_group">Options avancées</string>
+    <string name="ai_novel_translation_group">Traduction de romans</string>
+    <string name="ai_manga_translation_group">Traduction de mangas</string>
+    <string name="ai_allow_empty_api_key">Autoriser une clé API vide</string>
+    <string name="ai_allow_empty_api_key_desc">Pour les passerelles de modèles locales ou LAN sans authentification</string>
+    <string name="ai_api_key_empty_allowed">Clé API vide autorisée</string>
     <string name="ai_not_set">Non définie</string>
     <string name="ai_generation_timeout">Délai de génération</string>
     <string name="ai_timeout_unit_seconds">s</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Délai maximal par requête de génération</string>
     <string name="ai_generation_timeout_invalid">Saisissez un nombre entier entre %1$d et %2$d.</string>
     <string name="ai_max_concurrent_requests">Nombre maximal de requêtes simultanées</string>
-    <string name="ai_max_concurrent_requests_desc">Limite commune à la traduction immédiate et à Lire plus tard. Minimum : %1$d. Ajustez cette valeur selon les limites de votre fournisseur.</string>
-    <string name="ai_max_concurrent_requests_summary">Limite de requêtes simultanées commune à la traduction immédiate et à Lire plus tard</string>
+    <string name="ai_max_concurrent_requests_desc">Limite commune aux traductions de romans, de mangas et à Lire plus tard. Minimum : %1$d. Ajustez cette valeur selon les limites de votre fournisseur.</string>
+    <string name="ai_max_concurrent_requests_summary">Limite de requêtes simultanées commune aux romans, aux mangas et à Lire plus tard</string>
     <string name="ai_max_concurrent_requests_invalid">Saisissez un nombre entier valide supérieur ou égal à %1$d.</string>
     <string name="ai_refresh_models">Actualiser la liste des modèles</string>
     <string name="ai_openai_use_response_api">Utiliser Response API</string>

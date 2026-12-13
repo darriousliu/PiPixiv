@@ -32,4 +32,11 @@
     <string name="manga_select_mode_hint">Выберите Онлайн-перевод изображений (VLM) или установите локальные модели в настройках ИИ-перевода</string>
     <string name="manga_prefetch_count_decrease">Уменьшить число страниц предперевода</string>
     <string name="manga_prefetch_count_increase">Увеличить число страниц предперевода</string>
+    <string name="manga_prefetch_count_title">Страниц для предперевода</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="one">%1$d страница</item>
+        <item quantity="few">%1$d страницы</item>
+        <item quantity="many">%1$d страниц</item>
+        <item quantity="other">%1$d страницы</item>
+    </plurals>
 </resources>

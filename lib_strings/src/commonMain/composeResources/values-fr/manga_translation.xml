@@ -32,4 +32,9 @@
     <string name="manga_select_mode_hint">Choisissez Traduction d’images en ligne (VLM) ou installez les modèles OCR dans les paramètres de traduction IA</string>
     <string name="manga_prefetch_count_decrease">Diminuer le nombre de pages à pré-traduire</string>
     <string name="manga_prefetch_count_increase">Augmenter le nombre de pages à pré-traduire</string>
+    <string name="manga_prefetch_count_title">Pages à pré-traduire</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
 </resources>

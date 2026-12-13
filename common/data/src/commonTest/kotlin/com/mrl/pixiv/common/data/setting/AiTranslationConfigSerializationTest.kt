@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class AiTranslationConfigSerializationTest {
     private val json = Json {
@@ -34,6 +35,7 @@ class AiTranslationConfigSerializationTest {
             AiTranslationConfig.MAX_CONCURRENT_REQUESTS_DEFAULT,
             decoded.maxConcurrentRequests,
         )
+        assertFalse(decoded.allowEmptyApiKey)
     }
 
     @Test
@@ -41,6 +43,7 @@ class AiTranslationConfigSerializationTest {
         val config = AiTranslationConfig(
             generationTimeoutSeconds = 900,
             maxConcurrentRequests = 200,
+            allowEmptyApiKey = true,
         )
 
         assertEquals(

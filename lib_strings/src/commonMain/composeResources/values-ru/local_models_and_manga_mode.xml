@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">Файл пакета</string>
     <string name="local_models_detail_runtime">Движок</string>
     <string name="local_models_status_downloading">Загрузка</string>
+    <string name="manga_mode_ocr_short">Локальное OCR</string>
+    <string name="manga_mode_vlm_short">Онлайн VLM</string>
+    <string name="manga_mode_ocr_install_hint">Локальные модели распознавания ещё не установлены; установите их ниже в разделе «Распознавание текста манги»</string>
 </resources>

@@ -2,14 +2,24 @@
 
 package com.mrl.pixiv.setting.ai
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Equalizer
@@ -21,7 +31,9 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,8 +53,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
@@ -57,7 +72,11 @@ import com.mrl.pixiv.common.ai.discovery.AiGatewayDiscoveryService
 import com.mrl.pixiv.common.ai.discovery.AiLanScanProgress
 import com.mrl.pixiv.common.ai.discovery.DiscoveredAiGateway
 import com.mrl.pixiv.common.ai.validateAiEndpoint
+import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
+import com.mrl.pixiv.common.compose.ui.MetaPill
+import com.mrl.pixiv.common.data.manga.MangaTranslationMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
@@ -66,14 +85,18 @@ import com.mrl.pixiv.common.data.translation.LocalModelSpec
 import com.mrl.pixiv.common.repository.AiTranslationDataRepository
 import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.common.repository.manga.MangaTranslationCoordinator
+import com.mrl.pixiv.common.repository.manga.mangaServiceLabel
 import com.mrl.pixiv.common.repository.model.LocalModelManager
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
+import com.mrl.pixiv.common.util.RPlurals
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
+import com.mrl.pixiv.setting.components.SettingChoiceRow
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingPreset
@@ -81,8 +104,10 @@ import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.maskSecret
-import com.mrl.pixiv.strings.ai_advanced_group
+import com.mrl.pixiv.strings.ai_allow_empty_api_key
+import com.mrl.pixiv.strings.ai_allow_empty_api_key_desc
 import com.mrl.pixiv.strings.ai_api_key
+import com.mrl.pixiv.strings.ai_api_key_empty_allowed
 import com.mrl.pixiv.strings.ai_connection_group
 import com.mrl.pixiv.strings.ai_data_and_usage_group
 import com.mrl.pixiv.strings.ai_endpoint
@@ -107,6 +132,7 @@ import com.mrl.pixiv.strings.ai_generation_timeout
 import com.mrl.pixiv.strings.ai_generation_timeout_desc
 import com.mrl.pixiv.strings.ai_generation_timeout_invalid
 import com.mrl.pixiv.strings.ai_generation_timeout_summary
+import com.mrl.pixiv.strings.ai_manga_translation_group
 import com.mrl.pixiv.strings.ai_max_concurrent_requests
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_desc
 import com.mrl.pixiv.strings.ai_max_concurrent_requests_invalid
@@ -114,6 +140,7 @@ import com.mrl.pixiv.strings.ai_max_concurrent_requests_summary
 import com.mrl.pixiv.strings.ai_model
 import com.mrl.pixiv.strings.ai_model_suggestions
 import com.mrl.pixiv.strings.ai_not_set
+import com.mrl.pixiv.strings.ai_novel_translation_group
 import com.mrl.pixiv.strings.ai_openai_response_api_unsupported_desc
 import com.mrl.pixiv.strings.ai_openai_use_response_api
 import com.mrl.pixiv.strings.ai_provider
@@ -128,19 +155,29 @@ import com.mrl.pixiv.strings.ai_service_presets_desc_mobile
 import com.mrl.pixiv.strings.ai_service_presets_title
 import com.mrl.pixiv.strings.ai_timeout_unit_seconds
 import com.mrl.pixiv.strings.ai_timeout_value_seconds
+import com.mrl.pixiv.strings.ai_translation_data_badge_manga_pages
+import com.mrl.pixiv.strings.ai_translation_data_badge_novels
+import com.mrl.pixiv.strings.ai_translation_data_badge_requests
+import com.mrl.pixiv.strings.ai_translation_data_badge_tokens
 import com.mrl.pixiv.strings.ai_translation_data_entry_empty
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary_manga
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary_manga_no_tokens
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary_mixed
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary_mixed_no_tokens
-import com.mrl.pixiv.strings.ai_translation_data_entry_summary_no_tokens
 import com.mrl.pixiv.strings.ai_translation_data_title
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
+import com.mrl.pixiv.strings.manga_mode_ocr_install_hint
+import com.mrl.pixiv.strings.manga_mode_ocr_send
+import com.mrl.pixiv.strings.manga_mode_ocr_short
+import com.mrl.pixiv.strings.manga_mode_section_title
+import com.mrl.pixiv.strings.manga_mode_vlm_send
+import com.mrl.pixiv.strings.manga_mode_vlm_short
+import com.mrl.pixiv.strings.manga_prefetch_count_title
+import com.mrl.pixiv.strings.manga_prefetch_count_value
+import com.mrl.pixiv.strings.manga_prefetch_desc
+import com.mrl.pixiv.strings.manga_prefetch_title
+import com.mrl.pixiv.strings.manga_som_anchors_desc
+import com.mrl.pixiv.strings.manga_som_anchors_title
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
 import com.mrl.pixiv.strings.novel_story_bible_sequential
@@ -155,6 +192,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -166,6 +204,7 @@ fun AiTranslationSettingScreen(
     gatewayDiscoveryService: AiGatewayDiscoveryService = koinInject(),
     translationDataRepository: AiTranslationDataRepository = koinInject(),
     localModelManager: LocalModelManager = koinInject(),
+    mangaTranslationCoordinator: MangaTranslationCoordinator = koinInject(),
 ) {
     val scope = rememberCoroutineScope()
     val userPreference by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle()
@@ -173,6 +212,9 @@ fun AiTranslationSettingScreen(
         initialValue = AiTranslationDataSnapshot(),
     )
     val localModelStates by localModelManager.states.collectAsStateWithLifecycle()
+    val isLocalOcrAvailable by mangaTranslationCoordinator.localOcrAvailability.collectAsStateWithLifecycle(
+        initialValue = mangaTranslationCoordinator.isLocalOcrAvailable,
+    )
     var pendingImport by rememberSaveable { mutableStateOf<String?>(null) }
     val picker = rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("zip"))) { file ->
         val id = pendingImport
@@ -198,6 +240,15 @@ fun AiTranslationSettingScreen(
         fetchModels = modelCatalogService::fetchModels,
         onOpenTranslationData = navigationManager::navigateToAiTranslationDataScreen,
         modifier = modifier,
+        mangaSettings = userPreference.mangaTranslationSettings,
+        isLocalOcrAvailable = isLocalOcrAvailable,
+        onMangaSettingsChange = { updated ->
+            val previous = userPreference.mangaTranslationSettings
+            SettingRepository.setMangaTranslationSettings(updated)
+            if (!updated.prefetchEnabled || updated.preferredMode != previous.preferredMode) {
+                mangaTranslationCoordinator.cancelPrefetchTasks()
+            }
+        },
         isDesktop = platform.isDesktop(),
         probeLocalGateways = gatewayDiscoveryService::probeLocalhost,
         scanLanGateways = gatewayDiscoveryService::scanLan,
@@ -231,6 +282,9 @@ internal fun AiTranslationSettingContent(
     fetchModels: suspend (AiTranslationConfig) -> List<String>,
     onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
+    mangaSettings: MangaTranslationSettings = MangaTranslationSettings(),
+    isLocalOcrAvailable: Boolean = false,
+    onMangaSettingsChange: (MangaTranslationSettings) -> Unit = {},
     isDesktop: Boolean = platform.isDesktop(),
     probeLocalGateways: suspend (AiProvider) -> List<DiscoveredAiGateway> = { emptyList() },
     scanLanGateways: (AiProvider) -> Flow<AiLanScanProgress> = { emptyFlow() },
@@ -247,6 +301,8 @@ internal fun AiTranslationSettingContent(
     var showPresetsSheet by rememberSaveable { mutableStateOf(false) }
     var pendingProvider by rememberSaveable { mutableStateOf<AiProvider?>(null) }
     val provider = currentConfig.provider
+    val endpointValidation = remember(currentConfig.endpoint) { validateAiEndpoint(currentConfig.endpoint) }
+    val isLocalNetwork = endpointValidation.isLocalNetwork
     val timeoutMin = AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS
     val timeoutMax = AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS
     val concurrencyMin = AiTranslationConfig.MAX_CONCURRENT_REQUESTS_MIN
@@ -265,6 +321,7 @@ internal fun AiTranslationSettingContent(
                 AiTranslationConfig.defaultModel(config.provider).modelId
             },
             extraBody = config.extraBody.trim(),
+            allowEmptyApiKey = config.allowEmptyApiKey && endpoint.isLocalNetwork,
         )
         onSave(
             candidate.copy(responseApi = AiServicePresets.effectiveOpenAiResponsesApi(candidate)),
@@ -352,9 +409,15 @@ internal fun AiTranslationSettingContent(
                         icon = Icons.Rounded.Lock,
                         onClick = { editing = AiTranslationField.ApiKey },
                         supportingContent = {
+                            val trimmedKey = currentConfig.apiKey.trim()
                             Text(
-                                currentConfig.apiKey.trim().takeIf { it.isNotEmpty() }?.let(::maskSecret)
-                                    ?: stringResource(RStrings.ai_not_set)
+                                when {
+                                    trimmedKey.isNotEmpty() -> maskSecret(trimmedKey)
+                                    isLocalNetwork && currentConfig.allowEmptyApiKey ->
+                                        stringResource(RStrings.ai_api_key_empty_allowed)
+
+                                    else -> stringResource(RStrings.ai_not_set)
+                                }
                             )
                         },
                     )
@@ -395,9 +458,6 @@ internal fun AiTranslationSettingContent(
                         trailingContent = { ListTrailingValue(currentConfig.maxConcurrentRequests.toString()) },
                     )
                 }
-            }
-
-            SettingGroup(title = stringResource(RStrings.ai_advanced_group)) {
                 if (provider == AiProvider.OPENAI) {
                     item {
                         SettingSwitchRow(
@@ -414,6 +474,28 @@ internal fun AiTranslationSettingContent(
                         )
                     }
                 }
+                item {
+                    SettingRow(
+                        title = stringResource(RStrings.ai_extra_body),
+                        icon = Icons.Rounded.DataObject,
+                        onClick = { editing = AiTranslationField.ExtraBody },
+                        supportingContent = {
+                            Text(
+                                text = currentConfig.extraBody
+                                    .lineSequence()
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" ")
+                                    .ifEmpty { stringResource(RStrings.ai_not_set) },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                    )
+                }
+            }
+
+            SettingGroup(title = stringResource(RStrings.ai_novel_translation_group)) {
                 item {
                     SettingSwitchRow(
                         title = stringResource(RStrings.novel_story_bible_auto_extract),
@@ -441,24 +523,89 @@ internal fun AiTranslationSettingContent(
                         supportingText = stringResource(RStrings.novel_translation_stick_to_bottom_desc),
                     )
                 }
+            }
+
+            SettingGroup(title = stringResource(RStrings.ai_manga_translation_group)) {
                 item {
-                    SettingRow(
-                        title = stringResource(RStrings.ai_extra_body),
-                        icon = Icons.Rounded.DataObject,
-                        onClick = { editing = AiTranslationField.ExtraBody },
-                        supportingContent = {
-                            Text(
-                                text = currentConfig.extraBody
-                                    .lineSequence()
-                                    .map { it.trim() }
-                                    .filter { it.isNotEmpty() }
-                                    .joinToString(" ")
-                                    .ifEmpty { stringResource(RStrings.ai_not_set) },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                    SettingChoiceGroupRow(
+                        title = stringResource(RStrings.manga_mode_section_title),
+                        icon = Icons.Rounded.Collections,
+                        options = listOf(
+                            MangaTranslationMode.OCR_ONLINE_TEXT,
+                            MangaTranslationMode.VLM,
+                        ),
+                        selected = mangaSettings.preferredMode,
+                        onSelect = { mode ->
+                            if (mode != mangaSettings.preferredMode) {
+                                onMangaSettingsChange(mangaSettings.copy(preferredMode = mode))
+                            }
+                        },
+                        label = { mode ->
+                            when (mode) {
+                                MangaTranslationMode.OCR_ONLINE_TEXT -> stringResource(RStrings.manga_mode_ocr_short)
+                                MangaTranslationMode.VLM -> stringResource(RStrings.manga_mode_vlm_short)
+                            }
+                        },
+                        description = when (mangaSettings.preferredMode) {
+                            MangaTranslationMode.OCR_ONLINE_TEXT -> if (isLocalOcrAvailable) {
+                                stringResource(
+                                    RStrings.manga_mode_ocr_send,
+                                    currentConfig.mangaServiceLabel,
+                                )
+                            } else {
+                                stringResource(RStrings.manga_mode_ocr_install_hint)
+                            }
+
+                            MangaTranslationMode.VLM -> stringResource(
+                                RStrings.manga_mode_vlm_send,
+                                currentConfig.mangaServiceLabel,
                             )
                         },
                     )
+                }
+                if (mangaSettings.preferredMode == MangaTranslationMode.VLM) {
+                    item {
+                        SettingSwitchRow(
+                            title = stringResource(RStrings.manga_som_anchors_title),
+                            icon = Icons.Rounded.ViewModule,
+                            checked = mangaSettings.useLocalSomAnchors,
+                            onCheckedChange = { enabled ->
+                                onMangaSettingsChange(mangaSettings.copy(useLocalSomAnchors = enabled))
+                            },
+                            supportingText = stringResource(RStrings.manga_som_anchors_desc),
+                        )
+                    }
+                }
+                item {
+                    SettingSwitchRow(
+                        title = stringResource(RStrings.manga_prefetch_title),
+                        icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                        checked = mangaSettings.prefetchEnabled,
+                        onCheckedChange = { enabled ->
+                            onMangaSettingsChange(mangaSettings.copy(prefetchEnabled = enabled))
+                        },
+                        supportingText = stringResource(RStrings.manga_prefetch_desc),
+                    )
+                }
+                if (mangaSettings.prefetchEnabled) {
+                    item {
+                        val countChoices = (
+                            MangaTranslationSettings.MIN_PREFETCH_PAGES..
+                                MangaTranslationSettings.MAX_PREFETCH_PAGES
+                            ).toList()
+                        SettingChoiceRow(
+                            title = stringResource(RStrings.manga_prefetch_count_title),
+                            icon = Icons.Rounded.CollectionsBookmark,
+                            selected = mangaSettings.safePrefetchPageCount,
+                            options = countChoices,
+                            onSelectionChange = { count ->
+                                onMangaSettingsChange(mangaSettings.copy(prefetchPageCount = count))
+                            },
+                            optionLabel = { count ->
+                                pluralStringResource(RPlurals.manga_prefetch_count_value, count, count)
+                            },
+                        )
+                    }
                 }
             }
 
@@ -478,59 +625,62 @@ internal fun AiTranslationSettingContent(
                 item {
                     val novelCount = dataSnapshot.translations.translationCount
                     val mangaPages = dataSnapshot.mangaTranslations.pageCount
-                    val totalSize = dataSnapshot.totalTranslationBytes.adaptiveFileSize1()
+                    val totalBytes = dataSnapshot.totalTranslationBytes
                     val hasSummary = novelCount > 0 || mangaPages > 0 || dataSnapshot.usage.totalRequests > 0L
-                    val summaryText = when {
-                        !hasSummary -> stringResource(RStrings.ai_translation_data_entry_empty)
-                        novelCount > 0 && mangaPages > 0 && dataSnapshot.usage.hasReportedTokens -> stringResource(
-                            RStrings.ai_translation_data_entry_summary_mixed,
-                            novelCount,
-                            mangaPages,
-                            totalSize,
-                            formatCompactCount(dataSnapshot.usage.totalTokens),
-                        )
-
-                        novelCount > 0 && mangaPages > 0 -> stringResource(
-                            RStrings.ai_translation_data_entry_summary_mixed_no_tokens,
-                            novelCount,
-                            mangaPages,
-                            totalSize,
-                            dataSnapshot.usage.totalRequests,
-                        )
-
-                        mangaPages > 0 && dataSnapshot.usage.hasReportedTokens -> stringResource(
-                            RStrings.ai_translation_data_entry_summary_manga,
-                            mangaPages,
-                            totalSize,
-                            formatCompactCount(dataSnapshot.usage.totalTokens),
-                        )
-
-                        mangaPages > 0 -> stringResource(
-                            RStrings.ai_translation_data_entry_summary_manga_no_tokens,
-                            mangaPages,
-                            totalSize,
-                            dataSnapshot.usage.totalRequests,
-                        )
-
-                        dataSnapshot.usage.hasReportedTokens -> stringResource(
-                            RStrings.ai_translation_data_entry_summary,
-                            novelCount,
-                            totalSize,
-                            formatCompactCount(dataSnapshot.usage.totalTokens),
-                        )
-
-                        else -> stringResource(
-                            RStrings.ai_translation_data_entry_summary_no_tokens,
-                            novelCount,
-                            totalSize,
-                            dataSnapshot.usage.totalRequests,
-                        )
-                    }
                     SettingRow(
                         title = stringResource(RStrings.ai_translation_data_title),
                         icon = Icons.Rounded.Equalizer,
                         onClick = onOpenTranslationData,
-                        supportingContent = { Text(summaryText) },
+                        supportingContent = {
+                            if (!hasSummary) {
+                                Text(stringResource(RStrings.ai_translation_data_entry_empty))
+                            } else {
+                                FlowRow(
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    if (novelCount > 0) {
+                                        DataSummaryPill(
+                                            text = pluralStringResource(
+                                                RPlurals.ai_translation_data_badge_novels,
+                                                novelCount,
+                                                novelCount,
+                                            ),
+                                        )
+                                    }
+                                    if (mangaPages > 0) {
+                                        DataSummaryPill(
+                                            text = pluralStringResource(
+                                                RPlurals.ai_translation_data_badge_manga_pages,
+                                                mangaPages,
+                                                mangaPages,
+                                            ),
+                                        )
+                                    }
+                                    if (totalBytes > 0L) {
+                                        DataSummaryPill(text = totalBytes.adaptiveFileSize1())
+                                    }
+                                    if (dataSnapshot.usage.hasReportedTokens) {
+                                        DataSummaryPill(
+                                            text = stringResource(
+                                                RStrings.ai_translation_data_badge_tokens,
+                                                formatCompactCount(dataSnapshot.usage.totalTokens),
+                                            ),
+                                        )
+                                    } else if (dataSnapshot.usage.totalRequests > 0L) {
+                                        val requestCount = dataSnapshot.usage.totalRequests
+                                        DataSummaryPill(
+                                            text = pluralStringResource(
+                                                RPlurals.ai_translation_data_badge_requests,
+                                                requestCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                                                requestCount,
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
+                        },
                     )
                 }
             }
@@ -591,6 +741,7 @@ internal fun AiTranslationSettingContent(
                             responseApi = false,
                             extraBody = "",
                             endpointPresetId = AiServicePresets.defaultOnlinePresetId(nextProvider),
+                            allowEmptyApiKey = false,
                         )
                     )
                     dismiss()
@@ -639,12 +790,19 @@ internal fun AiTranslationSettingContent(
             )
         }
 
-        AiTranslationField.ApiKey -> SettingTextFieldDialog(
-            title = stringResource(RStrings.ai_api_key),
-            initialValue = currentConfig.apiKey,
-            onConfirm = { save(currentConfig.copy(apiKey = it)) },
+        AiTranslationField.ApiKey -> AiApiKeyEditor(
+            initialApiKey = currentConfig.apiKey,
+            isLocalNetwork = isLocalNetwork,
+            initialAllowEmptyApiKey = currentConfig.allowEmptyApiKey,
+            onConfirm = { apiKey, allowEmpty ->
+                save(
+                    currentConfig.copy(
+                        apiKey = apiKey,
+                        allowEmptyApiKey = allowEmpty,
+                    )
+                )
+            },
             onDismissRequest = dismissEditor,
-            secret = true,
         )
 
         AiTranslationField.Timeout -> {
@@ -746,6 +904,7 @@ private fun AiModelEditor(
                         provider = config.provider,
                         endpoint = requireNotNull(endpoint.normalizedEndpoint),
                         apiKey = config.apiKey.trim(),
+                        allowEmptyApiKey = config.allowEmptyApiKey,
                     )
                     coroutineScope.launch {
                         try {
@@ -782,6 +941,88 @@ private fun AiModelEditor(
                 )
             }
         },
+    )
+}
+
+/**
+ * API Key 编辑对话框：在线服务仅展示密钥输入框；本机或局域网服务额外提供「允许空 API Key」复选框，
+ * 由用户显式决定是否免密访问。
+ */
+@Composable
+internal fun AiApiKeyEditor(
+    initialApiKey: String,
+    isLocalNetwork: Boolean,
+    initialAllowEmptyApiKey: Boolean,
+    onConfirm: (apiKey: String, allowEmptyApiKey: Boolean) -> Unit,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var allowEmptyApiKey by rememberSaveable(isLocalNetwork, initialAllowEmptyApiKey) {
+        mutableStateOf(isLocalNetwork && initialAllowEmptyApiKey)
+    }
+    SettingTextFieldDialog(
+        title = stringResource(RStrings.ai_api_key),
+        initialValue = initialApiKey,
+        onConfirm = { apiKey ->
+            onConfirm(apiKey, isLocalNetwork && allowEmptyApiKey)
+        },
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        secret = true,
+        extraContent = if (isLocalNetwork) {
+            {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = allowEmptyApiKey,
+                            role = Role.Checkbox,
+                            onValueChange = { allowEmptyApiKey = it },
+                        )
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(
+                        checked = allowEmptyApiKey,
+                        onCheckedChange = null,
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = stringResource(RStrings.ai_allow_empty_api_key),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(RStrings.ai_allow_empty_api_key_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun DataSummaryPill(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    MetaPill(
+        text = text,
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.groupInset,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        tabular = true,
     )
 }
 

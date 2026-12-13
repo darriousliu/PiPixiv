@@ -290,7 +290,11 @@
     <string name="ai_model">Modelo</string>
     <string name="ai_connection_group">Conexão</string>
     <string name="ai_request_group">Solicitações</string>
-    <string name="ai_advanced_group">Avançado</string>
+    <string name="ai_novel_translation_group">Tradução de romances</string>
+    <string name="ai_manga_translation_group">Tradução de mangás</string>
+    <string name="ai_allow_empty_api_key">Permitir chave de API vazia</string>
+    <string name="ai_allow_empty_api_key_desc">Para gateways de modelos locais ou em LAN sem autenticação</string>
+    <string name="ai_api_key_empty_allowed">Chave de API vazia permitida</string>
     <string name="ai_not_set">Não configurada</string>
     <string name="ai_generation_timeout">Tempo limite de geração</string>
     <string name="ai_timeout_unit_seconds">s</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Tempo máximo de espera por pedido de geração</string>
     <string name="ai_generation_timeout_invalid">Insira um número inteiro entre %1$d e %2$d.</string>
     <string name="ai_max_concurrent_requests">Número máximo de solicitações simultâneas</string>
-    <string name="ai_max_concurrent_requests_desc">Limite partilhado entre a tradução imediata e Ler mais tarde. Mínimo: %1$d. Ajuste o valor de acordo com os limites do fornecedor.</string>
-    <string name="ai_max_concurrent_requests_summary">Limite partilhado de pedidos simultâneos para a tradução imediata e Ler mais tarde</string>
+    <string name="ai_max_concurrent_requests_desc">Limite partilhado para traduções de romances, mangás e Ler mais tarde. Mínimo: %1$d. Ajuste o valor de acordo com os limites do fornecedor.</string>
+    <string name="ai_max_concurrent_requests_summary">Limite partilhado de pedidos simultâneos para romances, mangás e Ler mais tarde</string>
     <string name="ai_max_concurrent_requests_invalid">Insira um número inteiro válido maior ou igual a %1$d.</string>
     <string name="ai_refresh_models">Atualizar a lista de modelos</string>
     <string name="ai_openai_use_response_api">Usar Response API</string>

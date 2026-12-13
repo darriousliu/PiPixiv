@@ -3,12 +3,19 @@
     <string name="ai_data_and_usage_group">डेटा और उपयोग</string>
     <string name="ai_translation_data_title">अनुवाद डेटा और उपयोग</string>
     <string name="ai_translation_data_entry_empty">स्थानीय अनुवाद संग्रहण, AI उपयोग आँकड़े और सफ़ाई विकल्प देखें</string>
-    <string name="ai_translation_data_entry_summary">%1$d अनुवाद · %2$s · %3$s टोकन</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d अनुवाद · %2$s · %3$d अनुरोध</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d मंगा पृष्ठ · %2$s · %3$s टोकन</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d मंगा पृष्ठ · %2$s · %3$d अनुरोध</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d उपन्यास · %2$d मंगा पृष्ठ · %3$s · %4$s टोकन</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d उपन्यास · %2$d मंगा पृष्ठ · %3$s · %4$d अनुरोध</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="one">%1$d उपन्यास</item>
+        <item quantity="other">%1$d उपन्यास</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="one">%1$d मंगा पृष्ठ</item>
+        <item quantity="other">%1$d मंगा पृष्ठ</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s टोकन</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="one">%1$d अनुरोध</item>
+        <item quantity="other">%1$d अनुरोध</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">कोई स्थानीय अनुवाद कैश नहीं</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d अनुवाद · लगभग %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d मंगा पृष्ठ · लगभग %2$s</string>

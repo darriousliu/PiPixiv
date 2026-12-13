@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">Arquivo do pacote</string>
     <string name="local_models_detail_runtime">Motor</string>
     <string name="local_models_status_downloading">Baixando</string>
+    <string name="manga_mode_ocr_short">OCR local</string>
+    <string name="manga_mode_vlm_short">VLM online</string>
+    <string name="manga_mode_ocr_install_hint">Os modelos locais de reconhecimento ainda não foram instalados; instale-os abaixo em “Reconhecimento de mangás”</string>
 </resources>

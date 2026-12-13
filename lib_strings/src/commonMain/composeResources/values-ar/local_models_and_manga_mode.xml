@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">ملف الحزمة</string>
     <string name="local_models_detail_runtime">المحرك</string>
     <string name="local_models_status_downloading">جارٍ التنزيل</string>
+    <string name="manga_mode_ocr_short">OCR محلي</string>
+    <string name="manga_mode_vlm_short">VLM عبر الإنترنت</string>
+    <string name="manga_mode_ocr_install_hint">لم تُثبَّت نماذج التعرف المحلية بعد؛ ثبّتها من قسم «نماذج التعرف على نصوص المانغا» أدناه</string>
 </resources>

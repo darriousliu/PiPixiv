@@ -3,12 +3,31 @@
     <string name="ai_data_and_usage_group">البيانات والاستخدام</string>
     <string name="ai_translation_data_title">بيانات الترجمة والاستخدام</string>
     <string name="ai_translation_data_entry_empty">عرض تخزين الترجمات المحلية وإحصائيات الذكاء الاصطناعي وخيارات التنظيف</string>
-    <string name="ai_translation_data_entry_summary">%1$d ترجمة · %2$s · %3$s رمز</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d ترجمة · %2$s · %3$d طلب</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d صفحة مانغا · %2$s · %3$s رمز</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d صفحة مانغا · %2$s · %3$d طلب</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d رواية · %2$d صفحة مانغا · %3$s · %4$s رمز</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d رواية · %2$d صفحة مانغا · %3$s · %4$d طلب</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="zero">%1$d رواية</item>
+        <item quantity="one">%1$d رواية</item>
+        <item quantity="two">%1$d روايتان</item>
+        <item quantity="few">%1$d روايات</item>
+        <item quantity="many">%1$d رواية</item>
+        <item quantity="other">%1$d رواية</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="zero">%1$d صفحة مانغا</item>
+        <item quantity="one">%1$d صفحة مانغا</item>
+        <item quantity="two">%1$d صفحتا مانغا</item>
+        <item quantity="few">%1$d صفحات مانغا</item>
+        <item quantity="many">%1$d صفحة مانغا</item>
+        <item quantity="other">%1$d صفحة مانغا</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s رمز</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="zero">%1$d طلب</item>
+        <item quantity="one">%1$d طلب</item>
+        <item quantity="two">%1$d طلبان</item>
+        <item quantity="few">%1$d طلبات</item>
+        <item quantity="many">%1$d طلبًا</item>
+        <item quantity="other">%1$d طلب</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">لا يوجد تخزين مؤقت محلي للترجمات</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d ترجمة · حوالي %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d صفحة مانغا · حوالي %2$s</string>

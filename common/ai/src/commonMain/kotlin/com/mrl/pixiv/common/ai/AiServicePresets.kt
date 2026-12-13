@@ -81,7 +81,6 @@ data class AiGatewayPreset(
     val displayName: String,
     val defaultPort: Int,
     val scanTier: AiGatewayScanTier,
-    val requiresApiKeyByDefault: Boolean,
     val openAi: AiOpenAiEndpointSpec? = null,
     val claudePath: String? = null,
     val geminiPath: String? = null,
@@ -107,10 +106,6 @@ data class AiGatewayPreset(
 
     val supportsOpenAiResponsesApi: Boolean
         get() = openAi?.supportsResponsesApi == true
-
-    /** 按目标主机判断该网关是否要求 API Key（Magpie 本机回环免密，局域网需密钥）。 */
-    fun requiresApiKeyFor(host: String): Boolean =
-        if (id == AiGatewayPresetId.MAGPIE) !isLoopbackHost(host) else requiresApiKeyByDefault
 }
 
 /** 当前配置解析出的匹配预设。未匹配时视为自定义，不受预设协议能力限制。 */
@@ -227,7 +222,6 @@ object AiServicePresets {
             displayName = "Ollama",
             defaultPort = 11434,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -236,7 +230,6 @@ object AiServicePresets {
             displayName = "LM Studio",
             defaultPort = 1234,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -245,7 +238,6 @@ object AiServicePresets {
             displayName = "Magpie",
             defaultPort = 3425,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
             geminiPath = "",
@@ -255,7 +247,6 @@ object AiServicePresets {
             displayName = "CLIProxyAPI",
             defaultPort = 8317,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
             geminiPath = "",
@@ -265,7 +256,6 @@ object AiServicePresets {
             displayName = "llama-server",
             defaultPort = 8080,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -274,7 +264,6 @@ object AiServicePresets {
             displayName = "Sub2API / Bifrost",
             defaultPort = 8080,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
             geminiPath = "",
@@ -284,7 +273,6 @@ object AiServicePresets {
             displayName = "vLLM / oMLX",
             defaultPort = 8000,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -293,7 +281,6 @@ object AiServicePresets {
             displayName = "New API / One API",
             defaultPort = 3000,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
             geminiPath = "",
@@ -303,7 +290,6 @@ object AiServicePresets {
             displayName = "LiteLLM Proxy",
             defaultPort = 4000,
             scanTier = AiGatewayScanTier.PRIMARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
             geminiPath = "/gemini",
@@ -313,7 +299,6 @@ object AiServicePresets {
             displayName = "SGLang",
             defaultPort = 30000,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -322,7 +307,6 @@ object AiServicePresets {
             displayName = "9Router",
             defaultPort = 20128,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = false),
             claudePath = "",
             geminiPath = "",
@@ -332,7 +316,6 @@ object AiServicePresets {
             displayName = "Claude Code Router",
             defaultPort = 3456,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             claudePath = "",
         ),
         AiGatewayPreset(
@@ -340,7 +323,6 @@ object AiServicePresets {
             displayName = "Docker Model Runner",
             defaultPort = 12434,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/engines/v1", supportsResponsesApi = false),
             claudePath = "",
         ),
@@ -349,7 +331,6 @@ object AiServicePresets {
             displayName = "Exo",
             defaultPort = 52415,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = true),
             claudePath = "",
         ),
@@ -358,7 +339,6 @@ object AiServicePresets {
             displayName = "Jan",
             defaultPort = 1337,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = false),
             claudePath = "",
         ),
@@ -367,7 +347,6 @@ object AiServicePresets {
             displayName = "Xinference",
             defaultPort = 9997,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = false),
         ),
         AiGatewayPreset(
@@ -375,7 +354,6 @@ object AiServicePresets {
             displayName = "TabbyAPI",
             defaultPort = 5000,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = true,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = false),
         ),
         AiGatewayPreset(
@@ -383,7 +361,6 @@ object AiServicePresets {
             displayName = "KoboldCpp",
             defaultPort = 5001,
             scanTier = AiGatewayScanTier.SECONDARY,
-            requiresApiKeyByDefault = false,
             openAi = AiOpenAiEndpointSpec("/v1", supportsResponsesApi = false),
         ),
     )
@@ -479,7 +456,6 @@ object AiServicePresets {
             targetEndpoint = targetEndpoint,
             presetId = preset.id.storageId,
             supportsResponsesApi = preset.supportsOpenAiResponsesApi,
-            clearApiKeyAlways = false,
         )
     }
 
@@ -500,7 +476,6 @@ object AiServicePresets {
             targetEndpoint = targetEndpoint,
             presetId = preset.id.storageId,
             supportsResponsesApi = preset.supportsOpenAiResponsesApi,
-            clearApiKeyAlways = !preset.requiresApiKeyFor(host),
         )
     }
 
@@ -509,7 +484,6 @@ object AiServicePresets {
         targetEndpoint: String,
         presetId: String,
         supportsResponsesApi: Boolean,
-        clearApiKeyAlways: Boolean,
     ): AiTranslationConfig {
         val sameEndpoint = endpointsEqual(currentConfig.endpoint, targetEndpoint)
         val samePreset = currentConfig.endpointPresetId == null || currentConfig.endpointPresetId == presetId
@@ -518,8 +492,13 @@ object AiServicePresets {
         val sameOrigin = currentOrigin != null && currentOrigin == targetOrigin
         val nextApiKey = when {
             sameEndpoint && samePreset -> currentConfig.apiKey
-            !samePreset || clearApiKeyAlways || !sameOrigin -> ""
+            !samePreset || !sameOrigin -> ""
             else -> currentConfig.apiKey
+        }
+        val nextAllowEmptyApiKey = if (sameEndpoint && samePreset) {
+            currentConfig.allowEmptyApiKey && validateAiEndpoint(targetEndpoint).isLocalNetwork
+        } else {
+            false
         }
         val nextResponseApi = currentConfig.provider == AiProvider.OPENAI &&
             supportsResponsesApi &&
@@ -530,6 +509,7 @@ object AiServicePresets {
             apiKey = nextApiKey,
             responseApi = nextResponseApi,
             endpointPresetId = presetId,
+            allowEmptyApiKey = nextAllowEmptyApiKey,
         )
     }
 

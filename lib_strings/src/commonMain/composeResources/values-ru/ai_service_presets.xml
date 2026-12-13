@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Поиск запущенных шлюзов моделей на этом устройстве</string>
     <string name="ai_local_scan_empty_title">Локальные сервисы не найдены</string>
     <string name="ai_local_scan_empty_desc">Запустите локальный сервис моделей и нажмите для повторной проверки</string>
-    <string name="ai_service_preset_api_responses">Поддерживает Responses</string>
-    <string name="ai_service_preset_api_chat_only">Только Chat Completions</string>
     <string name="ai_service_preset_requires_key">Нужен API-ключ</string>
     <string name="ai_service_preset_models_count">Моделей: %1$d</string>
 

@@ -5,6 +5,7 @@ package com.mrl.pixiv.setting.ai
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ import com.mrl.pixiv.common.ai.discovery.AiLanScanState
 import com.mrl.pixiv.common.ai.discovery.DiscoveredAiGateway
 import com.mrl.pixiv.common.compose.theme.sheetMenu
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.util.RStrings
@@ -89,7 +91,7 @@ import com.mrl.pixiv.strings.ai_online_preset_stepfun
 import com.mrl.pixiv.strings.ai_online_preset_tencent_hunyuan
 import com.mrl.pixiv.strings.ai_online_preset_volcengine_ark
 import com.mrl.pixiv.strings.ai_online_preset_zhipu_bigmodel
-import com.mrl.pixiv.strings.ai_service_preset_api_chat_only
+import com.mrl.pixiv.strings.ai_service_preset_api_chat_completions
 import com.mrl.pixiv.strings.ai_service_preset_api_responses
 import com.mrl.pixiv.strings.ai_service_preset_custom
 import com.mrl.pixiv.strings.ai_service_preset_local_running
@@ -365,7 +367,7 @@ private fun LocalGatewaysSection(
                             count = runningGateways.size,
                             title = discovered.displayTitle,
                             subtitle = cleanEndpointDisplay(discovered.endpoint),
-                            meta = buildGatewayMeta(
+                            badges = buildGatewayBadges(
                                 provider = provider,
                                 supportsResponsesApi = discovered.gateway.supportsOpenAiResponsesApi,
                                 modelCount = discovered.modelCount,
@@ -520,7 +522,7 @@ private fun LanGatewaysSection(
                             count = rowCount,
                             title = discovered.displayTitle,
                             subtitle = cleanEndpointDisplay(discovered.endpoint),
-                            meta = buildGatewayMeta(
+                            badges = buildGatewayBadges(
                                 provider = provider,
                                 supportsResponsesApi = discovered.gateway.supportsOpenAiResponsesApi,
                                 modelCount = discovered.modelCount,
@@ -558,7 +560,7 @@ private fun LanGatewaysSection(
                                 count = progress.services.size,
                                 title = discovered.displayTitle,
                                 subtitle = cleanEndpointDisplay(discovered.endpoint),
-                                meta = buildGatewayMeta(
+                                badges = buildGatewayBadges(
                                     provider = provider,
                                     supportsResponsesApi = discovered.gateway.supportsOpenAiResponsesApi,
                                     modelCount = discovered.modelCount,
@@ -618,7 +620,7 @@ private fun OnlinePresetsSection(
                     count = presets.size,
                     title = preset.id.toDisplayName(),
                     subtitle = cleanEndpointDisplay(endpoint),
-                    meta = buildOnlineMeta(
+                    badges = buildOnlineBadges(
                         provider = provider,
                         supportsResponsesApi = preset.supportsOpenAiResponsesApi,
                     ),
@@ -654,6 +656,24 @@ private fun SheetSectionHeader(
     }
 }
 
+/** 服务预设行下方只读标签的视觉层级。 */
+private enum class PresetBadgeTone {
+    /** 能力强调（如 Responses 协议），使用 secondaryContainer 突出区分。 */
+    ACCENT,
+
+    /** 中性元信息（如 Chat Completions、模型数量）。 */
+    NEUTRAL,
+
+    /** 状态提示（如 需 API Key），使用 tertiaryContainer。 */
+    STATUS,
+}
+
+private data class PresetMetaBadge(
+    val text: String,
+    val tone: PresetBadgeTone = PresetBadgeTone.NEUTRAL,
+    val tabular: Boolean = false,
+)
+
 @Composable
 private fun PresetSheetItem(
     index: Int,
@@ -664,7 +684,7 @@ private fun PresetSheetItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    meta: String? = null,
+    badges: List<PresetMetaBadge> = emptyList(),
     statusLabel: String? = null,
 ) {
     SegmentedListItem(
@@ -680,26 +700,27 @@ private fun PresetSheetItem(
             )
         },
         supportingContent = {
-            if (meta == null) {
+            if (badges.isEmpty()) {
                 Text(
                     text = subtitle,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = subtitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        badges.forEach { badge ->
+                            PresetBadgePill(badge = badge)
+                        }
+                    }
                 }
             }
         },
@@ -738,6 +759,30 @@ private fun PresetSheetItem(
 }
 
 @Composable
+private fun PresetBadgePill(
+    badge: PresetMetaBadge,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor = when (badge.tone) {
+        PresetBadgeTone.ACCENT -> MaterialTheme.colorScheme.secondaryContainer
+        PresetBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceContainerHighest
+        PresetBadgeTone.STATUS -> MaterialTheme.colorScheme.tertiaryContainer
+    }
+    val contentColor = when (badge.tone) {
+        PresetBadgeTone.ACCENT -> MaterialTheme.colorScheme.onSecondaryContainer
+        PresetBadgeTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
+        PresetBadgeTone.STATUS -> MaterialTheme.colorScheme.onTertiaryContainer
+    }
+    MetaPill(
+        text = badge.text,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        tabular = badge.tabular,
+    )
+}
+
+@Composable
 private fun sheetSegmentColors() = ListItemDefaults.segmentedColors(
     containerColor = MaterialTheme.colorScheme.sheetMenu,
     disabledContainerColor = MaterialTheme.colorScheme.sheetMenu,
@@ -759,47 +804,55 @@ private fun cleanEndpointDisplay(endpoint: String): String =
     endpoint.removePrefix("https://").removePrefix("http://")
 
 @Composable
-private fun buildOnlineMeta(
+private fun buildOnlineBadges(
     provider: AiProvider,
     supportsResponsesApi: Boolean,
-): String? {
-    if (provider != AiProvider.OPENAI) return null
-    return stringResource(
-        if (supportsResponsesApi) {
-            RStrings.ai_service_preset_api_responses
-        } else {
-            RStrings.ai_service_preset_api_chat_only
-        }
-    )
+): List<PresetMetaBadge> {
+    if (provider != AiProvider.OPENAI) return emptyList()
+    return listOf(openAiProtocolBadge(supportsResponsesApi))
 }
 
 @Composable
-private fun buildGatewayMeta(
+private fun buildGatewayBadges(
     provider: AiProvider,
     supportsResponsesApi: Boolean,
     modelCount: Int?,
     requiresAuth: Boolean,
-): String? {
-    val parts = buildList {
-        if (modelCount != null && modelCount > 0) {
-            add(stringResource(RStrings.ai_service_preset_models_count, modelCount))
-        } else if (requiresAuth) {
-            add(stringResource(RStrings.ai_service_preset_requires_key))
-        }
-        if (provider == AiProvider.OPENAI) {
-            add(
-                stringResource(
-                    if (supportsResponsesApi) {
-                        RStrings.ai_service_preset_api_responses
-                    } else {
-                        RStrings.ai_service_preset_api_chat_only
-                    }
-                )
+): List<PresetMetaBadge> = buildList {
+    if (modelCount != null && modelCount > 0) {
+        add(
+            PresetMetaBadge(
+                text = stringResource(RStrings.ai_service_preset_models_count, modelCount),
+                tone = PresetBadgeTone.NEUTRAL,
+                tabular = true,
             )
-        }
+        )
+    } else if (requiresAuth) {
+        add(
+            PresetMetaBadge(
+                text = stringResource(RStrings.ai_service_preset_requires_key),
+                tone = PresetBadgeTone.STATUS,
+            )
+        )
     }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    if (provider == AiProvider.OPENAI) {
+        add(openAiProtocolBadge(supportsResponsesApi))
+    }
 }
+
+@Composable
+private fun openAiProtocolBadge(supportsResponsesApi: Boolean): PresetMetaBadge =
+    if (supportsResponsesApi) {
+        PresetMetaBadge(
+            text = stringResource(RStrings.ai_service_preset_api_responses),
+            tone = PresetBadgeTone.ACCENT,
+        )
+    } else {
+        PresetMetaBadge(
+            text = stringResource(RStrings.ai_service_preset_api_chat_completions),
+            tone = PresetBadgeTone.NEUTRAL,
+        )
+    }
 
 /** 返回当前配置匹配预设的简短显示名，未匹配预设时返回「自定义」。 */
 @Composable

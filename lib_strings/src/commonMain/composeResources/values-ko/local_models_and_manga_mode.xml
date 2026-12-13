@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">패키지 파일</string>
     <string name="local_models_detail_runtime">런타임</string>
     <string name="local_models_status_downloading">다운로드 중</string>
+    <string name="manga_mode_ocr_short">기기 내 OCR</string>
+    <string name="manga_mode_vlm_short">온라인 VLM</string>
+    <string name="manga_mode_ocr_install_hint">로컬 인식 모델이 설치되어 있지 않습니다. 아래의 ‘만화 인식 모델’에서 설치하세요</string>
 </resources>

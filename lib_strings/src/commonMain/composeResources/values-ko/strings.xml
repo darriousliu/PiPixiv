@@ -290,7 +290,11 @@
     <string name="ai_model">모델</string>
     <string name="ai_connection_group">연결</string>
     <string name="ai_request_group">요청</string>
-    <string name="ai_advanced_group">고급</string>
+    <string name="ai_novel_translation_group">소설 번역</string>
+    <string name="ai_manga_translation_group">만화 번역</string>
+    <string name="ai_allow_empty_api_key">빈 API 키 허용</string>
+    <string name="ai_allow_empty_api_key_desc">인증이 필요 없는 로컬 또는 LAN 모델 게이트웨이용</string>
+    <string name="ai_api_key_empty_allowed">빈 API 키 허용됨</string>
     <string name="ai_not_set">설정되지 않음</string>
     <string name="ai_generation_timeout">생성 시간 제한</string>
     <string name="ai_timeout_unit_seconds">초</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">생성 요청당 최대 대기 시간</string>
     <string name="ai_generation_timeout_invalid">%1$d에서 %2$d 사이의 정수를 입력하세요</string>
     <string name="ai_max_concurrent_requests">최대 동시 요청 수</string>
-    <string name="ai_max_concurrent_requests_desc">즉시 번역과 나중에 읽기가 공유하는 동시 요청 수의 상한입니다. 최솟값은 %1$d이며, 서비스 제공업체의 할당량에 맞게 설정하세요</string>
-    <string name="ai_max_concurrent_requests_summary">즉시 번역과 나중에 읽기의 공통 동시 요청 한도</string>
+    <string name="ai_max_concurrent_requests_desc">소설, 만화, 나중에 읽기가 공유하는 동시 요청 수의 상한입니다. 최솟값은 %1$d이며, 서비스 제공업체의 할당량에 맞게 설정하세요</string>
+    <string name="ai_max_concurrent_requests_summary">소설, 만화, 나중에 읽기의 공통 동시 요청 한도</string>
     <string name="ai_max_concurrent_requests_invalid">%1$d 이상의 유효한 정수를 입력하세요</string>
     <string name="ai_refresh_models">모델 목록 새로고침</string>
     <string name="ai_openai_use_response_api">Response API 사용</string>

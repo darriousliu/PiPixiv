@@ -290,7 +290,11 @@
     <string name="ai_model">Модель</string>
     <string name="ai_connection_group">Подключение</string>
     <string name="ai_request_group">Запросы</string>
-    <string name="ai_advanced_group">Дополнительно</string>
+    <string name="ai_novel_translation_group">Перевод романов</string>
+    <string name="ai_manga_translation_group">Перевод манги</string>
+    <string name="ai_allow_empty_api_key">Разрешить пустой API-ключ</string>
+    <string name="ai_allow_empty_api_key_desc">Для локальных или LAN-шлюзов моделей без аутентификации</string>
+    <string name="ai_api_key_empty_allowed">Пустой API-ключ разрешён</string>
     <string name="ai_not_set">Ключ не задан</string>
     <string name="ai_generation_timeout">Тайм-аут генерации</string>
     <string name="ai_timeout_unit_seconds">с</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Максимальное время ожидания запроса генерации</string>
     <string name="ai_generation_timeout_invalid">Введите целое число от %1$d до %2$d.</string>
     <string name="ai_max_concurrent_requests">Максимум одновременных запросов</string>
-    <string name="ai_max_concurrent_requests_desc">Общий лимит одновременных запросов для перевода по запросу и «Прочитать позже». Минимум: %1$d. Установите значение в соответствии с квотой провайдера.</string>
-    <string name="ai_max_concurrent_requests_summary">Общий лимит одновременных запросов для перевода по запросу и «Прочитать позже»</string>
+    <string name="ai_max_concurrent_requests_desc">Общий лимит одновременных запросов для перевода романов, манги и «Прочитать позже». Минимум: %1$d. Установите значение в соответствии с квотой провайдера.</string>
+    <string name="ai_max_concurrent_requests_summary">Общий лимит одновременных запросов для романов, манги и «Прочитать позже»</string>
     <string name="ai_max_concurrent_requests_invalid">Введите корректное целое число не меньше %1$d.</string>
     <string name="ai_refresh_models">Обновить список моделей</string>
     <string name="ai_openai_use_response_api">Использовать Response API</string>

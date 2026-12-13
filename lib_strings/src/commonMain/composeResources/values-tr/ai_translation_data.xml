@@ -3,12 +3,16 @@
     <string name="ai_data_and_usage_group">Veri ve kullanım</string>
     <string name="ai_translation_data_title">Çeviri verileri ve kullanım</string>
     <string name="ai_translation_data_entry_empty">Yerel çeviri depolama alanını, yapay zeka kullanımını ve temizleme seçeneklerini görüntüle</string>
-    <string name="ai_translation_data_entry_summary">%1$d çeviri · %2$s · %3$s token</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d çeviri · %2$s · %3$d istek</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d manga sayfası · %2$s · %3$s token</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d manga sayfası · %2$s · %3$d istek</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d roman · %2$d manga sayfası · %3$s · %4$s token</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d roman · %2$d manga sayfası · %3$s · %4$d istek</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="other">%1$d roman</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="other">%1$d manga sayfası</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s belirteç</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="other">%1$d istek</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">Yerel çeviri önbelleği yok</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d çeviri · yakl. %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d manga sayfası · yakl. %2$s</string>

@@ -32,4 +32,8 @@
     <string name="manga_select_mode_hint">Çevrimiçi görsel çevirisi (VLM) seçin veya yapay zekâ çeviri ayarlarından yerel modelleri yükleyin</string>
     <string name="manga_prefetch_count_decrease">Ön çeviri sayfa sayısını azalt</string>
     <string name="manga_prefetch_count_increase">Ön çeviri sayfa sayısını artır</string>
+    <string name="manga_prefetch_count_title">Önceden çevrilecek sayfa sayısı</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="other">%1$d sayfa</item>
+    </plurals>
 </resources>

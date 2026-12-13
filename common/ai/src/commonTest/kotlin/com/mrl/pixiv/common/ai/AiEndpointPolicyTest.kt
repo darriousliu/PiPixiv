@@ -89,49 +89,44 @@ class AiEndpointPolicyTest {
     }
 
     @Test
-    fun blankApiKeyIsAllowedOnlyForLocalOpenAiAndClaudeEndpoints() {
-        assertTrue(
-            config(
-                provider = AiProvider.OPENAI,
-                endpoint = "http://model.local/v1",
-                apiKey = "",
-            ).isReadyForAiRequest()
-        )
-        assertTrue(
-            config(
-                provider = AiProvider.CLAUDE,
-                endpoint = "http://model.local",
-                apiKey = "",
-            ).isReadyForAiRequest()
-        )
-        assertFalse(
-            config(
-                provider = AiProvider.GEMINI,
-                endpoint = "http://model.local",
-                apiKey = "",
-            ).isReadyForAiRequest()
-        )
-        assertFalse(
-            config(
-                provider = AiProvider.OPENAI,
-                endpoint = "https://api.openai.com/v1",
-                apiKey = "",
-            ).isReadyForAiRequest()
-        )
-        assertFalse(
-            config(
-                provider = AiProvider.CLAUDE,
-                endpoint = "https://api.anthropic.com",
-                apiKey = "",
-            ).isReadyForAiRequest()
-        )
-        assertTrue(
-            config(
-                provider = AiProvider.OPENAI,
-                endpoint = "https://api.openai.com/v1",
-                apiKey = "secret",
-            ).isReadyForAiRequest()
-        )
+    fun blankApiKeyRequiresExplicitOptInAndLocalEndpoint() {
+        AiProvider.entries.forEach { provider ->
+            assertFalse(
+                config(
+                    provider = provider,
+                    endpoint = "http://model.local/v1",
+                    apiKey = "",
+                    allowEmptyApiKey = false,
+                ).isReadyForAiRequest(),
+                "未勾选允许空 API Key 时，$provider 本地地址不应自动免密就绪",
+            )
+            assertTrue(
+                config(
+                    provider = provider,
+                    endpoint = "http://model.local/v1",
+                    apiKey = "",
+                    allowEmptyApiKey = true,
+                ).isReadyForAiRequest(),
+                "勾选允许空 API Key 后，$provider 本地地址应就绪",
+            )
+            assertFalse(
+                config(
+                    provider = provider,
+                    endpoint = AiTranslationConfig.defaultEndpoint(provider),
+                    apiKey = "",
+                    allowEmptyApiKey = true,
+                ).isReadyForAiRequest(),
+                "在线地址即使携带 allowEmptyApiKey=true 也不得跳过密钥校验",
+            )
+            assertTrue(
+                config(
+                    provider = provider,
+                    endpoint = AiTranslationConfig.defaultEndpoint(provider),
+                    apiKey = "secret",
+                    allowEmptyApiKey = false,
+                ).isReadyForAiRequest(),
+            )
+        }
     }
 
     @Test
@@ -172,10 +167,12 @@ class AiEndpointPolicyTest {
         provider: AiProvider,
         endpoint: String,
         apiKey: String,
+        allowEmptyApiKey: Boolean = false,
     ) = AiTranslationConfig(
         provider = provider,
         endpoint = endpoint,
         apiKey = apiKey,
         model = "model",
+        allowEmptyApiKey = allowEmptyApiKey,
     )
 }

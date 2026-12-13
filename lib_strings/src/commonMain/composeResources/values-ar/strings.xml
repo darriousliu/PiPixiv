@@ -290,7 +290,11 @@
     <string name="ai_model">النموذج</string>
     <string name="ai_connection_group">الاتصال</string>
     <string name="ai_request_group">الطلبات</string>
-    <string name="ai_advanced_group">إعدادات متقدمة</string>
+    <string name="ai_novel_translation_group">ترجمة الروايات</string>
+    <string name="ai_manga_translation_group">ترجمة المانغا</string>
+    <string name="ai_allow_empty_api_key">السماح بمفتاح API فارغ</string>
+    <string name="ai_allow_empty_api_key_desc">لبوابات النماذج المحلية أو على الشبكة المحلية التي لا تتطلب مصادقة</string>
+    <string name="ai_api_key_empty_allowed">مسموح بمفتاح API فارغ</string>
     <string name="ai_not_set">لم يُضبط</string>
     <string name="ai_generation_timeout">مهلة الإنشاء</string>
     <string name="ai_timeout_unit_seconds">ث</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">الحد الأقصى للانتظار لكل طلب إنشاء</string>
     <string name="ai_generation_timeout_invalid">أدخل عددًا صحيحًا من %1$d إلى %2$d.</string>
     <string name="ai_max_concurrent_requests">الحد الأقصى للطلبات المتزامنة</string>
-    <string name="ai_max_concurrent_requests_desc">حد الطلبات المتزامنة المشترك بين الترجمة الفورية والقراءة لاحقًا. الحد الأدنى هو %1$d. اضبطه وفقًا لحصة مزوّد الخدمة.</string>
-    <string name="ai_max_concurrent_requests_summary">حد الطلبات المتزامنة المشترك بين الترجمة الفورية والقراءة لاحقًا</string>
+    <string name="ai_max_concurrent_requests_desc">حد الطلبات المتزامنة المشترك لترجمة الروايات والمانغا والقراءة لاحقًا. الحد الأدنى هو %1$d. اضبطه وفقًا لحصة مزوّد الخدمة.</string>
+    <string name="ai_max_concurrent_requests_summary">حد الطلبات المتزامنة المشترك للروايات والمانغا والقراءة لاحقًا</string>
     <string name="ai_max_concurrent_requests_invalid">أدخل عددًا صحيحًا صالحًا لا يقل عن %1$d.</string>
     <string name="ai_refresh_models">تحديث قائمة النماذج</string>
     <string name="ai_openai_use_response_api">استخدام Response API</string>

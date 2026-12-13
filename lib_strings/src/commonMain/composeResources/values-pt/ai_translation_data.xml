@@ -3,12 +3,19 @@
     <string name="ai_data_and_usage_group">Dados e uso</string>
     <string name="ai_translation_data_title">Dados de tradução e uso</string>
     <string name="ai_translation_data_entry_empty">Ver armazenamento local, estatísticas de IA e opções de limpeza</string>
-    <string name="ai_translation_data_entry_summary">%1$d traduções · %2$s · %3$s tokens</string>
-    <string name="ai_translation_data_entry_summary_no_tokens">%1$d traduções · %2$s · %3$d solicitações</string>
-    <string name="ai_translation_data_entry_summary_manga">%1$d págs. de mangá · %2$s · %3$s tokens</string>
-    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d págs. de mangá · %2$s · %3$d solicitações</string>
-    <string name="ai_translation_data_entry_summary_mixed">%1$d novels · %2$d págs. de mangá · %3$s · %4$s tokens</string>
-    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d novels · %2$d págs. de mangá · %3$s · %4$d solicitações</string>
+    <plurals name="ai_translation_data_badge_novels">
+        <item quantity="one">%1$d romance</item>
+        <item quantity="other">%1$d romances</item>
+    </plurals>
+    <plurals name="ai_translation_data_badge_manga_pages">
+        <item quantity="one">%1$d pág. de mangá</item>
+        <item quantity="other">%1$d págs. de mangá</item>
+    </plurals>
+    <string name="ai_translation_data_badge_tokens">%1$s tokens</string>
+    <plurals name="ai_translation_data_badge_requests">
+        <item quantity="one">%1$d pedido</item>
+        <item quantity="other">%1$d pedidos</item>
+    </plurals>
     <string name="ai_translation_data_storage_entry_empty">Sem cache local de traduções</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d traduções · cerca de %2$s</string>
     <string name="ai_translation_data_storage_entry_summary_manga">%1$d págs. de mangá · cerca de %2$s</string>

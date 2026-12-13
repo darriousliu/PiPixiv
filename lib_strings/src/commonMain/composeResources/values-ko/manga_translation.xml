@@ -32,4 +32,8 @@
     <string name="manga_select_mode_hint">온라인 이미지 번역(VLM)을 선택하거나 AI 번역 설정에서 로컬 인식 모델을 설치하세요</string>
     <string name="manga_prefetch_count_decrease">미리 번역 페이지 수 줄이기</string>
     <string name="manga_prefetch_count_increase">미리 번역 페이지 수 늘리기</string>
+    <string name="manga_prefetch_count_title">미리 번역할 페이지 수</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
 </resources>

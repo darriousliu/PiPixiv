@@ -15,8 +15,6 @@
     <string name="ai_local_probing_desc">Buscando puertas de enlace de modelos activas en este equipo</string>
     <string name="ai_local_scan_empty_title">No se encontraron servicios locales</string>
     <string name="ai_local_scan_empty_desc">Inicia un servicio local y toca para volver a comprobar</string>
-    <string name="ai_service_preset_api_responses">Admite Responses</string>
-    <string name="ai_service_preset_api_chat_only">Solo Chat Completions</string>
     <string name="ai_service_preset_requires_key">Requiere clave API</string>
     <string name="ai_service_preset_models_count">%1$d modelos</string>
 

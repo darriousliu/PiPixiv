@@ -32,4 +32,9 @@
     <string name="manga_select_mode_hint">ऑनलाइन इमेज अनुवाद (VLM) चुनें या AI अनुवाद सेटिंग्स में स्थानीय मॉडल इंस्टॉल करें</string>
     <string name="manga_prefetch_count_decrease">पूर्व-अनुवाद पृष्ठ घटाएँ</string>
     <string name="manga_prefetch_count_increase">पूर्व-अनुवाद पृष्ठ बढ़ाएँ</string>
+    <string name="manga_prefetch_count_title">पूर्व-अनुवाद पृष्ठ</string>
+    <plurals name="manga_prefetch_count_value">
+        <item quantity="one">%1$d पृष्ठ</item>
+        <item quantity="other">%1$d पृष्ठ</item>
+    </plurals>
 </resources>

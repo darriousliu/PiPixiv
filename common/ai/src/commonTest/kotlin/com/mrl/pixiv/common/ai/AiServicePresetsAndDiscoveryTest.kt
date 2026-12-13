@@ -270,8 +270,9 @@ class AiServicePresetsAndDiscoveryTest {
     }
 
     @Test
-    fun geminiLocalMagpieIsReadyWithoutApiKeyAndOmitsBlankKeyHeader() = runTest {
+    fun gatewayPresetDoesNotGuessEmptyApiKeyAndRespectsExplicitOptIn() = runTest {
         val magpie = AiServicePresets.gatewayPresetById(AiGatewayPresetId.MAGPIE)
+        val googleOnline = AiServicePresets.onlinePresets.first { it.id == AiOnlineServicePresetId.GOOGLE_GEMINI }
         val initial = AiTranslationConfig(
             provider = AiProvider.GEMINI,
             endpoint = "https://generativelanguage.googleapis.com",
@@ -281,13 +282,22 @@ class AiServicePresetsAndDiscoveryTest {
         val appliedLocal = AiServicePresets.applyGatewayPreset(initial, magpie, host = LOCALHOST_LOOPBACK)
         assertEquals("http://127.0.0.1:3425", appliedLocal.endpoint)
         assertEquals("", appliedLocal.apiKey)
-        assertTrue(appliedLocal.isReadyForAiRequest())
+        assertFalse(appliedLocal.allowEmptyApiKey)
+        assertFalse(appliedLocal.isReadyForAiRequest())
 
-        // 局域网 Magpie 仍需密钥，不将所有局域网 Gemini 放宽为免密。
-        val appliedLan = AiServicePresets.applyGatewayPreset(initial, magpie, host = "192.168.1.10")
+        // 用户显式勾选允许空 API Key 后才免密就绪，且重复选中同一预设会保留该状态。
+        val optedInLocal = appliedLocal.copy(allowEmptyApiKey = true)
+        assertTrue(optedInLocal.isReadyForAiRequest())
+        assertTrue(AiServicePresets.applyGatewayPreset(optedInLocal, magpie, host = LOCALHOST_LOOPBACK).allowEmptyApiKey)
+
+        // 切换到局域网不同主机或在线预设时重置 allowEmptyApiKey，不跨服务沿用。
+        val appliedLan = AiServicePresets.applyGatewayPreset(optedInLocal, magpie, host = "192.168.1.10")
         assertEquals("", appliedLan.apiKey)
+        assertFalse(appliedLan.allowEmptyApiKey)
         assertFalse(appliedLan.isReadyForAiRequest())
         assertTrue(appliedLan.copy(apiKey = "lan-key").isReadyForAiRequest())
+        assertTrue(appliedLan.copy(allowEmptyApiKey = true).isReadyForAiRequest())
+        assertFalse(AiServicePresets.applyOnlinePreset(optedInLocal, googleOnline).allowEmptyApiKey)
 
         var sentApiKeyHeader: String? = "unset"
         val mockClient = HttpClient(
@@ -304,9 +314,9 @@ class AiServicePresetsAndDiscoveryTest {
             val response = geminiClient.generateText(
                 request = AiTextRequest(
                     provider = AiProvider.GEMINI,
-                    endpoint = appliedLocal.endpoint,
-                    apiKey = appliedLocal.apiKey,
-                    model = appliedLocal.model,
+                    endpoint = optedInLocal.endpoint,
+                    apiKey = optedInLocal.apiKey,
+                    model = optedInLocal.model,
                     messages = listOf(AiTextMessage(AiMessageRole.USER, "hello")),
                 ),
                 client = mockClient,

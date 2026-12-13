@@ -290,7 +290,11 @@
     <string name="ai_model">Model</string>
     <string name="ai_connection_group">Bağlantı</string>
     <string name="ai_request_group">İstekler</string>
-    <string name="ai_advanced_group">Gelişmiş</string>
+    <string name="ai_novel_translation_group">Roman çevirisi</string>
+    <string name="ai_manga_translation_group">Manga çevirisi</string>
+    <string name="ai_allow_empty_api_key">Boş API anahtarına izin ver</string>
+    <string name="ai_allow_empty_api_key_desc">Kimlik doğrulaması gerektirmeyen yerel veya LAN model ağ geçitleri için</string>
+    <string name="ai_api_key_empty_allowed">Boş API anahtarına izin verildi</string>
     <string name="ai_not_set">Ayarlanmamış</string>
     <string name="ai_generation_timeout">Oluşturma zaman aşımı</string>
     <string name="ai_timeout_unit_seconds">sn.</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Her oluşturma isteği için en uzun bekleme süresi</string>
     <string name="ai_generation_timeout_invalid">%1$d ile %2$d arasında bir tam sayı girin.</string>
     <string name="ai_max_concurrent_requests">En fazla eşzamanlı istek sayısı</string>
-    <string name="ai_max_concurrent_requests_desc">Anlık çeviri ve Daha sonra oku için ortak eşzamanlı istek sınırı. En düşük değer: %1$d. Sağlayıcınızın sınırlarına göre ayarlayın.</string>
-    <string name="ai_max_concurrent_requests_summary">Anlık çeviri ve Daha sonra oku için ortak eşzamanlı istek sınırı</string>
+    <string name="ai_max_concurrent_requests_desc">Roman, manga ve Daha sonra oku çevirileri için ortak eşzamanlı istek sınırı. En düşük değer: %1$d. Sağlayıcınızın sınırlarına göre ayarlayın.</string>
+    <string name="ai_max_concurrent_requests_summary">Roman, manga ve Daha sonra oku için ortak eşzamanlı istek sınırı</string>
     <string name="ai_max_concurrent_requests_invalid">En az %1$d olan geçerli bir tam sayı girin.</string>
     <string name="ai_refresh_models">Model listesini yenile</string>
     <string name="ai_openai_use_response_api">Response API Kullan</string>

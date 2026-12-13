@@ -31,4 +31,7 @@
     <string name="local_models_detail_file">Paket dosyası</string>
     <string name="local_models_detail_runtime">Çalışma zamanı</string>
     <string name="local_models_status_downloading">İndiriliyor</string>
+    <string name="manga_mode_ocr_short">Yerel OCR</string>
+    <string name="manga_mode_vlm_short">Çevrimiçi VLM</string>
+    <string name="manga_mode_ocr_install_hint">Yerel tanıma modelleri henüz kurulmadı; aşağıdaki “Manga metni tanıma modelleri” bölümünden kurun</string>
 </resources>

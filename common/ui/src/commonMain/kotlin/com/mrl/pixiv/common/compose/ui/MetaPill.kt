@@ -19,11 +19,13 @@ import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 
 /**
- * 卡片上的中性小胶囊标记（AI、页数、GIF、漫画、系列等）。
+ * 只读小胶囊标记（AI、页数、GIF、漫画、系列、模型规格、服务协议等）。
  *
  * @param text 标记文字
- * @param leadingIcon 文字前的 12dp 图标；有图标时视为数字标记，文字使用等宽数字
+ * @param leadingIcon 文字前的 12dp 图标
  * @param containerColor 标记底色，默认用于叠放在图片上
+ * @param contentColor 文字与图标颜色，与 [containerColor] 成对保证对比度
+ * @param tabular 是否使用等宽数字；带前置图标时默认启用
  */
 @Composable
 fun MetaPill(
@@ -31,12 +33,14 @@ fun MetaPill(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    tabular: Boolean = leadingIcon != null,
 ) {
     Surface(
         modifier = modifier,
         shape = CircleShape,
         color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = contentColor,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -44,12 +48,16 @@ fun MetaPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(12.dp))
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                )
             }
             val labelStyle = MaterialTheme.typography.labelSmall
             Text(
                 text = text,
-                style = if (leadingIcon != null) labelStyle.tabularNumbers else labelStyle,
+                style = if (tabular) labelStyle.tabularNumbers else labelStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -457,11 +457,26 @@ private fun TagSamples() {
     var workType by remember { mutableStateOf("插画") }
     SettingConnectedChoices(listOf("插画", "漫画", "小说"), workType, { workType = it }, { it })
 
-    GalleryCaption("元信息 MetaPill：只读信息，不可点按")
+    GalleryCaption("元信息 MetaPill：只读信息，不可点按；多项并列属性拆成独立标签放入 FlowRow，严禁用「·」拼接")
     FlowRow(horizontalArrangement = spacing, verticalArrangement = spacing) {
         MetaPill("12,345", leadingIcon = Icons.Rounded.Visibility)
         MetaPill("2,048", leadingIcon = Icons.Rounded.Favorite)
         MetaPill("3P")
+        MetaPill(
+            text = "Responses",
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        MetaPill(
+            text = "Chat Completions",
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MetaPill(
+            text = "需 API Key",
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
     }
 }
 
@@ -606,11 +621,29 @@ private fun CardSamples() {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         InfoGroup(index = 0, count = 2) {
             Text("中秋月饼你站哪一派？", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "2026-09-15 · 12,345 浏览 · 2,048 收藏",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                MetaPill(
+                    text = "2026-09-15",
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tabular = true,
+                )
+                MetaPill(
+                    text = "12,345",
+                    leadingIcon = Icons.Rounded.Visibility,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                MetaPill(
+                    text = "2,048",
+                    leadingIcon = Icons.Rounded.Favorite,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         InfoGroup(index = 1, count = 2, onClick = {}) {
             Text("评论", style = MaterialTheme.typography.titleSmall)

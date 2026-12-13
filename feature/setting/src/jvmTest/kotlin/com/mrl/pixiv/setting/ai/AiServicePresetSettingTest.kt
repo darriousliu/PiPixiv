@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -18,11 +20,14 @@ import com.mrl.pixiv.common.ai.AiGatewayPresetId
 import com.mrl.pixiv.common.ai.AiServicePresets
 import com.mrl.pixiv.common.ai.discovery.AiGatewayScope
 import com.mrl.pixiv.common.ai.discovery.AiLanScanProgress
+import com.mrl.pixiv.common.ai.discovery.AiLanScanState
 import com.mrl.pixiv.common.ai.discovery.DiscoveredAiGateway
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import java.util.Locale
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -30,13 +35,14 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalTestApi::class)
 class AiServicePresetSettingTest {
     @Test
-    fun desktopOnlyShowsRunningLocalGatewaysBeforeLanAndMobileHidesLocal() {
+    fun desktopOnlyShowsRunningLocalGatewaysBeforeLanAndUsesStandaloneBadges() {
         val previousLocale = Locale.getDefault()
         Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
         try {
             runDesktopComposeUiTest(width = 420, height = 800, testTimeout = 30.seconds) {
                 var isDesktop by mutableStateOf(true)
                 val magpiePreset = AiServicePresets.gatewayPresetById(AiGatewayPresetId.MAGPIE)
+                val xinferencePreset = AiServicePresets.gatewayPresetById(AiGatewayPresetId.XINFERENCE)
                 var runningLocal by mutableStateOf(
                     listOf(
                         DiscoveredAiGateway(
@@ -45,9 +51,25 @@ class AiServicePresetSettingTest {
                             port = 3425,
                             scope = AiGatewayScope.LOCAL,
                             endpoint = "http://127.0.0.1:3425/v1",
+                            modelCount = 3,
                             requiresAuth = false,
                         )
                     )
+                )
+                val lanProgress = AiLanScanProgress(
+                    scannedSteps = 1,
+                    totalSteps = 1,
+                    services = listOf(
+                        DiscoveredAiGateway(
+                            gateway = xinferencePreset,
+                            host = "192.168.1.20",
+                            port = 9997,
+                            scope = AiGatewayScope.LAN,
+                            endpoint = "http://192.168.1.20:9997/v1",
+                            requiresAuth = true,
+                        )
+                    ),
+                    state = AiLanScanState.COMPLETED,
                 )
                 setContent {
                     MaterialExpressiveTheme {
@@ -56,7 +78,7 @@ class AiServicePresetSettingTest {
                             isDesktop = isDesktop,
                             localRunningGateways = runningLocal,
                             isProbingLocal = false,
-                            lanProgress = AiLanScanProgress(),
+                            lanProgress = lanProgress,
                             onRetryLocalProbe = {},
                             onStartLanScan = {},
                             onStopLanScan = {},
@@ -74,6 +96,12 @@ class AiServicePresetSettingTest {
                 onNodeWithText("Magpie").assertExists()
                 onNodeWithText("Ollama").assertDoesNotExist()
                 onNodeWithText("LM Studio").assertDoesNotExist()
+                // 多项元信息拆分为独立标签，不使用中点拼接，也去掉「支持」「仅」前缀。
+                onNodeWithText("3 个模型").assertExists()
+                onNodeWithText("需 API Key").assertExists()
+                assertTrue(onAllNodesWithText("Responses").fetchSemanticsNodes().isNotEmpty())
+                assertTrue(onAllNodesWithText("Chat Completions").fetchSemanticsNodes().isNotEmpty())
+                assertEquals(0, onAllNodes(hasText("·", substring = true)).fetchSemanticsNodes().size)
 
                 runOnUiThread { runningLocal = emptyList() }
                 waitForIdle()
@@ -137,6 +165,79 @@ class AiServicePresetSettingTest {
 
                 onNodeWithText("自定义").assertExists()
                 onNodeWithText("使用 Response API").performScrollTo().assertIsEnabled()
+            }
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+    @Test
+    fun settingGroupsSeparateNovelAndMangaAndApiKeyDialogShowsEmptyOptInOnlyForLocalNetwork() {
+        val previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.SIMPLIFIED_CHINESE)
+        try {
+            runDesktopComposeUiTest(width = 420, height = 900, testTimeout = 30.seconds) {
+                var config by mutableStateOf(
+                    AiTranslationConfig(
+                        provider = AiProvider.OPENAI,
+                        endpoint = "https://api.openai.com/v1",
+                    )
+                )
+                var mangaSettings by mutableStateOf(MangaTranslationSettings())
+                setContent {
+                    MaterialExpressiveTheme {
+                        AiTranslationSettingContent(
+                            currentConfig = config,
+                            stickToBottomDuringTranslation = false,
+                            onStickToBottomDuringTranslationChange = {},
+                            onBack = {},
+                            onSave = { updated, _ -> config = updated },
+                            fetchModels = { emptyList() },
+                            onOpenTranslationData = {},
+                            mangaSettings = mangaSettings,
+                            isLocalOcrAvailable = true,
+                            onMangaSettingsChange = { mangaSettings = it },
+                            isDesktop = false,
+                        )
+                    }
+                }
+
+                // 通用分组与小说/漫画分组均明确独立呈现。
+                onNodeWithText("连接").performScrollTo().assertExists()
+                onNodeWithText("请求").performScrollTo().assertExists()
+                onNodeWithText("小说翻译").performScrollTo().assertExists()
+                onNodeWithText("漫画翻译").performScrollTo().assertExists()
+                onNodeWithText("数据与用量").performScrollTo().assertExists()
+
+                // 在线服务 API Key 弹窗不展示「允许空 API Key」。
+                onNodeWithText("API Key").performScrollTo().performClick()
+                waitForIdle()
+                onNodeWithText("允许空 API Key").assertDoesNotExist()
+                onNodeWithText("取消").performClick()
+                waitForIdle()
+
+                // 切换为局域网地址后，API Key 弹窗展示「允许空 API Key」，勾选保存后生效。
+                onNodeWithText("接口地址").performScrollTo().performClick()
+                onNode(hasSetTextAction()).performTextReplacement("http://192.168.1.20:11434/v1")
+                onNodeWithText("保存").performClick()
+                waitForIdle()
+
+                onNodeWithText("API Key").performScrollTo().performClick()
+                waitForIdle()
+                onNodeWithText("允许空 API Key").assertExists().performClick()
+                onNodeWithText("保存").performClick()
+                waitForIdle()
+
+                assertTrue(config.allowEmptyApiKey)
+                onNodeWithText("已允许空 API Key").performScrollTo().assertExists()
+
+                // 切回在线地址后自动重置 allowEmptyApiKey。
+                onNodeWithText("接口地址").performScrollTo().performClick()
+                onNode(hasSetTextAction()).performTextReplacement("https://api.openai.com/v1")
+                onNodeWithText("保存").performClick()
+                waitForIdle()
+
+                assertFalse(config.allowEmptyApiKey)
             }
         } finally {
             Locale.setDefault(previousLocale)
