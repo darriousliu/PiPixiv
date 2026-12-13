@@ -4,7 +4,10 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -216,20 +219,35 @@ class AiServicePresetSettingTest {
                 onNodeWithText("取消").performClick()
                 waitForIdle()
 
-                // 切换为局域网地址后，API Key 弹窗展示「允许空 API Key」，勾选保存后生效。
+                // 切换为局域网地址后，先填写密钥再勾选「允许空 API Key」，应立即清空并禁用输入框。
                 onNodeWithText("接口地址").performScrollTo().performClick()
                 onNode(hasSetTextAction()).performTextReplacement("http://192.168.1.20:11434/v1")
                 onNodeWithText("保存").performClick()
                 waitForIdle()
 
+                val textField = SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
                 onNodeWithText("API Key").performScrollTo().performClick()
                 waitForIdle()
+                onNode(textField).assertIsEnabled().performTextReplacement("lan-secret")
                 onNodeWithText("允许空 API Key").assertExists().performClick()
+                waitForIdle()
+                onNode(textField).assertIsNotEnabled().assert(hasText(""))
                 onNodeWithText("保存").performClick()
                 waitForIdle()
 
                 assertTrue(config.allowEmptyApiKey)
+                assertEquals("", config.apiKey)
                 onNodeWithText("已允许空 API Key").performScrollTo().assertExists()
+
+                // 再次打开弹窗时输入框保持禁用且为空，取消勾选后恢复可编辑。
+                onNodeWithText("API Key").performScrollTo().performClick()
+                waitForIdle()
+                onNode(textField).assertIsNotEnabled().assert(hasText(""))
+                onNodeWithText("允许空 API Key").performClick()
+                waitForIdle()
+                onNode(textField).assertIsEnabled()
+                onNodeWithText("取消").performClick()
+                waitForIdle()
 
                 // 切回在线地址后自动重置 allowEmptyApiKey。
                 onNodeWithText("接口地址").performScrollTo().performClick()

@@ -61,6 +61,7 @@ internal fun SettingTextFieldDialog(
     placeholder: String? = null,
     suffix: String? = null,
     secret: Boolean = false,
+    inputEnabled: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     presets: List<SettingPreset> = emptyList(),
     singleLine: Boolean = true,
@@ -91,6 +92,7 @@ internal fun SettingTextFieldDialog(
                         OutlinedSecureTextField(
                             state = state,
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = inputEnabled,
                             placeholder = placeholder?.let { text -> { Text(text) } },
                             supportingText = support,
                             isError = error != null,
@@ -100,6 +102,7 @@ internal fun SettingTextFieldDialog(
                         OutlinedTextField(
                             state = state,
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = inputEnabled,
                             placeholder = placeholder?.let { text -> { Text(text) } },
                             suffix = suffix?.let { text -> { Text(text) } },
                             supportingText = support,
@@ -135,6 +138,7 @@ internal fun SettingTextFieldDialog(
                                         }
                                     },
                                     label = { Text(preset.label) },
+                                    enabled = inputEnabled,
                                 )
                             }
                         }
