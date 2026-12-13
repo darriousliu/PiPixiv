@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +69,7 @@ import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
 import com.mrl.pixiv.common.compose.ui.manga.findTappedMangaBlockId
-import com.mrl.pixiv.common.compose.ui.manga.mangaTranslationErrorText
+import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.resolveInitialMangaReadingDirection
@@ -327,8 +328,8 @@ private fun ArtworkMangaImagePreview(
     val backgroundAlpha = (1f - abs(dragOffsetY) / (dismissDistance * 3f))
         .coerceIn(0.45f, 1f)
 
-    // 预加载本地已有漫画译文缓存。
-    LaunchedEffect(previewContext.illustId, pageUrlsByIndex, targetLanguage, aiConfig) {
+    // 预加载本地已有漫画译文缓存，并清理配置或本地识别就绪后已失效的旧失败状态。
+    LaunchedEffect(previewContext.illustId, pageUrlsByIndex, targetLanguage, aiConfig, isLocalOcrAvailable) {
         coordinator.preloadCachedPages(
             illustId = previewContext.illustId,
             pageImageUrls = pageUrlsByIndex,
@@ -413,12 +414,16 @@ private fun ArtworkMangaImagePreview(
         }
     }
 
-    // 失败时向用户给出明确本地化 Toast 提示。
-    val currentFailure = currentPageState as? MangaPageTranslationState.Failed
-    val failureText = currentFailure?.let { mangaTranslationErrorText(it.kind, it.message) }
-    LaunchedEffect(currentFailure, failureText) {
-        if (currentFailure != null && !failureText.isNullOrBlank()) {
-            ToastUtil.safeShortToast(failureText)
+    // 仅消费一次性失败事件，避免从 AI 设置页返回或切回当前页时重放旧错误提示。
+    val latestArtworkPageIndex by rememberUpdatedState(currentArtworkPageIndex)
+    LaunchedEffect(coordinator, previewContext.illustId, targetLanguage) {
+        coordinator.failureEvents.collect { event ->
+            if (event.illustId != previewContext.illustId || event.targetLanguage != targetLanguage) return@collect
+            if (event.isFromBatch && event.pageIndex != latestArtworkPageIndex) return@collect
+            val failureText = resolveMangaTranslationErrorText(event.kind, event.message)
+            if (failureText.isNotBlank()) {
+                ToastUtil.safeShortToast(failureText)
+            }
         }
     }
 

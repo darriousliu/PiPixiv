@@ -95,6 +95,7 @@ import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.manga_view_original
 import com.mrl.pixiv.strings.manga_view_overlay
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** 漫画翻译页面的显示视图模式。 */
@@ -817,4 +818,28 @@ fun mangaTranslationErrorText(
 
     MangaTranslationErrorKind.GENERAL ->
         stringResource(RStrings.ai_translation_failed, detail.orEmpty())
+}
+
+/** 将漫画翻译失败分类映射为用户可读的本地化错误文案（供事件流协程使用）。 */
+suspend fun resolveMangaTranslationErrorText(
+    kind: MangaTranslationErrorKind,
+    detail: String?,
+): String = when (kind) {
+    MangaTranslationErrorKind.CONFIG_REQUIRED ->
+        getString(RStrings.ai_translation_config_required)
+
+    MangaTranslationErrorKind.VISION_UNSUPPORTED ->
+        getString(RStrings.manga_error_vision_unsupported)
+
+    MangaTranslationErrorKind.LOCAL_OCR_UNAVAILABLE ->
+        getString(RStrings.manga_error_local_ocr_unavailable)
+
+    MangaTranslationErrorKind.CONTENT_FILTERED ->
+        getString(RStrings.ai_translation_error_content_filtered)
+
+    MangaTranslationErrorKind.OUTPUT_TRUNCATED ->
+        getString(RStrings.ai_translation_error_output_truncated)
+
+    MangaTranslationErrorKind.GENERAL ->
+        getString(RStrings.ai_translation_failed, detail.orEmpty())
 }
