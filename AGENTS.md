@@ -40,6 +40,13 @@
 - 保留工作区中已有的用户修改；严禁读取打印、修改或误提交 `pipixiv.jks`、`pipixiv.base64.txt`、`local.properties` 等签名与本地敏感配置；提交前检查暂存差异并运行 `git diff --check`。
 - 提交信息使用中文，遵循 Conventional Commits，修复 Issue 时带上对应编号，例如 `feat(ui): 统一漫画与发现页面样式`。
 
+## 状态与一次性事件规范
+
+- **一次性副作用走无重放事件流**：Toast、Snackbar、自动展开面板等一次性 UI 副作用应通过 `SharedFlow(replay = 0)`（如 `BaseMviViewModel.sideEffect` 或协调器事件流）发送并由页面消费；禁止在页面用 `LaunchedEffect` 观察持久化在 `StateFlow` / 单例中的状态（如 `Failed`、`Translated(fromCache = false)`）直接弹提示，避免从设置页返回、切全屏或翻页重建组合时重放。
+- **单例驱动的待确认状态必须从源头清理**：由 `@Single` 协调器或仓库持有的待确认弹窗状态，在用户确认或取消时必须同步清除或回退到此前状态；禁止仅在页面用局部 `remember` 标记隐藏，否则页面重建、跨页切换（如详情页 ↔ 全屏页）或切页后再切回时会重复弹窗。
+- **依赖外部配置的失败/拦截态须随配置恢复失效**：与设置项、模型或本地能力相关的失败态或错误横幅（如 `aiTranslationConfig`、本地 OCR 就绪态、图片修订），须记录对应配置指纹/修订并在配置变化或页面预加载时清理已失效状态，避免用户去设置修复后返回仍停留在旧错误态或重复跳设置。
+- **多页预组合容器内的弹窗与事件须校验激活态**：在 `HorizontalPager` 等会预组合相邻页的场景（如 `PictureScreen`）中，响应事件流或弹出对话框前须校验 `isActivePage()` 与当前页匹配，防止非激活缓存页误触发提示或弹窗。
+
 ## Compose UI 规范
 
 - 设计与主题遵循 [DESIGN.md](DESIGN.md) 与 [docs/design-language/design.md](docs/design-language/design.md)（Material 3 Expressive 主题、配色角色、排版、间距与圆角），新组件先对照调试包「关于 → 组件样张」页（`feature/setting/.../gallery/ComponentGalleryScreen.kt`）。

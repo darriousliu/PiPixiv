@@ -191,6 +191,7 @@ internal sealed interface NovelTranslationPresentation {
         val totalChunks: Int,
         val reason: NovelTranslationInterruptReason?,
         val failureKind: NovelTranslationFailureKind? = null,
+        val configFingerprint: String = "",
     ) : NovelTranslationPresentation
 }
 
@@ -262,6 +263,7 @@ class NovelViewModel(
 
     init {
         observeGlobalReaderSettings()
+        observeAiTranslationConfigChanges()
         dispatch(NovelIntent.LoadNovelDetail(novelId))
     }
 
@@ -278,6 +280,25 @@ class NovelViewModel(
                 .collect { settings ->
                     if (uiState.value.readerSettings != settings) {
                         applyReaderSettingsToState(settings, persist = false)
+                    }
+                }
+        }
+    }
+
+    /** 监听 AI 翻译配置变化，切完模型返回小说页时自动清理已失效的安全拦截态。 */
+    private fun observeAiTranslationConfigChanges() {
+        launchUI {
+            SettingRepository.userPreferenceFlow
+                .map { buildNovelAiConfigFingerprint(it.aiTranslationConfig.normalized()) }
+                .distinctUntilChanged()
+                .collect { fingerprint ->
+                    val current = uiState.value.translationPresentation
+                    val updated = current.clearStaleContentFilteredForConfig(fingerprint)
+                    if (updated != current) {
+                        updateState { copy(translationPresentation = updated) }
+                        if (updated == NovelTranslationPresentation.Idle) {
+                            displayedTranslationKey = null
+                        }
                     }
                 }
         }
@@ -932,6 +953,7 @@ class NovelViewModel(
             totalChunks = totalChunks,
             reason = reason,
             failureKind = failureKind,
+            configFingerprint = request.configFingerprint,
         )
         if (presentation is NovelTranslationPresentation.Interrupted && presentation.prefixChunks > 0) {
             renderStreamingTranslation(prefixText)
@@ -1278,10 +1300,41 @@ internal fun interruptedNovelTranslationPresentation(
     totalChunks: Int,
     reason: NovelTranslationInterruptReason?,
     failureKind: NovelTranslationFailureKind? = null,
+    configFingerprint: String = "",
 ): NovelTranslationPresentation = if (draftChunks == 0 && failureKind != NovelTranslationFailureKind.CONTENT_FILTERED) {
     NovelTranslationPresentation.Idle
 } else {
-    NovelTranslationPresentation.Interrupted(prefixChunks, draftChunks, totalChunks, reason, failureKind)
+    NovelTranslationPresentation.Interrupted(
+        prefixChunks = prefixChunks,
+        draftChunks = draftChunks,
+        totalChunks = totalChunks,
+        reason = reason,
+        failureKind = failureKind,
+        configFingerprint = configFingerprint,
+    )
+}
+
+/**
+ * AI 翻译配置变化后清理已失效的 `CONTENT_FILTERED` 拦截态：
+ * - 无草稿时回到 `Idle`，避免返回小说页后仍滞留旧拦截提示与跳设置按钮；
+ * - 有草稿时仅清除 `failureKind`，让横幅按钮从「换模型重新翻译」恢复为「继续翻译」。
+ */
+internal fun NovelTranslationPresentation.clearStaleContentFilteredForConfig(
+    currentConfigFingerprint: String,
+): NovelTranslationPresentation {
+    val interrupted = this as? NovelTranslationPresentation.Interrupted ?: return this
+    if (interrupted.failureKind != NovelTranslationFailureKind.CONTENT_FILTERED) return this
+    if (interrupted.configFingerprint.isNotEmpty() && interrupted.configFingerprint == currentConfigFingerprint) {
+        return this
+    }
+    return interruptedNovelTranslationPresentation(
+        prefixChunks = interrupted.prefixChunks,
+        draftChunks = interrupted.draftChunks,
+        totalChunks = interrupted.totalChunks,
+        reason = interrupted.reason,
+        failureKind = null,
+        configFingerprint = currentConfigFingerprint,
+    )
 }
 
 internal fun shouldApplyNovelScopedUpdate(

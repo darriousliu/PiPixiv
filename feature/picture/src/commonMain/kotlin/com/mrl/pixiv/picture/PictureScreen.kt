@@ -325,7 +325,6 @@ internal fun PictureScreen(
     }
     var mangaListPageIndex by rememberSaveable(illust.id) { mutableStateOf<Int?>(null) }
     var showMangaOptionsSheet by rememberSaveable(illust.id) { mutableStateOf(false) }
-    var dismissedLongStripPage by remember(illust.id) { mutableStateOf<Int?>(null) }
     val peekedMangaBlocks = remember(illust.id) { mutableStateMapOf<Int, Set<Int>>() }
     var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
     var pendingMangaBatchEstimate by remember(illust.id, aiConfig, mangaMode) {
@@ -521,14 +520,20 @@ internal fun PictureScreen(
         }
     }
 
-    LaunchedEffect(currentMangaState, currPage) {
-        if (currentMangaState is MangaPageTranslationState.Translated && !currentMangaState.fromCache) {
-            if (currentMangaState.payload.blocks.isEmpty()) {
+    val latestIsActivePage by rememberUpdatedState(isActivePage)
+
+    // 仅消费一次性在线翻译完成事件，避免滚动回看、切全屏或返回页面时重复弹无文字提示或强行展开列表面板。
+    LaunchedEffect(mangaCoordinator, illust.id, mangaTargetLanguage) {
+        mangaCoordinator?.completionEvents?.collect { event ->
+            if (!latestIsActivePage()) return@collect
+            if (event.illustId != illust.id || event.targetLanguage != mangaTargetLanguage) return@collect
+            if (event.pageIndex != currPage) return@collect
+            if (event.isEmpty) {
                 ToastUtil.safeShortToast(RStrings.manga_no_text_detected)
             }
-            if (currentMangaState.payload.displayHint == MangaDisplayHint.LIST_PANEL) {
+            if (event.displayHint == MangaDisplayHint.LIST_PANEL) {
                 mangaViewMode = MangaViewMode.LIST
-                mangaListPageIndex = currPage
+                mangaListPageIndex = event.pageIndex
             }
         }
     }
@@ -549,7 +554,6 @@ internal fun PictureScreen(
     }
 
     // 仅消费一次性失败事件，避免从 AI 设置页返回或滑回当前页时重放旧错误提示。
-    val latestIsActivePage by rememberUpdatedState(isActivePage)
     LaunchedEffect(mangaCoordinator, illust.id, mangaTargetLanguage) {
         mangaCoordinator?.failureEvents?.collect { event ->
             if (!latestIsActivePage()) return@collect
@@ -573,7 +577,6 @@ internal fun PictureScreen(
             showMangaOptionsSheet = true
             return
         }
-        dismissedLongStripPage = null
         coordinator.translatePage(
             illustId = illust.id,
             pageIndex = pageIndex,
@@ -1354,11 +1357,10 @@ internal fun PictureScreen(
     }
 
     val longStripConfirmation = currentMangaState as? MangaPageTranslationState.LongStripConfirmation
-    if (longStripConfirmation != null &&
-        dismissedLongStripPage != currPage
-    ) {
+    if (longStripConfirmation != null && isActivePage()) {
         MangaLongStripDialog(
             onConfirmListOnly = {
+                mangaCoordinator?.dismissLongStripConfirmation(currentMangaKey)
                 triggerTranslatePage(
                     currPage,
                     forceRefresh = longStripConfirmation.forceRefresh,
@@ -1366,7 +1368,7 @@ internal fun PictureScreen(
                 )
             },
             onDismiss = {
-                dismissedLongStripPage = currPage
+                mangaCoordinator?.dismissLongStripConfirmation(currentMangaKey)
             },
         )
     }

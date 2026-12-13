@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
+import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
@@ -77,6 +78,9 @@ sealed interface MangaPageTranslationState {
         val imageHeight: Int,
         val aspectRatio: Float,
         val forceRefresh: Boolean = false,
+        val configFingerprint: String = "",
+        val imageRevision: String = "",
+        val previousTranslated: Translated? = null,
     ) : MangaPageTranslationState
 
     data class Translated(
@@ -133,6 +137,16 @@ data class MangaBatchCompletionEvent(
     val totalPages: Int,
     val succeededPages: Int,
     val failedPages: Int,
+)
+
+/** 漫画单页在线翻译完成的一次性通知事件（供页面提示无文字或展开列表面板，避免翻页或返回时重放）。 */
+data class MangaPageCompletionEvent(
+    val illustId: Long,
+    val pageIndex: Int,
+    val targetLanguage: String,
+    val isEmpty: Boolean,
+    val displayHint: MangaDisplayHint,
+    val isFromBatch: Boolean = false,
 )
 
 /** 漫画单页翻译失败的一次性通知事件（供页面展示轻提示，避免离开页面再返回时重放旧错误）。 */
@@ -204,6 +218,12 @@ class MangaTranslationCoordinator internal constructor(
     )
     val batchEvents: SharedFlow<MangaBatchCompletionEvent> = _batchEvents.asSharedFlow()
 
+    private val _completionEvents = MutableSharedFlow<MangaPageCompletionEvent>(
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val completionEvents: SharedFlow<MangaPageCompletionEvent> = _completionEvents.asSharedFlow()
+
     private val _failureEvents = MutableSharedFlow<MangaPageFailureEvent>(
         extraBufferCapacity = 16,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -238,13 +258,21 @@ class MangaTranslationCoordinator internal constructor(
         if (pageImageUrls.isEmpty()) return
         val fingerprint = buildNovelAiConfigFingerprint(config)
         val revisions = pageImageUrls.mapValues { (_, url) -> extractMangaImageRevision(url) }
-        // 先立即清理已失效的失败状态，避免等待数据库查询期间按钮仍停留在旧失败态。
+        // 先立即清理已失效的失败与长条确认状态，避免等待数据库查询期间界面仍停留在旧状态。
         states.update { current ->
             var mutable: MutableMap<MangaPageTaskKey, MangaPageTranslationState>? = null
             revisions.forEach { (pageIndex, revision) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-                val failed = current[key] as? MangaPageTranslationState.Failed
-                if (failed != null && isStaleFailure(failed, revision, fingerprint, config)) {
+                val stale = when (val state = current[key]) {
+                    is MangaPageTranslationState.Failed ->
+                        isStaleFailure(state, revision, fingerprint, config)
+
+                    is MangaPageTranslationState.LongStripConfirmation ->
+                        isStaleLongStripConfirmation(state, revision, fingerprint)
+
+                    else -> false
+                }
+                if (stale) {
                     (mutable ?: current.toMutableMap().also { mutable = it }).remove(key)
                 }
             }
@@ -258,7 +286,7 @@ class MangaTranslationCoordinator internal constructor(
         )
         states.update { current ->
             val mutable = current.toMutableMap()
-            // 数据库已按图片修订与配置校验，内存中也不能继续保留换图前或旧配置遗留的译文与失败状态。
+            // 数据库已按图片修订与配置校验，内存中也不能继续保留换图前或旧配置遗留的译文、失败与待确认状态。
             revisions.forEach { (pageIndex, revision) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
                 when (val state = current[key]) {
@@ -274,18 +302,48 @@ class MangaTranslationCoordinator internal constructor(
                         }
                     }
 
+                    is MangaPageTranslationState.LongStripConfirmation -> {
+                        if (isStaleLongStripConfirmation(state, revision, fingerprint)) {
+                            mutable.remove(key)
+                        }
+                    }
+
                     else -> Unit
                 }
             }
             cachedPages.forEach { (pageIndex, entry) ->
                 val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-                if (mutable[key] !is MangaPageTranslationState.Translating) {
+                val existing = mutable[key]
+                if (existing !is MangaPageTranslationState.Translating &&
+                    existing !is MangaPageTranslationState.LongStripConfirmation
+                ) {
                     mutable[key] = entry.toPageState(fromCache = true)
                 }
             }
             mutable
         }
     }
+
+    /** 清理用户已取消或已处理的超长条漫待确认状态，避免切页、进全屏或返回页面时重复弹窗。 */
+    fun dismissLongStripConfirmation(key: MangaPageTaskKey) {
+        states.update { current ->
+            val confirmation = current[key] as? MangaPageTranslationState.LongStripConfirmation
+                ?: return@update current
+            val restored = confirmation.previousTranslated
+            if (restored != null) {
+                current + (key to restored)
+            } else {
+                current - key
+            }
+        }
+    }
+
+    private fun isStaleLongStripConfirmation(
+        confirmation: MangaPageTranslationState.LongStripConfirmation,
+        imageRevision: String,
+        configFingerprint: String,
+    ): Boolean = (confirmation.imageRevision.isNotEmpty() && confirmation.imageRevision != imageRevision) ||
+        (confirmation.configFingerprint.isNotEmpty() && confirmation.configFingerprint != configFingerprint)
 
     private fun isStaleFailure(
         failed: MangaPageTranslationState.Failed,
@@ -440,9 +498,12 @@ class MangaTranslationCoordinator internal constructor(
         useLocalSomAnchors: Boolean,
         isFromBatch: Boolean = false,
     ): Boolean {
-        setState(key, MangaPageTranslationState.Translating)
         val imageRevision = extractMangaImageRevision(imageUrl)
         val fingerprint = buildNovelAiConfigFingerprint(config)
+        val previousTranslated = (states.value[key] as? MangaPageTranslationState.Translated)?.takeIf {
+            it.imageRevision == imageRevision && it.configFingerprint == fingerprint
+        }
+        setState(key, MangaPageTranslationState.Translating)
         return try {
             ensurePrefetchAuthorized(task)
 
@@ -527,6 +588,19 @@ class MangaTranslationCoordinator internal constructor(
             )
             ensureClearGenerationUnchanged(startClearGeneration)
             setState(key, saved.toPageState(fromCache = false))
+            val isPrefetchOnly = synchronized(taskLock) { task.isPrefetchOnly }
+            if (!isPrefetchOnly) {
+                _completionEvents.tryEmit(
+                    MangaPageCompletionEvent(
+                        illustId = key.illustId,
+                        pageIndex = key.pageIndex,
+                        targetLanguage = key.targetLanguage,
+                        isEmpty = saved.payload.blocks.isEmpty(),
+                        displayHint = saved.payload.displayHint,
+                        isFromBatch = isFromBatch,
+                    )
+                )
+            }
             true
         } catch (cancelled: CancellationException) {
             val shouldResetState = synchronized(taskLock) {
@@ -545,6 +619,9 @@ class MangaTranslationCoordinator internal constructor(
                     imageHeight = longStrip.imageHeight,
                     aspectRatio = longStrip.aspectRatio,
                     forceRefresh = forceRefresh,
+                    configFingerprint = fingerprint,
+                    imageRevision = imageRevision,
+                    previousTranslated = previousTranslated,
                 ),
             )
             false
