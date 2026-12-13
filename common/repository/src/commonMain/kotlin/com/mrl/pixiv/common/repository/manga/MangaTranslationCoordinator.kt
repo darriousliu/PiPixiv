@@ -76,6 +76,7 @@ sealed interface MangaPageTranslationState {
         val imageWidth: Int,
         val imageHeight: Int,
         val aspectRatio: Float,
+        val forceRefresh: Boolean = false,
     ) : MangaPageTranslationState
 
     data class Translated(
@@ -474,6 +475,7 @@ class MangaTranslationCoordinator internal constructor(
                     imageWidth = longStrip.imageWidth,
                     imageHeight = longStrip.imageHeight,
                     aspectRatio = longStrip.aspectRatio,
+                    forceRefresh = forceRefresh,
                 ),
             )
             false

@@ -853,12 +853,16 @@ private fun ArtworkMangaImagePreview(
         )
     }
 
-    if (currentPageState is MangaPageTranslationState.LongStripConfirmation &&
+    val longStripConfirmation = currentPageState as? MangaPageTranslationState.LongStripConfirmation
+    if (longStripConfirmation != null &&
         dismissedLongStripPage != currentArtworkPageIndex
     ) {
         MangaLongStripDialog(
             onConfirmListOnly = {
-                triggerTranslateCurrent(forceRefresh = false, allowLongStripListOnly = true)
+                triggerTranslateCurrent(
+                    forceRefresh = longStripConfirmation.forceRefresh,
+                    allowLongStripListOnly = true,
+                )
             },
             onDismiss = {
                 dismissedLongStripPage = currentArtworkPageIndex
