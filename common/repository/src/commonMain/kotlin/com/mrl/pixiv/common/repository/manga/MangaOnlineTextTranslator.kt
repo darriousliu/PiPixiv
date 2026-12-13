@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.repository.manga
 
+import com.mrl.pixiv.common.ai.AI_REFUSAL_MARKER
 import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
@@ -176,7 +177,11 @@ class MangaOnlineTextTranslator internal constructor(
         }
 
         val translatedById = try {
-            parseMangaBatchTranslationResponse(response.text, expectedCount = detectedBlocks.size)
+            parseMangaBatchTranslationResponse(
+                rawText = response.text,
+                expectedCount = detectedBlocks.size,
+                sourceTexts = detectedBlocks.map { it.recognizedText },
+            )
         } catch (error: Exception) {
             withContext(NonCancellable) {
                 usageRecorder?.recordCall(
@@ -298,7 +303,11 @@ internal fun buildMangaTextBatchPrompt(
 }
 
 /** 解析模式 M2 纯文本批量翻译 JSON，返回 `id -> translation` 映射并检测软拒答。 */
-internal fun parseMangaBatchTranslationResponse(rawText: String, expectedCount: Int): Map<Int, String> {
+internal fun parseMangaBatchTranslationResponse(
+    rawText: String,
+    expectedCount: Int,
+    sourceTexts: List<String> = emptyList(),
+): Map<Int, String> {
     val trimmed = rawText.trim()
     if (trimmed.isEmpty()) {
         throw IllegalArgumentException("AI returned empty manga text-batch translation response.")
@@ -348,8 +357,12 @@ internal fun parseMangaBatchTranslationResponse(rawText: String, expectedCount: 
             "Missing manga block translation."
         }
         val text = translation.content.trim()
-        if (AiSoftRefusalDetector.isRefusalText(text)) {
-            throw AiContentFilteredException(rawReason = "m2_soft_refusal_block", refusalText = text)
+        val sourceText = sourceTexts.getOrNull(id - 1).orEmpty()
+        // 合法结构化译文优先放行，仅拦截协议约定的显式拒答标记，避免误杀拒绝类角色对白。
+        if (!sourceText.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+            AiSoftRefusalDetector.isProtocolRefusalMarker(text)
+        ) {
+            throw AiContentFilteredException(rawReason = "m2_soft_refusal_marker", refusalText = text)
         }
         result[id] = text
     }

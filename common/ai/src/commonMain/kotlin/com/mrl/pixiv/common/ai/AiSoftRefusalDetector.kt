@@ -78,6 +78,13 @@ object AiSoftRefusalDetector {
             matchesRefusalPhrase(trimmed)
     }
 
+    /** 校验文本是否为提示词约定的显式拒答协议标记（如 `[[REFUSED]]`）。 */
+    fun isProtocolRefusalMarker(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return false
+        return matchesProtocolMarker(trimmed)
+    }
+
     internal fun matchesProtocolMarker(trimmedOutput: String): Boolean {
         val unwrapped = trimmedOutput
             .removePrefix("```")

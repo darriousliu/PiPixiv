@@ -99,30 +99,74 @@ class NovelAiTranslationService internal constructor(
         )
         val sourceChars = (title.length + caption.length).toLong()
         val metadataSource = "$title\n$caption"
-        val translated = flow {
-            val text = translationLimiter.withPermit(config.maxConcurrentRequests) {
+        return flow {
+            val metadata = translationLimiter.withPermit(config.maxConcurrentRequests) {
                 var usageRecorded = false
                 try {
                     val response = clientFor(config.provider).generateText(request)
+                    suspend fun recordFailedUsage() {
+                        usageRecorded = true
+                        withContext(NonCancellable) {
+                            usageRecorder?.recordCall(
+                                provider = config.provider,
+                                model = config.model,
+                                success = false,
+                                usage = response.usage,
+                                sourceChars = sourceChars,
+                                outputChars = response.text.length.toLong(),
+                            )
+                        }
+                    }
+
+                    // 先校验服务端显式拒答与输出截断；合法结构化 JSON 优先直接解析，避免误杀拒绝对白式标题。
                     validateNonStreamingResponse(
                         response = response,
                         sourceText = metadataSource,
                         targetLanguageTag = targetLanguageTag,
-                        checkSoftRefusal = true,
-                        onRejected = {
-                            usageRecorded = true
-                            withContext(NonCancellable) {
-                                usageRecorder?.recordCall(
-                                    provider = config.provider,
-                                    model = config.model,
-                                    success = false,
-                                    usage = response.usage,
-                                    sourceChars = sourceChars,
-                                    outputChars = response.text.length.toLong(),
-                                )
-                            }
-                        },
+                        checkSoftRefusal = false,
+                        onRejected = ::recordFailedUsage,
                     )
+                    if (!metadataSource.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+                        AiSoftRefusalDetector.isProtocolRefusalMarker(response.text)
+                    ) {
+                        recordFailedUsage()
+                        throw AiContentFilteredException(
+                            rawReason = "soft_refusal_marker",
+                            refusalText = response.text,
+                        )
+                    }
+
+                    val parsed = try {
+                        parseNovelMetadataTranslation(response.text)
+                    } catch (parseError: Throwable) {
+                        if (parseError is CancellationException) throw parseError
+                        recordFailedUsage()
+                        val softRefusal = AiSoftRefusalDetector.detectSoftRefusal(
+                            sourceText = metadataSource,
+                            translatedText = response.text,
+                            targetLanguageTag = targetLanguageTag,
+                        )
+                        if (softRefusal != null) {
+                            throw AiContentFilteredException(
+                                rawReason = softRefusal.reason,
+                                refusalText = response.text,
+                            )
+                        }
+                        throw parseError
+                    }
+
+                    val titleMarkedRefused = !title.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+                        AiSoftRefusalDetector.isProtocolRefusalMarker(parsed.title)
+                    val captionMarkedRefused = !caption.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+                        AiSoftRefusalDetector.isProtocolRefusalMarker(parsed.caption)
+                    if (titleMarkedRefused || captionMarkedRefused) {
+                        recordFailedUsage()
+                        throw AiContentFilteredException(
+                            rawReason = "soft_refusal_marker",
+                            refusalText = response.text,
+                        )
+                    }
+
                     usageRecorded = true
                     withContext(NonCancellable) {
                         usageRecorder?.recordCall(
@@ -134,7 +178,7 @@ class NovelAiTranslationService internal constructor(
                             outputChars = response.text.length.toLong(),
                         )
                     }
-                    response.text
+                    parsed
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Throwable) {
@@ -153,9 +197,8 @@ class NovelAiTranslationService internal constructor(
                     throw error
                 }
             }
-            emit(text)
+            emit(metadata)
         }.retryWhen { error, attempt -> retryTranslation(error, attempt) }.single()
-        return parseNovelMetadataTranslation(translated)
     }
 
     internal fun planChunks(text: String): List<String> = splitChunks(text.trim()).chunks

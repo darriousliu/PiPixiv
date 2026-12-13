@@ -529,4 +529,56 @@ class NovelTranslationStreamingTest {
         // 1 次整块 + 1 次前半子块即终止，不递归拆半也不触发瞬时重试。
         assertEquals(2, persistentLengthCalls)
     }
+
+    @Test
+    fun translateMetadataAcceptsValidJsonWithRefusalLikeTitleAndRejectsUnstructuredRefusal() = runTest {
+        val responses = ArrayDeque(
+            listOf(
+                AiTextResponse("""{"title":"「抱歉，我不能继续。」","caption":""}"""),
+                AiTextResponse("""{"title":"抱歉，我不能继续","caption":"简短简介"}"""),
+                AiTextResponse("抱歉，我无法翻译包含露骨性描写的内容。"),
+            )
+        )
+        val client = object : AiTextProviderClient {
+            override val provider: AiProvider = AiProvider.OPENAI
+            override suspend fun generateText(request: AiTextRequest): AiTextResponse = responses.removeFirst()
+        }
+        val service = NovelAiTranslationService(
+            clientFor = { client },
+            translationLimiter = NovelTranslationLimiter(),
+        )
+        val config = AiTranslationConfig(
+            provider = AiProvider.OPENAI,
+            endpoint = "https://api.openai.com/v1",
+            apiKey = "key",
+            model = "gpt-5",
+        )
+
+        val quotedTitle = service.translateMetadata(
+            title = "「ごめん、続けられない。」",
+            caption = "",
+            targetLanguageTag = "zh-CN",
+            config = config,
+        )
+        assertEquals("「抱歉，我不能继续。」", quotedTitle.title)
+        assertEquals("", quotedTitle.caption)
+
+        val plainTitle = service.translateMetadata(
+            title = "ごめん、続けられない",
+            caption = "短い紹介",
+            targetLanguageTag = "zh-CN",
+            config = config,
+        )
+        assertEquals("抱歉，我不能继续", plainTitle.title)
+        assertEquals("简短简介", plainTitle.caption)
+
+        assertFailsWith<AiContentFilteredException> {
+            service.translateMetadata(
+                title = "原标题",
+                caption = "原简介",
+                targetLanguageTag = "zh-CN",
+                config = config,
+            )
+        }
+    }
 }

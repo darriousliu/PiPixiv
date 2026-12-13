@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.repository.manga
 
+import com.mrl.pixiv.common.ai.AI_REFUSAL_MARKER
 import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiImageInput
@@ -148,24 +149,33 @@ class MangaVlmTranslationService internal constructor(
                     PROBE_TIMEOUT_MILLIS,
                 ),
             )
+            var usageRecorded = false
             val profile = try {
                 beforeRemoteRequest?.invoke()
                 val response = clientFor(config.provider).generateText(request)
+                val probeFailure = when (response.finishReason) {
+                    AiFinishReason.REFUSAL -> AiContentFilteredException(
+                        rawReason = response.rawFinishReason,
+                        refusalText = response.refusalText ?: response.text.takeIf { it.isNotBlank() },
+                    )
+
+                    // 探测输出因 token 上限被截断时属于可重试异常，禁止写入不支持视觉的否定缓存。
+                    AiFinishReason.LENGTH -> AiOutputTruncatedException(rawReason = response.rawFinishReason)
+                    AiFinishReason.STOP, AiFinishReason.OTHER -> null
+                }
+                usageRecorded = true
                 withContext(NonCancellable) {
                     usageRecorder?.recordCall(
                         provider = config.provider,
                         model = config.model.trim(),
-                        success = response.finishReason == AiFinishReason.STOP,
+                        success = probeFailure == null,
                         usage = response.usage,
                         sourceChars = 0L,
                         outputChars = response.text.length.toLong(),
                     )
                 }
-                if (response.finishReason == AiFinishReason.REFUSAL) {
-                    throw AiContentFilteredException(
-                        rawReason = response.rawFinishReason,
-                        refusalText = response.refusalText ?: response.text,
-                    )
+                if (probeFailure != null) {
+                    throw probeFailure
                 }
                 AiVisionProbe.evaluateResponse(
                     provider = config.provider,
@@ -175,15 +185,17 @@ class MangaVlmTranslationService internal constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                withContext(NonCancellable) {
-                    usageRecorder?.recordCall(
-                        provider = config.provider,
-                        model = config.model.trim(),
-                        success = false,
-                        usage = null,
-                        sourceChars = 0L,
-                        outputChars = 0L,
-                    )
+                if (!usageRecorded) {
+                    withContext(NonCancellable) {
+                        usageRecorder?.recordCall(
+                            provider = config.provider,
+                            model = config.model.trim(),
+                            success = false,
+                            usage = null,
+                            sourceChars = 0L,
+                            outputChars = 0L,
+                        )
+                    }
                 }
                 if (AiVisionProbe.isUnsupportedVisionError(error)) {
                     val unsupported = AiVisionProfile(
@@ -349,7 +361,8 @@ class MangaVlmTranslationService internal constructor(
                     convention = profile.boxConvention,
                 )
             }
-        } catch (error: AiContentFilteredException) {
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
             withContext(NonCancellable) {
                 usageRecorder?.recordCall(
                     provider = config.provider,
@@ -527,16 +540,20 @@ internal fun parseMangaVlmResponse(
     val preferredKey = if (convention == AiVisionBoxConvention.YX_1000) "box_2d" else "box"
     val fallbackKey = if (convention == AiVisionBoxConvention.YX_1000) "box" else "box_2d"
 
-    val result = blocksArray.mapNotNull { element ->
-        val obj = element as? JsonObject ?: return@mapNotNull null
-        val source = (obj["source"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["original"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["text"] as? JsonPrimitive)?.contentOrNull
+    // 显式返回空数组表示无文字页面；存在畸形条目或空白译文时必须报错，避免写入残缺或误空缓存。
+    val result = blocksArray.map { element ->
+        val obj = element as? JsonObject
+            ?: throw IllegalArgumentException("AI manga translation block must be a JSON object.")
+        val source = (obj["source"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: (obj["original"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: (obj["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: ""
-        val translation = (obj["translation"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["translated"] as? JsonPrimitive)?.contentOrNull
+        val translation = (obj["translation"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: (obj["translated"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: ""
-        if (translation.isBlank()) return@mapNotNull null
+        require(translation.isNotBlank()) {
+            "AI manga translation block is missing a non-blank translation."
+        }
 
         val coordsArray = (obj[preferredKey] as? JsonArray) ?: (obj[fallbackKey] as? JsonArray)
         val rect = coordsArray?.let { arr ->
@@ -559,11 +576,15 @@ internal fun parseMangaVlmResponse(
         )
     }
 
-    // 兜底：若模型未设 refused:true，但把单条拒答话术塞进了 blocks 里，同样识别为软拒答。
-    if (result.size == 1 && AiSoftRefusalDetector.isRefusalText(result.single().translatedText)) {
+    // 合法结构化译文优先放行，仅拦截显式拒答协议标记，避免误杀拒绝类漫画对白。
+    val single = result.singleOrNull()
+    if (single != null &&
+        !single.sourceText.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+        AiSoftRefusalDetector.isProtocolRefusalMarker(single.translatedText)
+    ) {
         throw AiContentFilteredException(
-            rawReason = "vlm_soft_refusal_block",
-            refusalText = result.single().translatedText,
+            rawReason = "vlm_soft_refusal_marker",
+            refusalText = single.translatedText,
         )
     }
 
@@ -647,17 +668,26 @@ internal fun parseMangaSomVlmResponse(
     }
 
     val boxById = anchorBoxes.associateBy { it.id }
-    val result = blocksArray.mapNotNull { element ->
-        val obj = element as? JsonObject ?: return@mapNotNull null
-        val id = (obj["id"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
-        val box = boxById[id] ?: return@mapNotNull null
-        val source = (obj["source"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["original"] as? JsonPrimitive)?.contentOrNull
+    val seenIds = mutableSetOf<Int>()
+    val result = blocksArray.map { element ->
+        val obj = element as? JsonObject
+            ?: throw IllegalArgumentException("AI SoM manga translation block must be a JSON object.")
+        val id = (obj["id"] as? JsonPrimitive)?.intOrNull
+            ?: throw IllegalArgumentException("AI SoM manga translation block is missing an integer 'id'.")
+        val box = boxById[id]
+            ?: throw IllegalArgumentException("AI SoM manga translation block references unknown id=$id.")
+        require(seenIds.add(id)) {
+            "AI SoM manga translation block contains duplicate id=$id."
+        }
+        val source = (obj["source"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: (obj["original"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: ""
-        val translation = (obj["translation"] as? JsonPrimitive)?.contentOrNull
-            ?: (obj["translated"] as? JsonPrimitive)?.contentOrNull
+        val translation = (obj["translation"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?: (obj["translated"] as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?: ""
-        if (translation.isBlank()) return@mapNotNull null
+        require(translation.isNotBlank()) {
+            "AI SoM manga translation block id=$id is missing a non-blank translation."
+        }
         RawMangaBlock(
             sourceText = source.trim(),
             translatedText = translation.trim(),
@@ -670,10 +700,14 @@ internal fun parseMangaSomVlmResponse(
         )
     }
 
-    if (result.size == 1 && AiSoftRefusalDetector.isRefusalText(result.single().translatedText)) {
+    val single = result.singleOrNull()
+    if (single != null &&
+        !single.sourceText.contains(AI_REFUSAL_MARKER, ignoreCase = true) &&
+        AiSoftRefusalDetector.isProtocolRefusalMarker(single.translatedText)
+    ) {
         throw AiContentFilteredException(
-            rawReason = "vlm_som_soft_refusal_block",
-            refusalText = result.single().translatedText,
+            rawReason = "vlm_som_soft_refusal_marker",
+            refusalText = single.translatedText,
         )
     }
 
