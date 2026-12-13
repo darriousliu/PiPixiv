@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.mrl.pixiv.common.router.CommentType
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,7 @@ class CollectionPagerStateTest {
                 navigation.navigateToCollectionScreen(7, isNovel = true)
                 val collection = navigation.backStack.last()
                 val collectionNavigation = navigation.forEntry(collection.entryId)
-                collectionNavigation.navigateToNovelDetailScreen(91)
+                collectionNavigation.navigateToCommentScreen(91, CommentType.NOVEL)
                 val restoredDetail = navigation.backStack.last()
                 lateinit var selectPage: (Int) -> Unit
 

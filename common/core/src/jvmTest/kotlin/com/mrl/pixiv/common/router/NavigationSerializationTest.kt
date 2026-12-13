@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class NavigationSerializationTest {
     private val saverScope = SaverScope { true }
@@ -149,16 +150,17 @@ class NavigationSerializationTest {
         val saved = """
             {"records":[
               {"entryId":"main","destination":{"type":"com.mrl.pixiv.common.router.Destination.Main"}},
-              {"entryId":"novel","destination":{"type":"com.mrl.pixiv.common.router.Destination.NovelDetail","novelId":123},"ownerEntryId":"main"},
-              {"entryId":"search","destination":{"type":"com.mrl.pixiv.common.router.Destination.Search"},"ownerEntryId":"main"}
+              {"entryId":"search","destination":{"type":"com.mrl.pixiv.common.router.Destination.Search"},"ownerEntryId":"main"},
+              {"entryId":"novel","destination":{"type":"com.mrl.pixiv.common.router.Destination.NovelDetail","novelId":123}}
             ],"currentMainPage":{"type":"com.mrl.pixiv.common.router.MainPage.Profile"}}
         """.trimIndent()
         val restored = NavigationManager()
         restored.restoreState(assertNotNull(NavigationStateSnapshotSaver.restore(saved)))
 
-        assertEquals(Destination.Search(), restored.currentDestination)
-        restored.popBackStack()
         assertEquals(Destination.NovelDetail(123), restored.currentDestination)
+        assertNull(restored.backStack.last().ownerEntryId)
+        restored.popBackStack()
+        assertEquals(Destination.Search(), restored.currentDestination)
         assertEquals("main", restored.backStack.last().ownerEntryId)
         assertEquals(MainPage.Profile, restored.currentMainPage)
     }

@@ -96,12 +96,12 @@ val Destination.paneSpec: DestinationPaneSpec
         is Destination.Login,
         Destination.OAuthLogin,
         Destination.WebCookieLogin,
-        is Destination.ImagePreview -> exclusivePaneSpec
+        is Destination.ImagePreview,
+        is Destination.NovelDetail -> exclusivePaneSpec
 
         is Destination.DataRecovery -> if (afterLogin) exclusivePaneSpec else detailPaneSpec
 
         is Destination.ProfileDetail,
-        is Destination.NovelDetail,
         is Destination.Comment,
         is Destination.Report,
         Destination.NetworkSetting,

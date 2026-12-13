@@ -140,7 +140,7 @@ class NavigationManager(
         store.records = history + NavigationRecord(entryId, destination, ownerEntryId)
     }
 
-    /** Explicitly opens a new independent visit, for example full-width novel reading. */
+    /** 显式以独立全宽页重新打开当前来源页面。 */
     fun openInMainPane() {
         val source = activeSource(backStack) ?: return
         store.records = backStack + newRecord(source.destination)
