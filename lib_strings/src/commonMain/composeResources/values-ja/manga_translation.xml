@@ -26,5 +26,10 @@
     <string name="manga_prefetch_estimate">キャッシュ済みを除く予定リクエスト数：%1$d回</string>
     <string name="manga_translation_settings_title">漫画翻訳オプション</string>
     <string name="manga_go_to_ai_settings">AI翻訳設定を開く</string>
-    <string name="manga_original_text_label">原文</string>
+    <string name="manga_original_text_label">原文：%1$s</string>
+    <string name="manga_view_mode_section_title">表示方法</string>
+    <string name="manga_overlay_unavailable_hint">このページはオーバーレイ表示に対応していないため、訳文リストをご利用ください</string>
+    <string name="manga_select_mode_hint">オンライン画像翻訳（VLM）を選択するか、AI翻訳設定で文字認識モデルをインストールしてください</string>
+    <string name="manga_prefetch_count_decrease">先読みページ数を減らす</string>
+    <string name="manga_prefetch_count_increase">先読みページ数を増やす</string>
 </resources>

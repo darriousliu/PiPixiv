@@ -2,12 +2,12 @@
 <resources>
     <string name="manga_mode_section_title">Manga çeviri modu</string>
     <string name="manga_mode_ocr_online">Yerel OCR ve çevrimiçi çeviri (önerilen)</string>
-    <string name="manga_mode_ocr_send">Tanınan metin ile varsa eser başlığı ve etiketler %1$s hizmetine gönderilir. Görsel gönderilmez.</string>
+    <string name="manga_mode_ocr_send">Görsel göndermeden tanınan metni ve varsa başlık ile etiketleri %1$s hizmetine gönderir</string>
     <string name="manga_mode_vlm">Çevrimiçi görsel çevirisi (VLM)</string>
-    <string name="manga_mode_vlm_send">Küçültülmüş manga görselleri %1$s hizmetine gönderilir.</string>
+    <string name="manga_mode_vlm_send">Küçültülmüş manga görsellerini %1$s hizmetine gönderir</string>
     <string name="manga_som_anchors_title">Yerel kılavuz kutularıyla konumu güçlendir (SoM)</string>
     <string name="manga_som_anchors_desc">VLM modunda yerel algılayıcıyla numaralı kutular ekleyerek konuşma balonu kaymasını azaltır</string>
-    <string name="manga_error_local_ocr_unavailable">Yerel OCR kullanılamıyor. Yapay zekâ çeviri ayarlarında model durumunu kontrol edin.</string>
+    <string name="manga_error_local_ocr_unavailable">Yerel OCR kullanılamıyor, yapay zekâ çeviri ayarlarında model durumunu kontrol edin</string>
     <string name="manga_error_page_not_cached">Bu görsel çevrimdışı kullanılamıyor. İnternete bağlıyken bu sayfanın orijinal görselini açıp tekrar deneyin.</string>
     <string name="local_models_group_title">Manga metni tanıma modelleri</string>
     <string name="local_models_status_installed">Hazır</string>

@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -33,8 +33,10 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -699,9 +701,12 @@ private fun ArtworkMangaImagePreview(
 
             if (showSideList) {
                 Surface(
-                    shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 3.dp,
+                    shape = MaterialTheme.shapes.large.copy(
+                        topEnd = CornerSize(0.dp),
+                        bottomEnd = CornerSize(0.dp),
+                    ),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    tonalElevation = 2.dp,
                     modifier = Modifier
                         .width(360.dp)
                         .fillMaxHeight()
@@ -719,6 +724,7 @@ private fun ArtworkMangaImagePreview(
                                 MangaReadingDirection.RTL
                             }
                         },
+                        modifier = Modifier.padding(top = 12.dp),
                         highlightedBlockId = highlightedBlockId,
                         onBlockClick = { block ->
                             highlightedBlockId = if (highlightedBlockId == block.id) null else block.id
@@ -731,7 +737,13 @@ private fun ArtworkMangaImagePreview(
 
         // 紧凑屏使用底部表单展示译文列表面板。
         if (!useSidePanel && showListPanel && currentTranslated != null) {
-            ModalBottomSheet(onDismissRequest = { showListPanel = false }) {
+            ModalBottomSheet(
+                onDismissRequest = { showListPanel = false },
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+            ) {
                 MangaTranslationListContent(
                     payload = currentTranslated.payload,
                     orderedBlocks = orderedCurrentBlocks,
@@ -743,6 +755,7 @@ private fun ArtworkMangaImagePreview(
                             MangaReadingDirection.RTL
                         }
                     },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                     highlightedBlockId = highlightedBlockId,
                     onBlockClick = { block ->
                         highlightedBlockId = if (highlightedBlockId == block.id) null else block.id
@@ -753,7 +766,13 @@ private fun ArtworkMangaImagePreview(
     }
 
     if (showOptionsSheet) {
-        ModalBottomSheet(onDismissRequest = { showOptionsSheet = false }) {
+        ModalBottomSheet(
+            onDismissRequest = { showOptionsSheet = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+        ) {
             MangaTranslationOptionsContent(
                 viewMode = viewMode,
                 overlayAvailable = overlayAvailableForCurrent,
@@ -790,6 +809,7 @@ private fun ArtworkMangaImagePreview(
                     showOptionsSheet = false
                     triggerTranslateCurrent(forceRefresh = currentTranslated != null)
                 },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
                 showPrefetchControls = imageUrls.size > 1,
                 onOpenAiSettings = onOpenAiSettings?.let { open ->
                     {

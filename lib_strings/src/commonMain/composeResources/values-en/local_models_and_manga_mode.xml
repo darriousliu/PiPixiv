@@ -2,12 +2,12 @@
 <resources>
     <string name="manga_mode_section_title">Manga translation mode</string>
     <string name="manga_mode_ocr_online">Local OCR + online translation (recommended)</string>
-    <string name="manga_mode_ocr_send">Send recognized text and any available title and tags to %1$s. No images are sent.</string>
+    <string name="manga_mode_ocr_send">Send recognized text and any available title and tags to %1$s without uploading images</string>
     <string name="manga_mode_vlm">Online image translation (VLM)</string>
-    <string name="manga_mode_vlm_send">Send resized manga images to %1$s.</string>
+    <string name="manga_mode_vlm_send">Send resized manga images to %1$s</string>
     <string name="manga_som_anchors_title">Enhance placement with local anchors (SoM)</string>
     <string name="manga_som_anchors_desc">Pre-detect numbered anchor boxes locally in VLM mode to reduce speech bubble drift</string>
-    <string name="manga_error_local_ocr_unavailable">Local OCR is unavailable. Check model status in AI translation settings.</string>
+    <string name="manga_error_local_ocr_unavailable">Local OCR is unavailable; check model status in AI Translation settings</string>
     <string name="manga_error_page_not_cached">This image isn’t available offline. Open the original while online and try again.</string>
     <string name="local_models_group_title">Manga recognition models</string>
     <string name="local_models_status_installed">Ready</string>

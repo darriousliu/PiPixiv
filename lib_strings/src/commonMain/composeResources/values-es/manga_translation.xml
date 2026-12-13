@@ -26,5 +26,10 @@
     <string name="manga_prefetch_estimate">Solicitudes sin caché estimadas: %1$d</string>
     <string name="manga_translation_settings_title">Opciones de traducción de manga</string>
     <string name="manga_go_to_ai_settings">Abrir ajustes de traducción con IA</string>
-    <string name="manga_original_text_label">Original</string>
+    <string name="manga_original_text_label">Original: %1$s</string>
+    <string name="manga_view_mode_section_title">Modo de visualización</string>
+    <string name="manga_overlay_unavailable_hint">La superposición no está disponible en esta página; usa la lista de texto</string>
+    <string name="manga_select_mode_hint">Elige Traducción de imágenes en línea (VLM) o instala los modelos locales en los ajustes de traducción con IA</string>
+    <string name="manga_prefetch_count_decrease">Reducir páginas a pretraducir</string>
+    <string name="manga_prefetch_count_increase">Aumentar páginas a pretraducir</string>
 </resources>

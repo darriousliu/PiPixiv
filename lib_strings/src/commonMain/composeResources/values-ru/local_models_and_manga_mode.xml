@@ -2,12 +2,12 @@
 <resources>
     <string name="manga_mode_section_title">Режим перевода манги</string>
     <string name="manga_mode_ocr_online">Локальное OCR и онлайн-перевод (рекомендуется)</string>
-    <string name="manga_mode_ocr_send">В %1$s отправляется распознанный текст, а также название и теги, если они есть. Изображения не отправляются.</string>
+    <string name="manga_mode_ocr_send">В %1$s отправляется распознанный текст, название и теги без отправки изображений</string>
     <string name="manga_mode_vlm">Онлайн-перевод изображений (VLM)</string>
-    <string name="manga_mode_vlm_send">В %1$s отправляются уменьшенные изображения манги.</string>
+    <string name="manga_mode_vlm_send">В %1$s отправляются уменьшенные изображения манги</string>
     <string name="manga_som_anchors_title">Уточнять позиции локальными рамками (SoM)</string>
     <string name="manga_som_anchors_desc">Заранее выделяет нумерованные рамки локально в режиме VLM, снижая смещение облачков</string>
-    <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно. Проверьте модели в настройках ИИ-перевода.</string>
+    <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно — проверьте модели в настройках ИИ-перевода</string>
     <string name="manga_error_page_not_cached">Изображение недоступно офлайн. Откройте оригинал этой страницы при подключении к интернету и повторите попытку.</string>
     <string name="local_models_group_title">Распознавание текста манги</string>
     <string name="local_models_status_installed">Готово</string>

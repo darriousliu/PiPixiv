@@ -2,12 +2,12 @@
 <resources>
     <string name="manga_mode_section_title">漫画翻译模式</string>
     <string name="manga_mode_ocr_online">本地 OCR + 在线翻译（推荐）</string>
-    <string name="manga_mode_ocr_send">将识别出的文字及可用的作品标题、标签发送至 %1$s，不发送图片。</string>
+    <string name="manga_mode_ocr_send">将识别出的文字及可用的作品标题、标签发送至 %1$s，不发送图片</string>
     <string name="manga_mode_vlm">在线识图（VLM）</string>
-    <string name="manga_mode_vlm_send">将缩小后的漫画图片发送至 %1$s。</string>
+    <string name="manga_mode_vlm_send">将缩小后的漫画图片发送至 %1$s</string>
     <string name="manga_som_anchors_title">使用本地锚框增强定位（SoM）</string>
     <string name="manga_som_anchors_desc">在线 VLM 模式下先由本地检测器标出编号框，显著降低气泡位置偏移</string>
-    <string name="manga_error_local_ocr_unavailable">本机暂时无法使用 OCR。可在 AI 翻译设置中查看模型状态。</string>
+    <string name="manga_error_local_ocr_unavailable">本机暂时无法使用 OCR，可在 AI 翻译设置中查看模型状态</string>
     <string name="manga_error_page_not_cached">本机没有可用的图片，请先联网打开本页原图再重试</string>
     <string name="local_models_group_title">漫画识别模型</string>
     <string name="local_models_status_installed">已就绪</string>
