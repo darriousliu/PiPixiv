@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">로컬 번역 저장소, AI 사용량 통계 및 정리 옵션 보기</string>
     <string name="ai_translation_data_entry_summary">번역 %1$d편 · %2$s · %3$s 토큰</string>
     <string name="ai_translation_data_entry_summary_no_tokens">번역 %1$d편 · %2$s · 요청 %3$d회</string>
+    <string name="ai_translation_data_entry_summary_manga">만화 번역 %1$d페이지 · %2$s · %3$s 토큰</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">만화 번역 %1$d페이지 · %2$s · 요청 %3$d회</string>
+    <string name="ai_translation_data_entry_summary_mixed">소설 %1$d편 · 만화 %2$d페이지 · %3$s · %4$s 토큰</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">소설 %1$d편 · 만화 %2$d페이지 · %3$s · 요청 %4$d회</string>
     <string name="ai_translation_data_storage_entry_empty">저장된 로컬 번역 캐시 없음</string>
     <string name="ai_translation_data_storage_entry_summary">번역 %1$d편 · 약 %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">만화 번역 %1$d페이지 · 약 %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">소설 %1$d편 · 만화 %2$d페이지 · 약 %3$s</string>
 
     <string name="ai_data_local_section">로컬 번역 데이터</string>
     <string name="ai_data_cached_translations_label">저장된 번역</string>
     <string name="ai_data_cached_translations_value">%1$d편</string>
     <string name="ai_data_cached_translations_detail">약 %1$s · %2$s자</string>
     <string name="ai_data_cached_translations_detail_multilang">약 %1$s · %2$d개 언어 · %3$s자</string>
+    <string name="ai_data_manga_translations_label">만화 번역</string>
+    <string name="ai_data_manga_translations_value">%1$d페이지</string>
+    <string name="ai_data_manga_translations_detail">%1$d작품 · 약 %2$s</string>
+    <string name="ai_data_manga_translations_empty">저장된 만화 번역 캐시 없음</string>
     <string name="ai_data_drafts_label">이어하기 임시 저장</string>
     <string name="ai_data_drafts_value">%1$d편</string>
     <string name="ai_data_drafts_detail">청크 %1$d개 · 약 %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">로컬 번역을 모두 삭제할까요?</string>
     <string name="ai_data_delete_all_translations_confirm_message">저장된 번역 %1$d편과 임시 청크 %2$d개(약 %3$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아가며 자동 재번역되지 않습니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">진행 중인 번역 작업을 중지하고 백그라운드 대기열을 일시 중지한 뒤 저장된 번역 %1$d편과 임시 청크 %2$d개(약 %3$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아갑니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">저장된 소설 번역 %1$d편, 만화 번역 %2$d페이지 및 임시 청크 %3$d개(약 %4$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아가며 자동 재번역되지 않습니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">진행 중인 번역 작업을 중지하고 백그라운드 대기열을 일시 중지한 뒤 소설 번역 %1$d편, 만화 번역 %2$d페이지 및 임시 청크 %3$d개(약 %4$s)를 영구 삭제합니다. 나중에 읽기의 완료 항목은 저장됨 상태로 되돌아갑니다. 용어집과 AI 사용량 통계는 유지됩니다.</string>
     <string name="ai_data_delete_all_translations_confirm_button">모두 삭제</string>
     <string name="ai_data_delete_all_translations_done">모든 로컬 번역을 삭제했습니다</string>
 </resources>

@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">Lokalen Übersetzungsspeicher, KI-Nutzung und Bereinigung anzeigen</string>
     <string name="ai_translation_data_entry_summary">%1$d Übersetzungen · %2$s · %3$s Tokens</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d Übersetzungen · %2$s · %3$d Anfragen</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d Manga-Seiten · %2$s · %3$s Tokens</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d Manga-Seiten · %2$s · %3$d Anfragen</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d Romane · %2$d Manga-Seiten · %3$s · %4$s Tokens</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d Romane · %2$d Manga-Seiten · %3$s · %4$d Anfragen</string>
     <string name="ai_translation_data_storage_entry_empty">Kein lokaler Übersetzungs-Cache</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d Übersetzungen · ca. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d Manga-Seiten · ca. %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d Romane · %2$d Manga-Seiten · ca. %3$s</string>
 
     <string name="ai_data_local_section">Lokale Übersetzungsdaten</string>
     <string name="ai_data_cached_translations_label">Gespeicherte Übersetzungen</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">ca. %1$s · %2$s Zeichen</string>
     <string name="ai_data_cached_translations_detail_multilang">ca. %1$s · %2$d Sprachen · %3$s Zeichen</string>
+    <string name="ai_data_manga_translations_label">Manga-Übersetzungen</string>
+    <string name="ai_data_manga_translations_value">%1$d Seiten</string>
+    <string name="ai_data_manga_translations_detail">%1$d Werke · ca. %2$s</string>
+    <string name="ai_data_manga_translations_empty">Kein Manga-Übersetzungs-Cache</string>
     <string name="ai_data_drafts_label">Entwürfe</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d Abschnitte · ca. %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">Alle lokalen Übersetzungen löschen?</string>
     <string name="ai_data_delete_all_translations_confirm_message">Es werden %1$d gespeicherte Übersetzungen und %2$d Entwurfsabschnitte (ca. %3$s) dauerhaft gelöscht. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">Laufende Aufgaben werden gestoppt und die Warteschlange pausiert, bevor %1$d gespeicherte Übersetzungen und %2$d Entwurfsabschnitte (ca. %3$s) dauerhaft gelöscht werden. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">Es werden %1$d Romanübersetzungen, %2$d Manga-Seiten und %3$d Entwurfsabschnitte (ca. %4$s) dauerhaft gelöscht. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">Laufende Aufgaben werden gestoppt und die Warteschlange pausiert, bevor %1$d Romanübersetzungen, %2$d Manga-Seiten und %3$d Entwurfsabschnitte (ca. %4$s) dauerhaft gelöscht werden. Bereite „Später lesen“-Einträge werden auf „Gespeichert“ zurückgesetzt. Glossare und KI-Statistiken bleiben erhalten.</string>
     <string name="ai_data_delete_all_translations_confirm_button">Alle löschen</string>
     <string name="ai_data_delete_all_translations_done">Alle lokalen Übersetzungen gelöscht</string>
 </resources>

@@ -120,7 +120,10 @@ class MangaVlmTranslationService internal constructor(
     )
 
     /** 校验或获取指定模型配置缓存的多模态与坐标定位探针画像。 */
-    suspend fun ensureVisionProfile(config: AiTranslationConfig): AiVisionProfile {
+    suspend fun ensureVisionProfile(
+        config: AiTranslationConfig,
+        beforeRemoteRequest: (() -> Unit)? = null,
+    ): AiVisionProfile {
         val key = buildMangaVisionProfileKey(config.provider, config.endpoint, config.model)
         visionProfileStore.get(key)?.let { return it }
 
@@ -146,6 +149,7 @@ class MangaVlmTranslationService internal constructor(
                 ),
             )
             val profile = try {
+                beforeRemoteRequest?.invoke()
                 val response = clientFor(config.provider).generateText(request)
                 withContext(NonCancellable) {
                     usageRecorder?.recordCall(
@@ -214,6 +218,7 @@ class MangaVlmTranslationService internal constructor(
         workContext: MangaPageWorkContext? = null,
         allowLongStripListOnly: Boolean = false,
         anchorBoxes: List<SomAnnotationBox> = emptyList(),
+        beforeRemoteRequest: (() -> Unit)? = null,
     ): MangaVlmTranslationOutput {
         val originalDimensions = withContext(computeDispatcher) {
             imageCodec.readDimensions(imageBytes)
@@ -228,7 +233,10 @@ class MangaVlmTranslationService internal constructor(
             )
         }
 
-        val profile = ensureVisionProfile(config)
+        val profile = ensureVisionProfile(
+            config = config,
+            beforeRemoteRequest = beforeRemoteRequest,
+        )
         if (!profile.supported) {
             throw MangaVisionUnsupportedException()
         }
@@ -285,6 +293,7 @@ class MangaVlmTranslationService internal constructor(
 
         var usageRecorded = false
         val response = try {
+            beforeRemoteRequest?.invoke()
             val res = clientFor(config.provider).generateText(request)
             val rejected = when (res.finishReason) {
                 AiFinishReason.REFUSAL -> AiContentFilteredException(

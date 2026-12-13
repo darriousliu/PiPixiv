@@ -7,7 +7,9 @@ import com.mrl.pixiv.common.ai.isReadyForAiRequest
 import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.buildNovelAiConfigFingerprint
 import com.mrl.pixiv.common.util.DefaultPlatformImageCodec
 import com.mrl.pixiv.common.util.PlatformImageCodec
@@ -36,7 +38,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import org.koin.core.annotation.Single
 
@@ -157,8 +161,15 @@ class MangaTranslationCoordinator internal constructor(
     private val localOcrEngine: LocalMangaOcrEngine = UnavailableLocalMangaOcrEngine,
     private val onlineTextTranslator: MangaOnlineTextTranslator? = null,
     private val imageCodec: PlatformImageCodec = DefaultPlatformImageCodec,
+    private val settingsProvider: (() -> MangaTranslationSettings)? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
+    private class ActivePageTask(
+        val deferred: Deferred<Boolean>,
+        val preferredMode: MangaTranslationMode,
+        var isPrefetchOnly: Boolean,
+    )
+
     /** 当前设备是否具备可用的端侧漫画检测/OCR 能力（供界面展示 M2 / SoM 可用状态）。 */
     val localOcrAvailability = localOcrEngine.availability
     val isLocalOcrAvailable: Boolean
@@ -169,6 +180,10 @@ class MangaTranslationCoordinator internal constructor(
 
     private val _batchTasks = MutableStateFlow<Map<Long, MangaBatchTaskState>>(emptyMap())
     val batchTasks: StateFlow<Map<Long, MangaBatchTaskState>> = _batchTasks.asStateFlow()
+
+    private val _hasActiveWork = MutableStateFlow(false)
+    /** 当前是否存在进行中的漫画单页翻译、预译或整部批量任务。 */
+    val hasActiveWork: StateFlow<Boolean> = _hasActiveWork.asStateFlow()
 
     private val _batchEvents = MutableSharedFlow<MangaBatchCompletionEvent>(
         extraBufferCapacity = 16,
@@ -183,13 +198,15 @@ class MangaTranslationCoordinator internal constructor(
     /** 仅在用户主动发起或恢复整部批量翻译时发出，供 iOS 前台申请继续处理任务。 */
     val userInitiated: SharedFlow<Unit> = _userInitiated.asSharedFlow()
 
-    private val pageLock = SynchronizedObject()
-    private val activeJobs = mutableMapOf<MangaPageTaskKey, Deferred<Boolean>>()
-    private val batchLock = SynchronizedObject()
+    private val taskLock = SynchronizedObject()
+    private val deleteMutex = Mutex()
+    private val activeJobs = mutableMapOf<MangaPageTaskKey, ActivePageTask>()
+    private val activePrefetchJobs = mutableSetOf<Job>()
     private val activeBatchJobs = mutableMapOf<Long, Job>()
     private val activeBatchSpecs = mutableMapOf<Long, MangaBatchRequestSpec>()
     private val pausedBatches = mutableMapOf<Long, MangaBatchRequestSpec>()
     private val pausingBatchIds = mutableSetOf<Long>()
+    private var clearGeneration: Long = 0L
     private val requestSemaphore = Semaphore(MAX_CONCURRENT_MANGA_REQUESTS)
 
     /** 预加载指定作品已有的有效本地漫画译文缓存到内存状态流。 */
@@ -245,9 +262,15 @@ class MangaTranslationCoordinator internal constructor(
         useLocalSomAnchors: Boolean = true,
     ) {
         val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-        scope.pageTask(key) {
+        scope.pageTask(
+            key = key,
+            preferredMode = preferredMode,
+            isPrefetch = false,
+        ) { task, startClearGeneration ->
             translatePageInternal(
                 key = key,
+                task = task,
+                startClearGeneration = startClearGeneration,
                 illustId = illustId,
                 pageIndex = pageIndex,
                 imageUrl = imageUrl,
@@ -267,19 +290,74 @@ class MangaTranslationCoordinator internal constructor(
     /** 同一页由首个调用者持有任务，批量翻译和预译等待同一份结果。 */
     private fun CoroutineScope.pageTask(
         key: MangaPageTaskKey,
-        translate: suspend () -> Boolean,
-    ): Deferred<Boolean> {
-        val task = synchronized(pageLock) {
-            activeJobs[key]?.takeUnless { it.isCompleted }?.let { return it }
-            async(start = CoroutineStart.LAZY) { translate() }.also { activeJobs[key] = it }
+        preferredMode: MangaTranslationMode,
+        isPrefetch: Boolean = false,
+        expectedClearGeneration: Long? = null,
+        translate: suspend (ActivePageTask, Long) -> Boolean,
+    ): Deferred<Boolean>? {
+        var replacedPrefetch: Deferred<Boolean>? = null
+        val task = synchronized(taskLock) {
+            if (expectedClearGeneration != null && clearGeneration != expectedClearGeneration) {
+                return null
+            }
+            val existing = activeJobs[key]?.takeUnless { it.deferred.isCompleted }
+            if (existing != null) {
+                if (!isPrefetch) {
+                    if (existing.isPrefetchOnly && existing.preferredMode != preferredMode) {
+                        // 用户切换模式后主动翻译该页时，取消旧模式的自动预译任务。
+                        replacedPrefetch = existing.deferred
+                    } else {
+                        // 手动或整部翻译复用进行中的预译任务时将其晋升为非预译，避免关闭预译时误取消。
+                        existing.isPrefetchOnly = false
+                        return existing.deferred
+                    }
+                } else {
+                    return existing.deferred
+                }
+            }
+            val startClearGeneration = clearGeneration
+            lateinit var holder: ActivePageTask
+            val deferred = async(start = CoroutineStart.LAZY) {
+                translate(holder, startClearGeneration)
+            }
+            holder = ActivePageTask(
+                deferred = deferred,
+                preferredMode = preferredMode,
+                isPrefetchOnly = isPrefetch,
+            )
+            activeJobs[key] = holder
+            refreshActiveWorkLocked()
+            holder
         }
-        task.invokeOnCompletion {
-            synchronized(pageLock) {
-                if (activeJobs[key] === task) activeJobs.remove(key)
+        replacedPrefetch?.cancel()
+        task.deferred.invokeOnCompletion {
+            synchronized(taskLock) {
+                if (activeJobs[key] === task) {
+                    activeJobs.remove(key)
+                    refreshActiveWorkLocked()
+                }
             }
         }
-        task.start()
-        return task
+        task.deferred.start()
+        return task.deferred
+    }
+
+    private fun refreshActiveWorkLocked() {
+        _hasActiveWork.value = activeJobs.isNotEmpty() ||
+            activePrefetchJobs.isNotEmpty() ||
+            activeBatchJobs.isNotEmpty()
+    }
+
+    private fun isPrefetchModeAuthorized(preferredMode: MangaTranslationMode): Boolean {
+        val settings = settingsProvider?.invoke() ?: return true
+        return settings.prefetchEnabled && settings.preferredMode == preferredMode
+    }
+
+    private fun ensurePrefetchAuthorized(task: ActivePageTask) {
+        val stillPrefetchOnly = synchronized(taskLock) { task.isPrefetchOnly }
+        if (stillPrefetchOnly && !isPrefetchModeAuthorized(task.preferredMode)) {
+            throw CancellationException("Auto-prefetch cancelled because translation preference changed.")
+        }
     }
 
     private fun MangaPageTranslationCache.toPageState(fromCache: Boolean) =
@@ -295,6 +373,8 @@ class MangaTranslationCoordinator internal constructor(
     /** 供单页与批量整部翻译共用的核心单页执行逻辑，返回本页是否成功得到译文。 */
     private suspend fun translatePageInternal(
         key: MangaPageTaskKey,
+        task: ActivePageTask,
+        startClearGeneration: Long,
         illustId: Long,
         pageIndex: Int,
         imageUrl: String,
@@ -310,6 +390,7 @@ class MangaTranslationCoordinator internal constructor(
     ): Boolean {
         setState(key, MangaPageTranslationState.Translating)
         return try {
+            ensurePrefetchAuthorized(task)
             val imageRevision = extractMangaImageRevision(imageUrl)
             val fingerprint = buildNovelAiConfigFingerprint(config)
 
@@ -322,6 +403,7 @@ class MangaTranslationCoordinator internal constructor(
                     expectedConfigFingerprint = fingerprint,
                 )
                 if (cached != null) {
+                    ensureClearGenerationUnchanged(startClearGeneration)
                     setState(key, cached.toPageState(fromCache = true))
                     return true
                 }
@@ -337,6 +419,7 @@ class MangaTranslationCoordinator internal constructor(
             }
 
             val execution = requestSemaphore.withPermit {
+                ensurePrefetchAuthorized(task)
                 val bytes = imageLoader.loadImageBytes(
                     illustId = illustId,
                     pageIndex = pageIndex,
@@ -344,6 +427,7 @@ class MangaTranslationCoordinator internal constructor(
                     fallbackCacheUrl = fallbackCacheUrl,
                     allowNetwork = true,
                 )
+                ensurePrefetchAuthorized(task)
                 executeOnlineMangaTranslation(
                     imageBytes = bytes,
                     targetLanguage = targetLanguage,
@@ -353,9 +437,11 @@ class MangaTranslationCoordinator internal constructor(
                     allowLongStripListOnly = allowLongStripListOnly,
                     preferredMode = preferredMode,
                     useLocalSomAnchors = useLocalSomAnchors,
+                    beforeRemoteRequest = { ensurePrefetchAuthorized(task) },
                 )
             }
             currentCoroutineContext().ensureActive()
+            ensureClearGenerationUnchanged(startClearGeneration)
             val saved = repository.savePage(
                 illustId = illustId,
                 pageIndex = pageIndex,
@@ -369,10 +455,17 @@ class MangaTranslationCoordinator internal constructor(
                 sourceImageHeight = execution.sourceImageHeight,
                 payload = execution.payload,
             )
+            ensureClearGenerationUnchanged(startClearGeneration)
             setState(key, saved.toPageState(fromCache = false))
             true
         } catch (cancelled: CancellationException) {
-            setState(key, MangaPageTranslationState.Idle)
+            val shouldResetState = synchronized(taskLock) {
+                val active = activeJobs[key]
+                active === task || active == null
+            }
+            if (shouldResetState) {
+                setState(key, MangaPageTranslationState.Idle)
+            }
             throw cancelled
         } catch (longStrip: MangaLongStripDetectedException) {
             setState(
@@ -393,6 +486,12 @@ class MangaTranslationCoordinator internal constructor(
         }
     }
 
+    private fun ensureClearGenerationUnchanged(startClearGeneration: Long) {
+        if (synchronized(taskLock) { clearGeneration != startClearGeneration }) {
+            throw CancellationException("Manga translation discarded by clear-all.")
+        }
+    }
+
     private data class OnlineExecutionResult(
         val payload: MangaPageBlocksPayload,
         val sourceImageWidth: Int,
@@ -409,6 +508,7 @@ class MangaTranslationCoordinator internal constructor(
         allowLongStripListOnly: Boolean,
         preferredMode: MangaTranslationMode,
         useLocalSomAnchors: Boolean,
+        beforeRemoteRequest: (() -> Unit)? = null,
     ): OnlineExecutionResult {
         if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT) {
             return runModeM2OcrOnlineText(
@@ -456,6 +556,7 @@ class MangaTranslationCoordinator internal constructor(
             workContext = workContext,
             allowLongStripListOnly = allowLongStripListOnly,
             anchorBoxes = somAnchors,
+            beforeRemoteRequest = beforeRemoteRequest,
         )
         return OnlineExecutionResult(
             payload = vlmOut.payload,
@@ -550,37 +651,82 @@ class MangaTranslationCoordinator internal constructor(
         if (!config.isReadyForAiRequest()) return
         if (preferredMode == MangaTranslationMode.OCR_ONLINE_TEXT && !isLocalOcrAvailable) return
         if (prefetchCount <= 0) return
-        scope.launch {
-            val plan = estimatePrefetchPlan(
-                illustId = illustId,
-                pageImageUrls = pageImageUrls,
-                currentPageIndex = currentPageIndex,
-                prefetchCount = prefetchCount,
-                targetLanguage = targetLanguage,
-                config = config,
-            )
-            plan.uncachedPageIndices.forEach { pageIndex ->
-                val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
-                val state = states.value[key]
-                if (state is MangaPageTranslationState.Idle || state == null) {
-                    val url = pageImageUrls[pageIndex] ?: return@forEach
-                    translatePage(
-                        illustId = illustId,
-                        pageIndex = pageIndex,
-                        imageUrl = url,
-                        fallbackCacheUrl = fallbackCacheUrls[pageIndex],
-                        targetLanguage = targetLanguage,
-                        config = config,
-                        readingDirection = readingDirection,
-                        workContext = workContext,
-                        forceRefresh = false,
-                        allowLongStripListOnly = false,
-                        preferredMode = preferredMode,
-                        useLocalSomAnchors = useLocalSomAnchors,
-                    )
+        if (!isPrefetchModeAuthorized(preferredMode)) return
+        val job = synchronized(taskLock) {
+            val startClearGeneration = clearGeneration
+            scope.launch(start = CoroutineStart.LAZY) {
+                if (!isPrefetchModeAuthorized(preferredMode)) return@launch
+                val plan = estimatePrefetchPlan(
+                    illustId = illustId,
+                    pageImageUrls = pageImageUrls,
+                    currentPageIndex = currentPageIndex,
+                    prefetchCount = prefetchCount,
+                    targetLanguage = targetLanguage,
+                    config = config,
+                )
+                currentCoroutineContext().ensureActive()
+                if (!isPrefetchModeAuthorized(preferredMode)) return@launch
+                plan.uncachedPageIndices.forEach { pageIndex ->
+                    currentCoroutineContext().ensureActive()
+                    if (!isPrefetchModeAuthorized(preferredMode)) return@forEach
+                    val key = MangaPageTaskKey(illustId, pageIndex, targetLanguage)
+                    val state = states.value[key]
+                    if (state is MangaPageTranslationState.Idle || state == null) {
+                        val url = pageImageUrls[pageIndex] ?: return@forEach
+                        scope.pageTask(
+                            key = key,
+                            preferredMode = preferredMode,
+                            isPrefetch = true,
+                            expectedClearGeneration = startClearGeneration,
+                        ) { task, taskClearGeneration ->
+                            translatePageInternal(
+                                key = key,
+                                task = task,
+                                startClearGeneration = taskClearGeneration,
+                                illustId = illustId,
+                                pageIndex = pageIndex,
+                                imageUrl = url,
+                                fallbackCacheUrl = fallbackCacheUrls[pageIndex],
+                                targetLanguage = targetLanguage,
+                                config = config,
+                                readingDirection = readingDirection,
+                                workContext = workContext,
+                                forceRefresh = false,
+                                allowLongStripListOnly = false,
+                                preferredMode = preferredMode,
+                                useLocalSomAnchors = useLocalSomAnchors,
+                            )
+                        }
+                    }
+                }
+            }.also { created ->
+                activePrefetchJobs.add(created)
+                refreshActiveWorkLocked()
+            }
+        }
+        job.invokeOnCompletion {
+            synchronized(taskLock) {
+                if (activePrefetchJobs.remove(job)) {
+                    refreshActiveWorkLocked()
                 }
             }
         }
+        job.start()
+    }
+
+    /** 取消所有尚未晋升为手动/批量任务的自动预译计划与排队页任务。 */
+    fun cancelPrefetchTasks() {
+        val (prefetchJobs, prefetchPageJobs) = synchronized(taskLock) {
+            val plans = activePrefetchJobs.toList().also { activePrefetchJobs.clear() }
+            val pages = activeJobs.entries
+                .filter { (_, task) -> task.isPrefetchOnly }
+                .map { (key, task) -> key to task.deferred }
+            pages.forEach { (key, _) -> activeJobs.remove(key) }
+            refreshActiveWorkLocked()
+            plans to pages.map { it.second }
+        }
+        prefetchJobs.forEach { it.cancel() }
+        prefetchPageJobs.forEach { it.cancel() }
     }
 
     /** 计算整部漫画扣除已缓存页后的实际未译页数与预计 API 请求次数（用于确认弹窗）。 */
@@ -659,11 +805,13 @@ class MangaTranslationCoordinator internal constructor(
         emitUserInitiated: Boolean,
     ) {
         val illustId = spec.illustId
-        val previousJob = synchronized(batchLock) {
+        val (previousJob, startClearGeneration) = synchronized(taskLock) {
             pausedBatches.remove(illustId)
             pausingBatchIds.remove(illustId)
             activeBatchSpecs[illustId] = spec
-            activeBatchJobs.remove(illustId)
+            val prev = activeBatchJobs.remove(illustId)
+            refreshActiveWorkLocked()
+            prev to clearGeneration
         }
         previousJob?.cancel()
         if (emitUserInitiated) {
@@ -687,7 +835,7 @@ class MangaTranslationCoordinator internal constructor(
             )
         }
 
-        val job = scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 // 先加载已有缓存并估算剩余页数，避免重复消耗 API。
                 val estimate = estimateFullMangaPlan(
@@ -697,6 +845,7 @@ class MangaTranslationCoordinator internal constructor(
                     config = spec.config,
                     preferredMode = spec.preferredMode,
                 )
+                ensureClearGenerationUnchanged(startClearGeneration)
                 preloadCachedPages(
                     illustId = illustId,
                     pageImageUrls = spec.pageImageUrls,
@@ -722,9 +871,16 @@ class MangaTranslationCoordinator internal constructor(
                                 val url = spec.pageImageUrls[pageIndex] ?: return@withPermit
                                 val key = MangaPageTaskKey(illustId, pageIndex, spec.targetLanguage)
                                 // 批量场景下超长图自动允许退回列表面板，避免单页确认阻塞整部任务。
-                                val ok = pageTask(key) {
+                                val deferred = pageTask(
+                                    key = key,
+                                    preferredMode = spec.preferredMode,
+                                    isPrefetch = false,
+                                    expectedClearGeneration = startClearGeneration,
+                                ) { task, taskClearGeneration ->
                                     translatePageInternal(
                                         key = key,
+                                        task = task,
+                                        startClearGeneration = taskClearGeneration,
                                         illustId = illustId,
                                         pageIndex = pageIndex,
                                         imageUrl = url,
@@ -738,7 +894,8 @@ class MangaTranslationCoordinator internal constructor(
                                         preferredMode = spec.preferredMode,
                                         useLocalSomAnchors = spec.useLocalSomAnchors,
                                     )
-                                }.await()
+                                } ?: throw CancellationException("Batch translation discarded by clear-all.")
+                                val ok = deferred.await()
                                 _batchTasks.update { current ->
                                     val existing = current[illustId] ?: return@update current
                                     current + (
@@ -766,7 +923,7 @@ class MangaTranslationCoordinator internal constructor(
                     )
                 )
             } catch (cancelled: CancellationException) {
-                val isPaused = synchronized(batchLock) { illustId in pausingBatchIds }
+                val isPaused = synchronized(taskLock) { illustId in pausingBatchIds }
                 if (isPaused) {
                     _batchTasks.update { current ->
                         val existing = current[illustId] ?: return@update current
@@ -782,27 +939,30 @@ class MangaTranslationCoordinator internal constructor(
                 }
                 throw cancelled
             } finally {
-                synchronized(batchLock) {
+                synchronized(taskLock) {
                     if (activeBatchJobs[illustId] === coroutineContext[Job]) {
                         activeBatchJobs.remove(illustId)
                         activeBatchSpecs.remove(illustId)
+                        refreshActiveWorkLocked()
                     }
                     pausingBatchIds.remove(illustId)
                 }
             }
         }
-        synchronized(batchLock) {
+        synchronized(taskLock) {
             activeBatchJobs[illustId] = job
+            refreshActiveWorkLocked()
         }
+        job.start()
     }
 
     /** 取消指定作品的整部批量翻译任务。 */
     fun cancelBatchTranslation(illustId: Long) {
-        val job = synchronized(batchLock) {
+        val job = synchronized(taskLock) {
             pausingBatchIds.remove(illustId)
             pausedBatches.remove(illustId)
             activeBatchSpecs.remove(illustId)
-            activeBatchJobs.remove(illustId)
+            activeBatchJobs.remove(illustId).also { refreshActiveWorkLocked() }
         }
         job?.cancel()
         _batchTasks.update { current -> current - illustId }
@@ -810,7 +970,7 @@ class MangaTranslationCoordinator internal constructor(
 
     /** 系统后台配额将耗尽时暂停全部批量漫画翻译，保留已落盘页待回到前台续译。 */
     fun pauseAllForBackgroundLimit() {
-        val jobsToCancel = synchronized(batchLock) {
+        val jobsToCancel = synchronized(taskLock) {
             if (activeBatchSpecs.isEmpty()) return
             val jobs = mutableListOf<Job>()
             activeBatchSpecs.forEach { (illustId, spec) ->
@@ -825,7 +985,7 @@ class MangaTranslationCoordinator internal constructor(
 
     /** 应用回到前台后自动恢复因后台配额暂停的整部漫画批量翻译（已译页直接命中缓存跳过）。 */
     fun resumeAfterBackgroundLimit() {
-        val toResume = synchronized(batchLock) {
+        val toResume = synchronized(taskLock) {
             if (pausedBatches.isEmpty()) return
             val list = pausedBatches.values.toList()
             pausedBatches.clear()
@@ -838,23 +998,54 @@ class MangaTranslationCoordinator internal constructor(
 
     /** 用户在系统进度通知中点击「停止」时中止全部漫画批量任务。 */
     fun stopAllBatchTranslations() {
-        val jobs = synchronized(batchLock) {
+        val jobs = synchronized(taskLock) {
             pausingBatchIds.clear()
             pausedBatches.clear()
             activeBatchSpecs.clear()
             val list = activeBatchJobs.values.toList()
             activeBatchJobs.clear()
+            refreshActiveWorkLocked()
             list
         }
         jobs.forEach { it.cancel() }
         _batchTasks.value = emptyMap()
     }
 
+    /** 停止所有进行中的漫画翻译与预译任务并等待收尾，再清空内存状态与本地数据库缓存。 */
+    suspend fun deleteAllTranslations() {
+        deleteMutex.withLock {
+            val (prefetchJobs, batchJobs, pageJobs) = synchronized(taskLock) {
+                clearGeneration++
+                pausingBatchIds.clear()
+                pausedBatches.clear()
+                activeBatchSpecs.clear()
+                val prefetches = activePrefetchJobs.toList().also { activePrefetchJobs.clear() }
+                val batches = activeBatchJobs.values.toList().also { activeBatchJobs.clear() }
+                val pages = activeJobs.values.map { it.deferred }.also { activeJobs.clear() }
+                refreshActiveWorkLocked()
+                Triple(prefetches, batches, pages)
+            }
+            prefetchJobs.forEach { it.cancel() }
+            batchJobs.forEach { it.cancel() }
+            pageJobs.forEach { it.cancel() }
+            prefetchJobs.forEach { it.join() }
+            batchJobs.forEach { it.join() }
+            pageJobs.forEach { it.join() }
+            _batchTasks.value = emptyMap()
+            states.value = emptyMap()
+            repository.deleteAll()
+        }
+    }
+
     /** 清理内存中全部非运行态缓存条目（例如用户手动清空全部漫画缓存后调用）。 */
     fun clearMemoryStates() {
         stopAllBatchTranslations()
-        val jobs = synchronized(pageLock) {
-            activeJobs.values.toList().also { activeJobs.clear() }
+        cancelPrefetchTasks()
+        val jobs = synchronized(taskLock) {
+            activeJobs.values.map { it.deferred }.also {
+                activeJobs.clear()
+                refreshActiveWorkLocked()
+            }
         }
         jobs.forEach { it.cancel() }
         states.value = emptyMap()
@@ -911,4 +1102,5 @@ fun provideMangaTranslationCoordinator(
     repository = repository,
     localOcrEngine = localOcrEngine,
     onlineTextTranslator = onlineTextTranslator,
+    settingsProvider = { SettingRepository.userPreferenceFlow.value.mangaTranslationSettings },
 )

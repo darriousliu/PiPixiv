@@ -130,6 +130,10 @@ import com.mrl.pixiv.strings.ai_timeout_unit_seconds
 import com.mrl.pixiv.strings.ai_timeout_value_seconds
 import com.mrl.pixiv.strings.ai_translation_data_entry_empty
 import com.mrl.pixiv.strings.ai_translation_data_entry_summary
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary_manga
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary_manga_no_tokens
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary_mixed
+import com.mrl.pixiv.strings.ai_translation_data_entry_summary_mixed_no_tokens
 import com.mrl.pixiv.strings.ai_translation_data_entry_summary_no_tokens
 import com.mrl.pixiv.strings.ai_translation_data_title
 import com.mrl.pixiv.strings.ai_translation_setting
@@ -472,21 +476,53 @@ internal fun AiTranslationSettingContent(
 
             SettingGroup(title = stringResource(RStrings.ai_data_and_usage_group)) {
                 item {
-                    val hasSummary = dataSnapshot.translations.translationCount > 0 ||
-                        dataSnapshot.usage.totalRequests > 0L
+                    val novelCount = dataSnapshot.translations.translationCount
+                    val mangaPages = dataSnapshot.mangaTranslations.pageCount
+                    val totalSize = dataSnapshot.totalTranslationBytes.adaptiveFileSize1()
+                    val hasSummary = novelCount > 0 || mangaPages > 0 || dataSnapshot.usage.totalRequests > 0L
                     val summaryText = when {
                         !hasSummary -> stringResource(RStrings.ai_translation_data_entry_empty)
+                        novelCount > 0 && mangaPages > 0 && dataSnapshot.usage.hasReportedTokens -> stringResource(
+                            RStrings.ai_translation_data_entry_summary_mixed,
+                            novelCount,
+                            mangaPages,
+                            totalSize,
+                            formatCompactCount(dataSnapshot.usage.totalTokens),
+                        )
+
+                        novelCount > 0 && mangaPages > 0 -> stringResource(
+                            RStrings.ai_translation_data_entry_summary_mixed_no_tokens,
+                            novelCount,
+                            mangaPages,
+                            totalSize,
+                            dataSnapshot.usage.totalRequests,
+                        )
+
+                        mangaPages > 0 && dataSnapshot.usage.hasReportedTokens -> stringResource(
+                            RStrings.ai_translation_data_entry_summary_manga,
+                            mangaPages,
+                            totalSize,
+                            formatCompactCount(dataSnapshot.usage.totalTokens),
+                        )
+
+                        mangaPages > 0 -> stringResource(
+                            RStrings.ai_translation_data_entry_summary_manga_no_tokens,
+                            mangaPages,
+                            totalSize,
+                            dataSnapshot.usage.totalRequests,
+                        )
+
                         dataSnapshot.usage.hasReportedTokens -> stringResource(
                             RStrings.ai_translation_data_entry_summary,
-                            dataSnapshot.translations.translationCount,
-                            dataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                            novelCount,
+                            totalSize,
                             formatCompactCount(dataSnapshot.usage.totalTokens),
                         )
 
                         else -> stringResource(
                             RStrings.ai_translation_data_entry_summary_no_tokens,
-                            dataSnapshot.translations.translationCount,
-                            dataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                            novelCount,
+                            totalSize,
                             dataSnapshot.usage.totalRequests,
                         )
                     }

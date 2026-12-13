@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">ローカル翻訳の保存状況、AI使用量、削除オプションを確認</string>
     <string name="ai_translation_data_entry_summary">翻訳%1$d件 · %2$s · %3$sトークン</string>
     <string name="ai_translation_data_entry_summary_no_tokens">翻訳%1$d件 · %2$s · リクエスト%3$d回</string>
+    <string name="ai_translation_data_entry_summary_manga">漫画翻訳%1$dページ · %2$s · %3$sトークン</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">漫画翻訳%1$dページ · %2$s · リクエスト%3$d回</string>
+    <string name="ai_translation_data_entry_summary_mixed">小説%1$d件 · 漫画%2$dページ · %3$s · %4$sトークン</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">小説%1$d件 · 漫画%2$dページ · %3$s · リクエスト%4$d回</string>
     <string name="ai_translation_data_storage_entry_empty">ローカル翻訳キャッシュはありません</string>
     <string name="ai_translation_data_storage_entry_summary">翻訳%1$d件 · 約%2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">漫画翻訳%1$dページ · 約%2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">小説%1$d件 · 漫画%2$dページ · 約%3$s</string>
 
     <string name="ai_data_local_section">ローカル翻訳データ</string>
     <string name="ai_data_cached_translations_label">保存済み翻訳</string>
     <string name="ai_data_cached_translations_value">%1$d件</string>
     <string name="ai_data_cached_translations_detail">約%1$s · %2$s文字</string>
     <string name="ai_data_cached_translations_detail_multilang">約%1$s · %2$d言語 · %3$s文字</string>
+    <string name="ai_data_manga_translations_label">漫画翻訳</string>
+    <string name="ai_data_manga_translations_value">%1$dページ</string>
+    <string name="ai_data_manga_translations_detail">%1$d作品 · 約%2$s</string>
+    <string name="ai_data_manga_translations_empty">漫画翻訳キャッシュなし</string>
     <string name="ai_data_drafts_label">再開用下書き</string>
     <string name="ai_data_drafts_value">%1$d件</string>
     <string name="ai_data_drafts_detail">%1$dチャンク · 約%2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">ローカルの翻訳をすべて削除しますか？</string>
     <string name="ai_data_delete_all_translations_confirm_message">保存済みの翻訳%1$d件と下書きチャンク%2$d個（約%3$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻り、自動再翻訳は行われません。用語集とAI使用量統計は保持されます。</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">実行中の翻訳タスクを停止しバックグラウンドキューを一時停止したうえで、保存済みの翻訳%1$d件と下書きチャンク%2$d個（約%3$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻ります。用語集とAI使用量統計は保持されます。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">小説の翻訳%1$d件、漫画の翻訳%2$dページ、下書きチャンク%3$d個（約%4$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻り、自動再翻訳は行われません。用語集とAI使用量統計は保持されます。</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">実行中の翻訳タスクを停止しバックグラウンドキューを一時停止したうえで、小説の翻訳%1$d件、漫画の翻訳%2$dページ、下書きチャンク%3$d個（約%4$s）を完全に削除します。「後で読む」の完了済み項目は保存済みに戻ります。用語集とAI使用量統計は保持されます。</string>
     <string name="ai_data_delete_all_translations_confirm_button">すべて削除</string>
     <string name="ai_data_delete_all_translations_done">すべてのローカル翻訳を削除しました</string>
 </resources>

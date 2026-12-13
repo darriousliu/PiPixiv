@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">عرض تخزين الترجمات المحلية وإحصائيات الذكاء الاصطناعي وخيارات التنظيف</string>
     <string name="ai_translation_data_entry_summary">%1$d ترجمة · %2$s · %3$s رمز</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d ترجمة · %2$s · %3$d طلب</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d صفحة مانغا · %2$s · %3$s رمز</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d صفحة مانغا · %2$s · %3$d طلب</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d رواية · %2$d صفحة مانغا · %3$s · %4$s رمز</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d رواية · %2$d صفحة مانغا · %3$s · %4$d طلب</string>
     <string name="ai_translation_data_storage_entry_empty">لا يوجد تخزين مؤقت محلي للترجمات</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d ترجمة · حوالي %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d صفحة مانغا · حوالي %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d رواية · %2$d صفحة مانغا · حوالي %3$s</string>
 
     <string name="ai_data_local_section">بيانات الترجمة المحلية</string>
     <string name="ai_data_cached_translations_label">الترجمات المحفوظة</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">حوالي %1$s · %2$s حرف</string>
     <string name="ai_data_cached_translations_detail_multilang">حوالي %1$s · %2$d لغة · %3$s حرف</string>
+    <string name="ai_data_manga_translations_label">ترجمات المانغا</string>
+    <string name="ai_data_manga_translations_value">%1$d صفحة</string>
+    <string name="ai_data_manga_translations_detail">%1$d عمل · حوالي %2$s</string>
+    <string name="ai_data_manga_translations_empty">لا يوجد تخزين مؤقت للمانغا</string>
     <string name="ai_data_drafts_label">مسودات الاستئناف</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d جزء · حوالي %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">حذف جميع الترجمات المحلية؟</string>
     <string name="ai_data_delete_all_translations_confirm_message">سيتم حذف %1$d ترجمة محفوظة و%2$d جزء مسودة (حوالي %3$s) نهائياً. ستعود العناصر الجاهزة في القراءة لاحقاً إلى حالة محفوظ دون إعادة ترجمة تلقائية. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">سيتم إيقاف المهام الجارية وإيقاف القائمة الخلفية مؤقتاً قبل حذف %1$d ترجمة محفوظة و%2$d جزء مسودة (حوالي %3$s) نهائياً. ستعود العناصر الجاهزة إلى حالة محفوظ. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">سيتم حذف %1$d ترجمة رواية و%2$d صفحة مانغا و%3$d جزء مسودة (حوالي %4$s) نهائياً. ستعود العناصر الجاهزة في القراءة لاحقاً إلى حالة محفوظ دون إعادة ترجمة تلقائية. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">سيتم إيقاف المهام الجارية وإيقاف القائمة الخلفية مؤقتاً قبل حذف %1$d ترجمة رواية و%2$d صفحة مانغا و%3$d جزء مسودة (حوالي %4$s) نهائياً. ستعود العناصر الجاهزة إلى حالة محفوظ. ستبقى القواميس وإحصائيات الاستخدام محفوظة.</string>
     <string name="ai_data_delete_all_translations_confirm_button">حذف الكل</string>
     <string name="ai_data_delete_all_translations_done">تم حذف جميع الترجمات المحلية</string>
 </resources>

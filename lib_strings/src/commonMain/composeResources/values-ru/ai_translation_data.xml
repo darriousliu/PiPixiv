@@ -5,14 +5,24 @@
     <string name="ai_translation_data_entry_empty">Хранилище переводов, статистика ИИ и очистка</string>
     <string name="ai_translation_data_entry_summary">%1$d перев. · %2$s · %3$s токенов</string>
     <string name="ai_translation_data_entry_summary_no_tokens">%1$d перев. · %2$s · %3$d запросов</string>
+    <string name="ai_translation_data_entry_summary_manga">%1$d стр. манги · %2$s · %3$s токенов</string>
+    <string name="ai_translation_data_entry_summary_manga_no_tokens">%1$d стр. манги · %2$s · %3$d запросов</string>
+    <string name="ai_translation_data_entry_summary_mixed">%1$d новелл · %2$d стр. манги · %3$s · %4$s токенов</string>
+    <string name="ai_translation_data_entry_summary_mixed_no_tokens">%1$d новелл · %2$d стр. манги · %3$s · %4$d запросов</string>
     <string name="ai_translation_data_storage_entry_empty">Локального кэша переводов нет</string>
     <string name="ai_translation_data_storage_entry_summary">%1$d перев. · около %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_manga">%1$d стр. манги · около %2$s</string>
+    <string name="ai_translation_data_storage_entry_summary_mixed">%1$d новелл · %2$d стр. манги · около %3$s</string>
 
     <string name="ai_data_local_section">Локальные данные переводов</string>
     <string name="ai_data_cached_translations_label">Сохранённые переводы</string>
     <string name="ai_data_cached_translations_value">%1$d</string>
     <string name="ai_data_cached_translations_detail">около %1$s · %2$s симв.</string>
     <string name="ai_data_cached_translations_detail_multilang">около %1$s · %2$d яз. · %3$s симв.</string>
+    <string name="ai_data_manga_translations_label">Переводы манги</string>
+    <string name="ai_data_manga_translations_value">%1$d стр.</string>
+    <string name="ai_data_manga_translations_detail">%1$d работ · около %2$s</string>
+    <string name="ai_data_manga_translations_empty">Кэша манги нет</string>
     <string name="ai_data_drafts_label">Черновики</string>
     <string name="ai_data_drafts_value">%1$d</string>
     <string name="ai_data_drafts_detail">%1$d фрагм. · около %2$s</string>
@@ -71,6 +81,8 @@
     <string name="ai_data_delete_all_translations_confirm_title">Удалить все локальные переводы?</string>
     <string name="ai_data_delete_all_translations_confirm_message">Будет безвозвратно удалено %1$d сохранённых переводов и %2$d фрагментов черновиков (около %3$s). Готовые записи в «Читать позже» вернутся в статус «Сохранено» без автоматического повторного перевода. Глоссарии и статистика ИИ сохранятся.</string>
     <string name="ai_data_delete_all_translations_confirm_message_active">Активные задачи будут остановлены, а фоновая очередь приостановлена перед безвозвратным удалением %1$d сохранённых переводов и %2$d фрагментов черновиков (около %3$s). Готовые записи вернутся в статус «Сохранено». Глоссарии и статистика ИИ сохранятся.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_with_manga">Будет безвозвратно удалено %1$d переводов новелл, %2$d страниц манги и %3$d фрагментов черновиков (около %4$s). Готовые записи в «Читать позже» вернутся в статус «Сохранено» без автоматического повторного перевода. Глоссарии и статистика ИИ сохранятся.</string>
+    <string name="ai_data_delete_all_translations_confirm_message_active_with_manga">Активные задачи будут остановлены, а фоновая очередь приостановлена перед безвозвратным удалением %1$d переводов новелл, %2$d страниц манги и %3$d фрагментов черновиков (около %4$s). Готовые записи вернутся в статус «Сохранено». Глоссарии и статистика ИИ сохранятся.</string>
     <string name="ai_data_delete_all_translations_confirm_button">Удалить всё</string>
     <string name="ai_data_delete_all_translations_done">Все локальные переводы удалены</string>
 </resources>

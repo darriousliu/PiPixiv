@@ -32,6 +32,8 @@ import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.strings.ai_translation_data_storage_entry_empty
 import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary
+import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary_manga
+import com.mrl.pixiv.strings.ai_translation_data_storage_entry_summary_mixed
 import com.mrl.pixiv.strings.ai_translation_data_title
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
@@ -196,14 +198,30 @@ internal fun AppDataContent(
                     )
                 }
                 item {
-                    val translationSummary = if (translationDataSnapshot.translations.translationCount > 0) {
-                        stringResource(
-                            RStrings.ai_translation_data_storage_entry_summary,
-                            translationDataSnapshot.translations.translationCount,
-                            translationDataSnapshot.totalTranslationBytes.adaptiveFileSize1(),
+                    val novelCount = translationDataSnapshot.translations.translationCount
+                    val mangaPages = translationDataSnapshot.mangaTranslations.pageCount
+                    val totalSize = translationDataSnapshot.totalTranslationBytes.adaptiveFileSize1()
+                    val translationSummary = when {
+                        novelCount > 0 && mangaPages > 0 -> stringResource(
+                            RStrings.ai_translation_data_storage_entry_summary_mixed,
+                            novelCount,
+                            mangaPages,
+                            totalSize,
                         )
-                    } else {
-                        stringResource(RStrings.ai_translation_data_storage_entry_empty)
+
+                        mangaPages > 0 -> stringResource(
+                            RStrings.ai_translation_data_storage_entry_summary_manga,
+                            mangaPages,
+                            totalSize,
+                        )
+
+                        novelCount > 0 -> stringResource(
+                            RStrings.ai_translation_data_storage_entry_summary,
+                            novelCount,
+                            totalSize,
+                        )
+
+                        else -> stringResource(RStrings.ai_translation_data_storage_entry_empty)
                     }
                     SettingRow(
                         title = stringResource(RStrings.ai_translation_data_title),

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoDelete
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.HistoryToggleOff
 import androidx.compose.material.icons.rounded.Refresh
@@ -92,6 +93,8 @@ import com.mrl.pixiv.strings.ai_data_delete_all_translations
 import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_button
 import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_message
 import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_message_active
+import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_message_active_with_manga
+import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_message_with_manga
 import com.mrl.pixiv.strings.ai_data_delete_all_translations_confirm_title
 import com.mrl.pixiv.strings.ai_data_delete_all_translations_desc
 import com.mrl.pixiv.strings.ai_data_drafts_detail
@@ -101,6 +104,10 @@ import com.mrl.pixiv.strings.ai_data_drafts_value
 import com.mrl.pixiv.strings.ai_data_input_tokens_label
 import com.mrl.pixiv.strings.ai_data_local_section
 import com.mrl.pixiv.strings.ai_data_management_section
+import com.mrl.pixiv.strings.ai_data_manga_translations_detail
+import com.mrl.pixiv.strings.ai_data_manga_translations_empty
+import com.mrl.pixiv.strings.ai_data_manga_translations_label
+import com.mrl.pixiv.strings.ai_data_manga_translations_value
 import com.mrl.pixiv.strings.ai_data_model_breakdown_section
 import com.mrl.pixiv.strings.ai_data_model_row_subtitle
 import com.mrl.pixiv.strings.ai_data_model_row_subtitle_with_failures
@@ -335,9 +342,38 @@ private fun LocalTranslationStorageSection(
                         translations.translationCount,
                     ),
                     detail = translationDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
 
+                val manga = snapshot.mangaTranslations
+                val mangaDetail = if (manga.pageCount > 0) {
+                    stringResource(
+                        RStrings.ai_data_manga_translations_detail,
+                        manga.distinctIllustCount,
+                        manga.approxBytes.adaptiveFileSize1(),
+                    )
+                } else {
+                    stringResource(RStrings.ai_data_manga_translations_empty)
+                }
+                LocalDataMetricCard(
+                    icon = Icons.Rounded.Collections,
+                    label = stringResource(RStrings.ai_data_manga_translations_label),
+                    value = stringResource(RStrings.ai_data_manga_translations_value, manga.pageCount),
+                    detail = mangaDetail,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 val drafts = snapshot.drafts
                 val draftDetail = if (drafts.chunkCount > 0) {
                     stringResource(
@@ -353,14 +389,11 @@ private fun LocalTranslationStorageSection(
                     label = stringResource(RStrings.ai_data_drafts_label),
                     value = stringResource(RStrings.ai_data_drafts_value, drafts.draftNovelCount),
                     detail = draftDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
                 val bibles = snapshot.storyBibles
                 val bibleDetail = if (bibles.scopeCount > 0) {
                     stringResource(
@@ -376,28 +409,30 @@ private fun LocalTranslationStorageSection(
                     label = stringResource(RStrings.ai_data_story_bibles_label),
                     value = stringResource(RStrings.ai_data_story_bibles_value, bibles.scopeCount),
                     detail = bibleDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-
-                val readLater = snapshot.readLater
-                val readLaterDetail = if (readLater.totalCount > 0) {
-                    stringResource(
-                        RStrings.ai_data_read_later_detail,
-                        readLater.pendingCount + readLater.runningCount,
-                        readLater.readyCount,
-                        readLater.failedCount,
-                    )
-                } else {
-                    stringResource(RStrings.ai_data_read_later_idle)
-                }
-                LocalDataMetricCard(
-                    icon = Icons.Rounded.WatchLater,
-                    label = stringResource(RStrings.ai_data_read_later_label),
-                    value = stringResource(RStrings.ai_data_read_later_value, readLater.totalCount),
-                    detail = readLaterDetail,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
+
+            val readLater = snapshot.readLater
+            val readLaterDetail = if (readLater.totalCount > 0) {
+                stringResource(
+                    RStrings.ai_data_read_later_detail,
+                    readLater.pendingCount + readLater.runningCount,
+                    readLater.readyCount,
+                    readLater.failedCount,
+                )
+            } else {
+                stringResource(RStrings.ai_data_read_later_idle)
+            }
+            LocalDataMetricCard(
+                icon = Icons.Rounded.WatchLater,
+                label = stringResource(RStrings.ai_data_read_later_label),
+                value = stringResource(RStrings.ai_data_read_later_value, readLater.totalCount),
+                detail = readLaterDetail,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -431,7 +466,10 @@ private fun LocalDataMetricCard(
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        hyphens = Hyphens.Auto,
+                        lineBreak = LineBreak.Heading,
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -716,7 +754,7 @@ private fun AiTranslationDataConfirmDialog(
             stringResource(RStrings.ai_data_delete_all_translations_confirm_title)
     }
     val message = when (action) {
-        AiTranslationDataAction.CLEAR_DRAFTS -> if (snapshot.hasActiveTasks) {
+        AiTranslationDataAction.CLEAR_DRAFTS -> if (snapshot.hasActiveNovelTasks) {
             stringResource(
                 RStrings.ai_data_clear_drafts_confirm_message_active,
                 snapshot.drafts.chunkCount,
@@ -738,15 +776,31 @@ private fun AiTranslationDataConfirmDialog(
 
         AiTranslationDataAction.RESET_STATS -> stringResource(RStrings.ai_data_reset_stats_confirm_message)
 
-        AiTranslationDataAction.DELETE_ALL_TRANSLATIONS -> if (snapshot.hasActiveTasks) {
-            stringResource(
+        AiTranslationDataAction.DELETE_ALL_TRANSLATIONS -> when {
+            snapshot.mangaTranslations.pageCount > 0 && snapshot.hasActiveTasks -> stringResource(
+                RStrings.ai_data_delete_all_translations_confirm_message_active_with_manga,
+                snapshot.translations.translationCount,
+                snapshot.mangaTranslations.pageCount,
+                snapshot.drafts.chunkCount,
+                snapshot.totalTranslationBytes.adaptiveFileSize1(),
+            )
+
+            snapshot.mangaTranslations.pageCount > 0 -> stringResource(
+                RStrings.ai_data_delete_all_translations_confirm_message_with_manga,
+                snapshot.translations.translationCount,
+                snapshot.mangaTranslations.pageCount,
+                snapshot.drafts.chunkCount,
+                snapshot.totalTranslationBytes.adaptiveFileSize1(),
+            )
+
+            snapshot.hasActiveTasks -> stringResource(
                 RStrings.ai_data_delete_all_translations_confirm_message_active,
                 snapshot.translations.translationCount,
                 snapshot.drafts.chunkCount,
                 snapshot.totalTranslationBytes.adaptiveFileSize1(),
             )
-        } else {
-            stringResource(
+
+            else -> stringResource(
                 RStrings.ai_data_delete_all_translations_confirm_message,
                 snapshot.translations.translationCount,
                 snapshot.drafts.chunkCount,

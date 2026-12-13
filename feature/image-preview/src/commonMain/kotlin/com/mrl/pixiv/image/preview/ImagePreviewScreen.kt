@@ -772,6 +772,9 @@ private fun ArtworkMangaImagePreview(
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(prefetchEnabled = enabled)
                     )
+                    if (!enabled) {
+                        coordinator.cancelPrefetchTasks()
+                    }
                 },
                 onChangePrefetchCount = { count ->
                     SettingRepository.setMangaTranslationSettings(
@@ -794,6 +797,9 @@ private fun ArtworkMangaImagePreview(
                     SettingRepository.setMangaTranslationSettings(
                         mangaSettings.copy(preferredMode = mode)
                     )
+                    if (mode != mangaSettings.preferredMode) {
+                        coordinator.cancelPrefetchTasks()
+                    }
                 },
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
