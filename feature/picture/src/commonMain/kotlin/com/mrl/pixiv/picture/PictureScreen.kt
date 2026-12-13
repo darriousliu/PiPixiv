@@ -736,6 +736,11 @@ internal fun PictureScreen(
                 mangaStatesState?.value?.get(key) ?: MangaPageTranslationState.Idle
             }
         }
+        val isBatchTranslating by remember(batchTasksState, illust.id) {
+            computedStateOf {
+                batchTasksState?.value?.get(illust.id)?.isRunning == true
+            }
+        }
         ArtworkActionToolbar(
             isBookmarked = isBookmarked,
             isPrivateBookmark = illust.isPrivateBookmark,
@@ -769,16 +774,11 @@ internal fun PictureScreen(
             },
             modifier = Modifier.navigationBarsPadding(),
             canTranslate = supportsMangaTranslation && mangaCoordinator != null,
-            isTranslating = currentPageMangaState is MangaPageTranslationState.Translating,
+            isTranslating = currentPageMangaState is MangaPageTranslationState.Translating || isBatchTranslating,
             hasTranslation = currentPageMangaState is MangaPageTranslationState.Translated,
+            // 详情页底部工具栏点击翻译一律打开选项面板，避免不同状态下时而直译单页、时而弹窗的不一致体验。
             onTranslate = throttleClick {
-                when (currentPageMangaState) {
-                    is MangaPageTranslationState.Translating -> Unit
-                    is MangaPageTranslationState.Translated,
-                    is MangaPageTranslationState.Failed,
-                    -> showMangaOptionsSheet = true
-                    else -> triggerTranslatePage(currPageState.value)
-                }
+                showMangaOptionsSheet = true
             },
         )
     }
