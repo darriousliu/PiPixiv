@@ -52,7 +52,35 @@ expect object LocaleHelper {
 
     /** 读取当前首选语言的 BCP 47 标签，供非 Composable 代码使用；不会随语言切换自动通知。 */
     fun currentLanguageTag(): String
+
+    /** 读取系统当前地区码（ISO 3166-1 alpha-2，如 `CN`、`US`），未知时返回 null。 */
+    fun currentRegionCode(): String?
 }
+
+/**
+ * 从 BCP 47 或平台 Locale 标识（如 `zh-Hans-CN`、`en_CN`、`zh_CN@calendar=gregorian`）中提取 2 位地区码。
+ */
+fun extractRegionCode(localeTag: String?): String? {
+    val normalized = localeTag
+        ?.substringBefore('@')
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: return null
+    val subtags = normalized.split('-', '_').filter { it.isNotEmpty() }
+    for (index in 1 until subtags.size) {
+        val subtag = subtags[index]
+        // 单字符扩展前缀（如 u / t / x）之后不再是语言/文字/地区子标签。
+        if (subtag.length == 1) break
+        if (subtag.length == 2 && subtag.all { it in 'A'..'Z' || it in 'a'..'z' }) {
+            return subtag.uppercase()
+        }
+    }
+    return null
+}
+
+/** 判断地区码是否属于中国大陆（ISO 3166-1 alpha-2：`CN`）。 */
+fun isMainlandChinaRegion(regionCode: String?): Boolean =
+    regionCode?.trim()?.equals("CN", ignoreCase = true) == true
 
 /**
  * 判断 BCP 47 或平台语言标签是否对应从右到左（RTL）文字方向。

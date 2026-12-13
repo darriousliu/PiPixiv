@@ -31,6 +31,8 @@ import com.mrl.pixiv.common.mmkv.MMKVStorageException
 import com.mrl.pixiv.common.mmkv.mmkvOwner
 import com.mrl.pixiv.common.mmkv.mmkvSerializable
 import com.mrl.pixiv.common.mmkv.withAccountStorageLock
+import com.mrl.pixiv.common.util.LocaleHelper
+import com.mrl.pixiv.common.util.isMainlandChinaRegion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +56,31 @@ fun readDevicePreference(app: MMKVOwner, legacy: MMKVOwner): DevicePreference =
         legacy.mmkvSerializable(UserPreference()).read(legacy, "userPreference").toDevicePreference()
     }
 
+/**
+ * 读取设备级设置；仅在全新安装（应用与旧版存储均为空）时按系统地区初始化默认网络方案并立即落盘，
+ * 避免老用户升级被静默切换，或后续切换系统地区时覆盖既有设置。
+ */
+fun initializeOrReadDevicePreference(
+    app: MMKVOwner,
+    legacy: MMKVOwner,
+    regionCode: () -> String? = LocaleHelper::currentRegionCode,
+): DevicePreference {
+    if (app.contains(DEVICE_PREFERENCE_KEY) || legacy.contains("userPreference")) {
+        return readDevicePreference(app, legacy)
+    }
+    if (app.isEmpty() && legacy.isEmpty()) {
+        val initial = if (isMainlandChinaRegion(regionCode())) {
+            DevicePreference(bypassSetting = UserPreference.BypassSetting.ECH())
+        } else {
+            DevicePreference()
+        }
+        app.mmkvSerializable(DevicePreference()).write(app, DEVICE_PREFERENCE_KEY, initial)
+        app.sync()
+        return initial
+    }
+    return DevicePreference()
+}
+
 private val accountPreferenceField = AccountStore.mmkvSerializable(AccountPreference())
 
 fun readAccountPreference(owner: MMKVOwner): AccountPreference =
@@ -66,7 +93,7 @@ object SettingRepository : MMKVApp, AccountScoped {
         accountPreferenceField, ACCOUNT_PREFERENCE_KEY, AccountPreference(),
     )
     private var devicePreference = try {
-        readDevicePreference(this, legacy)
+        withAccountStorageLock { initializeOrReadDevicePreference(this, legacy) }
     } catch (_: MMKVStorageException) {
         // Splash can still render the storage failure and retry actions.
         DevicePreference()
