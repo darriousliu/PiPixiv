@@ -15,9 +15,11 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,9 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.data.Constants
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
-import com.mrl.pixiv.common.icons.rounded.OpenInNew
-import com.mrl.pixiv.common.icons.rounded.ViewModule
 import com.mrl.pixiv.common.repository.VersionManager
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -203,7 +202,7 @@ internal fun AboutContent(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null)
+                    Icon(Icons.Rounded.OpenInNew, contentDescription = null)
                 }
             }
             SettingGroup {
@@ -213,7 +212,7 @@ internal fun AboutContent(
                         icon = Icons.Rounded.Link,
                         onClick = rememberThrottleClick(onClick = onOpenProject),
                         supportingContent = { Text(Constants.GITHUB_URL) },
-                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                        trailingContent = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
                     )
                 }
                 item {
@@ -222,7 +221,7 @@ internal fun AboutContent(
                         icon = Icons.AutoMirrored.Rounded.Send,
                         onClick = rememberThrottleClick(onClick = onOpenTelegramChannel),
                         supportingContent = { Text(Constants.TELEGRAM_CHANNEL_URL) },
-                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                        trailingContent = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
                     )
                 }
                 item {
@@ -241,7 +240,7 @@ internal fun AboutContent(
                         icon = Icons.Rounded.Feedback,
                         onClick = rememberThrottleClick(onClick = onFeedback),
                         supportingContent = { Text(stringResource(RStrings.feedback_content)) },
-                        trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                        trailingContent = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
                     )
                 }
                 item {
@@ -285,7 +284,7 @@ internal fun AboutContent(
                     item {
                         SettingRow(
                             title = "组件样张",
-                            icon = ProjectIcons.Rounded.ViewModule,
+                            icon = Icons.Rounded.ViewModule,
                             onClick = rememberThrottleClick(onClick = onOpenComponentGallery),
                             supportingContent = { Text("调试用：公共组件与状态的样式样张") },
                         )

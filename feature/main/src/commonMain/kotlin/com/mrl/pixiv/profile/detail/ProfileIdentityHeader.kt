@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PeopleOutline
+import androidx.compose.material.icons.rounded.unfilled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.data.user.UserDetailResp
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
-import com.mrl.pixiv.common.icons.rounded.unfilled.Info
 import com.mrl.pixiv.common.util.RDrawables
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.community_related_users
@@ -158,7 +157,7 @@ private fun ProfileDiscoveryActions(
     ) {
         if (showMoreInfo) {
             ProfileDiscoveryRow(
-                icon = ProjectIcons.Rounded.Info,
+                icon = Icons.Rounded.Info,
                 label = stringResource(RStrings.profile_more_info),
                 index = 0,
                 count = count,

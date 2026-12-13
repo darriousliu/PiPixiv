@@ -1,8 +1,6 @@
 package androidx.compose.material.icons
 
-/**
- * Compatibility API for existing imports. All drawable paths come from Rounded Material Symbols.
- */
+/** 应用使用的圆角 Material Symbols 图标。 */
 object Icons {
     object Rounded
 
