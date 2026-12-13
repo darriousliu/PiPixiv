@@ -231,6 +231,23 @@ private const val KEY_ILLUST_RELATED_TITLE = "illust_related_title"
 internal fun rememberPictureViewModel(illust: Illust): PictureViewModel =
     koinViewModel(key = "picture-${illust.id}") { parametersOf(illust, null) }
 
+/** 仅漫画类型（`Type.Manga`）支持漫画翻译，普通插图与动图不展示翻译入口。 */
+internal fun Illust.supportsMangaTranslation(): Boolean = type == Type.Manga
+
+/** 仅为支持漫画翻译的作品生成全屏预览上下文，非漫画作品返回 null 以使用纯图片预览。 */
+internal fun Illust.toImagePreviewContext(pageIndices: List<Int>): ImagePreviewContext? =
+    if (supportsMangaTranslation()) {
+        ImagePreviewContext(
+            illustId = id,
+            title = title,
+            tags = tags.orEmpty().map { it.name },
+            illustBookStyle = illustBookStyle,
+            pageIndices = pageIndices,
+        )
+    } else {
+        null
+    }
+
 @Composable
 internal fun PictureScreen(
     illust: Illust,
@@ -299,11 +316,20 @@ internal fun PictureScreen(
         appLanguage = userPreference.appLanguage,
         currentLocaleTag = LocalLocale.current.toLanguageTag(),
     )
-    val mangaCoordinator = remember {
-        runCatching { KoinPlatform.getKoin().getOrNull<MangaTranslationCoordinator>() }.getOrNull()
+    val supportsMangaTranslation = illust.supportsMangaTranslation()
+    val mangaCoordinator = remember(supportsMangaTranslation) {
+        if (supportsMangaTranslation) {
+            runCatching { KoinPlatform.getKoin().getOrNull<MangaTranslationCoordinator>() }.getOrNull()
+        } else {
+            null
+        }
     }
-    val mangaImageBaker = remember {
-        runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
+    val mangaImageBaker = remember(supportsMangaTranslation) {
+        if (supportsMangaTranslation) {
+            runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
+        } else {
+            null
+        }
     }
     val isLocalOcrAvailable = mangaCoordinator?.let {
         it.localOcrAvailability.collectAsState(it.isLocalOcrAvailable).value
@@ -455,13 +481,7 @@ internal fun PictureScreen(
                     imageUrls = imageUrls,
                     initialIndex = imageUrls.indexOf(selectedUrl).coerceAtLeast(0),
                     sharedImage = sharedImage,
-                    context = ImagePreviewContext(
-                        illustId = illust.id,
-                        title = illust.title,
-                        tags = illust.tags.orEmpty().map { it.name },
-                        illustBookStyle = illust.illustBookStyle,
-                        pageIndices = indexedUrls.map { it.first },
-                    ),
+                    context = illust.toImagePreviewContext(indexedUrls.map { it.first }),
                 )
             }
         }
@@ -490,7 +510,7 @@ internal fun PictureScreen(
         isLocalOcrAvailable,
         mangaCoordinator,
     ) {
-        if (illust.type != Type.Ugoira && mangaCoordinator != null && pageOriginalUrlsByIndex.isNotEmpty()) {
+        if (supportsMangaTranslation && mangaCoordinator != null && pageOriginalUrlsByIndex.isNotEmpty()) {
             mangaCoordinator.preloadCachedPages(
                 illustId = illust.id,
                 pageImageUrls = pageOriginalUrlsByIndex,
@@ -508,7 +528,7 @@ internal fun PictureScreen(
         mangaTargetLanguage,
         aiConfig,
     ) {
-        if (showMangaOptionsSheet && mangaCoordinator != null && pageOriginalUrlsByIndex.size > 1) {
+        if (supportsMangaTranslation && showMangaOptionsSheet && mangaCoordinator != null && pageOriginalUrlsByIndex.size > 1) {
             estimatedPrefetchRequests = mangaCoordinator.estimatePrefetchPlan(
                 illustId = illust.id,
                 pageImageUrls = pageOriginalUrlsByIndex,
@@ -571,6 +591,7 @@ internal fun PictureScreen(
         forceRefresh: Boolean = false,
         allowLongStripListOnly: Boolean = false,
     ) {
+        if (!supportsMangaTranslation) return
         val coordinator = mangaCoordinator ?: return
         val imageUrl = getOriginalUrl(pageIndex) ?: getPreviewUrl(pageIndex) ?: return
         if (mangaMode == null) {
@@ -676,7 +697,7 @@ internal fun PictureScreen(
     }
 
     fun requestTranslateFullManga() {
-        if (mangaMode == null) return
+        if (!supportsMangaTranslation || mangaMode == null) return
         val coordinator = mangaCoordinator ?: return
         coroutineScope.launch {
             val estimate = coordinator.estimateFullMangaPlan(
@@ -740,7 +761,7 @@ internal fun PictureScreen(
                 }
             },
             modifier = Modifier.navigationBarsPadding(),
-            canTranslate = illust.type != Type.Ugoira && mangaCoordinator != null,
+            canTranslate = supportsMangaTranslation && mangaCoordinator != null,
             isTranslating = currentMangaState is MangaPageTranslationState.Translating,
             hasTranslation = currentMangaTranslated != null,
             onTranslate = throttleClick {
@@ -1211,7 +1232,7 @@ internal fun PictureScreen(
     }
 
     val activeListPage = mangaListPageIndex
-    if (activeListPage != null) {
+    if (supportsMangaTranslation && activeListPage != null) {
         val listKey = MangaPageTaskKey(illust.id, activeListPage, mangaTargetLanguage)
         val listTranslated = mangaStates[listKey] as? MangaPageTranslationState.Translated
         if (listTranslated != null) {
@@ -1242,7 +1263,7 @@ internal fun PictureScreen(
         }
     }
 
-    if (showMangaOptionsSheet) {
+    if (supportsMangaTranslation && showMangaOptionsSheet) {
         ModalBottomSheet(
             onDismissRequest = { showMangaOptionsSheet = false },
             sheetState = rememberBottomSheetState(
@@ -1307,7 +1328,7 @@ internal fun PictureScreen(
                     )
                 },
                 batchTask = currentMangaBatchTask,
-                canTranslateAllPages = illust.pageCount > 1 && mangaCoordinator != null,
+                canTranslateAllPages = supportsMangaTranslation && illust.pageCount > 1 && mangaCoordinator != null,
                 onRequestTranslateAllPages = {
                     showMangaOptionsSheet = false
                     requestTranslateFullManga()
@@ -1327,7 +1348,7 @@ internal fun PictureScreen(
     }
 
     val batchEstimate = pendingMangaBatchEstimate
-    if (batchEstimate != null) {
+    if (supportsMangaTranslation && batchEstimate != null) {
         MangaBatchConfirmDialog(
             estimate = batchEstimate,
             serviceLabel = aiConfig.mangaServiceLabel,
@@ -1357,7 +1378,7 @@ internal fun PictureScreen(
     }
 
     val longStripConfirmation = currentMangaState as? MangaPageTranslationState.LongStripConfirmation
-    if (longStripConfirmation != null && isActivePage()) {
+    if (supportsMangaTranslation && longStripConfirmation != null && isActivePage()) {
         MangaLongStripDialog(
             onConfirmListOnly = {
                 mangaCoordinator?.dismissLongStripConfirmation(currentMangaKey)
