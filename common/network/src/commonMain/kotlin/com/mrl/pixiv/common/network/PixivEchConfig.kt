@@ -1,8 +1,12 @@
 package com.mrl.pixiv.common.network
 
 import com.mrl.pixiv.common.serialize.JSON
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
@@ -50,26 +54,94 @@ internal class DnsTtlCache<T>(private val nanoTime: () -> Long = monotonicNanoTi
     private val mutex = Mutex()
     private var cached: DnsCacheEntry<T>? = null
     private var loadedAtNanos = 0L
+    private var inFlight: CompletableDeferred<Outcome<T>>? = null
 
-    suspend fun get(lookup: suspend () -> DnsCacheEntry<T>): T = mutex.withLock {
-        val current = cached
-        if (current != null) {
-            val elapsed = nanoTime() - loadedAtNanos
-            if (elapsed >= 0 && elapsed < current.ttlSeconds.seconds.inWholeNanoseconds) {
-                return@withLock current.value
+    suspend fun get(lookup: suspend () -> DnsCacheEntry<T>): T {
+        while (true) {
+            val (isLeader, deferred) = mutex.withLock {
+                val current = cached
+                if (current != null) {
+                    val elapsed = nanoTime() - loadedAtNanos
+                    if (elapsed >= 0 && elapsed < current.ttlSeconds.seconds.inWholeNanoseconds) {
+                        return current.value
+                    }
+                }
+                // 查询失败时不得复用过期配置。
+                cached = null
+                val existing = inFlight
+                if (existing != null) {
+                    false to existing
+                } else {
+                    val created = CompletableDeferred<Outcome<T>>()
+                    inFlight = created
+                    true to created
+                }
+            }
+
+            if (!isLeader) {
+                when (val outcome = deferred.await()) {
+                    is Outcome.Value -> return outcome.value
+                    is Outcome.Failure -> throw wrapSharedFailure(outcome.error)
+                    // 发起者被取消时，仍存活的等待者重新进入循环再尝试查询。
+                    Outcome.LeaderCancelled -> continue
+                }
+            }
+
+            var outcome: Outcome<T> = Outcome.LeaderCancelled
+            try {
+                val refreshed = lookup()
+                withContext(NonCancellable) {
+                    mutex.withLock {
+                        if (inFlight === deferred) {
+                            inFlight = null
+                            cached = refreshed
+                            loadedAtNanos = nanoTime()
+                        }
+                    }
+                }
+                outcome = Outcome.Value(refreshed.value)
+                return refreshed.value
+            } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) {
+                    mutex.withLock {
+                        if (inFlight === deferred) {
+                            inFlight = null
+                        }
+                    }
+                }
+                outcome = Outcome.LeaderCancelled
+                throw cancelled
+            } catch (failure: Throwable) {
+                withContext(NonCancellable) {
+                    mutex.withLock {
+                        if (inFlight === deferred) {
+                            inFlight = null
+                        }
+                    }
+                }
+                outcome = Outcome.Failure(failure)
+                throw failure
+            } finally {
+                deferred.complete(outcome)
             }
         }
-
-        // 查询失败时不得复用过期配置。
-        cached = null
-        val refreshed = lookup()
-        cached = refreshed
-        loadedAtNanos = nanoTime()
-        refreshed.value
     }
 
     suspend fun invalidate(predicate: (T) -> Boolean) = mutex.withLock {
-        if (cached?.let { predicate(it.value) } == true) cached = null
+        if (cached?.let { predicate(it.value) } == true) {
+            cached = null
+        }
+    }
+
+    private fun wrapSharedFailure(error: Throwable): Throwable = when (error) {
+        is IOException -> IOException(error.message ?: "DNS lookup failed", error)
+        else -> error
+    }
+
+    private sealed interface Outcome<out T> {
+        data class Value<T>(val value: T) : Outcome<T>
+        data class Failure(val error: Throwable) : Outcome<Nothing>
+        data object LeaderCancelled : Outcome<Nothing>
     }
 }
 
