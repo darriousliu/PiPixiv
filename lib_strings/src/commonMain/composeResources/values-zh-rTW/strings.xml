@@ -461,4 +461,6 @@
     <string name="search_show_r18">顯示 R-18 內容</string>
     <string name="search_show_r18_desc">ID 搜尋為精確查找，不受此開關限制</string>
     <string name="search_r18_only">只看 R-18</string>
+    <string name="show_content">顯示內容</string>
+    <string name="hide_content">隱藏內容</string>
 </resources>

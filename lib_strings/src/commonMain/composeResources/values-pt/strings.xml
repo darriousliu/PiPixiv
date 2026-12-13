@@ -461,4 +461,6 @@
     <string name="search_show_r18">Mostrar conteúdo R-18</string>
     <string name="search_show_r18_desc">A pesquisa por ID encontra o ID exato e não é afetada por esta opção</string>
     <string name="search_r18_only">Apenas R-18</string>
+    <string name="show_content">Mostrar conteúdo</string>
+    <string name="hide_content">Ocultar conteúdo</string>
 </resources>

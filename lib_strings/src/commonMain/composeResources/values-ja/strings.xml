@@ -461,4 +461,6 @@
     <string name="search_show_r18">R-18 作品を表示</string>
     <string name="search_show_r18_desc">ID検索は完全一致で探すため、この設定の影響を受けません</string>
     <string name="search_r18_only">R-18 のみ</string>
+    <string name="show_content">内容を表示</string>
+    <string name="hide_content">内容を非表示</string>
 </resources>

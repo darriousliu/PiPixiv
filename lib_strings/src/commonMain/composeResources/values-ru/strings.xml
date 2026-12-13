@@ -461,4 +461,6 @@
     <string name="search_show_r18">Показывать контент R-18</string>
     <string name="search_show_r18_desc">Поиск по ID находит точное совпадение и не зависит от этого параметра</string>
     <string name="search_r18_only">Только R-18</string>
+    <string name="show_content">Показать содержимое</string>
+    <string name="hide_content">Скрыть содержимое</string>
 </resources>

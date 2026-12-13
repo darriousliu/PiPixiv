@@ -461,4 +461,6 @@
     <string name="search_show_r18">عرض محتوى R-18</string>
     <string name="search_show_r18_desc">البحث بالمعرف (ID) يجد المعرف المطابق تمامًا ولا يتأثر بهذا الإعداد</string>
     <string name="search_r18_only">R-18 فقط</string>
+    <string name="show_content">إظهار المحتوى</string>
+    <string name="hide_content">إخفاء المحتوى</string>
 </resources>
