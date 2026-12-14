@@ -337,7 +337,7 @@
     "actions": {
       "androidDefault": "APKをダウンロード",
       "ios": "IPAをダウンロード",
-      "iosSideStore": "SideStoreに追加",
+      "iosSource": "ソースを追加",
       "iosCopySource": "ソースURLをコピー",
       "iosSourceCopied": "コピーしました",
       "iosHelp": "インストール・更新方法",
@@ -386,7 +386,7 @@
       {
         "id": "ios",
         "q": "iOS版のインストールと更新方法は？",
-        "a": "iOS 18以降に対応しています。SideStore・LiveContainer・AltStoreに公式ソースを追加しておくと、新しいバージョンを手動でIPAダウンロードせずに更新できます。\n\n1. SideStore：上の「SideStoreに追加」をタップするか、Sourcesタブの「+」から [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) を追加します。\n2. LiveContainer：Sourcesタブの「+」から同じソースURLを追加すると、そのままインストールと更新ができます。\n3. GitHubミラー：GitHubの静的ソースを利用する場合は [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json) を追加してください。\n\n未署名のIPAを直接ダウンロードし、AltStore、SideStore、LiveContainer、Sideloadlyなどで手動インストールすることもできます。"
+        "a": "iOS 18以降に対応しています。SideStore・LiveContainer・AltStore・Feather・StikStore・TrollAppsに公式ソースを追加しておくと、新しいバージョンを手動でIPAダウンロードせずに更新できます。\n\n1. ワンタップで追加：上の「ソースを追加」を開き、お使いのサイドロードツールを選択して追加します。\n2. 手動で追加：ツールのSourcesタブの「+」から、公式サイトの動的ソース [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) またはGitHub静的ミラー [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json) を追加してください。\n\n未署名のIPAを直接ダウンロードし、任意の署名ツールで手動インストールすることもできます。"
       },
       {
         "id": "network",
@@ -418,5 +418,48 @@
     "readme": "日本語README",
     "license": "Apache-2.0 License",
     "builtWith": "KotlinとCompose Multiplatformで開発"
+  },
+  "iosSource": {
+    "meta": {
+      "title": "iOSアプリソース — PiPixiv",
+      "description": "PiPixivの公式iOSアプリソースをSideStore・LiveContainer・AltStore・Feather・StikStore・TrollAppsへワンタップで追加し、安定版の更新を自動で受け取れます。"
+    },
+    "backHome": "ホームへ戻る",
+    "eyebrow": "iOSアプリソース",
+    "title": "PiPixivのソースを追加",
+    "lead": "お使いのiOSサイドロードツールを選ぶだけで、公式ソースを登録して安定版の更新を自動で受け取れます。",
+    "requirement": "iOS 18以降 · 無料・オープンソース",
+    "latestVersion": "最新版 {version}",
+    "sourceLabel": "ソースURLを選択",
+    "sources": {
+      "website": {
+        "label": "公式サイトの動的ソース",
+        "badge": "推奨",
+        "note": "pipixiv.comから動的に配信され、新リリースと自動同期されます。"
+      },
+      "github": {
+        "label": "GitHub静的ミラー",
+        "badge": "予備",
+        "note": "GitHubのmasterブランチで配信される静的ファイルです。"
+      }
+    },
+    "toolsLabel": "ツールを選んでワンタップ追加",
+    "featuredBadge": "定番",
+    "openIn": "{name}で開く",
+    "tools": {
+      "sidestore": "PC不要でWi-Fi経由の自動更新",
+      "livecontainer": "無料アカウントの3アプリ制限を回避",
+      "altstore": "定番のAltStore署名ツール",
+      "feather": "端末上での開発者証明書署名",
+      "stikstore": "署名とJITを統合したツール",
+      "trollapps": "TrollStore向けアプリストア"
+    },
+    "desktopHint": "iPhone / iPad以外の端末から開いています。ワンタップ登録はiOS端末で開くか、下のソースURLをコピーしてご利用ください。",
+    "manualTitle": "手動追加・IPA直接ダウンロード",
+    "manualSteps": "対応ツールのSourcesタブで「+」をタップし、以下のURLを貼り付けてください。",
+    "copy": "ソースURLをコピー",
+    "copied": "コピーしました",
+    "viewJson": "ソースJSONを表示",
+    "downloadIpa": "未署名IPAをダウンロード"
   }
 }

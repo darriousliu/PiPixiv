@@ -337,7 +337,7 @@
     "actions": {
       "androidDefault": "下載 APK",
       "ios": "下載 IPA",
-      "iosSideStore": "加入 SideStore",
+      "iosSource": "加入軟體來源",
       "iosCopySource": "複製來源網址",
       "iosSourceCopied": "已複製來源網址",
       "iosHelp": "如何安裝與自動更新？",
@@ -386,7 +386,7 @@
       {
         "id": "ios",
         "q": "如何安裝與自動更新 iOS 版？",
-        "a": "支援 iOS 18 及以上版本。建議直接加入軟體來源，之後有新版本時可在 SideStore、LiveContainer 或 AltStore 中直接更新，不需每次手動下載 IPA：\n\n1. SideStore 使用者：點擊上方「加入 SideStore」，或在「Sources」分頁點右上角「+」貼上來源網址 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json)。\n2. LiveContainer 使用者：開啟「Sources」分頁點右上角「+」，貼上上述來源網址即可安裝與更新。\n3. 備用來源網址：若官網連線不便，可使用 GitHub 靜態來源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下載未簽署的 IPA，透過 AltStore、SideStore、LiveContainer 或 Sideloadly 等工具手動匯入安裝。"
+        "a": "支援 iOS 18 及以上版本。建議加入官方軟體來源，之後有新版本時可在 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps 中直接更新，不需每次手動下載 IPA：\n\n1. 一鍵加入：點擊上方「加入軟體來源」開啟彙整匯入頁，選擇你的簽署工具即可一鍵加入。\n2. 手動加入：在簽署工具的「Sources / 來源」分頁點「+」，貼上官網動態來源 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) 或 GitHub 靜態來源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下載未簽署的 IPA，透過任意簽署工具手動匯入安裝。"
       },
       {
         "id": "network",
@@ -418,5 +418,48 @@
     "readme": "繁體中文 README",
     "license": "Apache-2.0 License",
     "builtWith": "以 Kotlin 與 Compose Multiplatform 開發"
+  },
+  "iosSource": {
+    "meta": {
+      "title": "iOS 軟體來源 — PiPixiv",
+      "description": "一鍵將 PiPixiv 官方 iOS 軟體來源加入 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps，自動接收穩定版更新。"
+    },
+    "backHome": "返回首頁",
+    "eyebrow": "iOS 軟體來源",
+    "title": "一鍵加入 PiPixiv 軟體來源",
+    "lead": "選擇你使用的 iOS 簽署工具，一鍵訂閱 PiPixiv 官方來源並自動接收穩定版更新。",
+    "requirement": "iOS 18 以上 · 免費開源",
+    "latestVersion": "最新版本 {version}",
+    "sourceLabel": "選擇來源網址",
+    "sources": {
+      "website": {
+        "label": "官網動態來源",
+        "badge": "推薦",
+        "note": "由 pipixiv.com 即時提供，發布新版後自動同步。"
+      },
+      "github": {
+        "label": "GitHub 靜態來源",
+        "badge": "備用",
+        "note": "託管於 GitHub 儲存庫 master 分支，適合官網連線不便時使用。"
+      }
+    },
+    "toolsLabel": "選擇工具一鍵加入",
+    "featuredBadge": "推薦",
+    "openIn": "加入 {name}",
+    "tools": {
+      "sidestore": "免電腦 Wi-Fi 自動續簽",
+      "livecontainer": "突破免費帳號 3 個應用程式限制",
+      "altstore": "經典 AltStore 簽署工具",
+      "feather": "本機開發者憑證簽署",
+      "stikstore": "整合簽署與內建 JIT",
+      "trollapps": "TrollStore 生態應用程式商店"
+    },
+    "desktopHint": "目前似乎不是 iPhone / iPad：一鍵喚起需在 iOS 裝置上開啟此頁面，也可以先複製下方來源網址。",
+    "manualTitle": "手動加入或直接下載",
+    "manualSteps": "在任意相容簽署工具的「Sources / 來源」分頁點擊「+」，貼上以下網址即可：",
+    "copy": "複製來源網址",
+    "copied": "已複製",
+    "viewJson": "檢視來源 JSON",
+    "downloadIpa": "下載未簽署 IPA"
   }
 }

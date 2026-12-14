@@ -338,7 +338,7 @@
     "actions": {
       "androidDefault": "Download APK",
       "ios": "Download IPA",
-      "iosSideStore": "Add to SideStore",
+      "iosSource": "Add app source",
       "iosCopySource": "Copy source URL",
       "iosSourceCopied": "Source URL copied",
       "iosHelp": "How to install & update?",
@@ -387,7 +387,7 @@
       {
         "id": "ios",
         "q": "How do I install and update the iOS app?",
-        "a": "iOS 18 or later is required. The easiest way to install and receive updates automatically in SideStore, LiveContainer, or AltStore is to add the official app source:\n\n1. SideStore: tap \"Add to SideStore\" above, or open Sources → + and paste [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json).\n2. LiveContainer: open the Sources tab → + and paste the same source URL to install and update PiPixiv.\n3. GitHub mirror: if you prefer a static GitHub feed, use [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json).\n\nYou can also download the unsigned IPA directly and sideload it manually with AltStore, SideStore, LiveContainer, or Sideloadly."
+        "a": "iOS 18 or later is required. The easiest way to install and receive updates automatically in SideStore, LiveContainer, AltStore, Feather, StikStore, or TrollApps is to add the official app source:\n\n1. One-tap import: tap \"Add app source\" above to open the import page and pick your sideloader.\n2. Manual import: open Sources → + in your sideloader and paste the website dynamic source [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) or the GitHub static mirror [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json).\n\nYou can also download the unsigned IPA directly and sign it manually with your preferred tool."
       },
       {
         "id": "network",
@@ -419,5 +419,48 @@
     "readme": "English README",
     "license": "Apache-2.0 License",
     "builtWith": "Built with Kotlin & Compose Multiplatform"
+  },
+  "iosSource": {
+    "meta": {
+      "title": "iOS App Source — PiPixiv",
+      "description": "Add the official PiPixiv iOS app source to SideStore, LiveContainer, AltStore, Feather, StikStore, or TrollApps in one tap for automatic updates."
+    },
+    "backHome": "Back to home",
+    "eyebrow": "iOS App Source",
+    "title": "Add the PiPixiv app source",
+    "lead": "Pick your iOS sideloader to subscribe to the official PiPixiv source and receive stable updates automatically.",
+    "requirement": "iOS 18 or later · Free & open source",
+    "latestVersion": "Latest {version}",
+    "sourceLabel": "Source feed",
+    "sources": {
+      "website": {
+        "label": "Website source",
+        "badge": "Recommended",
+        "note": "Served dynamically by pipixiv.com and synced with new releases."
+      },
+      "github": {
+        "label": "GitHub mirror",
+        "badge": "Mirror",
+        "note": "Hosted on the GitHub master branch as a static fallback."
+      }
+    },
+    "toolsLabel": "Choose your sideloader",
+    "featuredBadge": "Popular",
+    "openIn": "Open in {name}",
+    "tools": {
+      "sidestore": "PC-free Wi-Fi refreshing",
+      "livecontainer": "Bypass the 3-app free account limit",
+      "altstore": "Classic AltStore sideloader",
+      "feather": "On-device certificate signing",
+      "stikstore": "All-in-one signer with built-in JIT",
+      "trollapps": "App store for TrollStore"
+    },
+    "desktopHint": "You don't seem to be on an iPhone or iPad. Open this page on iOS for one-tap import, or copy the source URL below.",
+    "manualTitle": "Manual import or direct IPA",
+    "manualSteps": "Open Sources → + in any compatible sideloader and paste this URL:",
+    "copy": "Copy source URL",
+    "copied": "Copied",
+    "viewJson": "View source JSON",
+    "downloadIpa": "Download unsigned IPA"
   }
 }

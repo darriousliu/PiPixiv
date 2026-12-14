@@ -337,7 +337,7 @@
     "actions": {
       "androidDefault": "下载 APK",
       "ios": "下载 IPA",
-      "iosSideStore": "添加到 SideStore",
+      "iosSource": "添加软件源",
       "iosCopySource": "复制源地址",
       "iosSourceCopied": "已复制源地址",
       "iosHelp": "如何安装与自动更新？",
@@ -386,7 +386,7 @@
       {
         "id": "ios",
         "q": "iOS 版怎么安装和自动更新？",
-        "a": "支持 iOS 18 及以上版本。推荐直接添加软件源，后续有新版本时可在 SideStore、LiveContainer 或 AltStore 中直接更新，无需每次手动下载 IPA：\n\n1. SideStore 用户：点击上方「添加到 SideStore」，或在「Sources」页点右上角「+」粘贴源地址 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json)。\n2. LiveContainer 用户：打开「Sources」页点右上角「+」，粘贴上面的源地址即可安装和更新。\n3. 备用源地址：如果官网访问不便，可使用 GitHub 静态源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下载未签名 IPA，使用 AltStore、SideStore、LiveContainer 或 Sideloadly 等工具手动导入安装。"
+        "a": "支持 iOS 18 及以上版本。推荐添加官方软件源，后续有新版本时可在 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps 中直接更新，无需每次手动下载 IPA：\n\n1. 一键添加：点击上方「添加软件源」打开聚合导入页，选择你的签名工具即可一键添加。\n2. 手动添加：在签名工具的「Sources / 源」页点「+」，粘贴官网动态源 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) 或 GitHub 静态源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下载未签名 IPA，使用任意签名工具手动导入安装。"
       },
       {
         "id": "network",
@@ -418,5 +418,48 @@
     "readme": "中文 README",
     "license": "Apache-2.0 License",
     "builtWith": "使用 Kotlin 与 Compose Multiplatform 构建"
+  },
+  "iosSource": {
+    "meta": {
+      "title": "iOS 软件源 — PiPixiv",
+      "description": "一键添加 PiPixiv 官方 iOS 软件源到 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps，支持自动接收稳定版更新。"
+    },
+    "backHome": "返回首页",
+    "eyebrow": "iOS 软件源",
+    "title": "一键添加 PiPixiv 软件源",
+    "lead": "选择你的 iOS 签名工具，一键订阅 PiPixiv 官方源并自动接收稳定版更新。",
+    "requirement": "iOS 18 及以上 · 免费开源",
+    "latestVersion": "最新版本 {version}",
+    "sourceLabel": "选择源地址",
+    "sources": {
+      "website": {
+        "label": "官网动态源",
+        "badge": "推荐",
+        "note": "由 pipixiv.com 实时提供，发布新版后自动同步。"
+      },
+      "github": {
+        "label": "GitHub 静态源",
+        "badge": "备用",
+        "note": "托管在 GitHub 仓库 master 分支，适合官网访问不便时使用。"
+      }
+    },
+    "toolsLabel": "选择工具一键添加",
+    "featuredBadge": "推荐",
+    "openIn": "添加到 {name}",
+    "tools": {
+      "sidestore": "免电脑 Wi-Fi 自动续签",
+      "livecontainer": "突破免费账号 3 应用限制",
+      "altstore": "经典 AltStore 签名工具",
+      "feather": "本地开发者证书签名",
+      "stikstore": "集成签名与内置 JIT",
+      "trollapps": "TrollStore 生态软件商店"
+    },
+    "desktopHint": "当前并非 iPhone / iPad：一键唤起需在 iOS 设备上打开本页，也可以先复制下方源地址。",
+    "manualTitle": "手动添加或直接下载",
+    "manualSteps": "在任意兼容签名工具的「Sources / 源」页点击「+」，粘贴以下地址即可：",
+    "copy": "复制源地址",
+    "copied": "已复制",
+    "viewJson": "查看源 JSON",
+    "downloadIpa": "下载未签名 IPA"
   }
 }

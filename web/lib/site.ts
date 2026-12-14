@@ -19,7 +19,7 @@ export const siteConfig = {
     telegram: "https://t.me/PiPixivChannel",
     iosSource,
     iosGithubSource,
-    sideStoreSource: `sidestore://source?url=${encodeURIComponent(iosSource)}`,
+    iosSourcePage: `${siteUrl}/source`,
   },
   readme: {
     zh: `${github}#readme`,
