@@ -14,7 +14,8 @@ import java.util.jar.Manifest;
  * 独立进程字节码校验入口，使用纯 Java 编写以零外部依赖运行于 {@code java -Xverify:all} 子进程中。
  *
  * <p>逐个加载并触发链接（不执行静态初始化器 {@code <clinit>}）目标 JAR 中当前运行时可见的全部类，
- * 将发生的 {@link VerifyError} 或 {@link ClassFormatError} 按结构化格式输出到标准输出，供构建期自动修复与拦截。
+ * 将发生的 {@link VerifyError} 或 {@link ClassFormatError}（含 {@link UnsupportedClassVersionError}）
+ * 按结构化格式输出到标准输出，供构建期自动修复与拦截。
  */
 public final class DesktopProguardBytecodeVerifierMain {
     static final String FAIL_PREFIX = "VERIFY_FAIL\t";
@@ -35,7 +36,8 @@ public final class DesktopProguardBytecodeVerifierMain {
             System.exit(2);
         }
 
-        Map<String, String> classToEntry = collectLoadableClasses(jar);
+        int runtimeFeature = Runtime.version().feature();
+        Map<String, String> classToEntry = collectLoadableClasses(jar, runtimeFeature);
         int verifiedCount = 0;
         int skippedLinkageCount = 0;
         int failureCount = 0;
@@ -52,8 +54,6 @@ public final class DesktopProguardBytecodeVerifierMain {
                     // getDeclaredMethods 会在 HotSpot 中触发类链接与完整字节码校验，但不会执行 <clinit>。
                     clazz.getDeclaredMethods();
                     verifiedCount++;
-                } catch (UnsupportedClassVersionError ignored) {
-                    skippedLinkageCount++;
                 } catch (VerifyError | ClassFormatError error) {
                     failureCount++;
                     System.out.println(
@@ -74,15 +74,14 @@ public final class DesktopProguardBytecodeVerifierMain {
         }
 
         System.out.println(
-                SUMMARY_PREFIX + verifiedCount + "\t" + skippedLinkageCount + "\t" + failureCount
+                SUMMARY_PREFIX + verifiedCount + "\t" + skippedLinkageCount + "\t" + failureCount + "\t" + runtimeFeature
         );
     }
 
     /**
      * 收集当前 JVM 版本下该 JAR 会实际加载的类映射（类名 -> ZIP 条目路径），支持 Multi-Release JAR。
      */
-    private static Map<String, String> collectLoadableClasses(File jar) throws Exception {
-        int runtimeFeature = Runtime.version().feature();
+    private static Map<String, String> collectLoadableClasses(File jar, int runtimeFeature) throws Exception {
         Map<String, String> classToEntry = new TreeMap<>();
         Map<String, Integer> classVersion = new TreeMap<>();
 

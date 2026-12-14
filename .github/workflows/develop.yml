@@ -149,7 +149,7 @@ jobs:
       - name: Build Linux Distributions and Verify Desktop Tests
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: ./gradlew :build-logic:test :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7
@@ -234,7 +234,7 @@ jobs:
         if: ${{ inputs.windowsArtifactRunId == '' }}
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :desktopApp:packageReleaseMsi :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: ./gradlew :build-logic:test :desktopApp:packageReleaseMsi :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Download Windows MSI for startup verification
         if: ${{ inputs.windowsArtifactRunId != '' }}
