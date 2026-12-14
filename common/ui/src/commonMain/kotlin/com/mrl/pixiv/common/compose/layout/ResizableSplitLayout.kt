@@ -1,7 +1,6 @@
 package com.mrl.pixiv.common.compose.layout
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,8 +13,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,12 +21,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -65,8 +65,10 @@ import kotlin.math.roundToInt
 val SplitPaneDividerWidth = 24.dp
 
 /**
- * A physical left/right split. Only the central 48dp handle receives resizing gestures; the rest
- * of the gutter does not steal scrolling or edge gestures from either page.
+ * 物理左右可调双栏布局。
+ *
+ * 仅中央 48dp 手柄区域接收拖拽、双击与键盘调宽手势；其余分隔留白不拦截两侧页面的滚动或边缘手势。
+ * 分栏比例只在测量阶段与事件回调中读取，拖拽全过程保持零组合重组。
  */
 @Composable
 fun ResizableSplitLayout(
@@ -74,6 +76,7 @@ fun ResizableSplitLayout(
     minSourceWidth: Dp,
     minDetailWidth: Dp,
     modifier: Modifier = Modifier,
+    expectedWidth: Dp = Dp.Unspecified,
     onDividerFocusChanged: (Boolean) -> Unit = {},
     source: @Composable () -> Unit,
     detail: @Composable () -> Unit,
@@ -89,32 +92,52 @@ fun ResizableSplitLayout(
     }
     val divider = with(density) { SplitPaneDividerWidth.roundToPx() }.toFloat()
     val fallbackWidth = sourceMinimum + detailMinimum + divider
-    var measuredWidthPx by remember { mutableFloatStateOf(0f) }
-    val calculateHandleWidths = {
-        val totalWidth = if (measuredWidthPx > 0f) measuredWidthPx else fallbackWidth
-        calculateSplitWidths(
-            totalWidth = totalWidth,
-            dividerWidth = divider,
-            minSourceWidth = sourceMinimum,
-            minDetailWidth = detailMinimum,
-            fraction = state.fraction,
-        )
+    val hasExpectedWidth =
+        expectedWidth != Dp.Unspecified && expectedWidth.value.isFinite() && expectedWidth > 0.dp
+    val expectedWidthPx = if (hasExpectedWidth) {
+        with(density) { expectedWidth.roundToPx().toFloat() }
+    } else {
+        0f
     }
-
-    Layout(
-        modifier = modifier
+    var measuredWidthPx by remember { mutableFloatStateOf(0f) }
+    val totalWidthPx = when {
+        hasExpectedWidth -> expectedWidthPx
+        measuredWidthPx > 0f -> measuredWidthPx
+        else -> fallbackWidth
+    }
+    val calculateHandleWidths = remember(totalWidthPx, divider, sourceMinimum, detailMinimum, state) {
+        {
+            calculateSplitWidths(
+                totalWidth = totalWidthPx,
+                dividerWidth = divider,
+                minSourceWidth = sourceMinimum,
+                minDetailWidth = detailMinimum,
+                fraction = state.fraction,
+            )
+        }
+    }
+    val layoutModifier = if (hasExpectedWidth) {
+        modifier.fillMaxSize()
+    } else {
+        modifier
             .fillMaxSize()
             .onSizeChanged { size ->
                 val nextWidth = size.width.toFloat()
                 if (nextWidth > 0f && measuredWidthPx != nextWidth) {
                     measuredWidthPx = nextWidth
                 }
-            },
+            }
+    }
+
+    Layout(
+        modifier = layoutModifier,
         content = {
-            Box(Modifier.clipToBounds().testTag("split-source")) { source() }
-            Box(Modifier.clipToBounds().testTag("split-detail")) { detail() }
+            Box(Modifier.clipToBounds().testTag("split-source"), propagateMinConstraints = true) { source() }
+            Box(Modifier.clipToBounds().testTag("split-detail"), propagateMinConstraints = true) { detail() }
             SplitPaneHandle(
                 state = state,
+                totalWidthPx = totalWidthPx,
+                dividerWidthPx = divider,
                 widths = calculateHandleWidths,
                 minSourceWidth = sourceMinimum,
                 minDetailWidth = detailMinimum,
@@ -133,7 +156,7 @@ fun ResizableSplitLayout(
         } else {
             layoutConstraints.constrainHeight(48.dp.roundToPx())
         }
-        // 在测量阶段读取比例，避免每次拖拽指针移动都引起两侧页面内容重组。
+        // 仅在测量阶段读取比例状态，避免拖拽指针移动触发任何组合作用域重组。
         val widths = calculateSplitWidths(
             totalWidth = width.toFloat(),
             dividerWidth = divider,
@@ -166,6 +189,8 @@ fun ResizableSplitLayout(
 @Composable
 private fun SplitPaneHandle(
     state: SplitPaneState,
+    totalWidthPx: Float,
+    dividerWidthPx: Float,
     widths: () -> SplitWidths,
     minSourceWidth: Float,
     minDetailWidth: Float,
@@ -180,7 +205,8 @@ private fun SplitPaneHandle(
     val isDragging by interactionSource.collectIsDraggedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val color by animateColorAsState(
+    // 推迟到绘制阶段读取颜色状态，避免悬停/聚焦渐变期间触发手柄重组。
+    val colorState = animateColorAsState(
         targetValue = if (isDragging || isHovered || isFocused) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -188,12 +214,14 @@ private fun SplitPaneHandle(
         },
         label = "split handle color",
     )
-    val currentWidths = widths()
-    val availableWidth = currentWidths.sourceWidth + currentWidths.detailWidth
-    val enabled = currentWidths.canSplit && availableWidth > minSourceWidth + minDetailWidth
+    // 可调范围仅取决于总宽度与最小宽度约束，完全不在组合阶段读取 state.fraction。
+    val clampedDivider = dividerWidthPx.coerceIn(0f, totalWidthPx.coerceAtLeast(0f))
+    val availableWidth = (totalWidthPx - clampedDivider).coerceAtLeast(0f)
+    val canSplit = availableWidth > 0f &&
+        availableWidth.toDouble() >= minSourceWidth.toDouble() + minDetailWidth.toDouble()
+    val enabled = canSplit && availableWidth > minSourceWidth + minDetailWidth
     val minimumFraction = if (enabled) minSourceWidth / availableWidth else 0f
     val maximumFraction = if (enabled) (availableWidth - minDetailWidth) / availableWidth else 1f
-    val currentFraction = if (availableWidth > 0f) currentWidths.sourceWidth / availableWidth else 0f
     val handleDescription = stringResource(RStrings.split_pane_resize_handle)
     val resetDescription = stringResource(RStrings.split_pane_reset)
     val keyboardStep = with(LocalDensity.current) { 24.dp.toPx() }
@@ -213,10 +241,16 @@ private fun SplitPaneHandle(
             .focusRequester(focusRequester)
             .onFocusChanged { onFocusChanged(it.isFocused) }
             .onKeyEvent { event ->
-                val handledKey = event.key in listOf(
-                    Key.DirectionLeft, Key.DirectionRight, Key.MoveHome, Key.MoveEnd,
-                    Key.Enter, Key.NumPadEnter,
-                )
+                val handledKey = when (event.key) {
+                    Key.DirectionLeft,
+                    Key.DirectionRight,
+                    Key.MoveHome,
+                    Key.MoveEnd,
+                    Key.Enter,
+                    Key.NumPadEnter -> true
+
+                    else -> false
+                }
                 if (!enabled || !handledKey) {
                     false
                 } else {
@@ -254,6 +288,10 @@ private fun SplitPaneHandle(
                 }
             }
             .semantics {
+                val measured = widths()
+                val currentAvailable = measured.sourceWidth + measured.detailWidth
+                val currentFraction =
+                    if (currentAvailable > 0f) measured.sourceWidth / currentAvailable else 0f
                 contentDescription = handleDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = currentFraction.coerceIn(minimumFraction, maximumFraction),
@@ -262,7 +300,9 @@ private fun SplitPaneHandle(
                 if (enabled) {
                     setProgress { requestedFraction ->
                         if (requestedFraction.isFinite()) {
-                            state.updateFraction(requestedFraction.coerceIn(minimumFraction, maximumFraction))
+                            state.updateFraction(
+                                requestedFraction.coerceIn(minimumFraction, maximumFraction)
+                            )
                             true
                         } else {
                             false
@@ -277,15 +317,22 @@ private fun SplitPaneHandle(
                 } else {
                     disabled()
                 }
+            }
+            .drawBehind {
+                val pillWidth = 4.dp.toPx()
+                val pillHeight = 40.dp.toPx()
+                val radius = pillWidth / 2f
+                drawRoundRect(
+                    color = colorState.value,
+                    topLeft = Offset(
+                        x = (size.width - pillWidth) / 2f,
+                        y = (size.height - pillHeight) / 2f,
+                    ),
+                    size = Size(pillWidth, pillHeight),
+                    cornerRadius = CornerRadius(radius, radius),
+                )
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier
-                .size(width = 4.dp, height = 40.dp)
-                .background(color, RoundedCornerShape(50)),
-        )
-    }
+    )
 }
 
 internal expect fun horizontalResizePointerIcon(): PointerIcon

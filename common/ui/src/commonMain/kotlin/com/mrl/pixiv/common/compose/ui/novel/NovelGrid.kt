@@ -39,7 +39,7 @@ fun NovelGrid(
     state: LazyGridState = rememberLazyGridState(),
     content: LazyGridScope.() -> Unit,
 ) {
-    val gap = IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width)
+    val gap = IllustGridSpacing.cardGap(currentPaneLayoutInfo())
     LazyVerticalGrid(
         columns = NovelGridCells,
         modifier = modifier,
