@@ -15,10 +15,13 @@ import com.mrl.pixiv.common.network.ImageClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.network.networkSettings
 import com.mrl.pixiv.common.network.withNetworkPreference
+import com.mrl.pixiv.common.repository.DownloadConcurrencyLimiter
+import com.mrl.pixiv.common.repository.DownloadProgressThrottle
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.util.generateFileName
 import com.mrl.pixiv.common.util.PictureType
+import com.mrl.pixiv.common.util.currentTimeMillis
 import com.mrl.pixiv.common.util.saveToAlbum
 import com.mrl.pixiv.common.util.toBitmap
 import com.shakster.gifkt.GifEncoder
@@ -26,12 +29,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.onDownload
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.contentLength
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.copyTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.asSink
@@ -64,30 +67,50 @@ class DownloadWorker(
         if (illustId == -1L || index == -1) return Result.failure()
         if (!DatabaseStartupGate.prepareInBackground()) return Result.retry()
 
-        var entity = downloadDao.getDownload(illustId, index) ?: return Result.failure()
-        entity = entity.copy(status = DownloadStatus.RUNNING.value, progress = 0f)
-        downloadDao.update(entity)
+        // 限制同时执行的 WorkManager 协程下载数量，避免批量任务或重启恢复时瞬间并发拉满堆内存触发 OOM。
+        return concurrencyLimiter.withDownloadPermit {
+            val initialEntity = downloadDao.getDownload(illustId, index) ?: return@withDownloadPermit Result.success()
+            if (initialEntity.status == DownloadStatus.SUCCESS.value) {
+                return@withDownloadPermit Result.success()
+            }
+            val entity = initialEntity.copy(status = DownloadStatus.RUNNING.value, progress = 0f)
+            downloadDao.update(entity)
 
-        recordCrashOperation("DownloadStarted")
-        return try {
-            withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
-                if (url.endsWith(".zip")) {
-                    handleUgoira(entity, url, illustId, subFolder)
-                } else {
-                    handleImage(entity, url, illustId, subFolder)
+            recordCrashOperation("DownloadStarted")
+            try {
+                withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
+                    if (url.endsWith(".zip")) {
+                        handleUgoira(entity, url, illustId, subFolder)
+                    } else {
+                        handleImage(entity, url, illustId, subFolder)
+                    }
+                }.also { recordCrashOperation("DownloadSucceeded") }
+            } catch (e: CancellationException) {
+                // WorkManager 因网络约束变化、10 分钟时间窗或系统回收暂停任务时，恢复为等待态并向上抛出取消异常以允许自动续传。
+                withContext(NonCancellable) {
+                    downloadDao.updateActiveAttempt(
+                        illustId = illustId,
+                        index = index,
+                        createTime = entity.createTime,
+                        status = DownloadStatus.PENDING.value,
+                    )
                 }
-            }.also { recordCrashOperation("DownloadSucceeded") }
-        } catch (e: Exception) {
-            if (e !is CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 recordCrashOperation("DownloadFailed")
                 Logger.e(throwable = e, tag = "Download") { "Download failed" }
-            }
-            entity = entity.copy(status = DownloadStatus.FAILED.value)
-            downloadDao.update(entity)
-            if (runAttemptCount < 1) {
-                Result.retry()
-            } else {
-                Result.failure()
+                val nextStatus = if (runAttemptCount < 1) DownloadStatus.PENDING else DownloadStatus.FAILED
+                downloadDao.updateActiveAttempt(
+                    illustId = illustId,
+                    index = index,
+                    createTime = entity.createTime,
+                    status = nextStatus.value,
+                )
+                if (runAttemptCount < 1) {
+                    Result.retry()
+                } else {
+                    Result.failure()
+                }
             }
         }
     }
@@ -98,41 +121,43 @@ class DownloadWorker(
         illustId: Long,
         subFolder: String?
     ): Result {
-        val zipFile = File(applicationContext.cacheDir, "temp_${illustId}.zip")
+        val zipFile = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}.zip")
         downloadToFile(url, entity, zipFile)
         val metadata = PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
 
-        val unzipDir = File(applicationContext.cacheDir, "temp_${illustId}_unzip")
+        val unzipDir = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}_unzip")
         unzipDir.mkdirs()
-        val gifFile = File(applicationContext.cacheDir, "temp_${illustId}.gif")
+        val gifFile = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}.gif")
 
         try {
-            withContext(Dispatchers.IO) {
-                ZipFile(zipFile).use { zip ->
-                    val sink = gifFile.outputStream().asSink().buffered()
-                    val encoder = GifEncoder(sink)
+            concurrencyLimiter.withUgoiraTransformPermit {
+                withContext(Dispatchers.IO) {
+                    ZipFile(zipFile).use { zip ->
+                        val sink = gifFile.outputStream().asSink().buffered()
+                        val encoder = GifEncoder(sink)
 
-                    encoder.use { encoder ->
-                        metadata.frames.forEach { frame ->
-                            val entry = zip.getEntry(frame.file) ?: return@forEach
-                            val file = File(unzipDir, frame.file)
-                            if (!file.exists()) {
-                                zip.getInputStream(entry).use { input ->
-                                    FileOutputStream(file).use { output ->
-                                        input.copyTo(output)
+                        encoder.use { encoder ->
+                            metadata.frames.forEach { frame ->
+                                val entry = zip.getEntry(frame.file) ?: return@forEach
+                                val file = File(unzipDir, frame.file)
+                                if (!file.exists()) {
+                                    zip.getInputStream(entry).use { input ->
+                                        FileOutputStream(file).use { output ->
+                                            input.copyTo(output)
+                                        }
                                     }
                                 }
-                            }
 
-                            val bitmap = file.toBitmap()
-                            if (bitmap != null) {
-                                try {
-                                    encoder.writeFrame(bitmap, frame.delay.milliseconds)
-                                } finally {
-                                    bitmap.recycle()
+                                val bitmap = file.toBitmap()
+                                if (bitmap != null) {
+                                    try {
+                                        encoder.writeFrame(bitmap, frame.delay.milliseconds)
+                                    } finally {
+                                        bitmap.recycle()
+                                    }
                                 }
+                                file.delete()
                             }
-                            file.delete()
                         }
                     }
                 }
@@ -144,13 +169,15 @@ class DownloadWorker(
 
             if (gifPair != null) {
                 val [fileUri, filePath] = gifPair
-                val successEntity = entity.copy(
+                downloadDao.updateActiveAttempt(
+                    illustId = illustId,
+                    index = entity.index,
+                    createTime = entity.createTime,
                     status = DownloadStatus.SUCCESS.value,
                     progress = 1f,
                     filePath = filePath,
-                    fileUri = fileUri
+                    fileUri = fileUri,
                 )
-                downloadDao.update(successEntity)
                 return Result.success()
             } else {
                 throw Exception("Save GIF failed")
@@ -182,13 +209,15 @@ class DownloadWorker(
             val imagePair = saveToAlbum(imageFile, fileName, mimeType, subFolder)
             if (imagePair != null) {
                 val [fileUri, filePath] = imagePair
-                val successEntity = entity.copy(
+                downloadDao.updateActiveAttempt(
+                    illustId = illustId,
+                    index = entity.index,
+                    createTime = entity.createTime,
                     status = DownloadStatus.SUCCESS.value,
                     progress = 1f,
                     filePath = filePath,
-                    fileUri = fileUri
+                    fileUri = fileUri,
                 )
-                downloadDao.update(successEntity)
                 return Result.success()
             } else {
                 throw Exception("Save failed")
@@ -203,17 +232,16 @@ class DownloadWorker(
         entity: DownloadEntity,
         outputFile: File
     ): String {
-        var currentEntity = entity
+        val progressThrottle = DownloadProgressThrottle()
         val result = withTimeoutOrNull(60.seconds) {
             imageHttpClient.withClient { client ->
                 client.prepareGet(url) {
                     onDownload { bytesSentTotal, contentLength ->
                         if (contentLength != null && contentLength > 0) {
-                            val progress = bytesSentTotal.toFloat() / contentLength.toFloat()
-                            Logger.d(tag = "DownloadWorker") { "Downloading $bytesSentTotal/$contentLength: $progress" }
-                            if (progress != currentEntity.progress) {
-                                currentEntity = currentEntity.copy(progress = progress)
-                                downloadDao.update(currentEntity)
+                            val progress = (bytesSentTotal.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
+                            if (progressThrottle.shouldPublish(progress, currentTimeMillis())) {
+                                Logger.d(tag = "DownloadWorker") { "Downloading $bytesSentTotal/$contentLength: $progress" }
+                                downloadDao.updateProgress(entity.illustId, entity.index, progress)
                             }
                         }
                     }
@@ -232,9 +260,8 @@ class DownloadWorker(
                         response.bodyAsChannel().copyTo(channel)
                     }
 
-                    if (response.contentLength() == null || currentEntity.progress < 1f) {
-                        currentEntity = currentEntity.copy(progress = 1f)
-                        downloadDao.update(currentEntity)
+                    if (progressThrottle.shouldPublish(1f, currentTimeMillis())) {
+                        downloadDao.updateProgress(entity.illustId, entity.index, 1f)
                     }
 
                     mimeType
@@ -242,5 +269,9 @@ class DownloadWorker(
             }
         }
         return result ?: throw Exception("Timeout")
+    }
+
+    private companion object {
+        val concurrencyLimiter = DownloadConcurrencyLimiter()
     }
 }
