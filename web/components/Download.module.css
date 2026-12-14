@@ -92,6 +92,10 @@
   color: var(--ink-3);
   font-size: 14px;
 }
+/* 系统要求按「 · 」分段，每段一行，避免在词中间断行。 */
+.req span {
+  display: block;
+}
 
 /* 按钮纵向排列，并在各卡片间对齐（标题与系统要求的高度一致）。 */
 .actions {

@@ -231,35 +231,46 @@
   filter: blur(20px);
 }
 
-/* iPhone 样式边框 */
+/*
+ * iPhone 18 Pro Max 实机外框（980×2000，含灵动岛）盖在截图上方，
+ * 截图按外框屏幕区域 (50, 44)–(929, 1955) 定位，四边各多铺 2px 藏在边框下。
+ */
 .phone {
   position: relative;
-  padding: 2.4%;
-  border-radius: 15% / 7%;
-  background: linear-gradient(145deg, #3a3f4a, #0d1016 55%, #2a2f3a);
-  box-shadow: 0 40px 70px -30px rgba(30, 20, 80, 0.55), 0 12px 24px -16px rgba(15, 23, 42, 0.5),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+  isolation: isolate;
+  aspect-ratio: 980 / 2000;
+}
+/* 投影画在机身轮廓下方，不落在屏幕上 */
+.phone::before {
+  content: "";
+  position: absolute;
+  inset: 0.65% 1.84% 0.7% 1.94%;
+  z-index: -1;
+  border-radius: 17% / 8.1%;
+  box-shadow: 0 40px 70px -30px rgba(30, 20, 80, 0.55), 0 12px 24px -16px rgba(15, 23, 42, 0.5);
 }
 .screen {
-  position: relative;
+  position: absolute;
+  left: 4.898%;
+  top: 2.1%;
+  width: 90.204%;
+  height: 95.8%;
   overflow: hidden;
-  border-radius: 13% / 6.1%;
+  border-radius: 14.82% / 6.84%;
+  background: #000;
 }
 .screen img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
-/* 灵动岛（模拟器截图本身不包含） */
-.screen::after {
-  content: "";
+.device {
   position: absolute;
-  top: 1.15%;
-  left: 50%;
-  width: 28.6%;
-  height: 3.85%;
-  border-radius: 999px;
-  background: #000;
-  transform: translateX(-50%);
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .phone[data-role="side"] {
   z-index: 1;

@@ -2,6 +2,7 @@
 
 import Image, { type StaticImageData } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import iphoneFrame from "@/assets/frames/iphone-18-pro-max.png";
 import { Icon } from "./Icon";
 import styles from "./Showcase.module.css";
 
@@ -175,6 +176,10 @@ export function Showcase({
             />
           </figure>
         ))}
+        {/* iPhone 18 Pro Max 实机外框（含灵动岛），屏幕区域透明，盖在截图上方 */}
+        {variant === "phone" && (
+          <Image src={iphoneFrame} alt="" aria-hidden className={styles.device} sizes="(max-width: 980px) 300px, 380px" />
+        )}
       </div>
 
       {footer && <div className={styles.footer}>{footer}</div>}

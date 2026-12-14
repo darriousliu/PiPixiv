@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PiPixiv — Open-source, cross-platform Pixiv client",
-    "description": "PiPixiv is an open-source third-party Pixiv client written entirely in Compose Multiplatform, available for Android, iOS, Windows, macOS and Linux. Illustrations, ugoira, manga, novels and AI novel translation in one app.",
+    "description": "PiPixiv is an open-source third-party Pixiv client written entirely in Compose Multiplatform, available for Android, iOS, Windows, macOS and Linux. Illustrations, ugoira, manga and novels, plus AI manga and novel translation, in one app.",
     "ogTitle": "PiPixiv — Explore Pixiv on every screen",
     "keywords": [
       "PiPixiv",
@@ -13,6 +13,8 @@
       "illustrations",
       "manga",
       "novels",
+      "manga translation",
+      "novel translation",
       "open source"
     ]
   },
@@ -66,7 +68,7 @@
     "platformsLabel": "Supported platforms",
     "chips": {
       "ugoira": "Ugoira animations",
-      "translate": "AI novel translation",
+      "translate": "AI manga & novel translation",
       "accounts": "Instant account switching"
     },
     "downloadHint": "Android · iOS · Desktop"
@@ -81,9 +83,11 @@
         "Ugoira",
         "Rankings",
         "Latest works",
-        "History",
+        "AI manga translation",
+        "AI novel translation",
+        "Reading themes",
+        "Glossary",
         "Read later",
-        "AI translation",
         "Batch download",
         "Bookmark tags",
         "Comments"
@@ -94,11 +98,14 @@
         "Network check",
         "ECH",
         "HTTP / SOCKS proxy",
+        "LAN model discovery",
+        "AI usage stats",
         "Dark mode",
         "Liquid glass navigation",
         "Blocking",
         "Deep links",
         "Backup & restore",
+        "UI scaling",
         "Keyboard shortcuts",
         "Pagination"
       ]
@@ -110,7 +117,7 @@
       "Artworks, series and novels",
       "all in one app"
     ],
-    "lead": "From your home feed to the rankings, from ugoira to long-form novels, PiPixiv makes every part of browsing Pixiv quick and comfortable.",
+    "lead": "From your home feed to the rankings, from ugoira to long-form novels, PiPixiv makes every part of browsing Pixiv quick and comfortable. Manga and novels in a language you can't read? Let AI translate them.",
     "ranking": {
       "title": "Recommended, ranked, new",
       "body": "A personalised masonry feed on the home screen and latest works sorted by discovery, bookmarks and follows. Rankings cover daily, weekly, monthly, popular with men and women, original, rookie and AI-generated, including past dates.",
@@ -146,7 +153,7 @@
     },
     "ai": {
       "title": "AI novel translation",
-      "body": "Works with OpenAI, Claude, Gemini and compatible APIs, including services on your local network. Translations stream in, are cached locally and can be toggled with the original. Read-later items can be queued for translation.",
+      "body": "Works with OpenAI, Claude, Gemini and compatible APIs, and finds model servers on your local network automatically. Translations stream in and are cached locally, a glossary keeps names consistent, and read-later items can be queued for translation.",
       "translated": "Translation",
       "original": "Original",
       "badge": "Streaming",
@@ -166,11 +173,33 @@
         }
       ]
     },
+    "manga": {
+      "title": "AI manga translation",
+      "body": "Recognize speech bubbles on your device and translate them online, or let a vision model read the page directly. Translations sit on the bubbles, and a tap shows the original. Long strips are sliced automatically, and whole works can be batch-translated and exported.",
+      "views": [
+        "Overlay",
+        "Text list",
+        "Original"
+      ],
+      "badge": "Tap to peek",
+      "sourceLang": "ja",
+      "outputLang": "en",
+      "bubbles": [
+        {
+          "source": "今日も\nおつかれさま！",
+          "output": "Good work\ntoday!"
+        },
+        {
+          "source": "また\n明日ね",
+          "output": "See you\ntomorrow!"
+        }
+      ]
+    },
     "reader": {
       "title": "Immersive novel reader",
-      "body": "Adjust font size and line spacing, drag the scrollbar to jump around, and keep your place while changing the layout. Progress is saved automatically, series pick up where you left off, and bookmarks and TXT export are built in.",
+      "body": "Open a novel and the story comes first, full screen on wide displays. Switch between paper, sepia, sage and OLED themes, tune size, spacing, indent and justification, jump around with chapter and series contents, and let the next chapter preload as you near the end.",
+      "theme": "Theme",
       "fontSize": "Size",
-      "lineHeight": "Spacing",
       "progress": "Chapter 3 · read"
     },
     "accounts": {
@@ -179,7 +208,7 @@
     },
     "network": {
       "title": "Network check",
-      "body": "System proxy, direct connection or manual HTTP / SOCKS proxy, plus ECH on Android, iOS and desktop. A built-in check pinpoints what is blocking your connection.",
+      "body": "System proxy, direct connection, manual HTTP / SOCKS proxy or ECH, with ECH on by default for fresh installs in mainland China. A built-in check pinpoints what is blocking your connection.",
       "checks": [
         "DNS",
         "Pixiv API",
@@ -209,11 +238,12 @@
     },
     "data": {
       "title": "Your data, your control",
-      "body": "Browsing history stays on your device and can be searched, cleared or pruned automatically. Back up and restore app data, retry pending items after an upgrade, and read local logs anytime.",
+      "body": "Browsing history stays on your device and can be searched, cleared or pruned automatically. Back up and restore app data, and review or clear cached translations, glossaries and on-device AI usage stats in one place.",
       "pills": [
         "History",
         "Export backup",
-        "Data recovery"
+        "Translation cache",
+        "AI usage"
       ]
     }
   },
@@ -233,7 +263,7 @@
       },
       "novel": {
         "title": "Novel reader",
-        "body": "Cover, series, tags and caption at a glance, with translation, contents and bookmarks in the top bar."
+        "body": "The story starts right away, with paper themes, a floating toolbar and two-view contents for long reads."
       },
       "settings": {
         "title": "Liquid glass navigation",
@@ -241,7 +271,7 @@
       },
       "network": {
         "title": "Network settings",
-        "body": "Switch between system proxy, direct and manual proxy, and run the network check when something is off. Dark mode included."
+        "body": "Switch between system proxy, direct, manual proxy and ECH, and run the network check when something is off. Dark mode included."
       }
     },
     "highlights": [
@@ -254,7 +284,7 @@
   "bigScreen": {
     "eyebrow": "Big screen",
     "title": "Big screens get more than a bigger phone",
-    "lead": "From 600dp the app switches to a navigation rail, and from 840dp the feed and artwork details sit side by side with the full image. The desktop app also works from the keyboard.",
+    "lead": "From 600dp the app switches to a navigation rail, and from 840dp the feed and artwork details sit side by side with the full image. The desktop app also works from the keyboard, and the interface scales from 75% to 200%.",
     "tabsLabel": "Desktop interface",
     "tabs": {
       "search": {
@@ -266,12 +296,12 @@
         "body": "The full artwork on the left; artist, translated tags and related works on the right. Download, bookmark and share live in a floating pill."
       },
       "novel": {
-        "title": "List and reader side by side",
-        "body": "Novel rankings and the reader sit side by side, with translation, contents and bookmarks in the top bar."
+        "title": "Full-screen reading",
+        "body": "On wide screens the novel reader takes the whole window at a comfortable column width, with themes, layout and contents in a floating toolbar."
       },
-      "ai": {
+      "settings": {
         "title": "Two-pane settings",
-        "body": "Set the AI translation endpoint, model, timeout and concurrency right next to the settings list."
+        "body": "The new Novel Reader page sits next to the settings list, so you can tune paper themes, typography and the immersive status bar while watching the preview."
       }
     },
     "keysLabel": "Desktop shortcuts",
@@ -279,6 +309,7 @@
       "refresh": "Back to top / refresh",
       "scroll": "Scroll lists",
       "back": "Go back",
+      "zoom": "Scale interface",
       "theme": "Follows system theme"
     }
   },
@@ -310,14 +341,14 @@
       },
       "novel": {
         "caption": "Novel reader",
-        "alt": "A novel page in PiPixiv"
+        "alt": "The PiPixiv novel reader with the sepia theme"
       }
     },
     "desktop": {
       "search": "Search results for 風景 (landscape) in PiPixiv for desktop",
       "detail": "PiPixiv for desktop showing an artwork with artist details and related works",
-      "novel": "PiPixiv for desktop showing novel rankings next to the reader",
-      "ai": "AI translation settings in PiPixiv for desktop"
+      "novel": "The full-screen novel reader in PiPixiv for desktop",
+      "settings": "Settings in PiPixiv for desktop, with the settings list on the left and Novel Reader options with a sepia preview on the right"
     }
   },
   "download": {
@@ -329,11 +360,11 @@
     "changelog": "Changelog",
     "recommended": "For your device",
     "requirements": {
-      "android": "Android 8.0 or later",
+      "android": "Android 8.0 or later · arm64",
       "ios": "iOS 18 or later",
-      "windows": "x86_64",
-      "macos": "Apple Silicon",
-      "linux": "x86_64"
+      "windows": "Windows 10 or later · x86_64",
+      "macos": "macOS 12 or later · Apple Silicon",
+      "linux": "Ubuntu 22.04 or later · x86_64"
     },
     "actions": {
       "androidDefault": "Download APK",
@@ -392,7 +423,12 @@
       {
         "id": "network",
         "q": "I can't connect to Pixiv. What can I do?",
-        "a": "Under Settings → Network you can switch between system proxy, direct connection and a manual HTTP / SOCKS proxy, or set a custom App API proxy domain.\n\nSince 2.8.1, ECH works on Android, iOS and desktop. Two things skip ECH and fall back to a direct connection: the web sign-in page on every platform, and artwork downloads on iOS, which run in the system's background download service. If the web sign-in page won't load, sign in with a token or cookie instead.\n\nThe network check tests DNS, the Pixiv API, the website, login and image downloads one by one to find the problem."
+        "a": "Under Settings → Network you can switch between system proxy, direct connection, a manual HTTP / SOCKS proxy and ECH, or set a custom App API proxy domain.\n\nSince 2.8.1, ECH works on Android, iOS and desktop. Since 2.9.0, fresh installs in mainland China use ECH by default, and account sign-in and the default image hosts also go through ECH. Two things skip ECH and follow your system network instead: the web sign-in page on every platform, and artwork downloads on iOS, which run in the system's background download service. If the web sign-in page won't load, sign in with a token or cookie instead.\n\nThe network check tests DNS, the Pixiv API, the website, login and image downloads one by one to find the problem."
+      },
+      {
+        "id": "ai",
+        "q": "How do I use AI translation? Does it cost anything?",
+        "a": "PiPixiv doesn't provide a translation service. Connect your own model under Settings → AI Translation: OpenAI, Claude, Gemini or any compatible API works, and your provider bills you for usage.\n\nYou can also use a model gateway on your computer or local network, such as Ollama or LM Studio. The app scans your LAN for them, and for servers without authentication you just tick \"Allow empty API key\".\n\nManga translation works in two ways. Online image translation needs a vision model that accepts images. On-device recognition needs a recognition model, downloaded in AI Translation settings; the recognized text is then translated by any text model."
       },
       {
         "id": "feedback",

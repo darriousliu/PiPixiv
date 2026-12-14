@@ -12,7 +12,7 @@ import zhNovel from "@/assets/screenshots/zh/novel.jpg";
 import zhDesktopSearch from "@/assets/screenshots/zh/desktop-search.jpg";
 import zhDesktopDetail from "@/assets/screenshots/zh/desktop-detail.jpg";
 import zhDesktopNovel from "@/assets/screenshots/zh/desktop-novel.jpg";
-import zhDesktopAi from "@/assets/screenshots/zh/desktop-ai.jpg";
+import zhDesktopSettings from "@/assets/screenshots/zh/desktop-settings.jpg";
 
 import enSearch from "@/assets/screenshots/en/search.jpg";
 import enDetail from "@/assets/screenshots/en/detail.jpg";
@@ -23,7 +23,7 @@ import enNetwork from "@/assets/screenshots/en/network.jpg";
 import enDesktopSearch from "@/assets/screenshots/en/desktop-search.jpg";
 import enDesktopDetail from "@/assets/screenshots/en/desktop-detail.jpg";
 import enDesktopNovel from "@/assets/screenshots/en/desktop-novel.jpg";
-import enDesktopAi from "@/assets/screenshots/en/desktop-ai.jpg";
+import enDesktopSettings from "@/assets/screenshots/en/desktop-settings.jpg";
 
 import twSearch from "@/assets/screenshots/zh-TW/search.jpg";
 import twDetail from "@/assets/screenshots/zh-TW/detail.jpg";
@@ -34,7 +34,7 @@ import twNetwork from "@/assets/screenshots/zh-TW/network.jpg";
 import twDesktopSearch from "@/assets/screenshots/zh-TW/desktop-search.jpg";
 import twDesktopDetail from "@/assets/screenshots/zh-TW/desktop-detail.jpg";
 import twDesktopNovel from "@/assets/screenshots/zh-TW/desktop-novel.jpg";
-import twDesktopAi from "@/assets/screenshots/zh-TW/desktop-ai.jpg";
+import twDesktopSettings from "@/assets/screenshots/zh-TW/desktop-settings.jpg";
 
 import jaSearch from "@/assets/screenshots/ja/search.jpg";
 import jaDetail from "@/assets/screenshots/ja/detail.jpg";
@@ -45,7 +45,7 @@ import jaNetwork from "@/assets/screenshots/ja/network.jpg";
 import jaDesktopSearch from "@/assets/screenshots/ja/desktop-search.jpg";
 import jaDesktopDetail from "@/assets/screenshots/ja/desktop-detail.jpg";
 import jaDesktopNovel from "@/assets/screenshots/ja/desktop-novel.jpg";
-import jaDesktopAi from "@/assets/screenshots/ja/desktop-ai.jpg";
+import jaDesktopSettings from "@/assets/screenshots/ja/desktop-settings.jpg";
 
 // 分享卡片图，1200×630。
 import zhSocial from "@/assets/og/zh.jpg";
@@ -56,7 +56,7 @@ import jaSocial from "@/assets/og/ja.jpg";
 /** 对应文案中 `screens.phones` 的键。 */
 export type PhoneShotId = "search" | "detail" | "ranking" | "tags" | "settings" | "network" | "novel";
 /** 对应文案中 `bigScreen.tabs` / `screens.desktop` 的键。 */
-export type DesktopShotId = "search" | "detail" | "novel" | "ai";
+export type DesktopShotId = "search" | "detail" | "novel" | "settings";
 
 export interface ScreenshotSet {
   phones: Record<PhoneShotId, StaticImageData>;
@@ -79,7 +79,7 @@ const base: ScreenshotSet = {
     search: zhDesktopSearch,
     detail: zhDesktopDetail,
     novel: zhDesktopNovel,
-    ai: zhDesktopAi,
+    settings: zhDesktopSettings,
   },
 };
 
@@ -99,7 +99,7 @@ const overrides: Partial<Record<Locale, { phones?: Partial<ScreenshotSet["phones
       search: enDesktopSearch,
       detail: enDesktopDetail,
       novel: enDesktopNovel,
-      ai: enDesktopAi,
+      settings: enDesktopSettings,
     },
   },
   "zh-TW": {
@@ -115,7 +115,7 @@ const overrides: Partial<Record<Locale, { phones?: Partial<ScreenshotSet["phones
       search: twDesktopSearch,
       detail: twDesktopDetail,
       novel: twDesktopNovel,
-      ai: twDesktopAi,
+      settings: twDesktopSettings,
     },
   },
   ja: {
@@ -131,7 +131,7 @@ const overrides: Partial<Record<Locale, { phones?: Partial<ScreenshotSet["phones
       search: jaDesktopSearch,
       detail: jaDesktopDetail,
       novel: jaDesktopNovel,
-      ai: jaDesktopAi,
+      settings: jaDesktopSettings,
     },
   },
 };
