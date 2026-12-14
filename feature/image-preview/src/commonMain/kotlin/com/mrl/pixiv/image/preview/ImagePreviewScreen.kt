@@ -59,6 +59,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.github.panpf.zoomimage.CoilZoomAsyncImage
 import com.github.panpf.zoomimage.rememberCoilZoomState
@@ -112,6 +114,8 @@ import com.mrl.pixiv.strings.manga_no_text_detected
 import com.mrl.pixiv.strings.manga_translate_action
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
+import com.mrl.pixiv.strings.show_original_text
+import com.mrl.pixiv.strings.show_translated_text
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
@@ -446,6 +450,10 @@ private fun ArtworkMangaImagePreview(
             showOptionsSheet = true
             return
         }
+        // 用户主动触发单页翻译/重译时退出原图视图，确保译文完成后直接展示。
+        if (viewMode == MangaViewMode.ORIGINAL) {
+            viewMode = MangaViewMode.OVERLAY
+        }
         coordinator.translatePage(
             illustId = previewContext.illustId,
             pageIndex = currentArtworkPageIndex,
@@ -468,6 +476,12 @@ private fun ArtworkMangaImagePreview(
         }.orEmpty()
     }
     val overlayAvailableForCurrent = currentTranslated?.payload?.displayHint == MangaDisplayHint.OVERLAY
+    val isShowingTranslation = isShowingMangaTranslation(
+        isTranslated = currentTranslated != null,
+        viewMode = viewMode,
+        overlayAvailable = overlayAvailableForCurrent,
+        showListPanel = showListPanel,
+    )
     val hasBakeableBlocksForCurrent = remember(orderedCurrentBlocks) {
         orderedCurrentBlocks.any { it.rect?.isValid == true && it.translatedText.isNotBlank() }
     }
@@ -633,19 +647,21 @@ private fun ArtworkMangaImagePreview(
                         trailingActions = {
                             ImagePreviewMangaActions(
                                 pageState = currentPageState,
+                                isShowingTranslation = isShowingTranslation,
                                 showListPanel = showListPanel,
                                 onTranslateOrToggle = {
                                     when (currentPageState) {
                                         is MangaPageTranslationState.Translating -> Unit
                                         is MangaPageTranslationState.Translated -> {
-                                            viewMode = when {
-                                                viewMode == MangaViewMode.ORIGINAL && overlayAvailableForCurrent ->
-                                                    MangaViewMode.OVERLAY
-                                                viewMode == MangaViewMode.ORIGINAL -> {
-                                                    showListPanel = true
-                                                    MangaViewMode.LIST
-                                                }
-                                                else -> MangaViewMode.ORIGINAL
+                                            if (isShowingTranslation) {
+                                                viewMode = MangaViewMode.ORIGINAL
+                                                showListPanel = false
+                                            } else if (overlayAvailableForCurrent) {
+                                                viewMode = MangaViewMode.OVERLAY
+                                                showListPanel = false
+                                            } else {
+                                                viewMode = MangaViewMode.LIST
+                                                showListPanel = true
                                             }
                                         }
                                         is MangaPageTranslationState.Failed -> showOptionsSheet = true
@@ -760,9 +776,16 @@ private fun ArtworkMangaImagePreview(
                 canTranslatePage = currentPageState !is MangaPageTranslationState.Translating,
                 onSelectViewMode = { selected ->
                     viewMode = selected
-                    if (selected == MangaViewMode.LIST && currentTranslated != null) {
-                        showOptionsSheet = false
-                        showListPanel = true
+                    when (selected) {
+                        MangaViewMode.LIST -> {
+                            if (currentTranslated != null) {
+                                showOptionsSheet = false
+                                showListPanel = true
+                            }
+                        }
+                        MangaViewMode.OVERLAY, MangaViewMode.ORIGINAL -> {
+                            showListPanel = false
+                        }
                     }
                 },
                 onSelectReadingDirection = { direction ->
@@ -871,13 +894,26 @@ private fun ArtworkMangaImagePreview(
     }
 }
 
+/** 判断当前页是否处于可见的译文展示态（叠加层可见或译文列表面板已展开）。 */
+internal fun isShowingMangaTranslation(
+    isTranslated: Boolean,
+    viewMode: MangaViewMode,
+    overlayAvailable: Boolean,
+    showListPanel: Boolean,
+): Boolean = isTranslated && (
+    (viewMode == MangaViewMode.OVERLAY && overlayAvailable) ||
+        (viewMode == MangaViewMode.LIST && showListPanel)
+)
+
 @Composable
-private fun ImagePreviewMangaActions(
+internal fun ImagePreviewMangaActions(
     pageState: MangaPageTranslationState,
+    isShowingTranslation: Boolean,
     showListPanel: Boolean,
     onTranslateOrToggle: () -> Unit,
     onToggleListPanel: () -> Unit,
     onOpenOptions: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val neutralColors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -889,8 +925,16 @@ private fun ImagePreviewMangaActions(
     )
     val isTranslating = pageState is MangaPageTranslationState.Translating
     val isTranslated = pageState is MangaPageTranslationState.Translated
+    val translateContentDescription = stringResource(
+        when {
+            !isTranslated -> RStrings.manga_translate_action
+            isShowingTranslation -> RStrings.show_original_text
+            else -> RStrings.show_translated_text
+        }
+    )
 
     Row(
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -909,16 +953,17 @@ private fun ImagePreviewMangaActions(
 
         FilledTonalIconButton(
             onClick = onTranslateOrToggle,
+            modifier = Modifier.semantics { selected = isShowingTranslation },
             enabled = !isTranslating,
             shapes = IconButtonDefaults.shapes(),
-            colors = if (isTranslated) activeColors else neutralColors,
+            colors = if (isShowingTranslation) activeColors else neutralColors,
         ) {
             if (isTranslating) {
                 LoadingIndicator(modifier = Modifier.size(22.dp))
             } else {
                 Icon(
                     imageVector = Icons.Rounded.Translate,
-                    contentDescription = stringResource(RStrings.manga_translate_action),
+                    contentDescription = translateContentDescription,
                 )
             }
         }
@@ -937,7 +982,7 @@ private fun ImagePreviewMangaActions(
 }
 
 @Composable
-private fun ImagePreviewTopBar(
+internal fun ImagePreviewTopBar(
     currentPage: Int,
     pageCount: Int,
     onBack: () -> Unit,
