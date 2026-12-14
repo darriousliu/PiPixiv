@@ -114,6 +114,7 @@
 .body a {
   color: var(--brand-ink);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .body a:hover {
   text-decoration: underline;

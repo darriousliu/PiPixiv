@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { usePlatform, type Platform } from "@/lib/platform";
 import { AndroidIcon, AppleIcon, LinuxIcon, WindowsIcon } from "./BrandIcons";
 import styles from "./Download.module.css";
 
 export interface DownloadAction {
-  variant: "primary" | "soft" | "link";
+  variant: "primary" | "soft";
   label: string;
   href: string;
   size?: string;
@@ -16,6 +17,15 @@ export interface DownloadCard {
   title: string;
   requirement: string;
   actions: DownloadAction[];
+}
+
+export interface DownloadIosNote {
+  platformLabel: string;
+  copyLabel: string;
+  copiedLabel: string;
+  copyText: string;
+  helpLabel: string;
+  helpHref: string;
 }
 
 const LOGOS = {
@@ -33,9 +43,57 @@ function openTarget(href: string) {
   if (target instanceof HTMLDetailsElement) target.open = true;
 }
 
-/** 各平台的下载卡片；识别出访客的平台后高亮对应卡片。 */
-export function DownloadCards({ cards, recommendedLabel }: { cards: DownloadCard[]; recommendedLabel: string }) {
+/** 复制指定文本到剪贴板，在缺少 Clipboard API 时退回到临时文本域。 */
+async function copyToClipboard(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 某些受限上下文下退回到 execCommand。
+    }
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand("copy");
+  textarea.remove();
+  return ok;
+}
+
+/** 各平台的下载卡片；识别出访客的平台后高亮对应卡片，并在宽屏居底、窄屏紧跟 iOS 卡片展示软件源提示。 */
+export function DownloadCards({
+  cards,
+  recommendedLabel,
+  iosNote,
+}: {
+  cards: DownloadCard[];
+  recommendedLabel: string;
+  iosNote: DownloadIosNote;
+}) {
   const current = usePlatform();
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function handleCopy() {
+    const ok = await copyToClipboard(iosNote.copyText);
+    if (!ok) return;
+    setCopied(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setCopied(false);
+    }, 2000);
+  }
 
   return (
     <div className={styles.grid}>
@@ -57,31 +115,48 @@ export function DownloadCards({ cards, recommendedLabel }: { cards: DownloadCard
             <h3>{card.title}</h3>
             <p className={styles.req}>{card.requirement}</p>
             <div className={styles.actions}>
-              {card.actions.map((action) =>
-                action.variant === "link" ? (
-                  <a
-                    key={action.label}
-                    className={styles.link}
-                    href={action.href}
-                    onClick={() => openTarget(action.href)}
-                  >
-                    {action.label}
-                  </a>
-                ) : (
-                  <a
-                    key={action.label}
-                    className={`btn btn-block ${action.variant === "primary" ? "btn-primary" : "btn-soft"}`}
-                    href={action.href}
-                  >
-                    <span>{action.label}</span>
-                    {action.size && <small>{action.size}</small>}
-                  </a>
-                ),
-              )}
+              {card.actions.map((action) => (
+                <a
+                  key={action.label}
+                  className={`btn btn-block ${action.variant === "primary" ? "btn-primary" : "btn-soft"}`}
+                  href={action.href}
+                >
+                  <span>{action.label}</span>
+                  {action.size && <small>{action.size}</small>}
+                </a>
+              ))}
             </div>
           </article>
         );
       })}
+
+      <div className={styles.footnote} data-recommended={current === "ios" || undefined} data-reveal>
+        <div className={styles.note}>
+          <span className={styles.notePlatform}>
+            <AppleIcon className={styles.noteIcon} />
+            <b>{iosNote.platformLabel}</b>
+          </span>
+          <span className={`${styles.dot} ${styles.noteLeadDot}`} aria-hidden="true" />
+          <span className={styles.noteActions}>
+            <button
+              type="button"
+              className={styles.noteAction}
+              data-copied={copied || undefined}
+              onClick={() => void handleCopy()}
+            >
+              {copied ? iosNote.copiedLabel : iosNote.copyLabel}
+            </button>
+            <span className={styles.dot} aria-hidden="true" />
+            <a
+              className={styles.noteAction}
+              href={iosNote.helpHref}
+              onClick={() => openTarget(iosNote.helpHref)}
+            >
+              {iosNote.helpLabel}
+            </a>
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

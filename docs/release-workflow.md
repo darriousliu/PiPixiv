@@ -49,6 +49,15 @@
 
 - 按历史 GitHub Release 格式整理中英双语的新功能、问题修复、Issue 处理情况、下载表及完整变更链接，内容以自上一正式版本以来的实际变更为准。
 - 正文只在中文与英文之间保留一条 `---` 分隔线，两处下载小节及完整变更链接前用空行分组。
+- 中英两处下载表下方的 iOS 侧载说明均须附上 SideStore / LiveContainer / AltStore 软件源链接（均使用 `https://` 链接，确保 GitHub 与 Telegram 公告正常渲染）：
+  - 中文：
+    ```markdown
+    > iOS IPA 安装前需自行签名，可使用 SideStore、LiveContainer、AltStore 或 Sideloadly；推荐添加软件源实现自动更新：[官网动态源](https://pipixiv.com/apps.json) / [GitHub 静态源](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。
+    ```
+  - 英文：
+    ```markdown
+    > The iOS IPA must be signed before installing. You can use SideStore, LiveContainer, AltStore, or Sideloadly, or add the app source for automatic updates: [Website source](https://pipixiv.com/apps.json) / [GitHub mirror](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json).
+    ```
 - `.github/workflows/release.yml` 同时响应 `master` 和 `v*` 标签推送，须根据版本标签和发布提交 SHA 识别正式标签构建；只有标签构建会汇总 Release 附件。
 
 ## 7. 等待流水线汇总并正式发布
@@ -67,6 +76,10 @@
 ## 8. 发布后核对与清理
 
 - 核对公开 Release 的正文、附件和最新稳定版状态。
+- 核对 iOS 侧载软件源更新：
+  - 等待 `.github/workflows/update-ios-source.yml` 运行完成，确认 `master` 上的 `apps.json` 已自动更新到本次版本（含版本号、构建号、IPA 大小与 SHA-256），且未触发不必要的全平台构建；
+  - 分别验证 `https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json` 与 `https://pipixiv.com/apps.json`（官网缓存最多约 15 分钟刷新）中 `apps[0].versions[0]` 已指向新版本；
+  - 若需手动重新同步，可触发 `Update iOS Sideload Source` 工作流或本地执行 `python3 scripts/generate_altstore_source.py`。
 - 确认 README 徽章显示新版本号及 `master` 上的 Kotlin、Compose Multiplatform 版本（shields.io 有缓存，可稍后复核；F-Droid 徽章随 F-Droid 收录进度更新，可能滞后）。
 - 清理本次临时发布分支，保留正式标签及 `master` / `develop` 的合并记录。
 - 构建或发布失败时保留草稿和发布分支，处理问题后继续，不将未完成的发布报告为已完成。

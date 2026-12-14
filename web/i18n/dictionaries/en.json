@@ -338,7 +338,10 @@
     "actions": {
       "androidDefault": "Download APK",
       "ios": "Download IPA",
-      "iosHelp": "How to install the IPA?",
+      "iosSideStore": "Add to SideStore",
+      "iosCopySource": "Copy source URL",
+      "iosSourceCopied": "Source URL copied",
+      "iosHelp": "How to install & update?",
       "windows": "Download MSI",
       "macos": "Download DMG",
       "linux": "Download AppImage",
@@ -383,8 +386,8 @@
       },
       {
         "id": "ios",
-        "q": "How do I install the iOS app?",
-        "a": "Releases include an IPA file, which you install with a sideloading tool such as AltStore or SideStore. iOS 18 or later is required."
+        "q": "How do I install and update the iOS app?",
+        "a": "iOS 18 or later is required. The easiest way to install and receive updates automatically in SideStore, LiveContainer, or AltStore is to add the official app source:\n\n1. SideStore: tap \"Add to SideStore\" above, or open Sources → + and paste [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json).\n2. LiveContainer: open the Sources tab → + and paste the same source URL to install and update PiPixiv.\n3. GitHub mirror: if you prefer a static GitHub feed, use [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json).\n\nYou can also download the unsigned IPA directly and sideload it manually with AltStore, SideStore, LiveContainer, or Sideloadly."
       },
       {
         "id": "network",

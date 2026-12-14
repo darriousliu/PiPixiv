@@ -134,7 +134,7 @@
 | 平台 | 系统要求 | 安装包 |
 | --- | --- | --- |
 | Android | Android 8.0 及以上 | APK（Default / FOSS），也可从 [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) 安装 |
-| iOS | iOS 18 及以上 | 未签名 IPA，需自行签名后安装 |
+| iOS | iOS 18 及以上 | 未签名 IPA，支持通过 SideStore / LiveContainer / AltStore 软件源安装与自动更新，或自行签名安装 |
 | Windows | Windows 10 及以上，x86_64 | MSI |
 | macOS | macOS 12 及以上，Apple Silicon（arm64） | DMG |
 | Linux | Ubuntu 22.04 / Debian 12 及以上或同期发行版，x86_64 | AppImage / deb |
@@ -143,6 +143,13 @@ Android 提供两个版本：
 
 - **Default**：集成 Firebase 和 Sentry，用于崩溃上报和匿名使用统计，匿名统计可在设置中关闭。
 - **FOSS**：不包含任何统计和崩溃上报依赖。F-Droid 上架的是这个版本。
+
+iOS 推荐直接添加软件源，后续有新版本时可在 SideStore、LiveContainer 或 AltStore 中直接更新，无需每次手动下载 IPA：
+
+- **官网动态源（推荐）**：`https://pipixiv.com/apps.json`
+- **GitHub 静态源（备用）**：`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+在 **SideStore** / **AltStore** 或 **LiveContainer** 的「Sources」页点击右上角 `+`，粘贴任一源地址即可添加；iPhone / iPad 也可前往 [官网下载区](https://pipixiv.com/zh#download) 一键添加到 SideStore。
 
 版本更新会同步发布到 Telegram 频道 [@PiPixivChannel](https://t.me/PiPixivChannel)。
 

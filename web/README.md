@@ -32,12 +32,14 @@ npm run typecheck
 
 ```
 app/[locale]/        根布局与首页（每种语言一个静态页面）
+app/apps.json/       SideStore / LiveContainer / AltStore 动态软件源 JSON
 app/sitemap.ts       sitemap.xml，含多语言 alternates
 app/robots.ts        robots.txt
 proxy.ts             访问 / 时按 Cookie 或 Accept-Language 跳转到对应语言
 components/          页面区块，样式为同名 *.module.css
 i18n/                语言配置与文案（dictionaries/*.json）
 lib/github.ts        GitHub Release / 统计数据（服务端缓存）
+lib/altstore.ts      iOS 侧载软件源生成与回退逻辑（服务端缓存）
 lib/screenshots.ts   各语言的截图清单
 assets/screenshots/  截图（按语言分目录）
 assets/fonts/        自托管字体

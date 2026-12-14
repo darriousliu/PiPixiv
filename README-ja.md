@@ -134,7 +134,7 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |
 | Android | Android 8.0 以降 | APK（Default / FOSS）。[F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) からもインストールできます |
-| iOS | iOS 18 以降 | 未署名の IPA。インストール前に各自で署名が必要です |
+| iOS | iOS 18 以降 | 未署名の IPA。SideStore / LiveContainer / AltStore のソースからインストール・自動更新するか、手動で署名してインストール |
 | Windows | Windows 10 以降、x86_64 | MSI |
 | macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
 | Linux | Ubuntu 22.04 / Debian 12 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
@@ -143,6 +143,13 @@ Android 版は 2 種類あります。
 
 - **Default** は Firebase と Sentry を使ってクラッシュを報告し、匿名の利用統計を収集します。匿名の利用統計は設定で無効にできます。
 - **FOSS** には利用統計やクラッシュ報告のライブラリを含みません。F-Droid ではこちらを配布しています。
+
+iOS では公式ソースを追加しておくと、SideStore・LiveContainer・AltStore から IPA を手動ダウンロードせずに直接更新できます。
+
+- **公式サイトの動的ソース（推奨）**：`https://pipixiv.com/apps.json`
+- **GitHub の静的ソース（ミラー）**：`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+**SideStore**・**AltStore**・**LiveContainer** の Sources タブで右上の `+` をタップし、いずれかの URL を貼り付けて追加してください。iPhone / iPad からは [公式サイトのダウンロード欄](https://pipixiv.com/ja#download) にあるボタンからワンタップで SideStore に追加することもできます。
 
 リリース情報は Telegram チャンネル [@PiPixivChannel](https://t.me/PiPixivChannel) でもお知らせしています。
 

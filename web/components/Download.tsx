@@ -38,7 +38,7 @@ export function Download({
       requirement: dict.requirements.ios,
       actions: [
         { variant: "primary", label: dict.actions.ios, ...asset("ios") },
-        { variant: "link", label: dict.actions.iosHelp, href: "#faq-ios" },
+        { variant: "soft", label: dict.actions.iosSideStore, href: siteConfig.links.sideStoreSource },
       ],
     },
     {
@@ -98,7 +98,18 @@ export function Download({
           </p>
         </header>
 
-        <DownloadCards cards={cards} recommendedLabel={dict.recommended} />
+        <DownloadCards
+          cards={cards}
+          recommendedLabel={dict.recommended}
+          iosNote={{
+            platformLabel: platforms.ios,
+            copyLabel: dict.actions.iosCopySource,
+            copiedLabel: dict.actions.iosSourceCopied,
+            copyText: siteConfig.links.iosSource,
+            helpLabel: dict.actions.iosHelp,
+            helpHref: "#faq-ios",
+          }}
+        />
       </div>
     </section>
   );

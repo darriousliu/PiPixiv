@@ -134,7 +134,7 @@ Current source version: **2.8.4**. Installers for every platform are on [GitHub 
 | Platform | Requirement | Package |
 | --- | --- | --- |
 | Android | Android 8.0 or later | APK (Default / FOSS), also on [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) |
-| iOS | iOS 18 or later | Unsigned IPA; sign it yourself before installing |
+| iOS | iOS 18 or later | Unsigned IPA; install & auto-update via SideStore / LiveContainer / AltStore source, or sign manually |
 | Windows | Windows 10 or later, x86_64 | MSI |
 | macOS | macOS 12 or later, Apple Silicon (arm64) | DMG |
 | Linux | Ubuntu 22.04 / Debian 12 or later (or an equivalent distro), x86_64 | AppImage / deb |
@@ -143,6 +143,13 @@ Android comes in two variants:
 
 - **Default** includes Firebase and Sentry for crash reporting and anonymous usage statistics. Anonymous statistics can be turned off in Settings.
 - **FOSS** contains no analytics or crash-reporting dependencies. This is the variant published on F-Droid.
+
+For iOS, add the official app source to install and update PiPixiv directly in SideStore, LiveContainer, or AltStore without manually downloading IPAs:
+
+- **Website dynamic source (recommended)**: `https://pipixiv.com/apps.json`
+- **GitHub static source (mirror)**: `https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+Open the **Sources** tab in **SideStore**, **AltStore**, or **LiveContainer**, tap `+`, and paste either URL. On iPhone or iPad, you can also use the one-tap **Add to SideStore** button on the [website download section](https://pipixiv.com/en#download).
 
 Release announcements are posted to the Telegram channel [@PiPixivChannel](https://t.me/PiPixivChannel).
 
