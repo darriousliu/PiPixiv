@@ -1,5 +1,7 @@
 package com.mrl.pixiv.buildsrc
 
+import org.gradle.testkit.runner.GradleRunner
+import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -167,6 +169,155 @@ class DesktopProguardBytecodeVerificationTest {
         assertContentEquals(before, jar.readBytes())
     }
 
+    @Test
+    fun `顶层高版本类文件必须触发校验失败且不修改 JAR，Multi-Release 索引按目标版本解析`() {
+        val currentFeature = Runtime.version().feature()
+        val nextFeature = currentFeature + 1
+        val nextClassFileMajorVersion = 44 + nextFeature
+
+        val unsupportedJar = createJar(
+            mapOf(
+                "Normal.class" to generateSimpleClass("Normal", "java/lang/Object"),
+                "FutureTopLevel.class" to generateSimpleClass(
+                    internalName = "FutureTopLevel",
+                    superName = "java/lang/Object",
+                    classFileMajorVersion = nextClassFileMajorVersion,
+                ),
+            ),
+        )
+        val before = unsupportedJar.readBytes()
+
+        val report = runForkedBytecodeVerification(unsupportedJar)
+        assertEquals(currentFeature, report.runtimeFeatureVersion)
+        assertEquals(1, report.verifiedClassCount)
+        assertEquals(0, report.skippedLinkageCount)
+        assertEquals(1, report.failures.size)
+        assertEquals("FutureTopLevel.class", report.failures.single().entryPath)
+        assertEquals(UnsupportedClassVersionError::class.java.name, report.failures.single().errorType)
+
+        val error = assertFailsWith<IllegalStateException> {
+            verifyAndRepairDesktopProguardJar(unsupportedJar)
+        }
+        assertTrue(error.message.orEmpty().contains("FutureTopLevel"), error.message)
+        assertTrue(error.message.orEmpty().contains("UnsupportedClassVersionError"), error.message)
+        assertContentEquals(before, unsupportedJar.readBytes())
+
+        // Multi-Release JAR 中面向更高 JVM 版本的条目在当前版本下应合法跳过，同时索引与层级解析须遵循传入的目标版本号。
+        val mrJar = createJar(
+            mapOf(
+                "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\r\nMulti-Release: true\r\n\r\n".toByteArray(),
+                "demo/ExtraBase.class" to generateSimpleClass("demo/ExtraBase", "java/lang/Object"),
+                "demo/Sample.class" to generateSimpleClass("demo/Sample", "java/lang/Object"),
+                "META-INF/versions/$nextFeature/demo/Sample.class" to generateSimpleClass(
+                    internalName = "demo/Sample",
+                    superName = "demo/ExtraBase",
+                    classFileMajorVersion = nextClassFileMajorVersion,
+                ),
+            ),
+        )
+
+        val mrResult = verifyAndRepairDesktopProguardJar(mrJar)
+        assertEquals(2, mrResult.verifiedClassCount)
+        assertEquals(0, mrResult.skippedLinkageCount)
+        assertEquals(emptyList(), mrResult.repairedEntries)
+
+        assertEquals(
+            "demo/Sample.class",
+            buildLoadableEntryIndex(mrJar, targetJavaFeatureVersion = currentFeature)["demo/Sample"],
+        )
+        assertEquals(
+            "META-INF/versions/$nextFeature/demo/Sample.class",
+            buildLoadableEntryIndex(mrJar, targetJavaFeatureVersion = nextFeature)["demo/Sample"],
+        )
+        ZipFile(mrJar).use { zip ->
+            val currentResolver = JarClassHierarchyResolver(zip, targetJavaFeatureVersion = currentFeature)
+            val nextResolver = JarClassHierarchyResolver(zip, targetJavaFeatureVersion = nextFeature)
+            assertEquals("java/lang/Object", currentResolver.getCommonSuperClass("demo/Sample", "demo/ExtraBase"))
+            assertEquals("demo/ExtraBase", nextResolver.getCommonSuperClass("demo/Sample", "demo/ExtraBase"))
+        }
+    }
+
+    @Test
+    fun `通过 JavaToolchainService 配置字节码校验并兼容 Configuration Cache`() {
+        val currentFeature = Runtime.version().feature()
+        val project = temporary.newFolder("bytecode-verify-toolchain-test")
+        File(project, "settings.gradle.kts").writeText("rootProject.name = \"bytecode-verify-test\"\n")
+        val classpathEntries = listOf(
+            DesktopProguardBytecodeVerificationResult::class.java,
+            DesktopProguardBytecodeVerifierMain::class.java,
+            ClassReader::class.java,
+        )
+            .map { File(it.protectionDomain.codeSource.location.toURI()).absolutePath }
+            .distinct()
+            .joinToString(", ") { path ->
+                "\"${path.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+            }
+        val sampleClassBytes = generateSimpleClass("ToolchainSample", "java/lang/Object")
+        val sampleClassHex = sampleClassBytes.joinToString("") { "%02x".format(it) }
+
+        File(project, "build.gradle.kts").writeText(
+            """
+            import com.mrl.pixiv.buildsrc.configureDesktopProguardBytecodeVerification
+            import java.util.zip.ZipEntry
+            import java.util.zip.ZipOutputStream
+
+            buildscript {
+                dependencies {
+                    classpath(files($classpathEntries))
+                }
+            }
+
+            plugins {
+                java
+            }
+
+            java {
+                toolchain {
+                    languageVersion.set(JavaLanguageVersion.of($currentFeature))
+                }
+            }
+
+            abstract class FakeProguard : DefaultTask() {
+                @get:OutputFile abstract val jar: RegularFileProperty
+                @TaskAction fun generate() {
+                    val hex = "$sampleClassHex"
+                    val bytes = ByteArray(hex.length / 2) { i ->
+                        hex.substring(i * 2, i * 2 + 2).toInt(16).toByte()
+                    }
+                    jar.get().asFile.parentFile.mkdirs()
+                    ZipOutputStream(jar.get().asFile.outputStream()).use { zip ->
+                        zip.putNextEntry(ZipEntry("ToolchainSample.class"))
+                        zip.write(bytes)
+                        zip.closeEntry()
+                    }
+                }
+            }
+
+            val outputJar = layout.buildDirectory.file("proguard/application.jar")
+            val producer = tasks.register<FakeProguard>("fakeProguard") {
+                jar.set(outputJar)
+            }
+            configureDesktopProguardBytecodeVerification(producer, outputJar)
+            """.trimIndent(),
+        )
+
+        fun build() = GradleRunner.create()
+            .withProjectDir(project)
+            .withArguments("fakeProguard", "--configuration-cache", "--stacktrace", "--console=plain")
+            .build()
+
+        val first = build()
+        assertEquals(TaskOutcome.SUCCESS, first.task(":fakeProguard")!!.outcome)
+        assertTrue(
+            first.output.contains("Desktop ProGuard bytecode verification (JDK $currentFeature) passed: 1 classes verified"),
+            first.output,
+        )
+
+        val second = build()
+        assertEquals(TaskOutcome.UP_TO_DATE, second.task(":fakeProguard")!!.outcome)
+        assertTrue(second.output.contains("Reusing configuration cache."), second.output)
+    }
+
     private fun createJar(entries: Map<String, ByteArray>): File = temporary.newFile().apply {
         ZipOutputStream(outputStream()).use { zip ->
             entries.forEach { (name, bytes) ->
@@ -177,7 +328,11 @@ class DesktopProguardBytecodeVerificationTest {
         }
     }
 
-    private fun generateSimpleClass(internalName: String, superName: String): ByteArray {
+    private fun generateSimpleClass(
+        internalName: String,
+        superName: String,
+        classFileMajorVersion: Int = Opcodes.V17,
+    ): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
         cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, internalName, null, superName, null)
         val init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
@@ -188,7 +343,12 @@ class DesktopProguardBytecodeVerificationTest {
         init.visitMaxs(0, 0)
         init.visitEnd()
         cw.visitEnd()
-        return cw.toByteArray()
+        return cw.toByteArray().also { bytes ->
+            if (classFileMajorVersion != Opcodes.V17) {
+                bytes[6] = ((classFileMajorVersion ushr 8) and 0xFF).toByte()
+                bytes[7] = (classFileMajorVersion and 0xFF).toByte()
+            }
+        }
     }
 
     private fun generateClinitBombClass(internalName: String): ByteArray {

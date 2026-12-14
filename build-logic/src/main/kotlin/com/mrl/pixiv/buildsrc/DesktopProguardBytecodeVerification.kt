@@ -4,8 +4,12 @@ import org.gradle.api.Action
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.file.RegularFile
+import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.gradle.jvm.toolchain.JavaLauncher
+import org.gradle.jvm.toolchain.JavaToolchainService
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
@@ -25,7 +29,8 @@ import java.util.jar.Manifest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
-private const val VERIFICATION_FORMAT_VERSION = 1
+private const val VERIFICATION_FORMAT_VERSION = 2
+private const val DEFAULT_TARGET_JAVA_VERSION = 25
 private const val MAX_REPAIR_PASSES = 3
 private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
 private const val CLONEABLE_INTERNAL_NAME = "java/lang/Cloneable"
@@ -45,29 +50,60 @@ private val VERIFY_LOCATION_REGEX = Regex("""Location:\s*(?:\|\s*)?([^\s(|]+)\("
 fun Project.configureDesktopProguardBytecodeVerification(
     proguardTask: TaskProvider<out Task>,
     outputJar: Provider<RegularFile>,
+    javaLauncher: Provider<JavaLauncher>? = resolveVerificationJavaLauncher(),
 ) {
+    val targetJavaVersion: Any = javaLauncher?.map { it.metadata.languageVersion.asInt() }
+        ?: Runtime.version().feature()
+
     proguardTask.configure {
         inputs.property("desktopProguardBytecodeVerificationVersion", VERIFICATION_FORMAT_VERSION)
+        inputs.property("desktopProguardBytecodeVerificationJavaVersion", targetJavaVersion)
         outputs.file(outputJar).withPropertyName("desktopProguardVerifiedJar")
-        doLast(VerifyAndRepairDesktopProguardJar(outputJar))
+        doLast(VerifyAndRepairDesktopProguardJar(outputJar, javaLauncher))
+    }
+}
+
+private fun Project.resolveVerificationJavaLauncher(): Provider<JavaLauncher>? {
+    val toolchainService = extensions.findByType(JavaToolchainService::class.java) ?: return null
+    val javaToolchain = extensions.findByType(JavaPluginExtension::class.java)?.toolchain
+    return toolchainService.launcherFor {
+        if (javaToolchain != null) {
+            // 优先跟随项目配置的 Java Toolchain（如 kotlin { jvmToolchain(25) }）；未显式指定时默认按目标 JDK 25 解析。
+            languageVersion.set(
+                javaToolchain.languageVersion.orElse(JavaLanguageVersion.of(DEFAULT_TARGET_JAVA_VERSION)),
+            )
+            vendor.set(javaToolchain.vendor)
+            implementation.set(javaToolchain.implementation)
+        } else {
+            languageVersion.set(JavaLanguageVersion.of(DEFAULT_TARGET_JAVA_VERSION))
+        }
     }
 }
 
 private class VerifyAndRepairDesktopProguardJar(
     private val outputJar: Provider<RegularFile>,
+    private val javaLauncher: Provider<JavaLauncher>?,
 ) : Action<Task>, Serializable {
     override fun execute(task: Task) {
-        val result = verifyAndRepairDesktopProguardJar(outputJar.get().asFile)
+        val launcher = javaLauncher?.get()
+        val executableFile = launcher?.executablePath?.asFile ?: defaultJavaExecutable()
+        val expectedJavaVersion = launcher?.metadata?.languageVersion?.asInt() ?: Runtime.version().feature()
+        val result = verifyAndRepairDesktopProguardJar(
+            outputJar = outputJar.get().asFile,
+            javaExecutable = executableFile,
+            targetJavaFeatureVersion = expectedJavaVersion,
+        )
         if (result.repairedEntries.isEmpty()) {
             task.logger.lifecycle(
-                "Desktop ProGuard bytecode verification passed: " +
+                "Desktop ProGuard bytecode verification (JDK $expectedJavaVersion) passed: " +
                     "${result.verifiedClassCount} classes verified " +
                     "(${result.skippedLinkageCount} skipped due to optional linkage)",
             )
         } else {
             task.logger.lifecycle(
-                "Desktop ProGuard bytecode verification repaired ${result.repairedEntries.size} class(es) " +
-                    "and re-verified ${result.verifiedClassCount} classes: " +
+                "Desktop ProGuard bytecode verification (JDK $expectedJavaVersion) repaired " +
+                    "${result.repairedEntries.size} class(es) and re-verified " +
+                    "${result.verifiedClassCount} classes: " +
                     result.repairedEntries.joinToString(", "),
             )
         }
@@ -94,27 +130,37 @@ internal data class BytecodeVerificationReport(
     val verifiedClassCount: Int,
     val skippedLinkageCount: Int,
     val failures: List<BytecodeVerificationFailure>,
+    val runtimeFeatureVersion: Int,
 )
 
 /**
  * 对指定 ProGuard 产物 JAR 执行全量 `-Xverify:all` 校验；
  * 若发现可修复的栈图帧校验失败，使用 ASM `COMPUTE_FRAMES` 仅重写受损类并再次全量复验，
- * 复验仍存在 `VerifyError`/`ClassFormatError` 时立即终止构建。
+ * 复验仍存在 `VerifyError`/`ClassFormatError`（含 `UnsupportedClassVersionError`）时立即终止构建。
  */
 internal fun verifyAndRepairDesktopProguardJar(
     outputJar: File,
     verifierClasspath: File = resolveVerifierClasspath(),
+    javaExecutable: File = defaultJavaExecutable(),
+    targetJavaFeatureVersion: Int? = null,
 ): DesktopProguardBytecodeVerificationResult {
     require(outputJar.isFile) { "缺少桌面端 ProGuard 输出 JAR：$outputJar" }
 
     val repairedEntries = LinkedHashSet<String>()
     val repairErrors = LinkedHashMap<String, String>()
-    var latestReport = runForkedBytecodeVerification(outputJar, verifierClasspath)
+    var latestReport = runForkedBytecodeVerification(outputJar, verifierClasspath, javaExecutable)
+    if (targetJavaFeatureVersion != null) {
+        check(latestReport.runtimeFeatureVersion == targetJavaFeatureVersion) {
+            "桌面端字节码校验子进程 JVM 主版本不匹配：期望 JDK $targetJavaFeatureVersion，实际 JDK ${latestReport.runtimeFeatureVersion}（$javaExecutable）"
+        }
+    }
+    val effectiveJavaVersion = targetJavaFeatureVersion ?: latestReport.runtimeFeatureVersion
 
     var pass = 0
     while (latestReport.failures.isNotEmpty() && pass < MAX_REPAIR_PASSES) {
-        val entryByInternalName = buildLoadableEntryIndex(outputJar)
+        val entryByInternalName = buildLoadableEntryIndex(outputJar, effectiveJavaVersion)
         val targets = latestReport.failures
+            .filter { failure -> isRepairableFailure(failure) }
             .map { failure -> resolveRepairTargetEntry(failure, entryByInternalName) }
             .distinct()
             .filter { it !in repairedEntries }
@@ -123,12 +169,17 @@ internal fun verifyAndRepairDesktopProguardJar(
             break
         }
 
-        val repairedInPass = repairClassEntriesStackMaps(outputJar, targets, repairErrors)
+        val repairedInPass = repairClassEntriesStackMaps(
+            outputJar = outputJar,
+            targetEntryPaths = targets,
+            repairErrors = repairErrors,
+            targetJavaFeatureVersion = effectiveJavaVersion,
+        )
         if (repairedInPass.isEmpty()) {
             break
         }
         repairedEntries.addAll(repairedInPass)
-        latestReport = runForkedBytecodeVerification(outputJar, verifierClasspath)
+        latestReport = runForkedBytecodeVerification(outputJar, verifierClasspath, javaExecutable)
         pass++
     }
 
@@ -158,13 +209,9 @@ internal fun verifyAndRepairDesktopProguardJar(
 internal fun runForkedBytecodeVerification(
     outputJar: File,
     verifierClasspath: File = resolveVerifierClasspath(),
+    javaExecutable: File = defaultJavaExecutable(),
 ): BytecodeVerificationReport {
-    val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
-    val javaExecutable = File(
-        System.getProperty("java.home"),
-        if (isWindows) "bin/java.exe" else "bin/java",
-    )
-    check(javaExecutable.isFile) { "未找到当前 JDK 可执行文件：$javaExecutable" }
+    check(javaExecutable.isFile) { "未找到字节码校验 JDK 可执行文件：$javaExecutable" }
 
     val processBuilder = ProcessBuilder(
         javaExecutable.absolutePath,
@@ -197,6 +244,7 @@ internal fun runForkedBytecodeVerification(
     var verifiedCount: Int? = null
     var skippedLinkageCount: Int? = null
     var reportedFailureCount: Int? = null
+    var runtimeFeatureVersion: Int? = null
     val stdoutLines = mutableListOf<String>()
 
     process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -216,10 +264,11 @@ internal fun runForkedBytecodeVerification(
 
                 line.startsWith(DesktopProguardBytecodeVerifierMain.SUMMARY_PREFIX) -> {
                     val parts = line.split('\t')
-                    if (parts.size >= 4) {
+                    if (parts.size >= 5) {
                         verifiedCount = parts[1].toIntOrNull()
                         skippedLinkageCount = parts[2].toIntOrNull()
                         reportedFailureCount = parts[3].toIntOrNull()
+                        runtimeFeatureVersion = parts[4].toIntOrNull()
                     }
                 }
 
@@ -232,7 +281,13 @@ internal fun runForkedBytecodeVerification(
     stderrThread.join()
     val stderrText = stderrBuffer.toString(Charsets.UTF_8).trim()
 
-    check(exitCode == 0 && verifiedCount != null && skippedLinkageCount != null && reportedFailureCount != null) {
+    check(
+        exitCode == 0 &&
+            verifiedCount != null &&
+            skippedLinkageCount != null &&
+            reportedFailureCount != null &&
+            runtimeFeatureVersion != null,
+    ) {
         buildString {
             append("桌面端字节码校验子进程异常退出（exitCode=$exitCode）")
             if (stderrText.isNotEmpty()) append("\nstderr:\n$stderrText")
@@ -247,6 +302,7 @@ internal fun runForkedBytecodeVerification(
         verifiedClassCount = verifiedCount,
         skippedLinkageCount = skippedLinkageCount,
         failures = failures,
+        runtimeFeatureVersion = runtimeFeatureVersion,
     )
 }
 
@@ -258,13 +314,17 @@ internal fun repairClassEntriesStackMaps(
     outputJar: File,
     targetEntryPaths: List<String>,
     repairErrors: MutableMap<String, String> = LinkedHashMap(),
+    targetJavaFeatureVersion: Int = Runtime.version().feature(),
 ): List<String> {
     if (targetEntryPaths.isEmpty()) return emptyList()
     assertUnsignedJar(outputJar)
 
     val rewrittenClasses = LinkedHashMap<String, ByteArray>()
     ZipFile(outputJar).use { zip ->
-        val hierarchyResolver = JarClassHierarchyResolver(zip)
+        val hierarchyResolver = JarClassHierarchyResolver(
+            zipFile = zip,
+            targetJavaFeatureVersion = targetJavaFeatureVersion,
+        )
         for (entryPath in targetEntryPaths) {
             val entry = zip.getEntry(entryPath)
             if (entry == null) {
@@ -331,6 +391,17 @@ internal fun extractLocationInternalName(message: String): String? {
     return qualifiedMethod.substring(0, dotIndex).replace('.', '/')
 }
 
+private fun isRepairableFailure(failure: BytecodeVerificationFailure): Boolean =
+    failure.errorType != UnsupportedClassVersionError::class.java.name
+
+private fun defaultJavaExecutable(): File {
+    val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+    return File(
+        System.getProperty("java.home"),
+        if (isWindows) "bin/java.exe" else "bin/java",
+    )
+}
+
 private fun resolveVerifierClasspath(): File =
     File(DesktopProguardBytecodeVerifierMain::class.java.protectionDomain.codeSource.location.toURI())
 
@@ -380,10 +451,12 @@ private fun replaceJarEntriesAtomically(
 }
 
 /**
- * 构建 JAR 内当前运行时可见类的 `internalName -> zipEntryPath` 索引（兼容 Multi-Release JAR）。
+ * 构建 JAR 内指定目标 JVM 主版本下可见类的 `internalName -> zipEntryPath` 索引（兼容 Multi-Release JAR）。
  */
-internal fun buildLoadableEntryIndex(jar: File): Map<String, String> {
-    val runtimeFeature = Runtime.version().feature()
+internal fun buildLoadableEntryIndex(
+    jar: File,
+    targetJavaFeatureVersion: Int = Runtime.version().feature(),
+): Map<String, String> {
     val result = HashMap<String, String>()
     val versions = HashMap<String, Int>()
     JarFile(jar, false).use { jarFile ->
@@ -392,7 +465,7 @@ internal fun buildLoadableEntryIndex(jar: File): Map<String, String> {
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
             if (entry.isDirectory || !entry.name.endsWith(CLASS_SUFFIX)) continue
-            val parsed = parseClassEntry(entry.name, isMultiRelease, runtimeFeature) ?: continue
+            val parsed = parseClassEntry(entry.name, isMultiRelease, targetJavaFeatureVersion) ?: continue
             val (internalName, entryVersion) = parsed
             val prevVersion = versions[internalName]
             if (prevVersion == null || entryVersion > prevVersion) {
@@ -440,6 +513,7 @@ private fun parseClassEntry(
 internal class JarClassHierarchyResolver(
     private val zipFile: ZipFile,
     private val platformClassLoader: ClassLoader = ClassLoader.getPlatformClassLoader(),
+    private val targetJavaFeatureVersion: Int = Runtime.version().feature(),
 ) {
     private data class ClassInfo(
         val isInterface: Boolean,
@@ -451,7 +525,6 @@ internal class JarClassHierarchyResolver(
     private val cache = HashMap<String, ClassInfo?>()
 
     init {
-        val runtimeFeature = Runtime.version().feature()
         val isMultiRelease = zipFile.getEntry(JarFile.MANIFEST_NAME)?.let { manifestEntry ->
             zipFile.getInputStream(manifestEntry).use { isMultiReleaseManifest(Manifest(it)) }
         } == true
@@ -462,7 +535,7 @@ internal class JarClassHierarchyResolver(
         while (entries.hasMoreElements()) {
             val entry = entries.nextElement()
             if (entry.isDirectory || !entry.name.endsWith(CLASS_SUFFIX)) continue
-            val parsed = parseClassEntry(entry.name, isMultiRelease, runtimeFeature) ?: continue
+            val parsed = parseClassEntry(entry.name, isMultiRelease, targetJavaFeatureVersion) ?: continue
             val (internalName, entryVersion) = parsed
             val prevVersion = versionsMap[internalName]
             if (prevVersion == null || entryVersion > prevVersion) {

@@ -149,7 +149,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: ./gradlew :build-logic:test :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
@@ -244,7 +244,7 @@ jobs:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_ORG: pipixiv
           SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
+        run: ./gradlew :build-logic:test :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Save desktop Sentry mapping
         if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
