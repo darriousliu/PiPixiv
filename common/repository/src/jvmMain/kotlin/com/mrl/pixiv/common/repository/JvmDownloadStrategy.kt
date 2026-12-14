@@ -5,10 +5,12 @@ import coil3.annotation.InternalCoilApi
 import coil3.util.MimeTypeMap
 import com.mrl.pixiv.common.analytics.recordCrashOperation
 import com.mrl.pixiv.common.coroutine.withIOContext
+import com.mrl.pixiv.common.data.ugoira.UgoiraMetadata
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
 import com.mrl.pixiv.common.network.ImageClient
+import com.mrl.pixiv.common.network.NetworkSettings
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.network.networkSettings
 import com.mrl.pixiv.common.network.withNetworkPreference
@@ -36,6 +38,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -47,7 +51,6 @@ import java.io.FileOutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipFile
 import javax.imageio.ImageIO
 import kotlin.time.Duration.Companion.milliseconds
@@ -59,35 +62,115 @@ class JvmDownloadStrategy(
     @ImageClient private val httpClient: RoutedHttpClient<HttpClient>
 ) : DownloadStrategy {
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val jobs = ConcurrentHashMap<String, Job>()
-    private val concurrencyLimiter = DownloadConcurrencyLimiter()
+    private data class ActiveJob(
+        val createTime: Long,
+        val job: Job,
+    )
 
-    override val downloadFolder = (FileKit.picturesDir / "PiPixiv").absolutePath()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val jobsLock = Any()
+    private val jobs = HashMap<String, ActiveJob>()
+    private val defaultDownloadFolder by lazy {
+        (FileKit.picturesDir / "PiPixiv").absolutePath()
+    }
+    private var downloadFolderOverride: String? = null
+    private var networkSettingsProvider: () -> NetworkSettings = {
+        requireUserPreferenceValue.networkSettings()
+    }
+    private var fileNameProvider: (DownloadEntity) -> String = { entity ->
+        generateFileName(
+            entity.illustId,
+            entity.title,
+            entity.userId,
+            entity.userName,
+            entity.index
+        )
+    }
+    private var ugoiraMetadataProvider: suspend (Long) -> UgoiraMetadata = { illustId ->
+        PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
+    }
+    private var concurrencyLimiter = DownloadConcurrencyLimiter()
+
+    internal constructor(
+        downloadDao: DownloadDao,
+        httpClient: RoutedHttpClient<HttpClient>,
+        downloadFolder: String,
+        networkSettingsProvider: () -> NetworkSettings = { requireUserPreferenceValue.networkSettings() },
+        fileNameProvider: (DownloadEntity) -> String = { entity ->
+            generateFileName(
+                entity.illustId,
+                entity.title,
+                entity.userId,
+                entity.userName,
+                entity.index
+            )
+        },
+        ugoiraMetadataProvider: suspend (Long) -> UgoiraMetadata = { illustId ->
+            PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
+        },
+        concurrencyLimiter: DownloadConcurrencyLimiter = DownloadConcurrencyLimiter(),
+    ) : this(downloadDao, httpClient) {
+        this.downloadFolderOverride = downloadFolder
+        this.networkSettingsProvider = networkSettingsProvider
+        this.fileNameProvider = fileNameProvider
+        this.ugoiraMetadataProvider = ugoiraMetadataProvider
+        this.concurrencyLimiter = concurrencyLimiter
+    }
+
+    override val downloadFolder: String
+        get() = downloadFolderOverride ?: defaultDownloadFolder
 
     override suspend fun enqueue(illustId: Long, index: Int, url: String, subFolder: String?) {
         val key = getKey(illustId, index)
+        val expectedCreateTime = downloadDao.getDownload(illustId, index)?.createTime ?: return
+        var previousJob: Job? = null
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val currentJob = coroutineContext[Job]
             try {
+                // 等待被替换的旧任务完全退出后再申请并发许可，避免占用并发名额或与新尝试交叉执行。
+                previousJob?.join()
                 concurrencyLimiter.withDownloadPermit {
-                    withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
-                        processDownload(illustId, index, url, subFolder)
-                    }
+                    processDownload(
+                        illustId = illustId,
+                        index = index,
+                        expectedCreateTime = expectedCreateTime,
+                        url = url,
+                        subFolder = subFolder,
+                    )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                coroutineContext.ensureActive()
                 recordCrashOperation("DownloadFailed")
                 Logger.e(throwable = e, tag = "Download") { "Download failed" }
-                updateStatus(illustId, index, DownloadStatus.FAILED)
+                downloadDao.updateActiveAttempt(
+                    illustId = illustId,
+                    index = index,
+                    createTime = expectedCreateTime,
+                    status = DownloadStatus.FAILED.value,
+                )
             } finally {
                 if (currentJob != null) {
-                    jobs.remove(key, currentJob)
+                    synchronized(jobsLock) {
+                        if (jobs[key]?.job === currentJob) {
+                            jobs.remove(key)
+                        }
+                    }
                 }
             }
         }
-        if (jobs.putIfAbsent(key, job) == null) {
+        var shouldStart = false
+        synchronized(jobsLock) {
+            val existing = jobs[key]
+            if (existing == null || existing.createTime <= expectedCreateTime) {
+                previousJob = existing?.job
+                jobs[key] = ActiveJob(expectedCreateTime, job)
+                shouldStart = true
+            }
+        }
+        if (shouldStart) {
+            previousJob?.cancel()
             job.start()
         } else {
             job.cancel()
@@ -97,35 +180,50 @@ class JvmDownloadStrategy(
     private suspend fun processDownload(
         illustId: Long,
         index: Int,
+        expectedCreateTime: Long,
         url: String,
         subFolder: String?
     ) {
-        var entity = downloadDao.getDownload(illustId, index) ?: return
-        recordCrashOperation("DownloadStarted")
-        entity = entity.copy(status = DownloadStatus.RUNNING.value, progress = 0f)
-        downloadDao.update(entity)
+        val entity = downloadDao.getDownload(illustId, index) ?: return
+        if (entity.createTime != expectedCreateTime) return
+        val updated = downloadDao.updateActiveAttempt(
+            illustId = entity.illustId,
+            index = entity.index,
+            createTime = expectedCreateTime,
+            status = DownloadStatus.RUNNING.value,
+            progress = 0f,
+        )
+        if (updated == 0) return
 
-        if (url.endsWith(".zip")) {
-            handleUgoira(entity, url, illustId, subFolder)
-        } else {
-            handleImage(entity, url, subFolder)
+        val runningEntity = entity.copy(
+            status = DownloadStatus.RUNNING.value,
+            progress = 0f,
+        )
+        recordCrashOperation("DownloadStarted")
+        val completed = withNetworkPreference(networkSettingsProvider) {
+            if (url.endsWith(".zip")) {
+                handleUgoira(runningEntity, url, illustId, subFolder)
+            } else {
+                handleImage(runningEntity, url, subFolder)
+            }
         }
-        recordCrashOperation("DownloadSucceeded")
+        if (completed) {
+            recordCrashOperation("DownloadSucceeded")
+        }
     }
 
-    private suspend fun handleImage(entity: DownloadEntity, url: String, subFolder: String?) = withIOContext {
+    private suspend fun handleImage(
+        entity: DownloadEntity,
+        url: String,
+        subFolder: String?
+    ): Boolean = withIOContext {
         val tempFile = File.createTempFile("download_${entity.illustId}_${entity.index}_", ".tmp")
         try {
             val mimeType = downloadToFile(url, entity, tempFile)
 
             val type = PictureType.fromMimeType(mimeType) ?: PictureType.JPG
-            val fileName = generateFileName(
-                entity.illustId,
-                entity.title,
-                entity.userId,
-                entity.userName,
-                entity.index
-            )
+            val fileName = fileNameProvider(entity)
+            currentCoroutineContext().ensureActive()
             val file = getFile(fileName, type, subFolder)
             Files.move(tempFile.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
@@ -137,7 +235,7 @@ class JvmDownloadStrategy(
                 progress = 1f,
                 filePath = file.absolutePath.replace("\\", "/"),
                 fileUri = "file:///${file.absolutePath.replace("\\", "/")}",
-            )
+            ) > 0
         } finally {
             tempFile.delete()
         }
@@ -148,36 +246,34 @@ class JvmDownloadStrategy(
         url: String,
         illustId: Long,
         subFolder: String?
-    ) = withIOContext {
+    ): Boolean = withIOContext {
         val tempZip = File.createTempFile("ugoira_${illustId}_${entity.index}_", ".zip")
+        var tempGif: File? = null
         try {
             downloadToFile(url, entity, tempZip)
-            val metadata = PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
+            val metadata = ugoiraMetadataProvider(illustId)
 
-            val fileName = generateFileName(
-                entity.illustId,
-                entity.title,
-                entity.userId,
-                entity.userName,
-                entity.index
-            )
-            val gifFile = getFile(fileName, PictureType.GIF, subFolder)
+            val fileName = fileNameProvider(entity)
+            val workingGif = File.createTempFile("ugoira_${illustId}_${entity.index}_", ".gif.tmp")
+            tempGif = workingGif
 
             concurrencyLimiter.withUgoiraTransformPermit {
                 ZipFile(tempZip).use { zip ->
-                    val sink = gifFile.outputStream().asSink().buffered()
-                    GifEncoder(sink).use { encoder ->
-                        metadata.frames.forEach { frame ->
-                            val entry = zip.getEntry(frame.file)
-                            if (entry != null) {
-                                zip.getInputStream(entry).use { input ->
-                                    val image = ImageIO.read(input)
-                                    if (image != null) {
-                                        val width = image.width
-                                        val height = image.height
-                                        val argb = IntArray(width * height)
-                                        image.getRGB(0, 0, width, height, argb, 0, width)
-                                        encoder.writeFrame(argb, width, height, frame.delay.milliseconds)
+                    workingGif.outputStream().use { output ->
+                        GifEncoder(output.asSink().buffered()).use { encoder ->
+                            metadata.frames.forEach { frame ->
+                                currentCoroutineContext().ensureActive()
+                                val entry = zip.getEntry(frame.file)
+                                if (entry != null) {
+                                    zip.getInputStream(entry).use { input ->
+                                        val image = ImageIO.read(input)
+                                        if (image != null) {
+                                            val width = image.width
+                                            val height = image.height
+                                            val argb = IntArray(width * height)
+                                            image.getRGB(0, 0, width, height, argb, 0, width)
+                                            encoder.writeFrame(argb, width, height, frame.delay.milliseconds)
+                                        }
                                     }
                                 }
                             }
@@ -185,6 +281,10 @@ class JvmDownloadStrategy(
                     }
                 }
             }
+
+            currentCoroutineContext().ensureActive()
+            val gifFile = getFile(fileName, PictureType.GIF, subFolder)
+            Files.move(workingGif.toPath(), gifFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
             downloadDao.updateActiveAttempt(
                 illustId = entity.illustId,
@@ -194,9 +294,10 @@ class JvmDownloadStrategy(
                 progress = 1f,
                 filePath = gifFile.absolutePath.replace("\\", "/"),
                 fileUri = "file:///${gifFile.absolutePath.replace("\\", "/")}",
-            )
+            ) > 0
         } finally {
             tempZip.delete()
+            tempGif?.delete()
         }
     }
 
@@ -208,10 +309,17 @@ class JvmDownloadStrategy(
         val progressThrottle = DownloadProgressThrottle()
         client.prepareGet(url) {
             onDownload { bytesSentTotal, contentLength ->
+                currentCoroutineContext().ensureActive()
                 if (contentLength != null && contentLength > 0) {
                     val progress = (bytesSentTotal.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
                     if (progressThrottle.shouldPublish(progress, currentTimeMillis())) {
-                        downloadDao.updateProgress(entity.illustId, entity.index, progress)
+                        downloadDao.updateActiveAttempt(
+                            illustId = entity.illustId,
+                            index = entity.index,
+                            createTime = entity.createTime,
+                            status = DownloadStatus.RUNNING.value,
+                            progress = progress,
+                        )
                     }
                 }
             }
@@ -229,30 +337,41 @@ class JvmDownloadStrategy(
                 response.bodyAsChannel().copyTo(channel)
             }
 
+            currentCoroutineContext().ensureActive()
             if (progressThrottle.shouldPublish(1f, currentTimeMillis())) {
-                downloadDao.updateProgress(entity.illustId, entity.index, 1f)
+                downloadDao.updateActiveAttempt(
+                    illustId = entity.illustId,
+                    index = entity.index,
+                    createTime = entity.createTime,
+                    status = DownloadStatus.RUNNING.value,
+                    progress = 1f,
+                )
             }
 
             mimeType
         }
     }
 
-    private suspend fun updateStatus(illustId: Long, index: Int, status: DownloadStatus) {
-        val entity = downloadDao.getDownload(illustId, index)
-        if (entity != null) {
-            downloadDao.update(entity.copy(status = status.value))
-        }
-    }
-
     override suspend fun cancel(illustId: Long, index: Int) {
         val key = getKey(illustId, index)
-        jobs[key]?.cancel()
-        updateStatus(illustId, index, DownloadStatus.FAILED)
+        val activeJob = synchronized(jobsLock) {
+            jobs.remove(key)
+        }
+        activeJob?.job?.cancel()
+        val entity = downloadDao.getDownload(illustId, index) ?: return
+        downloadDao.updateActiveAttempt(
+            illustId = illustId,
+            index = index,
+            createTime = entity.createTime,
+            status = DownloadStatus.FAILED.value,
+        )
     }
 
     override suspend fun cancelAll() {
-        jobs.values.forEach { it.cancel() }
-        jobs.clear()
+        val jobsToCancel = synchronized(jobsLock) {
+            jobs.values.map { it.job }.also { jobs.clear() }
+        }
+        jobsToCancel.forEach { it.cancel() }
     }
 
     override fun getDownloadState(illustId: Long, index: Int): Flow<DownloadState> {
