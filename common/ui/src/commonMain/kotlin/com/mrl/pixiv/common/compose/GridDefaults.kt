@@ -25,6 +25,10 @@ object IllustGridSpacing {
 
     fun cardGap(paneWidth: Dp): Dp = if (paneWidth >= 600.dp) 12.dp else 8.dp
 
+    /** 按窗格响应式断点获取卡片间距，避免拖拽分隔条时因连续像素宽度变化触发列表重组。 */
+    fun cardGap(paneInfo: PaneLayoutInfo): Dp =
+        if (paneInfo.sizeClass.isWidthAtLeastMedium) 12.dp else 8.dp
+
     fun edgePadding(paneInfo: PaneLayoutInfo): Dp =
         if (paneInfo.sizeClass.isWidthAtLeastMedium) 24.dp else 16.dp
 }
@@ -35,10 +39,10 @@ object CardListSpacing {
     @Composable
     fun edgePadding(): Dp = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
 
-    /** 条目之间的垂直间距，按所在窗格宽度取值。 */
+    /** 条目之间的垂直间距，按所在窗格响应式断点取值。 */
     @Composable
     fun itemArrangement(): Arrangement.Vertical =
-        Arrangement.spacedBy(IllustGridSpacing.cardGap(currentPaneLayoutInfo().size.width))
+        Arrangement.spacedBy(IllustGridSpacing.cardGap(currentPaneLayoutInfo()))
 }
 
 @Stable
@@ -72,7 +76,7 @@ object RecommendGridDefaults {
     ): StaggeredGridLayoutParams {
         val isPortrait = paneInfo.size.height >= paneInfo.size.width
         val spanCount = if (isPortrait) spanCountPortrait else spanCountLandscape
-        val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
+        val cardGap = IllustGridSpacing.cardGap(paneInfo)
 
         return StaggeredGridLayoutParams(
             gridCells = when {
@@ -120,7 +124,7 @@ object IllustGridDefaults {
     @Composable
     fun userFollowingParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
         val windowSizeClass = paneInfo.sizeClass
-        val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
+        val cardGap = IllustGridSpacing.cardGap(paneInfo)
         return GridLayoutParams(
             gridCells = when {
                 windowSizeClass.isWidthAtLeastExpanded -> ConstrainedGridCells(3, minSize = 260.dp)

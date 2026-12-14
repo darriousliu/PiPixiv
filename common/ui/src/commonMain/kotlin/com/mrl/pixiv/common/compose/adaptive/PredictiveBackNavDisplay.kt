@@ -1,4 +1,4 @@
-package com.mrl.pixiv.navigation
+package com.mrl.pixiv.common.compose.adaptive
 
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
@@ -7,7 +7,6 @@ import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -27,30 +26,33 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.mrl.pixiv.common.util.isAndroid
 import com.mrl.pixiv.common.util.platform
 
-// 此阈值仅用于决定完成方式，不得为判断手势类型而延迟绘制进度。
+// 此阈值仅用于决定手势松手时的收尾策略，不得因分类计时而推迟首帧手势进度渲染。
 private const val QuickBackDurationMillis = 120L
 
+private class QuickBackGestureTracker {
+    var isLongGesture: Boolean = false
+}
+
 /**
- * 将快速返回的完成方式与 Nav3 可随手势调整进度的预览动画分开处理。
+ * 支持预测式返回与快速边缘返回裁剪的通用 Navigation 3 显示容器，不依赖任何业务路由类型。
  *
- * @param settlesQuickBack 从当前场景返回到上一场景时，若需要播完收尾动画（例如共享元素），
- * 即使属于快速返回也不跳过收尾。
+ * @param settlesQuickBack 当前场景返回上一场景时若需完整播放收尾动画（例如共享图片元素归位），
+ * 返回 `true` 以保留收尾过渡。
  */
 @Composable
-internal fun <T : Any> PredictiveBackNavDisplay(
+fun <T : Any> PredictiveBackNavDisplay(
     backStack: List<T>,
-    modifier: Modifier = Modifier,
     onBack: () -> Unit,
-    entryDecorators: List<NavEntryDecorator<T>> = listOf(rememberSaveableStateHolderNavEntryDecorator()),
     sceneStrategies: List<SceneStrategy<T>>,
     sharedTransitionScope: SharedTransitionScope,
+    modifier: Modifier = Modifier,
+    entryDecorators: List<NavEntryDecorator<T>> = listOf(rememberSaveableStateHolderNavEntryDecorator()),
     enableQuickBack: Boolean = platform.isAndroid(),
     settlesQuickBack: (current: Scene<T>, previous: Scene<T>?) -> Boolean = { _, _ -> false },
     entryProvider: (T) -> NavEntry<T>,
 ) {
     require(backStack.isNotEmpty()) { "Navigation back stack cannot be empty" }
-    // 导航条目及场景状态不随下方动画容器的标识重建。
-    // SceneState 持有可移动内容，使平板上仍可见的来源页面保留 remember 状态。
+    // 导航条目及场景状态位于下方 displaySequence key 外部，确保平板双栏中持续可见的来源栏保留 remember 状态。
     val entries = rememberDecoratedNavEntries(backStack, entryDecorators, entryProvider)
     val sceneState = rememberSceneState(
         entries = entries,
@@ -59,27 +61,31 @@ internal fun <T : Any> PredictiveBackNavDisplay(
         onBack = onBack,
     )
     val scene = sceneState.currentScene
-    val currentInfo = SceneInfo(scene)
-    val backInfo = sceneState.previousScenes.map { SceneInfo(it) }
+    val currentInfo = remember(scene) { SceneInfo(scene) }
+    val backInfo = remember(sceneState.previousScenes) {
+        sceneState.previousScenes.map { SceneInfo(it) }
+    }
     val gestureState = rememberNavigationEventState(currentInfo, backInfo)
-    var isLongGesture by remember { mutableStateOf(false) }
+    // 使用非快照字段记录长按手势标记，避免手指按住跨过 120ms 时触发无意义的容器重组。
+    val gestureTracker = remember { QuickBackGestureTracker() }
     var gestureSequence by remember { mutableIntStateOf(0) }
     var displaySequence by remember { mutableIntStateOf(0) }
-    // 计时器只关心 Idle 与 InProgress 之间的切换。每次进度更新由 NavDisplay 自行观察，
-    // 避免管理导航条目与历史记录的这一层随每个进度事件重组。
+    // 仅观察 Idle 与 InProgress 的二值切换，连续手势进度交由 NavDisplay 内部消费。
     val inProgress by remember(gestureState) {
         computedStateOf { gestureState.transitionState is InProgress }
     }
     val observedSequence = gestureSequence
 
-    LaunchedEffect(inProgress, observedSequence, enableQuickBack) {
-        if (inProgress && enableQuickBack) {
-            val startedAt = withFrameMillis { it }
-            do {
-                val elapsed = withFrameMillis { it } - startedAt
-            } while (elapsed < QuickBackDurationMillis)
-            if (gestureSequence == observedSequence && gestureState.transitionState is InProgress) {
-                isLongGesture = true
+    if (enableQuickBack) {
+        LaunchedEffect(inProgress, observedSequence) {
+            if (inProgress) {
+                val startedAt = withFrameMillis { it }
+                do {
+                    val elapsed = withFrameMillis { it } - startedAt
+                } while (elapsed < QuickBackDurationMillis)
+                if (gestureSequence == observedSequence && gestureState.transitionState is InProgress) {
+                    gestureTracker.isLongGesture = true
+                }
             }
         }
     }
@@ -88,20 +94,19 @@ internal fun <T : Any> PredictiveBackNavDisplay(
         state = gestureState,
         isBackEnabled = scene.previousEntries.isNotEmpty(),
         onBackCancelled = {
-            isLongGesture = false
-            // 即使在同一帧内取消并重试，也要使上一次手势的分类计时器失效。
+            gestureTracker.isLongGesture = false
+            // 同一帧内取消并立刻发起新手势时，使上一次计时协程立即失效。
             gestureSequence++
         },
         onBackCompleted = {
             val popCount = (entries.size - scene.previousEntries.size).coerceAtLeast(0)
-            if (enableQuickBack && !isLongGesture && popCount > 0 &&
+            if (enableQuickBack && !gestureTracker.isLongGesture && popCount > 0 &&
                 !settlesQuickBack(scene, sceneState.previousScenes.lastOrNull())
             ) {
-                // 仅重建动画容器，直接显示确认返回后的场景。
-                // 只修改返回动画参数仍会等待子动画及共享条目动画结束。
+                // 仅递增动画容器 key 以跳过剩余尾帧并直接切换到目标场景，不影响外层缓存的共享条目。
                 displaySequence++
             }
-            isLongGesture = false
+            gestureTracker.isLongGesture = false
             gestureSequence++
             repeat(popCount) { onBack() }
         },
@@ -110,8 +115,7 @@ internal fun <T : Any> PredictiveBackNavDisplay(
     key(displaySequence) {
         NavDisplay(
             sceneState = sceneState,
-            // 从第一个进度事件开始跟随手势；若在此等待，页面会先停顿，
-            // 随后突然跳到手指已经到达的位置。
+            // 从首个进度事件起立即跟随手指驱动预览，避免先停顿再跳变。
             navigationEventState = gestureState,
             modifier = modifier,
         )
