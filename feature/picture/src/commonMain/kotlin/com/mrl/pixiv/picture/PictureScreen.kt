@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
@@ -51,15 +52,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -89,6 +87,7 @@ import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.ResizableSplitLayout
+import com.mrl.pixiv.common.compose.layout.SplitPaneState
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.layout.rememberSplitPaneState
@@ -100,35 +99,21 @@ import com.mrl.pixiv.common.compose.ui.IllustBottomBookmarkSheet
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.compose.ui.SectionHeader
 import com.mrl.pixiv.common.compose.ui.illust.SquareIllustItem
-import com.mrl.pixiv.common.compose.ui.manga.MangaBatchConfirmDialog
-import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaOverlayRenderCache
 import com.mrl.pixiv.common.compose.ui.manga.MangaPageStatusPill
-import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
-import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
-import com.mrl.pixiv.common.compose.ui.manga.rememberMangaOverlayRenderCache
-import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
-import com.mrl.pixiv.common.data.manga.resolveInitialMangaReadingDirection
 import com.mrl.pixiv.common.data.search.SearchType
-import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
-import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.manga.ComicBubbleSurfaceAnalyzer
-import com.mrl.pixiv.common.repository.manga.MangaBatchEstimate
-import com.mrl.pixiv.common.repository.manga.MangaImageBaker
 import com.mrl.pixiv.common.repository.manga.MangaPageTaskKey
 import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
-import com.mrl.pixiv.common.repository.manga.MangaPageWorkContext
-import com.mrl.pixiv.common.repository.manga.MangaTranslationCoordinator
-import com.mrl.pixiv.common.repository.manga.mangaServiceLabel
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
 import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
@@ -147,7 +132,6 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ShareUtil
-import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.common.util.conditionally
 import com.mrl.pixiv.common.util.copyToClipboard
@@ -166,31 +150,20 @@ import com.mrl.pixiv.strings.download_with_size
 import com.mrl.pixiv.strings.export_failed
 import com.mrl.pixiv.strings.hide_illust
 import com.mrl.pixiv.strings.illust_hidden
-import com.mrl.pixiv.strings.manga_batch_all_cached
-import com.mrl.pixiv.strings.manga_batch_completed
-import com.mrl.pixiv.strings.manga_batch_completed_with_failures
-import com.mrl.pixiv.strings.manga_export_failed
-import com.mrl.pixiv.strings.manga_export_no_overlay
-import com.mrl.pixiv.strings.manga_export_success
-import com.mrl.pixiv.strings.manga_no_text_detected
 import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.related_artworks
 import com.mrl.pixiv.strings.save_as
 import com.mrl.pixiv.strings.share
 import com.mrl.pixiv.strings.show_illust
 import com.mrl.pixiv.strings.user_blocked
-import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
-import io.github.vinceglb.filekit.write
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.koin.mp.KoinPlatform
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -317,49 +290,20 @@ internal fun PictureScreen(
     val isBookmarked = illust.isBookmark
     val userPreference by requireUserPreferenceFlow.collectAsStateWithLifecycle { this }
     val browsingSettings = userPreference.browsingSettings
-    val aiConfig = userPreference.aiTranslationConfig
-    val mangaSettings = userPreference.mangaTranslationSettings
     val mangaTargetLanguage = resolveNovelTranslationTargetLanguage(
         appLanguage = userPreference.appLanguage,
         currentLocaleTag = LocalLocale.current.toLanguageTag(),
     )
     val platformContext = LocalPlatformContext.current
-    val supportsMangaTranslation = illust.supportsMangaTranslation()
-    val mangaCoordinator = remember(supportsMangaTranslation) {
-        if (supportsMangaTranslation) {
-            runCatching { KoinPlatform.getKoin().getOrNull<MangaTranslationCoordinator>() }.getOrNull()
-        } else {
-            null
-        }
-    }
-    val mangaImageBaker = remember(supportsMangaTranslation) {
-        if (supportsMangaTranslation) {
-            runCatching { KoinPlatform.getKoin().getOrNull<MangaImageBaker>() }.getOrNull()
-        } else {
-            null
-        }
-    }
-    val isLocalOcrAvailable = mangaCoordinator?.let {
-        it.localOcrAvailability.collectAsState(it.isLocalOcrAvailable).value
-    } ?: false
-    val mangaMode = mangaSettings.availableMode(isLocalOcrAvailable)
-    val mangaStatesState = mangaCoordinator?.pageStates?.collectAsState()
-    val batchTasksState = mangaCoordinator?.batchTasks?.collectAsState()
-    val overlayRenderCache = rememberMangaOverlayRenderCache(illust.id)
-    val loadedPageAspectRatios = remember(illust.id) { HashMap<Int, Float>() }
-    var mangaViewMode by rememberSaveable(illust.id) { mutableStateOf(MangaViewMode.OVERLAY) }
-    var mangaReadingDirection by rememberSaveable(illust.id, illust.illustBookStyle) {
-        mutableStateOf(resolveInitialMangaReadingDirection(illust.illustBookStyle))
-    }
-    var mangaListPageIndex by rememberSaveable(illust.id) { mutableStateOf<Int?>(null) }
-    var showMangaOptionsSheet by rememberSaveable(illust.id) { mutableStateOf(false) }
-    val peekedMangaBlocks = remember(illust.id) { mutableStateMapOf<Int, Set<Int>>() }
-    var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
-    var pendingMangaBatchEstimate by remember(illust.id, aiConfig, mangaMode) {
-        mutableStateOf<MangaBatchEstimate?>(null)
-    }
-    var isExportingMangaPng by remember(illust.id) { mutableStateOf(false) }
-    var pendingExportMangaPageIndex by remember(illust.id) { mutableStateOf<Int?>(null) }
+    val mangaController = rememberPictureMangaController(
+        illust = illust,
+        currPageState = currPageState,
+        previewImageQuality = browsingSettings.previewImageQuality,
+        aiConfig = userPreference.aiTranslationConfig,
+        mangaSettings = userPreference.mangaTranslationSettings,
+        mangaTargetLanguage = mangaTargetLanguage,
+        isActivePage = isActivePage,
+    )
     var arePreviewControlsVisible by remember { mutableStateOf(true) }
     var previewControlsInteractionVersion by remember { mutableIntStateOf(0) }
     val onBookmarkClick = { restrict: Restrict, tags: List<String>? ->
@@ -378,10 +322,6 @@ internal fun PictureScreen(
     var showAdvancedBookmark by rememberSaveable { mutableStateOf(false) }
     var showDownloadPicker by rememberSaveable(illust.id) { mutableStateOf(false) }
     var showBottomMenu by rememberSaveable(illust.id) { mutableStateOf(false) }
-    val bottomSheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
     var contextMenuImageIndex by remember { mutableStateOf<Int?>(null) }
     var contextMenuOffset by remember { mutableStateOf(Offset.Zero) }
     val showPreviewControls = !browsingSettings.autoHidePreviewControls ||
@@ -434,41 +374,6 @@ internal fun PictureScreen(
             }
         }
     }
-    val getOriginalUrl: (Int) -> String? = { index ->
-        if (illust.pageCount > 1) {
-            illust.metaPages?.getOrNull(index)?.imageUrls?.original
-        } else {
-            illust.metaSinglePage.originalImageURL
-        }
-    }
-    val getPreviewUrl: (Int) -> String? = { index ->
-        val imageUrls = if (illust.pageCount > 1) {
-            illust.metaPages?.getOrNull(index)?.imageUrls
-        } else {
-            illust.imageUrls
-        }
-        val originalUrl = getOriginalUrl(index)
-
-        when (browsingSettings.previewImageQuality) {
-            PreviewImageQuality.MEDIUM -> listOf(
-                imageUrls?.medium,
-                imageUrls?.large,
-                originalUrl,
-            )
-
-            PreviewImageQuality.HIGH -> listOf(
-                imageUrls?.large,
-                imageUrls?.medium,
-                originalUrl,
-            )
-
-            PreviewImageQuality.ORIGINAL -> listOf(
-                originalUrl,
-                imageUrls?.large,
-                imageUrls?.medium,
-            )
-        }.firstOrNull { !it.isNullOrBlank() }
-    }
     val openOriginalPreview: (Int, PictureImageKey?) -> Unit =
         openOriginalPreview@{ index, sharedImage ->
             if (browsingSettings.autoHidePreviewControls && !arePreviewControlsVisible) {
@@ -476,9 +381,9 @@ internal fun PictureScreen(
                 return@openOriginalPreview
             }
             if (!browsingSettings.tapImageToOpenFullResolutionPreview) return@openOriginalPreview
-            val selectedUrl = getOriginalUrl(index) ?: return@openOriginalPreview
+            val selectedUrl = illust.originalImageUrl(index) ?: return@openOriginalPreview
             val indexedUrls = (0 until illust.pageCount.coerceAtLeast(1))
-                .mapNotNull { pageIdx -> getOriginalUrl(pageIdx)?.let { pageIdx to it } }
+                .mapNotNull { pageIdx -> illust.originalImageUrl(pageIdx)?.let { pageIdx to it } }
             val imageUrls = indexedUrls.map { it.second }
             if (imageUrls.isNotEmpty()) {
                 navigationManager.navigateToImagePreviewScreen(
@@ -489,131 +394,6 @@ internal fun PictureScreen(
                 )
             }
         }
-    val pageOriginalUrlsByIndex = remember(illust.id, illust.pageCount, illust.metaPages, illust.metaSinglePage) {
-        (0 until illust.pageCount.coerceAtLeast(1))
-            .mapNotNull { idx -> getOriginalUrl(idx)?.let { idx to it } }
-            .toMap()
-    }
-    val mangaWorkContext = remember(illust.id, illust.title, illust.tags) {
-        MangaPageWorkContext(
-            illustId = illust.id,
-            title = illust.title,
-            tags = illust.tags.orEmpty().map { it.name },
-        )
-    }
-
-    LaunchedEffect(
-        illust.id,
-        illust.type,
-        pageOriginalUrlsByIndex,
-        mangaTargetLanguage,
-        aiConfig,
-        isLocalOcrAvailable,
-        mangaCoordinator,
-    ) {
-        if (supportsMangaTranslation && mangaCoordinator != null && pageOriginalUrlsByIndex.isNotEmpty()) {
-            mangaCoordinator.preloadCachedPages(
-                illustId = illust.id,
-                pageImageUrls = pageOriginalUrlsByIndex,
-                targetLanguage = mangaTargetLanguage,
-                config = aiConfig,
-            )
-        }
-    }
-
-    // 仅在选项面板展开且为多页作品时估算预译请求数，避免正常滚动或后台预译反复重启协程。
-    if (supportsMangaTranslation && showMangaOptionsSheet && mangaCoordinator != null && pageOriginalUrlsByIndex.size > 1) {
-        LaunchedEffect(
-            currPageState.value,
-            mangaSettings.safePrefetchPageCount,
-            mangaStatesState?.value,
-            mangaTargetLanguage,
-            aiConfig,
-        ) {
-            estimatedPrefetchRequests = mangaCoordinator.estimatePrefetchPlan(
-                illustId = illust.id,
-                pageImageUrls = pageOriginalUrlsByIndex,
-                currentPageIndex = currPageState.value,
-                prefetchCount = mangaSettings.safePrefetchPageCount,
-                targetLanguage = mangaTargetLanguage,
-                config = aiConfig,
-            ).estimatedRequestCount
-        }
-    }
-
-    val latestIsActivePage by rememberUpdatedState(isActivePage)
-
-    // 仅消费一次性在线翻译完成事件，避免滚动回看、切全屏或返回页面时重复弹无文字提示或强行展开列表面板。
-    LaunchedEffect(mangaCoordinator, illust.id, mangaTargetLanguage) {
-        mangaCoordinator?.completionEvents?.collect { event ->
-            if (!latestIsActivePage()) return@collect
-            if (event.illustId != illust.id || event.targetLanguage != mangaTargetLanguage) return@collect
-            if (event.pageIndex != currPageState.value) return@collect
-            if (event.isEmpty) {
-                ToastUtil.safeShortToast(RStrings.manga_no_text_detected)
-            }
-            if (event.displayHint == MangaDisplayHint.LIST_PANEL) {
-                mangaViewMode = MangaViewMode.LIST
-                mangaListPageIndex = event.pageIndex
-            }
-        }
-    }
-
-    LaunchedEffect(mangaCoordinator, illust.id) {
-        mangaCoordinator?.batchEvents?.collect { event ->
-            if (event.illustId != illust.id) return@collect
-            if (event.failedPages == 0) {
-                ToastUtil.safeShortToast(RStrings.manga_batch_completed, event.totalPages)
-            } else {
-                ToastUtil.safeShortToast(
-                    RStrings.manga_batch_completed_with_failures,
-                    event.succeededPages,
-                    event.failedPages,
-                )
-            }
-        }
-    }
-
-    // 仅消费一次性失败事件，避免从 AI 设置页返回或滑回当前页时重放旧错误提示。
-    LaunchedEffect(mangaCoordinator, illust.id, mangaTargetLanguage) {
-        mangaCoordinator?.failureEvents?.collect { event ->
-            if (!latestIsActivePage()) return@collect
-            if (event.illustId != illust.id || event.targetLanguage != mangaTargetLanguage) return@collect
-            if (event.isFromBatch && event.pageIndex != currPageState.value) return@collect
-            val failureText = resolveMangaTranslationErrorText(event.kind, event.message)
-            if (failureText.isNotBlank()) {
-                ToastUtil.safeShortToast(failureText)
-            }
-        }
-    }
-
-    fun triggerTranslatePage(
-        pageIndex: Int,
-        forceRefresh: Boolean = false,
-        allowLongStripListOnly: Boolean = false,
-    ) {
-        if (!supportsMangaTranslation) return
-        val coordinator = mangaCoordinator ?: return
-        val imageUrl = getOriginalUrl(pageIndex) ?: getPreviewUrl(pageIndex) ?: return
-        if (mangaMode == null) {
-            showMangaOptionsSheet = true
-            return
-        }
-        coordinator.translatePage(
-            illustId = illust.id,
-            pageIndex = pageIndex,
-            imageUrl = imageUrl,
-            fallbackCacheUrl = getPreviewUrl(pageIndex),
-            targetLanguage = mangaTargetLanguage,
-            config = aiConfig,
-            readingDirection = mangaReadingDirection,
-            workContext = mangaWorkContext,
-            forceRefresh = forceRefresh,
-            allowLongStripListOnly = allowLongStripListOnly,
-            preferredMode = mangaMode,
-            useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
-        )
-    }
     // Mobile keeps FileKit's Compose ActivityResult integration; desktop borrows
     // a native Tao parent for the lifetime of each file dialog.
     var pendingMobileSaveAsUrl by remember { mutableStateOf<String?>(null) }
@@ -627,94 +407,6 @@ internal fun PictureScreen(
         null
     }
     val coroutineScope = rememberCoroutineScope()
-
-    fun writeBakedMangaPngToFile(pageIdx: Int, file: PlatformFile) {
-        val baker = mangaImageBaker ?: return
-        val imageUrl = getOriginalUrl(pageIdx)?.takeIf { it.isNotBlank() } ?: return
-        val key = MangaPageTaskKey(illust.id, pageIdx, mangaTargetLanguage)
-        val translated = mangaStatesState?.value?.get(key) as? MangaPageTranslationState.Translated ?: return
-        val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload, mangaReadingDirection)
-        if (blocks.none { it.rect?.isValid == true && it.translatedText.isNotBlank() }) {
-            ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
-            return
-        }
-        isExportingMangaPng = true
-        coroutineScope.launch {
-            try {
-                val pngBytes = baker.bakePageToPng(
-                    illustId = illust.id,
-                    pageIndex = pageIdx,
-                    imageUrl = imageUrl,
-                    blocks = blocks,
-                )
-                file.write(pngBytes)
-                ToastUtil.safeShortToast(RStrings.manga_export_success)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                ToastUtil.safeShortToast(RStrings.manga_export_failed, error.message.orEmpty())
-            } finally {
-                isExportingMangaPng = false
-            }
-        }
-    }
-
-    val mobileExportMangaPngLauncher = if (platform !is Platform.Desktop) {
-        rememberFileSaverLauncher(dialogSettings = FileKitDialogSettings.createDefault()) { file ->
-            val pageIdx = pendingExportMangaPageIndex
-            pendingExportMangaPageIndex = null
-            if (file != null && pageIdx != null) {
-                writeBakedMangaPngToFile(pageIdx, file)
-            }
-        }
-    } else {
-        null
-    }
-
-    fun requestExportCurrentMangaPng() {
-        if (isExportingMangaPng || mangaImageBaker == null) return
-        val pageIdx = currPageState.value
-        val key = MangaPageTaskKey(illust.id, pageIdx, mangaTargetLanguage)
-        val translated = mangaStatesState?.value?.get(key) as? MangaPageTranslationState.Translated
-        val hasBakeableBlocks = translated?.payload?.blocks?.any {
-            it.rect?.isValid == true && it.translatedText.isNotBlank()
-        } == true
-        if (!hasBakeableBlocks) {
-            ToastUtil.safeShortToast(RStrings.manga_export_no_overlay)
-            return
-        }
-        val suggestedName = "${illust.id}_p${pageIdx}_translated"
-        if (mobileExportMangaPngLauncher != null) {
-            pendingExportMangaPageIndex = pageIdx
-            mobileExportMangaPngLauncher.launch(suggestedName = suggestedName, defaultExtension = "png")
-            return
-        }
-        coroutineScope.launch {
-            val file = selectSaveFile(suggestedName, "png", RStrings.export_failed)
-            if (file != null) {
-                writeBakedMangaPngToFile(pageIdx, file)
-            }
-        }
-    }
-
-    fun requestTranslateFullManga() {
-        if (!supportsMangaTranslation || mangaMode == null) return
-        val coordinator = mangaCoordinator ?: return
-        coroutineScope.launch {
-            val estimate = coordinator.estimateFullMangaPlan(
-                illustId = illust.id,
-                pageImageUrls = pageOriginalUrlsByIndex,
-                targetLanguage = mangaTargetLanguage,
-                config = aiConfig,
-                preferredMode = mangaMode,
-            )
-            if (estimate.uncachedPageIndices.isEmpty()) {
-                ToastUtil.safeShortToast(RStrings.manga_batch_all_cached)
-            } else {
-                pendingMangaBatchEstimate = estimate
-            }
-        }
-    }
     val downloadPages = remember(illust.metaPages, illust.pageCount) {
         if (illust.pageCount < 2) {
             emptyList()
@@ -730,55 +422,24 @@ internal fun PictureScreen(
         }
     }
     val artworkActions: @Composable () -> Unit = {
-        val currentPageMangaState by remember(mangaStatesState, currPageState, illust.id, mangaTargetLanguage) {
-            computedStateOf {
-                val key = MangaPageTaskKey(illust.id, currPageState.value, mangaTargetLanguage)
-                mangaStatesState?.value?.get(key) ?: MangaPageTranslationState.Idle
-            }
-        }
-        val isBatchTranslating by remember(batchTasksState, illust.id) {
-            computedStateOf {
-                batchTasksState?.value?.get(illust.id)?.isRunning == true
-            }
-        }
-        ArtworkActionToolbar(
+        PictureArtworkActionToolbar(
+            illust = illust,
+            currPageState = currPageState,
             isBookmarked = isBookmarked,
-            isPrivateBookmark = illust.isPrivateBookmark,
-            canDownload = !state.loading && when {
-                illust.type == Type.Ugoira -> true
-                illust.pageCount > 1 -> downloadPages.isNotEmpty()
-                else -> !getOriginalUrl(0).isNullOrBlank()
-            },
-            onDownload = throttleClick {
-                when {
-                    illust.type == Type.Ugoira -> pictureViewModel.downloadUgoiraAsGIF()
-                    illust.pageCount > 1 -> showDownloadPicker = true
-                    else -> pictureViewModel.downloadOriginalPages(illust.id, listOf(0))
-                }
-            },
-            onBookmark = throttleClick {
-                val restrict = if (requireUserPreferenceValue.defaultPrivateBookmark) {
-                    Restrict.PRIVATE
-                } else {
-                    Restrict.PUBLIC
-                }
-                onBookmarkClick(restrict, null)
-            },
+            isLoading = state.loading,
+            hasDownloadPages = downloadPages.isNotEmpty(),
+            mangaController = mangaController,
+            onDownloadUgoira = pictureViewModel::downloadUgoiraAsGIF,
+            onOpenDownloadPicker = { showDownloadPicker = true },
+            onDownloadSingleOriginal = { pictureViewModel.downloadOriginalPages(illust.id, listOf(0)) },
+            onBookmarkClick = onBookmarkClick,
             onEditBookmark = { showAdvancedBookmark = true },
-            onShare = throttleClick {
+            onShare = {
                 coroutineScope.launch {
                     ShareUtil.shareText(
                         "${illust.title} | ${illust.user.name} #pixiv https://www.pixiv.net/artworks/${illust.id}",
                     )
                 }
-            },
-            modifier = Modifier.navigationBarsPadding(),
-            canTranslate = supportsMangaTranslation && mangaCoordinator != null,
-            isTranslating = currentPageMangaState is MangaPageTranslationState.Translating || isBatchTranslating,
-            hasTranslation = currentPageMangaState is MangaPageTranslationState.Translated,
-            // 详情页底部工具栏点击翻译一律打开选项面板，避免不同状态下时而直译单页、时而弹窗的不一致体验。
-            onTranslate = throttleClick {
-                showMangaOptionsSheet = true
             },
         )
     }
@@ -819,7 +480,7 @@ internal fun PictureScreen(
                 val sharedImage = source?.key?.takeIf { isActivePage() } ?: previewEntryId?.let { entryId ->
                     PictureImageKey(entryId, "picture:$pictureIndex", illust.id, page = index)
                 }
-                val url = getPreviewUrl(index)
+                val url = illust.previewImageUrl(index, browsingSettings.previewImageQuality)
                 val initialAspectRatio = if (source != null && illust.width > 0 && illust.height > 0) {
                     illust.width.toFloat() / illust.height
                 } else {
@@ -836,23 +497,16 @@ internal fun PictureScreen(
                     platformContext = platformContext,
                     errorImage = errorImage,
                     mangaTargetLanguage = mangaTargetLanguage,
-                    mangaStatesState = mangaStatesState,
-                    mangaReadingDirection = mangaReadingDirection,
-                    mangaViewMode = mangaViewMode,
-                    overlayRenderCache = overlayRenderCache,
-                    loadedPageAspectRatios = loadedPageAspectRatios,
-                    peekedBlockIdsProvider = { peekedMangaBlocks[index].orEmpty() },
-                    onTogglePeekBlock = { blockId ->
-                        val currentPeeked = peekedMangaBlocks[index].orEmpty()
-                        peekedMangaBlocks[index] = if (blockId in currentPeeked) {
-                            currentPeeked - blockId
-                        } else {
-                            currentPeeked + blockId
-                        }
-                    },
+                    mangaStatesState = mangaController.mangaStatesState,
+                    mangaReadingDirection = mangaController.mangaReadingDirection,
+                    mangaViewMode = mangaController.mangaViewMode,
+                    overlayRenderCache = mangaController.overlayRenderCache,
+                    loadedPageAspectRatios = mangaController.loadedPageAspectRatios,
+                    peekedBlockIdsProvider = { mangaController.peekedBlockIds(index) },
+                    onTogglePeekBlock = { blockId -> mangaController.togglePeekBlock(index, blockId) },
                     onOpenPreview = { openOriginalPreview(index, sharedImage) },
                     onLongPress = { dispatch(PictureAction.GetPictureInfo(index)) },
-                    onOpenListPanel = { mangaListPageIndex = index },
+                    onOpenListPanel = { mangaController.openListPanel(index) },
                     onRightClick = if (platform.isDesktop()) {
                         { offset ->
                             contextMenuImageIndex = index
@@ -866,7 +520,7 @@ internal fun PictureScreen(
                             ImageContextMenuDropdown(
                                 expanded = contextMenuImageIndex == index,
                                 offset = contextMenuOffset,
-                                originalUrl = getOriginalUrl(index),
+                                originalUrl = illust.originalImageUrl(index),
                                 onDismiss = { contextMenuImageIndex = null },
                                 onDownload = { originalUrl ->
                                     pictureViewModel.downloadIllust(illust.id, index, originalUrl)
@@ -998,98 +652,37 @@ internal fun PictureScreen(
         },
     ) { innerPadding ->
         if (isAnyBlocked) {
-            BlockSurface(
-                modifier = Modifier.fillMaxSize(),
-                icon = {
-                    Icon(
-                        imageVector = if (isIllustBlocked) Icons.Rounded.HideImage else Icons.Rounded.PersonOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(100.dp),
-                    )
-                },
-                title = {
-                    Text(
-                        text = stringResource(if (isIllustBlocked) RStrings.illust_hidden else RStrings.user_blocked),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                },
-                button = {
-                    Button(
-                        onClick = if (isIllustBlocked) {
-                            pictureViewModel::removeBlockIllust
-                        } else {
-                            pictureViewModel::removeBlockUser
-                        }
-                    ) {
-                        Text(
-                            text = stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.cancel_user_blocked)
-                        )
-                    }
-                }
+            PictureBlockedContent(
+                isIllustBlocked = isIllustBlocked,
+                onRemoveBlockIllust = pictureViewModel::removeBlockIllust,
+                onRemoveBlockUser = pictureViewModel::removeBlockUser,
             )
         } else if (useTwoPaneLayout) {
-            ResizableSplitLayout(
-                state = pictureSplitState,
-                minSourceWidth = 320.dp,
-                minDetailWidth = 360.dp,
-                source = {
-                    // Left pane: image list with PictureTopBar overlaid
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        LazyColumn(
-                            state = lazyListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
-                        ) {
-                            illustImageItems()
-                        }
-                        CapturedAnimatedVisibility(
-                            visible = showPreviewControls,
-                            enter = fadeIn(),
-                            exit = fadeOut(),
-                        ) {
-                            PictureTopBar(
-                                illust = illust,
-                                currPageState = currPageState,
-                                isBarVisible = isBarVisible,
-                                isBlocked = isAnyBlocked,
-                                onBack = onBack,
-                                popBackToHomeScreen = popBackToHomeScreen,
-                                onMore = ::openBottomMenu,
-                            )
-                        }
-                    }
-                },
-                detail = {
-                    // Right pane: details and related works
-                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        val rightPaneWidth = maxWidth
-                        val rightMargin = 16.dp
-                        val rightCardGap = IllustGridSpacing.cardGap(rightPaneWidth)
-                        val rightRelatedSpanCount = with(relatedLayoutParams.gridCells) {
-                            with(density) {
-                                calculateCrossAxisCellSizes(
-                                    (rightPaneWidth - rightMargin * 2).roundToPx(),
-                                    rightCardGap.roundToPx(),
-                                ).size
-                            }
-                        }
-                        val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin)
-                        val rightRelatedRowCount =
-                            if (relatedIllusts.itemCount % rightRelatedSpanCount == 0) {
-                                relatedIllusts.itemCount / rightRelatedSpanCount
-                            } else {
-                                relatedIllusts.itemCount / rightRelatedSpanCount + 1
-                            }
-                        ArtworkDetailList(state = rightListState, toolbar = artworkActions) {
-                            illustDetailItems(
-                                margin = rightMargin,
-                                cardGap = rightCardGap,
-                                currentUserSpanCount = rightUserSpanCount,
-                                currentRelatedSpanCount = rightRelatedSpanCount,
-                                currentRelatedRowCount = rightRelatedRowCount,
-                            )
-                        }
-                    }
+            PictureTwoPaneContent(
+                illust = illust,
+                pictureSplitState = pictureSplitState,
+                lazyListState = lazyListState,
+                rightListState = rightListState,
+                currPageState = currPageState,
+                isBarVisible = isBarVisible,
+                isAnyBlocked = isAnyBlocked,
+                showPreviewControls = showPreviewControls,
+                innerBottomPadding = innerPadding.calculateBottomPadding(),
+                relatedGridCells = relatedLayoutParams.gridCells,
+                relatedItemCount = relatedIllusts.itemCount,
+                onBack = onBack,
+                popBackToHomeScreen = popBackToHomeScreen,
+                onMore = ::openBottomMenu,
+                toolbar = artworkActions,
+                imageItems = { illustImageItems() },
+                detailItems = { margin, cardGap, currentUserSpanCount, currentRelatedSpanCount, currentRelatedRowCount ->
+                    illustDetailItems(
+                        margin = margin,
+                        cardGap = cardGap,
+                        currentUserSpanCount = currentUserSpanCount,
+                        currentRelatedSpanCount = currentRelatedSpanCount,
+                        currentRelatedRowCount = currentRelatedRowCount,
+                    )
                 },
             )
         } else {
@@ -1144,229 +737,40 @@ internal fun PictureScreen(
         }
     }
 
-    if (showBottomMenu && !isAnyBlocked) {
-        ModalBottomSheet(onDismissRequest = ::dismissBottomMenu) {
-            ArtworkMoreSheetContent(
-                isIllustBlocked = isIllustBlocked,
-                onToggleBlock = {
-                    if (isIllustBlocked) pictureViewModel.removeBlockIllust() else pictureViewModel.blockIllust()
-                    dismissBottomMenu()
-                },
-            ) {
-                UserFollowInfo(
-                    illust = illust,
-                    navToUserDetailScreen = navToUserDetailScreen,
-                    isFollowed = isFollowed,
-                    avatarPlaceholderColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
+    PictureDetailSheets(
+        illust = illust,
+        isBookmarked = isBookmarked,
+        isFollowed = isFollowed,
+        isIllustBlocked = isIllustBlocked,
+        isAnyBlocked = isAnyBlocked,
+        isActivePage = isActivePage,
+        downloadPages = downloadPages,
+        showBottomMenu = showBottomMenu,
+        showDownloadPicker = showDownloadPicker,
+        showAdvancedBookmark = showAdvancedBookmark,
+        onDismissBottomMenu = ::dismissBottomMenu,
+        onToggleBlockIllust = {
+            if (isIllustBlocked) pictureViewModel.removeBlockIllust() else pictureViewModel.blockIllust()
+            dismissBottomMenu()
+        },
+        navToUserDetailScreen = navToUserDetailScreen,
+        onDismissDownloadPicker = { showDownloadPicker = false },
+        onDownloadPages = { pageIndices ->
+            if (showDownloadPicker) {
+                showDownloadPicker = false
+                pictureViewModel.downloadOriginalPages(illust.id, pageIndices)
             }
-        }
-    }
+        },
+        onDismissAdvancedBookmark = { showAdvancedBookmark = false },
+    )
 
-    if (showDownloadPicker && !isAnyBlocked && isActivePage()) {
-        ArtworkDownloadPagePicker(
-            pages = downloadPages,
-            onDismissRequest = { showDownloadPicker = false },
-            onDownload = { pageIndices ->
-                if (showDownloadPicker) {
-                    showDownloadPicker = false
-                    pictureViewModel.downloadOriginalPages(illust.id, pageIndices)
-                }
-            },
-        )
-    }
-
-    if (showAdvancedBookmark) {
-        IllustBottomBookmarkSheet(
-            hideBottomSheet = { showAdvancedBookmark = false },
-            illust = illust,
-            bottomSheetState = bottomSheetState,
-            onBookmarkClick = { restrict, tags, isEdit ->
-                if (isEdit || !isBookmarked) {
-                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
-                } else {
-                    BookmarkState.deleteBookmarkIllust(illust.id)
-                }
-            },
-        )
-    }
-
-    val activeListPage = mangaListPageIndex
-    if (supportsMangaTranslation && activeListPage != null) {
-        val listKey = MangaPageTaskKey(illust.id, activeListPage, mangaTargetLanguage)
-        val listTranslated = mangaStatesState?.value?.get(listKey) as? MangaPageTranslationState.Translated
-        if (listTranslated != null) {
-            val orderedBlocks = remember(listTranslated.payload, mangaReadingDirection) {
-                ComicBubbleSurfaceAnalyzer.reorderBlocks(listTranslated.payload, mangaReadingDirection)
-            }
-            ModalBottomSheet(
-                onDismissRequest = { mangaListPageIndex = null },
-                sheetState = rememberBottomSheetState(
-                    initialValue = SheetValue.Hidden,
-                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-                ),
-            ) {
-                MangaTranslationListContent(
-                    payload = listTranslated.payload,
-                    orderedBlocks = orderedBlocks,
-                    readingDirection = mangaReadingDirection,
-                    onToggleReadingDirection = {
-                        mangaReadingDirection = if (mangaReadingDirection == MangaReadingDirection.RTL) {
-                            MangaReadingDirection.LTR
-                        } else {
-                            MangaReadingDirection.RTL
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-        }
-    }
-
-    if (supportsMangaTranslation && showMangaOptionsSheet) {
-        val currPage = currPageState.value
-        val currentMangaKey = MangaPageTaskKey(illust.id, currPage, mangaTargetLanguage)
-        val currentMangaState = mangaStatesState?.value?.get(currentMangaKey) ?: MangaPageTranslationState.Idle
-        val currentMangaTranslated = currentMangaState as? MangaPageTranslationState.Translated
-        val currentMangaBatchTask = batchTasksState?.value?.get(illust.id)
-        val hasBakeableMangaBlocksForCurrent = remember(currentMangaTranslated?.payload?.blocks) {
-            currentMangaTranslated?.payload?.blocks?.any {
-                it.rect?.isValid == true && it.translatedText.isNotBlank()
-            } == true
-        }
-        ModalBottomSheet(
-            onDismissRequest = { showMangaOptionsSheet = false },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        ) {
-            MangaTranslationOptionsContent(
-                viewMode = mangaViewMode,
-                overlayAvailable = currentMangaTranslated?.payload?.displayHint == MangaDisplayHint.OVERLAY,
-                readingDirection = mangaReadingDirection,
-                settings = mangaSettings,
-                estimatedPrefetchRequests = estimatedPrefetchRequests,
-                serviceLabel = aiConfig.mangaServiceLabel,
-                hasTranslation = currentMangaTranslated != null,
-                canTranslatePage = currentMangaState !is MangaPageTranslationState.Translating,
-                onSelectViewMode = { selected ->
-                    mangaViewMode = selected
-                    if (selected == MangaViewMode.LIST && currentMangaTranslated != null) {
-                        showMangaOptionsSheet = false
-                        mangaListPageIndex = currPage
-                    }
-                },
-                onSelectReadingDirection = { direction ->
-                    mangaReadingDirection = direction
-                },
-                onTogglePrefetch = { enabled ->
-                    SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(prefetchEnabled = enabled)
-                    )
-                    if (!enabled) {
-                        mangaCoordinator?.cancelPrefetchTasks()
-                    }
-                },
-                onChangePrefetchCount = { count ->
-                    SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(prefetchPageCount = count)
-                    )
-                },
-                onTranslatePage = {
-                    showMangaOptionsSheet = false
-                    triggerTranslatePage(currPage, forceRefresh = currentMangaTranslated != null)
-                },
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                showPrefetchControls = illust.pageCount > 1,
-                onOpenAiSettings = {
-                    showMangaOptionsSheet = false
-                    navigationManager.navigate(Destination.AiTranslationSetting)
-                },
-                isLocalOcrAvailable = isLocalOcrAvailable,
-                onSelectPreferredMode = { mode ->
-                    SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(preferredMode = mode)
-                    )
-                    if (mode != mangaSettings.preferredMode) {
-                        mangaCoordinator?.cancelPrefetchTasks()
-                    }
-                },
-                onToggleSomAnchors = { enabled ->
-                    SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(useLocalSomAnchors = enabled)
-                    )
-                },
-                batchTask = currentMangaBatchTask,
-                canTranslateAllPages = supportsMangaTranslation && illust.pageCount > 1 && mangaCoordinator != null,
-                onRequestTranslateAllPages = {
-                    showMangaOptionsSheet = false
-                    requestTranslateFullManga()
-                },
-                onCancelBatchTranslation = {
-                    mangaCoordinator?.cancelBatchTranslation(illust.id)
-                },
-                canExportTranslatedPng = hasBakeableMangaBlocksForCurrent && mangaImageBaker != null &&
-                        !getOriginalUrl(currPage).isNullOrBlank(),
-                isExportingPng = isExportingMangaPng,
-                onExportTranslatedPng = {
-                    showMangaOptionsSheet = false
-                    requestExportCurrentMangaPng()
-                },
-            )
-        }
-    }
-
-    val batchEstimate = pendingMangaBatchEstimate
-    if (supportsMangaTranslation && batchEstimate != null) {
-        MangaBatchConfirmDialog(
-            estimate = batchEstimate,
-            serviceLabel = aiConfig.mangaServiceLabel,
-            onConfirm = {
-                pendingMangaBatchEstimate = null
-                val fallbackUrls = (0 until illust.pageCount).mapNotNull { idx ->
-                    getPreviewUrl(idx)?.let { idx to it }
-                }.toMap()
-                val started = mangaCoordinator?.startFullMangaTranslation(
-                    illustId = illust.id,
-                    title = illust.title,
-                    pageImageUrls = pageOriginalUrlsByIndex,
-                    fallbackCacheUrls = fallbackUrls,
-                    targetLanguage = mangaTargetLanguage,
-                    config = aiConfig,
-                    readingDirection = mangaReadingDirection,
-                    workContext = mangaWorkContext,
-                    preferredMode = batchEstimate.mode,
-                    useLocalSomAnchors = mangaSettings.useLocalSomAnchors,
-                ) == true
-                if (!started) {
-                    triggerTranslatePage(currPageState.value)
-                }
-            },
-            onDismiss = { pendingMangaBatchEstimate = null },
-        )
-    }
-
-    if (supportsMangaTranslation && mangaCoordinator != null && mangaStatesState != null) {
-        PictureMangaLongStripDialogHost(
-            illustId = illust.id,
-            targetLanguage = mangaTargetLanguage,
-            currPageState = currPageState,
-            mangaStatesState = mangaStatesState,
-            isActivePage = isActivePage,
-            onConfirmListOnly = { pageIndex, key, forceRefresh ->
-                mangaCoordinator.dismissLongStripConfirmation(key)
-                triggerTranslatePage(
-                    pageIndex,
-                    forceRefresh = forceRefresh,
-                    allowLongStripListOnly = true,
-                )
-            },
-            onDismiss = { key ->
-                mangaCoordinator.dismissLongStripConfirmation(key)
-            },
-        )
-    }
+    PictureMangaDialogsHost(
+        illust = illust,
+        currPageState = currPageState,
+        mangaController = mangaController,
+        isActivePage = isActivePage,
+        onOpenAiSettings = { navigationManager.navigate(Destination.AiTranslationSetting) },
+    )
 }
 
 @Composable
@@ -1753,34 +1157,263 @@ private fun PictureIllustPageItem(
     }
 }
 
-/** 将超长条漫确认弹窗的当前页状态订阅隔离在独立作用域，避免翻页时触发外层 `PictureScreen` 重组。 */
+/** 作品详情页底部操作工具栏，独立订阅当前页漫画翻译状态以避免跨页滚动触发外层整屏重组。 */
 @Composable
-private fun PictureMangaLongStripDialogHost(
-    illustId: Long,
-    targetLanguage: String,
+private fun PictureArtworkActionToolbar(
+    illust: Illust,
     currPageState: State<Int>,
-    mangaStatesState: State<Map<MangaPageTaskKey, MangaPageTranslationState>>,
-    isActivePage: () -> Boolean,
-    onConfirmListOnly: (pageIndex: Int, key: MangaPageTaskKey, forceRefresh: Boolean) -> Unit,
-    onDismiss: (key: MangaPageTaskKey) -> Unit,
+    isBookmarked: Boolean,
+    isLoading: Boolean,
+    hasDownloadPages: Boolean,
+    mangaController: PictureMangaController,
+    onDownloadUgoira: () -> Unit,
+    onOpenDownloadPicker: () -> Unit,
+    onDownloadSingleOriginal: () -> Unit,
+    onBookmarkClick: (Restrict, List<String>?) -> Unit,
+    onEditBookmark: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val activeConfirmation by remember(illustId, targetLanguage, currPageState, mangaStatesState) {
+    val mangaStatesState = mangaController.mangaStatesState
+    val batchTasksState = mangaController.batchTasksState
+    val mangaTargetLanguage = mangaController.mangaTargetLanguage
+    val currentPageMangaState by remember(mangaStatesState, currPageState, illust.id, mangaTargetLanguage) {
         computedStateOf {
-            val page = currPageState.value
-            val key = MangaPageTaskKey(illustId, page, targetLanguage)
-            val state = mangaStatesState.value[key] as? MangaPageTranslationState.LongStripConfirmation
-            if (state != null) Triple(page, key, state) else null
+            val key = MangaPageTaskKey(illust.id, currPageState.value, mangaTargetLanguage)
+            mangaStatesState?.value?.get(key) ?: MangaPageTranslationState.Idle
         }
     }
-    val confirmation = activeConfirmation
-    if (confirmation != null && isActivePage()) {
-        val (pageIndex, key, state) = confirmation
-        MangaLongStripDialog(
-            onConfirmListOnly = {
-                onConfirmListOnly(pageIndex, key, state.forceRefresh)
-            },
-            onDismiss = {
-                onDismiss(key)
+    val isBatchTranslating by remember(batchTasksState, illust.id) {
+        computedStateOf {
+            batchTasksState?.value?.get(illust.id)?.isRunning == true
+        }
+    }
+    ArtworkActionToolbar(
+        isBookmarked = isBookmarked,
+        isPrivateBookmark = illust.isPrivateBookmark,
+        canDownload = !isLoading && when {
+            illust.type == Type.Ugoira -> true
+            illust.pageCount > 1 -> hasDownloadPages
+            else -> !illust.originalImageUrl(0).isNullOrBlank()
+        },
+        onDownload = throttleClick {
+            when {
+                illust.type == Type.Ugoira -> onDownloadUgoira()
+                illust.pageCount > 1 -> onOpenDownloadPicker()
+                else -> onDownloadSingleOriginal()
+            }
+        },
+        onBookmark = throttleClick {
+            val restrict = if (requireUserPreferenceValue.defaultPrivateBookmark) {
+                Restrict.PRIVATE
+            } else {
+                Restrict.PUBLIC
+            }
+            onBookmarkClick(restrict, null)
+        },
+        onEditBookmark = onEditBookmark,
+        onShare = throttleClick(onClick = onShare),
+        modifier = modifier.navigationBarsPadding(),
+        canTranslate = mangaController.canTranslate,
+        isTranslating = currentPageMangaState is MangaPageTranslationState.Translating || isBatchTranslating,
+        hasTranslation = currentPageMangaState is MangaPageTranslationState.Translated,
+        // 详情页底部工具栏点击翻译一律打开选项面板，避免不同状态下时而直译单页、时而弹窗的不一致体验。
+        onTranslate = throttleClick {
+            mangaController.openOptionsSheet()
+        },
+    )
+}
+
+/** 作品或作者被屏蔽时的占位界面。 */
+@Composable
+private fun PictureBlockedContent(
+    isIllustBlocked: Boolean,
+    onRemoveBlockIllust: () -> Unit,
+    onRemoveBlockUser: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BlockSurface(
+        modifier = modifier.fillMaxSize(),
+        icon = {
+            Icon(
+                imageVector = if (isIllustBlocked) Icons.Rounded.HideImage else Icons.Rounded.PersonOff,
+                contentDescription = null,
+                modifier = Modifier.size(100.dp),
+            )
+        },
+        title = {
+            Text(
+                text = stringResource(if (isIllustBlocked) RStrings.illust_hidden else RStrings.user_blocked),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        },
+        button = {
+            Button(
+                onClick = if (isIllustBlocked) onRemoveBlockIllust else onRemoveBlockUser,
+            ) {
+                Text(
+                    text = stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.cancel_user_blocked),
+                )
+            }
+        },
+    )
+}
+
+/** 宽屏双栏作品详情布局：左栏展示原图列表与悬浮顶栏，右栏展示作品信息与相关推荐。 */
+@Composable
+private fun PictureTwoPaneContent(
+    illust: Illust,
+    pictureSplitState: SplitPaneState,
+    lazyListState: LazyListState,
+    rightListState: LazyListState,
+    currPageState: State<Int>,
+    isBarVisible: Boolean,
+    isAnyBlocked: Boolean,
+    showPreviewControls: Boolean,
+    innerBottomPadding: Dp,
+    relatedGridCells: GridCells,
+    relatedItemCount: Int,
+    onBack: () -> Unit,
+    popBackToHomeScreen: () -> Unit,
+    onMore: () -> Unit,
+    toolbar: @Composable () -> Unit,
+    imageItems: LazyListScope.() -> Unit,
+    detailItems: LazyListScope.(
+        margin: Dp,
+        cardGap: Dp,
+        userSpanCount: Int,
+        relatedSpanCount: Int,
+        relatedRowCount: Int,
+    ) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    ResizableSplitLayout(
+        state = pictureSplitState,
+        minSourceWidth = 320.dp,
+        minDetailWidth = 360.dp,
+        modifier = modifier,
+        source = {
+            // 左栏：图片列表与悬浮顶栏
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = innerBottomPadding + 16.dp),
+                    content = imageItems,
+                )
+                CapturedAnimatedVisibility(
+                    visible = showPreviewControls,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    PictureTopBar(
+                        illust = illust,
+                        currPageState = currPageState,
+                        isBarVisible = isBarVisible,
+                        isBlocked = isAnyBlocked,
+                        onBack = onBack,
+                        popBackToHomeScreen = popBackToHomeScreen,
+                        onMore = onMore,
+                    )
+                }
+            }
+        },
+        detail = {
+            // 右栏：作品详情与相关作品
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val rightPaneWidth = maxWidth
+                val rightMargin = 16.dp
+                val rightCardGap = IllustGridSpacing.cardGap(rightPaneWidth)
+                val rightRelatedSpanCount = with(relatedGridCells) {
+                    with(density) {
+                        calculateCrossAxisCellSizes(
+                            (rightPaneWidth - rightMargin * 2).roundToPx(),
+                            rightCardGap.roundToPx(),
+                        ).size
+                    }
+                }
+                val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin)
+                val rightRelatedRowCount =
+                    if (relatedItemCount % rightRelatedSpanCount == 0) {
+                        relatedItemCount / rightRelatedSpanCount
+                    } else {
+                        relatedItemCount / rightRelatedSpanCount + 1
+                    }
+                ArtworkDetailList(state = rightListState, toolbar = toolbar) {
+                    detailItems(
+                        rightMargin,
+                        rightCardGap,
+                        rightUserSpanCount,
+                        rightRelatedSpanCount,
+                        rightRelatedRowCount,
+                    )
+                }
+            }
+        },
+    )
+}
+
+/** 作品详情页通用底部弹窗集合（更多菜单、分批下载选择器、高级收藏编辑）。 */
+@Composable
+private fun PictureDetailSheets(
+    illust: Illust,
+    isBookmarked: Boolean,
+    isFollowed: Boolean,
+    isIllustBlocked: Boolean,
+    isAnyBlocked: Boolean,
+    isActivePage: () -> Boolean,
+    downloadPages: List<ArtworkDownloadPage>,
+    showBottomMenu: Boolean,
+    showDownloadPicker: Boolean,
+    showAdvancedBookmark: Boolean,
+    onDismissBottomMenu: () -> Unit,
+    onToggleBlockIllust: () -> Unit,
+    navToUserDetailScreen: (Long) -> Unit,
+    onDismissDownloadPicker: () -> Unit,
+    onDownloadPages: (List<Int>) -> Unit,
+    onDismissAdvancedBookmark: () -> Unit,
+) {
+    val bottomSheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+
+    if (showBottomMenu && !isAnyBlocked) {
+        ModalBottomSheet(onDismissRequest = onDismissBottomMenu) {
+            ArtworkMoreSheetContent(
+                isIllustBlocked = isIllustBlocked,
+                onToggleBlock = onToggleBlockIllust,
+            ) {
+                UserFollowInfo(
+                    illust = illust,
+                    navToUserDetailScreen = navToUserDetailScreen,
+                    isFollowed = isFollowed,
+                    avatarPlaceholderColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
+            }
+        }
+    }
+
+    if (showDownloadPicker && !isAnyBlocked && isActivePage()) {
+        ArtworkDownloadPagePicker(
+            pages = downloadPages,
+            onDismissRequest = onDismissDownloadPicker,
+            onDownload = onDownloadPages,
+        )
+    }
+
+    if (showAdvancedBookmark) {
+        IllustBottomBookmarkSheet(
+            hideBottomSheet = onDismissAdvancedBookmark,
+            illust = illust,
+            bottomSheetState = bottomSheetState,
+            onBookmarkClick = { restrict, tags, isEdit ->
+                if (isEdit || !isBookmarked) {
+                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
+                } else {
+                    BookmarkState.deleteBookmarkIllust(illust.id)
+                }
             },
         )
     }
