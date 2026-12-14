@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">漫画翻訳モード</string>
-    <string name="manga_mode_ocr_online">端末でOCR＋オンライン翻訳（推奨）</string>
-    <string name="manga_mode_ocr_send">認識した文字と利用可能なタイトル・タグを%1$sに送信します（画像は送信しません）</string>
-    <string name="manga_mode_vlm">オンライン画像翻訳（VLM）</string>
-    <string name="manga_mode_vlm_send">縮小した漫画画像を%1$sに送信します</string>
-    <string name="manga_som_anchors_title">ローカルアンカー枠で位置精度を強化（SoM）</string>
-    <string name="manga_som_anchors_desc">オンラインVLMモード時にローカル検出器で番号枠を付与し、吹き出しの位置ずれを軽減します</string>
-    <string name="manga_error_local_ocr_unavailable">端末でOCRを使用できないため、AI翻訳設定でモデルの状態を確認してください</string>
+    <string name="manga_mode_ocr_online">テキスト翻訳</string>
+    <string name="manga_mode_ocr_send">端末で文字を抽出し、画像は送らず%1$sに送信します</string>
+    <string name="manga_mode_vlm">画像翻訳</string>
+    <string name="manga_mode_vlm_send">圧縮した漫画画像を%1$sに送信し、装飾文字や文脈をより正確に翻訳します</string>
+    <string name="manga_som_anchors_title">端末で吹き出し位置を補助</string>
+    <string name="manga_som_anchors_desc_on">オン時：画像送信前に端末で吹き出し枠を特定するため、追加トークンなしで重ね表示の精度が高まりますが、枠外の感嘆詞は訳抜けする場合があります</string>
+    <string name="manga_som_anchors_desc_off">オフ時：画像を直接送信してAIが自動で文字を探すため、枠外の感嘆詞や手書き文字も漏れにくく、位置特定に強いモデルに向いています</string>
+    <string name="manga_error_local_ocr_unavailable">この端末では文字を認識できないため、AI翻訳設定でモデルの状態を確認してください</string>
     <string name="manga_error_page_not_cached">端末に画像がありません。オンラインでこのページの原寸画像を開いてから、もう一度お試しください。</string>
     <string name="local_models_group_title">漫画の文字認識モデル</string>
     <string name="local_models_status_installed">準備完了</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">パッケージファイル</string>
     <string name="local_models_detail_runtime">ランタイム</string>
     <string name="local_models_status_downloading">ダウンロード中</string>
-    <string name="manga_mode_ocr_short">端末OCR</string>
-    <string name="manga_mode_vlm_short">オンラインVLM</string>
+    <string name="manga_mode_ocr_short">テキスト翻訳</string>
+    <string name="manga_mode_vlm_short">画像翻訳</string>
     <string name="manga_mode_ocr_install_hint">ローカル認識モデルが未インストールです。下の「漫画の文字認識モデル」からインストールしてください</string>
+    <string name="local_models_active_dedicated">現在は専用モデルで日本語の漫画を認識しています。翻訳にはオンラインサービスが必要です。</string>
+    <string name="local_models_active_verifying">インストール済みの専用モデルを検証中…</string>
+    <string name="local_models_active_vision">現在はシステム内蔵のApple Visionで認識しています（縦書き対応）。下の専用モデルを両方インストールすると、さらに高精度になります。</string>
+    <string name="local_models_active_vision_missing_model">現在はまだApple Visionを使用しています。専用モデルに切り替えるには、%1$sもインストールする必要があります。</string>
+    <string name="local_models_status_standby">待機中（専用モデルへ切替済み）</string>
+    <string name="local_models_status_active">現在有効</string>
+    <string name="local_models_system_vision_desc">システム内蔵の検出・認識</string>
+    <string name="manga_mode_badge_recommended">推奨</string>
+    <string name="manga_mode_badge_token_low">トークン少</string>
+    <string name="manga_mode_badge_token_high">トークン多</string>
 </resources>

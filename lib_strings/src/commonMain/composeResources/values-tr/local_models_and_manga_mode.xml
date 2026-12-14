@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Manga çeviri modu</string>
-    <string name="manga_mode_ocr_online">Yerel OCR ve çevrimiçi çeviri (önerilen)</string>
-    <string name="manga_mode_ocr_send">Görsel göndermeden tanınan metni ve varsa başlık ile etiketleri %1$s hizmetine gönderir</string>
-    <string name="manga_mode_vlm">Çevrimiçi görsel çevirisi (VLM)</string>
-    <string name="manga_mode_vlm_send">Küçültülmüş manga görsellerini %1$s hizmetine gönderir</string>
-    <string name="manga_som_anchors_title">Yerel kılavuz kutularıyla konumu güçlendir (SoM)</string>
-    <string name="manga_som_anchors_desc">VLM modunda yerel algılayıcıyla numaralı kutular ekleyerek konuşma balonu kaymasını azaltır</string>
-    <string name="manga_error_local_ocr_unavailable">Yerel OCR kullanılamıyor, yapay zekâ çeviri ayarlarında model durumunu kontrol edin</string>
+    <string name="manga_mode_ocr_online">Metin çevirisi</string>
+    <string name="manga_mode_ocr_send">Cihazda metni çıkarır ve görsel göndermeden %1$s hizmetine gönderir</string>
+    <string name="manga_mode_vlm">Görsel çevirisi</string>
+    <string name="manga_mode_vlm_send">Sıkıştırılmış manga görsellerini %1$s hizmetine gönderir, stilize yazılar ve bağlam daha doğrudur</string>
+    <string name="manga_som_anchors_title">Cihazda balon konumlandırma desteği</string>
+    <string name="manga_som_anchors_desc_on">Açıkken: Görseli göndermeden önce cihazda konuşma balonu çerçevelerini işaretleyerek ek token harcamadan daha doğru katman yerleşimi sağlar, ancak balon dışındaki ünlemler çevrilmeden atlanabilir</string>
+    <string name="manga_som_anchors_desc_off">Kapalıyken: Görseli doğrudan göndererek metni yapay zekânın kendisinin bulmasını sağlar; balon dışındaki ünlemleri ve el yazısı metinleri daha eksiksiz yakalar, konumlandırma gücü yüksek modeller için uygundur</string>
+    <string name="manga_error_local_ocr_unavailable">Bu cihazda şu anda metin tanıma kullanılamıyor, yapay zekâ çeviri ayarlarından model durumunu kontrol edin</string>
     <string name="manga_error_page_not_cached">Bu görsel çevrimdışı kullanılamıyor. İnternete bağlıyken bu sayfanın orijinal görselini açıp tekrar deneyin.</string>
     <string name="local_models_group_title">Manga metni tanıma modelleri</string>
     <string name="local_models_status_installed">Hazır</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">Paket dosyası</string>
     <string name="local_models_detail_runtime">Çalışma zamanı</string>
     <string name="local_models_status_downloading">İndiriliyor</string>
-    <string name="manga_mode_ocr_short">Yerel OCR</string>
-    <string name="manga_mode_vlm_short">Çevrimiçi VLM</string>
+    <string name="manga_mode_ocr_short">Metin çevirisi</string>
+    <string name="manga_mode_vlm_short">Görsel çevirisi</string>
     <string name="manga_mode_ocr_install_hint">Yerel tanıma modelleri henüz kurulmadı; aşağıdaki “Manga metni tanıma modelleri” bölümünden kurun</string>
+    <string name="local_models_active_dedicated">Şu anda Japonca manga tanıma için özel modeller kullanılıyor. Çeviri için yine de çevrimiçi hizmet gerekir.</string>
+    <string name="local_models_active_verifying">Yüklü özel modeller doğrulanıyor…</string>
+    <string name="local_models_active_vision">Şu anda tanıma için sistemde yerleşik Apple Vision kullanılıyor (dikey metni destekler). Daha yüksek doğruluk için aşağıdaki iki özel modeli de yükleyin.</string>
+    <string name="local_models_active_vision_missing_model">Şu anda hâlâ Apple Vision kullanılıyor; özel modellere geçmek için %1$s modelini de yüklemeniz gerekir.</string>
+    <string name="local_models_status_standby">Yedekte (özel modeller devraldı)</string>
+    <string name="local_models_status_active">Şu anda etkin</string>
+    <string name="local_models_system_vision_desc">Sistemde yerleşik algılama ve tanıma</string>
+    <string name="manga_mode_badge_recommended">Önerilen</string>
+    <string name="manga_mode_badge_token_low">Düşük token</string>
+    <string name="manga_mode_badge_token_high">Yüksek token</string>
 </resources>

@@ -6,6 +6,9 @@ import com.mrl.pixiv.common.repository.model.LocalModelManager
 import com.mrl.pixiv.common.util.VisionMangaOcrBridgeRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -32,7 +35,7 @@ private data class IosVisionBlockDto(
 )
 
 /**
- * 专用模型就绪时使用 Core ML，否则保留系统 Vision。
+ * 专用模型就绪时优先使用 Core ML；iOS 26+ 支持系统文档级 Apple Vision，低于 iOS 26 须先安装专用模型。
  *
  * 通过粗粒度桥接将当前图片写入临时文件并仅向 Swift 传递路径，识别完成后立刻清理临时文件，
  * 解析返回的 0..1 归一化文本框并滤除低置信度噪点。
@@ -40,14 +43,27 @@ private data class IosVisionBlockDto(
 internal class IosVisionLocalMangaOcrEngine(
     private val manager: LocalModelManager,
 ) : LocalMangaOcrEngine {
-    override val capabilities: LocalMangaOcrCapabilities = LocalMangaOcrCapabilities(
-        engineId = "coreml-vision",
-        supportsDetection = true,
-        supportsOcr = true,
-        requiresModelDownload = false,
-    )
+    override val capabilities: LocalMangaOcrCapabilities
+        get() = LocalMangaOcrCapabilities(
+            engineId = "coreml-vision",
+            supportsDetection = true,
+            supportsOcr = true,
+            requiresModelDownload = !supportsDocumentVision(),
+        )
 
-    override fun isReady(): Boolean = VisionMangaOcrBridgeRegistry.bridge?.isAvailable == true
+    override val availability: Flow<Boolean> = manager.states
+        .map { isReady() }
+        .distinctUntilChanged()
+
+    override fun isReady(): Boolean {
+        val bridge = VisionMangaOcrBridgeRegistry.bridge ?: return false
+        return bridge.isAvailable && (bridge.supportsDocumentVision || manager.mangaModels() != null)
+    }
+
+    private fun supportsDocumentVision(): Boolean {
+        val bridge = VisionMangaOcrBridgeRegistry.bridge ?: return false
+        return bridge.isAvailable && bridge.supportsDocumentVision
+    }
 
     override suspend fun detectAndRecognize(
         imageBytes: ByteArray,
@@ -66,6 +82,11 @@ internal class IosVisionLocalMangaOcrEngine(
             ?.takeIf { it.isAvailable }
             ?: throw IllegalStateException("Apple Vision OCR bridge is not initialized.")
 
+        val models = manager.awaitMangaModelsOrNull()
+        if (models == null && !bridge.supportsDocumentVision) {
+            throw IllegalStateException("Local manga models are required on iOS versions below 26.")
+        }
+
         val tempDir = NSTemporaryDirectory().trimEnd('/')
         val tempPath = "$tempDir/pixiv_ocr_${NSUUID().UUIDString}.img".toPath()
         return withContext(Dispatchers.IO) {
@@ -73,7 +94,6 @@ internal class IosVisionLocalMangaOcrEngine(
                 FileSystem.SYSTEM.write(tempPath) {
                     write(imageBytes)
                 }
-                val models = manager.mangaModels()
                 val rawJson = bridge.detectAndRecognizeJson(
                     imageFilePath = tempPath.toString(),
                     languagesCsv = recognitionLanguages.joinToString(","),

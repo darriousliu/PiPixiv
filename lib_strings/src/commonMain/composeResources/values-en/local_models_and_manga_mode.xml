@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Manga translation mode</string>
-    <string name="manga_mode_ocr_online">Local OCR + online translation (recommended)</string>
-    <string name="manga_mode_ocr_send">Send recognized text and any available title and tags to %1$s without uploading images</string>
-    <string name="manga_mode_vlm">Online image translation (VLM)</string>
-    <string name="manga_mode_vlm_send">Send resized manga images to %1$s</string>
-    <string name="manga_som_anchors_title">Enhance placement with local anchors (SoM)</string>
-    <string name="manga_som_anchors_desc">Pre-detect numbered anchor boxes locally in VLM mode to reduce speech bubble drift</string>
-    <string name="manga_error_local_ocr_unavailable">Local OCR is unavailable; check model status in AI Translation settings</string>
+    <string name="manga_mode_ocr_online">Text translation</string>
+    <string name="manga_mode_ocr_send">Extract text on device and send to %1$s without uploading images</string>
+    <string name="manga_mode_vlm">Image translation</string>
+    <string name="manga_mode_vlm_send">Send compressed manga images to %1$s for better stylized text and context</string>
+    <string name="manga_som_anchors_title">On-device bubble positioning</string>
+    <string name="manga_som_anchors_desc_on">When on: marks speech bubbles on device before sending for more accurate overlays with no extra tokens, though exclamations outside bubbles may be missed</string>
+    <string name="manga_som_anchors_desc_off">When off: sends images directly so AI finds text on its own, capturing more handwritten text and exclamations outside bubbles; best for models with strong text positioning</string>
+    <string name="manga_error_local_ocr_unavailable">Text recognition is unavailable on this device; check model status in AI Translation settings</string>
     <string name="manga_error_page_not_cached">This image isn’t available offline. Open the original while online and try again.</string>
     <string name="local_models_group_title">Manga recognition models</string>
     <string name="local_models_status_installed">Ready</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">Package file</string>
     <string name="local_models_detail_runtime">Runtime</string>
     <string name="local_models_status_downloading">Downloading</string>
-    <string name="manga_mode_ocr_short">Local OCR</string>
-    <string name="manga_mode_vlm_short">Online VLM</string>
+    <string name="manga_mode_ocr_short">Text translation</string>
+    <string name="manga_mode_vlm_short">Image translation</string>
     <string name="manga_mode_ocr_install_hint">Local recognition models are not installed yet; install them under Manga recognition models below</string>
+    <string name="local_models_active_dedicated">Using dedicated models for Japanese manga recognition. Translation still requires an online service.</string>
+    <string name="local_models_active_verifying">Verifying installed dedicated models…</string>
+    <string name="local_models_active_vision">Using built-in Apple Vision for recognition (supports vertical text). Install both dedicated models below for higher accuracy.</string>
+    <string name="local_models_active_vision_missing_model">Still using Apple Vision; install %1$s to switch to dedicated models.</string>
+    <string name="local_models_status_standby">Standby (handled by dedicated models)</string>
+    <string name="local_models_status_active">Active</string>
+    <string name="local_models_system_vision_desc">Built-in system detection and recognition</string>
+    <string name="manga_mode_badge_recommended">Recommended</string>
+    <string name="manga_mode_badge_token_low">Low tokens</string>
+    <string name="manga_mode_badge_token_high">High tokens</string>
 </resources>

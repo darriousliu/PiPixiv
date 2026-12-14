@@ -3,6 +3,8 @@ package com.mrl.pixiv.common.compose.ui.manga
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +56,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -71,6 +74,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.sheetMenu
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
@@ -98,6 +102,9 @@ import com.mrl.pixiv.strings.manga_go_to_ai_settings
 import com.mrl.pixiv.strings.manga_long_strip_confirm_list
 import com.mrl.pixiv.strings.manga_long_strip_prompt_body
 import com.mrl.pixiv.strings.manga_long_strip_prompt_title
+import com.mrl.pixiv.strings.manga_mode_badge_recommended
+import com.mrl.pixiv.strings.manga_mode_badge_token_high
+import com.mrl.pixiv.strings.manga_mode_badge_token_low
 import com.mrl.pixiv.strings.manga_mode_ocr_online
 import com.mrl.pixiv.strings.manga_mode_ocr_send
 import com.mrl.pixiv.strings.manga_mode_section_title
@@ -114,7 +121,8 @@ import com.mrl.pixiv.strings.manga_prefetch_title
 import com.mrl.pixiv.strings.manga_reading_direction
 import com.mrl.pixiv.strings.manga_retranslate
 import com.mrl.pixiv.strings.manga_select_mode_hint
-import com.mrl.pixiv.strings.manga_som_anchors_desc
+import com.mrl.pixiv.strings.manga_som_anchors_desc_off
+import com.mrl.pixiv.strings.manga_som_anchors_desc_on
 import com.mrl.pixiv.strings.manga_som_anchors_title
 import com.mrl.pixiv.strings.manga_translate_all_pages
 import com.mrl.pixiv.strings.manga_translate_page
@@ -353,6 +361,12 @@ fun MangaTranslationOptionsContent(
                             enabled = isLocalOcrAvailable,
                             colors = itemColors,
                             onClick = { onSelectPreferredMode(MangaTranslationMode.OCR_ONLINE_TEXT) },
+                            badges = {
+                                MangaModeBadges(
+                                    mode = MangaTranslationMode.OCR_ONLINE_TEXT,
+                                    neutralContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                )
+                            },
                         )
                         MangaModeChoiceItem(
                             index = 1,
@@ -363,13 +377,25 @@ fun MangaTranslationOptionsContent(
                             enabled = true,
                             colors = itemColors,
                             onClick = { onSelectPreferredMode(MangaTranslationMode.VLM) },
+                            badges = {
+                                MangaModeBadges(
+                                    mode = MangaTranslationMode.VLM,
+                                    neutralContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                )
+                            },
                         )
                         if (showSomRow) {
                             MangaSheetSwitchItem(
                                 index = 2,
                                 count = modeCount,
                                 title = stringResource(RStrings.manga_som_anchors_title),
-                                subtitle = stringResource(RStrings.manga_som_anchors_desc),
+                                subtitle = stringResource(
+                                    if (settings.useLocalSomAnchors) {
+                                        RStrings.manga_som_anchors_desc_on
+                                    } else {
+                                        RStrings.manga_som_anchors_desc_off
+                                    },
+                                ),
                                 checked = settings.useLocalSomAnchors,
                                 colors = itemColors,
                                 onCheckedChange = onToggleSomAnchors,
@@ -515,6 +541,36 @@ fun MangaTranslationOptionsContent(
     }
 }
 
+/** 在标题所在 FlowRow 中紧随标题展示漫画翻译模式的独立只读标签（推荐与 Token 消耗程度）。 */
+@Composable
+fun FlowRowScope.MangaModeBadges(
+    mode: MangaTranslationMode,
+    neutralContainerColor: Color,
+) {
+    when (mode) {
+        MangaTranslationMode.OCR_ONLINE_TEXT -> {
+            MetaPill(
+                text = stringResource(RStrings.manga_mode_badge_recommended),
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            MetaPill(
+                text = stringResource(RStrings.manga_mode_badge_token_low),
+                containerColor = neutralContainerColor,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        MangaTranslationMode.VLM -> {
+            MetaPill(
+                text = stringResource(RStrings.manga_mode_badge_token_high),
+                containerColor = neutralContainerColor,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 @Composable
 private fun MangaModeChoiceItem(
     index: Int,
@@ -525,6 +581,8 @@ private fun MangaModeChoiceItem(
     enabled: Boolean,
     colors: ListItemColors,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badges: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
     SegmentedListItem(
         onClick = onClick,
@@ -532,7 +590,20 @@ private fun MangaModeChoiceItem(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = colors,
         verticalAlignment = Alignment.CenterVertically,
-        content = { Text(text = title) },
+        content = {
+            if (badges != null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = title)
+                    badges()
+                }
+            } else {
+                Text(text = title)
+            }
+        },
         supportingContent = { Text(text = subtitle) },
         trailingContent = if (selected) {
             {
@@ -545,7 +616,7 @@ private fun MangaModeChoiceItem(
         } else {
             null
         },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics {
                 role = Role.RadioButton

@@ -75,6 +75,8 @@ import com.mrl.pixiv.common.data.translation.LocalModelKind
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeFormat
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
+import com.mrl.pixiv.common.repository.model.MangaRecognitionBackendStatus
+import com.mrl.pixiv.common.repository.model.resolveMangaRecognitionBackendStatus
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.adaptiveFileSize1
 import com.mrl.pixiv.setting.components.SettingGroup
@@ -85,6 +87,10 @@ import com.mrl.pixiv.strings.local_models_action_cancel
 import com.mrl.pixiv.strings.local_models_action_delete
 import com.mrl.pixiv.strings.local_models_action_download
 import com.mrl.pixiv.strings.local_models_action_import
+import com.mrl.pixiv.strings.local_models_active_dedicated
+import com.mrl.pixiv.strings.local_models_active_verifying
+import com.mrl.pixiv.strings.local_models_active_vision
+import com.mrl.pixiv.strings.local_models_active_vision_missing_model
 import com.mrl.pixiv.strings.local_models_confirm_delete
 import com.mrl.pixiv.strings.local_models_detail_file
 import com.mrl.pixiv.strings.local_models_detail_license
@@ -93,14 +99,17 @@ import com.mrl.pixiv.strings.local_models_detail_size
 import com.mrl.pixiv.strings.local_models_detail_variant
 import com.mrl.pixiv.strings.local_models_group_title
 import com.mrl.pixiv.strings.local_models_release_sources
+import com.mrl.pixiv.strings.local_models_status_active
 import com.mrl.pixiv.strings.local_models_status_downloading
 import com.mrl.pixiv.strings.local_models_status_failed
 import com.mrl.pixiv.strings.local_models_status_incompatible
 import com.mrl.pixiv.strings.local_models_status_installed
 import com.mrl.pixiv.strings.local_models_status_not_installed
+import com.mrl.pixiv.strings.local_models_status_standby
 import com.mrl.pixiv.strings.local_models_status_unavailable
 import com.mrl.pixiv.strings.local_models_status_verifying
 import com.mrl.pixiv.strings.local_models_system_builtin
+import com.mrl.pixiv.strings.local_models_system_vision_desc
 import com.mrl.pixiv.strings.local_models_tap_for_details_hint
 import com.mrl.pixiv.strings.local_models_usage
 import com.mrl.pixiv.strings.retry
@@ -128,6 +137,28 @@ internal fun MangaModelSettings(
     var inspectingId by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val hasDownloadableModels = catalog.any { it.runtimeFormat != LocalModelRuntimeFormat.SYSTEM_NATIVE }
+    val backendStatus = resolveMangaRecognitionBackendStatus(runtime, states)
+    val runtimeSummary = when (backendStatus) {
+        MangaRecognitionBackendStatus.DedicatedModelsActive ->
+            stringResource(RStrings.local_models_active_dedicated)
+
+        MangaRecognitionBackendStatus.VerifyingDedicatedModels ->
+            stringResource(RStrings.local_models_active_verifying)
+
+        is MangaRecognitionBackendStatus.SystemVisionActive -> {
+            val missingName = backendStatus.missingDedicatedModelId?.let { missingId ->
+                catalog.firstOrNull { it.id == missingId }?.displayName
+            }
+            if (missingName != null) {
+                stringResource(RStrings.local_models_active_vision_missing_model, missingName)
+            } else {
+                stringResource(RStrings.local_models_active_vision)
+            }
+        }
+
+        is MangaRecognitionBackendStatus.Unavailable ->
+            stringResource(RStrings.local_models_usage)
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         SettingGroup(title = stringResource(RStrings.local_models_group_title)) {
@@ -135,7 +166,7 @@ internal fun MangaModelSettings(
                 SettingRow(
                     title = runtime.runtimeDisplayName,
                     icon = Icons.Rounded.Storage,
-                    supportingContent = { Text(stringResource(RStrings.local_models_usage)) },
+                    supportingContent = { Text(runtimeSummary) },
                     trailingContent = {
                         MetaPill(
                             text = "v${runtime.runtimeVersion}",
@@ -150,6 +181,7 @@ internal fun MangaModelSettings(
                     MangaModelRow(
                         spec = spec,
                         state = state,
+                        backendStatus = backendStatus,
                         onInspect = { inspectingId = spec.id },
                         onDownload = { onDownload(spec.id) },
                         onImport = { onImport(spec.id) },
@@ -255,6 +287,7 @@ internal fun MangaModelSettings(
 private fun MangaModelRow(
     spec: LocalModelSpec,
     state: LocalModelInstallState,
+    backendStatus: MangaRecognitionBackendStatus,
     onInspect: () -> Unit,
     onDownload: () -> Unit,
     onImport: () -> Unit,
@@ -266,9 +299,12 @@ private fun MangaModelRow(
     val colors = settingSegmentColors()
 
     val leading: @Composable () -> Unit = {
-        val tint = when (state) {
-            is LocalModelInstallState.Installed -> MaterialTheme.colorScheme.primary
-            is LocalModelInstallState.Failed -> MaterialTheme.colorScheme.error
+        val tint = when {
+            system && backendStatus is MangaRecognitionBackendStatus.DedicatedModelsActive ->
+                MaterialTheme.colorScheme.onSurfaceVariant
+
+            state is LocalModelInstallState.Installed -> MaterialTheme.colorScheme.primary
+            state is LocalModelInstallState.Failed -> MaterialTheme.colorScheme.error
             else -> LocalContentColor.current
         }
         Icon(
@@ -279,7 +315,12 @@ private fun MangaModelRow(
     }
 
     val supporting: @Composable () -> Unit = {
-        MangaModelRowSupporting(spec = spec, state = state, system = system)
+        MangaModelRowSupporting(
+            spec = spec,
+            state = state,
+            system = system,
+            backendStatus = backendStatus,
+        )
     }
 
     val trailing: (@Composable () -> Unit)? = mangaModelRowTrailing(
@@ -322,6 +363,7 @@ private fun MangaModelRowSupporting(
     spec: LocalModelSpec,
     state: LocalModelInstallState,
     system: Boolean,
+    backendStatus: MangaRecognitionBackendStatus,
 ) {
     when (state) {
         is LocalModelInstallState.Downloading -> {
@@ -338,19 +380,57 @@ private fun MangaModelRowSupporting(
         }
 
         is LocalModelInstallState.Installed -> {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (spec.variant.isNotEmpty()) {
-                    ModelSpecBadge(spec.variant)
+            if (system) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(RStrings.local_models_system_vision_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (spec.variant.isNotEmpty()) {
+                            ModelSpecBadge(spec.variant)
+                        }
+                        if (backendStatus is MangaRecognitionBackendStatus.DedicatedModelsActive) {
+                            Text(
+                                text = stringResource(RStrings.local_models_status_standby),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            ModelStatusLine(
+                                icon = Icons.Rounded.CheckCircle,
+                                text = stringResource(
+                                    if (backendStatus is MangaRecognitionBackendStatus.SystemVisionActive) {
+                                        RStrings.local_models_status_active
+                                    } else {
+                                        RStrings.local_models_status_installed
+                                    },
+                                ),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
-                ModelStatusLine(
-                    icon = Icons.Rounded.CheckCircle,
-                    text = stringResource(RStrings.local_models_status_installed),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (spec.variant.isNotEmpty()) {
+                        ModelSpecBadge(spec.variant)
+                    }
+                    ModelStatusLine(
+                        icon = Icons.Rounded.CheckCircle,
+                        text = stringResource(RStrings.local_models_status_installed),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
 

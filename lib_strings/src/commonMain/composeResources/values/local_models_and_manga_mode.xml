@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">漫画翻译模式</string>
-    <string name="manga_mode_ocr_online">本地 OCR + 在线翻译（推荐）</string>
-    <string name="manga_mode_ocr_send">将识别出的文字及可用的作品标题、标签发送至 %1$s，不发送图片</string>
-    <string name="manga_mode_vlm">在线识图（VLM）</string>
-    <string name="manga_mode_vlm_send">将缩小后的漫画图片发送至 %1$s</string>
-    <string name="manga_som_anchors_title">使用本地锚框增强定位（SoM）</string>
-    <string name="manga_som_anchors_desc">在线 VLM 模式下先由本地检测器标出编号框，显著降低气泡位置偏移</string>
-    <string name="manga_error_local_ocr_unavailable">本机暂时无法使用 OCR，可在 AI 翻译设置中查看模型状态</string>
+    <string name="manga_mode_ocr_online">文字翻译</string>
+    <string name="manga_mode_ocr_send">本机提取文字并发送至 %1$s，不传图</string>
+    <string name="manga_mode_vlm">识图翻译</string>
+    <string name="manga_mode_vlm_send">发送压缩漫画图至 %1$s，艺术字与语境更准</string>
+    <string name="manga_som_anchors_title">本机辅助定位气泡</string>
+    <string name="manga_som_anchors_desc_on">开启时：发图前在本机标出气泡框，覆盖更准且不额外耗 Token，但无框语气词可能漏译</string>
+    <string name="manga_som_anchors_desc_off">关闭时：直接发图由 AI 自主找字，无框语气词与手写字更全，适合定位能力强的模型</string>
+    <string name="manga_error_local_ocr_unavailable">本机暂无法识别文字，可在 AI 翻译设置中查看模型状态</string>
     <string name="manga_error_page_not_cached">本机没有可用的图片，请先联网打开本页原图再重试</string>
     <string name="local_models_group_title">漫画识别模型</string>
     <string name="local_models_status_installed">已就绪</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">模型包文件</string>
     <string name="local_models_detail_runtime">运行环境</string>
     <string name="local_models_status_downloading">正在下载</string>
-    <string name="manga_mode_ocr_short">本地 OCR</string>
-    <string name="manga_mode_vlm_short">在线识图</string>
+    <string name="manga_mode_ocr_short">文字翻译</string>
+    <string name="manga_mode_vlm_short">识图翻译</string>
     <string name="manga_mode_ocr_install_hint">尚未安装本地识别模型，请在下方「漫画识别模型」中安装</string>
+    <string name="local_models_active_dedicated">当前使用专用模型识别日文漫画，翻译仍需在线接口。</string>
+    <string name="local_models_active_verifying">正在校验已安装的专用模型…</string>
+    <string name="local_models_active_vision">当前使用系统内置 Apple Vision 识别（支持竖排），同时安装下方两个专用模型可获得更高精度。</string>
+    <string name="local_models_active_vision_missing_model">当前仍使用 Apple Vision；还需安装 %1$s 后才会切换至专用模型。</string>
+    <string name="local_models_status_standby">备用（已由专用模型接管）</string>
+    <string name="local_models_status_active">当前生效</string>
+    <string name="local_models_system_vision_desc">系统内置检测与识别</string>
+    <string name="manga_mode_badge_recommended">推荐</string>
+    <string name="manga_mode_badge_token_low">低 Token</string>
+    <string name="manga_mode_badge_token_high">高 Token</string>
 </resources>

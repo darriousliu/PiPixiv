@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">وضع ترجمة المانجا</string>
-    <string name="manga_mode_ocr_online">التعرّف المحلي على النصوص والترجمة عبر الإنترنت (موصى به)</string>
-    <string name="manga_mode_ocr_send">يُرسل النص المستخرج وعنوان العمل ووسومه المتوفرة إلى %1$s دون إرسال أي صور</string>
-    <string name="manga_mode_vlm">ترجمة الصور عبر الإنترنت (VLM)</string>
-    <string name="manga_mode_vlm_send">تُرسل صور المانغا بعد تصغيرها إلى %1$s</string>
-    <string name="manga_som_anchors_title">تحسين الموضع بإطارات مرجعية محلية (SoM)</string>
-    <string name="manga_som_anchors_desc">يكشف إطارات مرقمة محلياً في وضع VLM لتقليل انزياح فقاعات الحوار</string>
-    <string name="manga_error_local_ocr_unavailable">التعرّف المحلي على النصوص غير متاح، تحقّق من حالة النماذج في إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="manga_mode_ocr_online">ترجمة النص</string>
+    <string name="manga_mode_ocr_send">يستخرج النص على الجهاز ويرسله إلى %1$s دون إرسال الصور</string>
+    <string name="manga_mode_vlm">ترجمة الصور</string>
+    <string name="manga_mode_vlm_send">يرسل صور المانغا المضغوطة إلى %1$s لدقّة أعلى في الخطوط المزخرفة والسياق</string>
+    <string name="manga_som_anchors_title">تحديد مواقع الفقاعات محليًا</string>
+    <string name="manga_som_anchors_desc_on">عند التفعيل: يحدّد إطارات الفقاعات على الجهاز قبل إرسال الصورة لتغطية أدقّ دون استهلاك رموز إضافية، لكن قد تبقى التعبيرات الانفعالية خارج الفقاعات دون ترجمة</string>
+    <string name="manga_som_anchors_desc_off">عند الإيقاف: يرسل الصورة مباشرةً ليبحث الذكاء الاصطناعي عن النصوص بنفسه، ما يشمل التعبيرات الانفعالية خارج الفقاعات والخط اليدوي بشكل أكمل، وهو مناسب للنماذج ذات القدرة العالية على تحديد المواقع</string>
+    <string name="manga_error_local_ocr_unavailable">يتعذّر التعرّف على النص على هذا الجهاز حاليًا، تحقّق من حالة النماذج في إعدادات الترجمة بالذكاء الاصطناعي</string>
     <string name="manga_error_page_not_cached">هذه الصورة غير متاحة دون اتصال. افتح الصورة الأصلية لهذه الصفحة أثناء الاتصال بالإنترنت، ثم أعد المحاولة.</string>
     <string name="local_models_group_title">نماذج التعرف على نصوص المانغا</string>
     <string name="local_models_status_installed">جاهز</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">ملف الحزمة</string>
     <string name="local_models_detail_runtime">المحرك</string>
     <string name="local_models_status_downloading">جارٍ التنزيل</string>
-    <string name="manga_mode_ocr_short">OCR محلي</string>
-    <string name="manga_mode_vlm_short">VLM عبر الإنترنت</string>
+    <string name="manga_mode_ocr_short">ترجمة النص</string>
+    <string name="manga_mode_vlm_short">ترجمة الصور</string>
     <string name="manga_mode_ocr_install_hint">لم تُثبَّت نماذج التعرف المحلية بعد؛ ثبّتها من قسم «نماذج التعرف على نصوص المانغا» أدناه</string>
+    <string name="local_models_active_dedicated">تُستخدم حاليًا النماذج المخصّصة للتعرّف على المانغا اليابانية، ولا تزال الترجمة تتطلب خدمة عبر الإنترنت.</string>
+    <string name="local_models_active_verifying">جارٍ التحقق من النماذج المخصّصة المثبّتة…</string>
+    <string name="local_models_active_vision">يُستخدم حاليًا Apple Vision المدمج في النظام للتعرّف (يدعم النص العمودي)، وتثبيت النموذجين المخصّصين أدناه يمنح دقّة أعلى.</string>
+    <string name="local_models_active_vision_missing_model">لا يزال Apple Vision قيد الاستخدام؛ يلزم تثبيت %1$s أيضًا للانتقال إلى النماذج المخصّصة.</string>
+    <string name="local_models_status_standby">احتياطي (تتولى النماذج المخصّصة المهمة)</string>
+    <string name="local_models_status_active">نشط حاليًا</string>
+    <string name="local_models_system_vision_desc">كشف وتعرّف مدمجان في النظام</string>
+    <string name="manga_mode_badge_recommended">موصى به</string>
+    <string name="manga_mode_badge_token_low">رموز أقل</string>
+    <string name="manga_mode_badge_token_high">رموز أكثر</string>
 </resources>

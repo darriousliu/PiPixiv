@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Режим перевода манги</string>
-    <string name="manga_mode_ocr_online">Локальное OCR и онлайн-перевод (рекомендуется)</string>
-    <string name="manga_mode_ocr_send">В %1$s отправляется распознанный текст, название и теги без отправки изображений</string>
-    <string name="manga_mode_vlm">Онлайн-перевод изображений (VLM)</string>
-    <string name="manga_mode_vlm_send">В %1$s отправляются уменьшенные изображения манги</string>
-    <string name="manga_som_anchors_title">Уточнять позиции локальными рамками (SoM)</string>
-    <string name="manga_som_anchors_desc">Заранее выделяет нумерованные рамки локально в режиме VLM, снижая смещение облачков</string>
-    <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно — проверьте модели в настройках ИИ-перевода</string>
+    <string name="manga_mode_ocr_online">Перевод текста</string>
+    <string name="manga_mode_ocr_send">Извлекает текст на устройстве и отправляет его в %1$s без отправки изображений</string>
+    <string name="manga_mode_vlm">Перевод изображений</string>
+    <string name="manga_mode_vlm_send">Отправляет сжатые изображения манги в %1$s — точнее для стилизованного текста и контекста</string>
+    <string name="manga_som_anchors_title">Локальное позиционирование облачков</string>
+    <string name="manga_som_anchors_desc_on">Включено: отмечает облачка на устройстве до отправки изображения для более точного наложения без лишних токенов, но междометия вне облачков могут остаться без перевода</string>
+    <string name="manga_som_anchors_desc_off">Выключено: отправляет изображение напрямую, чтобы ИИ сам находил текст — полнее охватывает междометия вне облачков и рукописный текст, подходит для моделей с точным позиционированием</string>
+    <string name="manga_error_local_ocr_unavailable">Распознавание текста на устройстве временно недоступно — проверьте статус моделей в настройках ИИ-перевода</string>
     <string name="manga_error_page_not_cached">Изображение недоступно офлайн. Откройте оригинал этой страницы при подключении к интернету и повторите попытку.</string>
     <string name="local_models_group_title">Распознавание текста манги</string>
     <string name="local_models_status_installed">Готово</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">Файл пакета</string>
     <string name="local_models_detail_runtime">Движок</string>
     <string name="local_models_status_downloading">Загрузка</string>
-    <string name="manga_mode_ocr_short">Локальное OCR</string>
-    <string name="manga_mode_vlm_short">Онлайн VLM</string>
+    <string name="manga_mode_ocr_short">Текст</string>
+    <string name="manga_mode_vlm_short">Изображение</string>
     <string name="manga_mode_ocr_install_hint">Локальные модели распознавания ещё не установлены; установите их ниже в разделе «Распознавание текста манги»</string>
+    <string name="local_models_active_dedicated">Сейчас для распознавания японской манги используются специализированные модели. Для перевода по-прежнему нужен онлайн-сервис.</string>
+    <string name="local_models_active_verifying">Проверка установленных специализированных моделей…</string>
+    <string name="local_models_active_vision">Сейчас для распознавания используется встроенный в систему Apple Vision (поддерживает вертикальный текст). Установите обе специализированные модели ниже для более высокой точности.</string>
+    <string name="local_models_active_vision_missing_model">Сейчас по-прежнему используется Apple Vision; для переключения на специализированные модели также установите %1$s.</string>
+    <string name="local_models_status_standby">В резерве (используются специализированные модели)</string>
+    <string name="local_models_status_active">Сейчас активно</string>
+    <string name="local_models_system_vision_desc">Встроенное в систему обнаружение и распознавание</string>
+    <string name="manga_mode_badge_recommended">Рекомендуется</string>
+    <string name="manga_mode_badge_token_low">Мало токенов</string>
+    <string name="manga_mode_badge_token_high">Много токенов</string>
 </resources>

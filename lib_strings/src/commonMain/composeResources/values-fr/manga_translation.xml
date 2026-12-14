@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">Original : %1$s</string>
     <string name="manga_view_mode_section_title">Mode d’affichage</string>
     <string name="manga_overlay_unavailable_hint">La superposition n’est pas disponible sur cette page ; utilisez la liste de texte</string>
-    <string name="manga_select_mode_hint">Choisissez Traduction d’images en ligne (VLM) ou installez les modèles OCR dans les paramètres de traduction IA</string>
+    <string name="manga_select_mode_hint">Choisissez Traduction d’image ou ouvrez les paramètres de traduction IA pour installer les modèles de reconnaissance locaux</string>
     <string name="manga_prefetch_count_decrease">Diminuer le nombre de pages à pré-traduire</string>
     <string name="manga_prefetch_count_increase">Augmenter le nombre de pages à pré-traduire</string>
     <string name="manga_prefetch_count_title">Pages à pré-traduire</string>
