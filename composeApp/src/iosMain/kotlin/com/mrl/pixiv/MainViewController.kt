@@ -18,6 +18,7 @@ import com.mrl.pixiv.common.network.imageNetworkFetcher
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.util.AppUtil
+import com.mrl.pixiv.common.util.LocalStatusBarStyleController
 import com.mrl.pixiv.common.util.LocalStatusBarVisibilityController
 import com.mrl.pixiv.common.util.LocaleHelper
 import com.mrl.pixiv.common.util.resolveAppLayoutDirection
@@ -28,7 +29,10 @@ import org.koin.core.qualifier.named
 import platform.UIKit.UISemanticContentAttributeForceLeftToRight
 import platform.UIKit.UISemanticContentAttributeForceRightToLeft
 
-fun MainViewController(onStatusBarVisibilityChange: (Boolean) -> Unit) = run {
+fun MainViewController(
+    onStatusBarVisibilityChange: (Boolean) -> Unit,
+    onStatusBarStyleChange: (Int) -> Unit = {},
+) = run {
     // 外接键盘的 Esc 已由 Compose 内置的返回输入交给返回处理器，不经过这里。
     // 以后若向这里写入按键，须跳过 Esc，否则 EscBackHandler 会再返回一次。
     val keyStateFlow = MutableSharedFlow<KeyEvent>()
@@ -56,6 +60,7 @@ fun MainViewController(onStatusBarVisibilityChange: (Boolean) -> Unit) = run {
         CompositionLocalProvider(
             LocalKeyEventFlow provides keyStateFlow,
             LocalStatusBarVisibilityController provides onStatusBarVisibilityChange,
+            LocalStatusBarStyleController provides onStatusBarStyleChange,
         ) {
             val imageHttpClient = koinInject<RoutedHttpClient<HttpClient>>(named<ImageClient>())
             val theme by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { theme }

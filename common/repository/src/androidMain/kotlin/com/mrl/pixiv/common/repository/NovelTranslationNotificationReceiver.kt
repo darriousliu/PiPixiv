@@ -9,7 +9,7 @@ import org.koin.core.component.get
 class NovelTranslationNotificationReceiver : BroadcastReceiver(), KoinComponent {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_STOP -> get<NovelTranslationCoordinator>().stopAll()
+            ACTION_STOP -> get<KeepAliveCoordinatorRegistry>().stopAllFromNotification()
             ACTION_DISMISS -> get<AndroidBackgroundTaskHost>().onProgressDismissed()
         }
     }

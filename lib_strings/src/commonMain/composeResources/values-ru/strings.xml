@@ -71,7 +71,7 @@
     <string name="label_default">По умолчанию</string>
     <string name="app_language">Язык приложения</string>
     <string name="setting">Настройки</string>
-    <string name="network_setting">Настройки сети</string>
+    <string name="network_setting">Сеть</string>
     <string name="network_plan">Сетевой план</string>
     <string name="use_system_proxy">Системный прокси</string>
     <string name="use_system_proxy_desc">Использовать настройки прокси системы, а если прокси не настроен, подключаться напрямую</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">Подписки</string>
     <string name="cancel_favorite">Удалить закладку</string>
     <string name="artworks">Произведения</string>
-    <string name="block_settings">Настройки блокировки</string>
+    <string name="block_settings">Блокировка</string>
     <string name="block_user">Заблокировать пользователя</string>
     <string name="block_tags">Заблокировать теги</string>
     <string name="block_comments">Блокировать комментарии</string>
@@ -284,13 +284,17 @@
     <string name="delete_translation">Удалить перевод</string>
     <string name="show_original_text">Показать оригинал</string>
     <string name="show_translated_text">Показать перевод</string>
-    <string name="ai_translation_setting">Настройки AI-перевода</string>
+    <string name="ai_translation_setting">AI-перевод</string>
     <string name="ai_provider">Поставщик AI</string>
     <string name="ai_endpoint">Адрес эндпоинта</string>
     <string name="ai_model">Модель</string>
     <string name="ai_connection_group">Подключение</string>
     <string name="ai_request_group">Запросы</string>
-    <string name="ai_advanced_group">Дополнительно</string>
+    <string name="ai_novel_translation_group">Перевод романов</string>
+    <string name="ai_manga_translation_group">Перевод манги</string>
+    <string name="ai_allow_empty_api_key">Разрешить пустой API-ключ</string>
+    <string name="ai_allow_empty_api_key_desc">Для локальных или LAN-шлюзов моделей без аутентификации</string>
+    <string name="ai_api_key_empty_allowed">Пустой API-ключ разрешён</string>
     <string name="ai_not_set">Ключ не задан</string>
     <string name="ai_generation_timeout">Тайм-аут генерации</string>
     <string name="ai_timeout_unit_seconds">с</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Максимальное время ожидания запроса генерации</string>
     <string name="ai_generation_timeout_invalid">Введите целое число от %1$d до %2$d.</string>
     <string name="ai_max_concurrent_requests">Максимум одновременных запросов</string>
-    <string name="ai_max_concurrent_requests_desc">Общий лимит одновременных запросов для перевода по запросу и «Прочитать позже». Минимум: %1$d. Установите значение в соответствии с квотой провайдера.</string>
-    <string name="ai_max_concurrent_requests_summary">Общий лимит одновременных запросов для перевода по запросу и «Прочитать позже»</string>
+    <string name="ai_max_concurrent_requests_desc">Общий лимит одновременных запросов для перевода романов, манги и «Прочитать позже». Минимум: %1$d. Установите значение в соответствии с квотой провайдера.</string>
+    <string name="ai_max_concurrent_requests_summary">Общий лимит одновременных запросов для романов, манги и «Прочитать позже»</string>
     <string name="ai_max_concurrent_requests_invalid">Введите корректное целое число не меньше %1$d.</string>
     <string name="ai_refresh_models">Обновить список моделей</string>
     <string name="ai_openai_use_response_api">Использовать Response API</string>
@@ -322,11 +326,14 @@
     <string name="ai_model_suggestions">Рекомендуемые модели</string>
     <string name="ai_translation_config_required">Сначала завершите настройку AI-перевода в настройках</string>
     <string name="ai_translation_failed">Ошибка перевода: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Перевод был заблокирован или отклонён политикой безопасности модели</string>
+    <string name="ai_translation_error_output_truncated">Вывод превысил лимит модели. Увеличьте лимит вывода или смените модель в настройках</string>
     <string name="ai_translation_success">Перевод завершен</string>
     <string name="ai_translation_in_progress">Выполняется перевод с помощью ИИ…</string>
     <string name="ai_translation_interrupted_translated">Переведено: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">В кэше: %1$d/%2$d</string>
     <string name="ai_translation_resume">Продолжить</string>
+    <string name="novel_refusal_switch_model_retranslate">Сменить модель и перевести заново</string>
     <string name="ai_translation_cache_hit">Загружен перевод из кэша</string>
     <string name="ai_translation_deleted">Перевод удален, оригинал восстановлен</string>
     <string name="ai_translation_notification_channel_progress">Ход перевода с помощью ИИ</string>
@@ -350,12 +357,12 @@
     <string name="novel_hidden">Эта новелла заблокирована</string>
     <string name="show_novel">Показать эту новеллу</string>
     <string name="block_tag_as_regex">Сопоставлять по регулярному выражению</string>
-    <string name="browsing_setting">Настройки просмотра</string>
-    <string name="privacy_setting">Настройки конфиденциальности</string>
+    <string name="browsing_setting">Просмотр</string>
+    <string name="privacy_setting">Конфиденциальность</string>
     <string name="read_clipboard_on_search">Читать буфер обмена при открытии поиска</string>
     <string name="read_clipboard_on_search_desc">Если включено, экран поиска читает буфер обмена и находит в нём ссылки Pixiv</string>
     <string name="select_pixiv_link">Выберите ссылку Pixiv для открытия</string>
-    <string name="search_setting">Настройки поиска</string>
+    <string name="search_setting">Поиск</string>
     <string name="default_search_target">Область поиска по умолчанию</string>
     <string name="default_search_sort">Сортировка поиска по умолчанию</string>
     <string name="preview_image_quality">Качество изображения предпросмотра</string>
@@ -377,7 +384,7 @@
     <string name="previous_page">Предыдущая страница</string>
     <string name="next_page">Следующая страница</string>
     <string name="page_index">Страница %1$d</string>
-    <string name="history_setting">Настройки истории</string>
+    <string name="history_setting">История</string>
     <string name="enable_history">Включить историю</string>
     <string name="enable_history_desc">Если отключено, просмотры иллюстраций и новелл не будут записываться</string>
     <string name="enable_cloud_history">Включить облачную историю</string>
@@ -461,4 +468,6 @@
     <string name="search_show_r18">Показывать контент R-18</string>
     <string name="search_show_r18_desc">Поиск по ID находит точное совпадение и не зависит от этого параметра</string>
     <string name="search_r18_only">Только R-18</string>
+    <string name="show_content">Показать содержимое</string>
+    <string name="hide_content">Скрыть содержимое</string>
 </resources>

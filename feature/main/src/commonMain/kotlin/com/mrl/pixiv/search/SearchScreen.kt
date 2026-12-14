@@ -161,6 +161,14 @@ fun SearchScreen(
         initialText = if (initialQuery.isBlank()) "" else "${initialQuery.trimEnd()} ",
     )
     var pendingLinks by remember { mutableStateOf<List<PixivLinkTarget>>(emptyList()) }
+    val focusManager = LocalFocusManager.current
+    val softwareKeyboardController = LocalSoftwareKeyboardController.current
+    // 清除输入框焦点并收起软键盘，避免 FocusRequester.freeFocus 无法释放焦点导致退场期间输入会话未结束。
+    fun clearSearchFocus() {
+        focusManager.clearFocus()
+        softwareKeyboardController?.hide()
+    }
+
     fun handlePixivLinks(
         text: String,
         alwaysShowSelection: Boolean = false,
@@ -198,7 +206,9 @@ fun SearchScreen(
             } else {
                 false
             }
-            if (!handledClipboardLink) {
+            if (handledClipboardLink) {
+                clearSearchFocus()
+            } else {
                 try {
                     focusRequester.requestFocus()
                 } catch (_: Exception) {
@@ -226,6 +236,7 @@ fun SearchScreen(
         PixivLinkSelectionDialog(
             links = pendingLinks,
             onSelect = { link ->
+                clearSearchFocus()
                 pendingLinks = emptyList()
                 navigationManager.navigate(link.toDestination())
             },
@@ -234,7 +245,6 @@ fun SearchScreen(
     }
 
     fun openSearchResults(query: String) {
-        focusRequester.freeFocus()
         navigationManager.navigateToSearchResultScreen(
             searchWord = query,
             isIdSearch = state.isIdSearch,
@@ -261,9 +271,7 @@ fun SearchScreen(
         onBack = { navigationManager.popBackStack() },
         onSearch = {
             val query = searchTextState.text.toString().trimEnd()
-            if (handlePixivLinks(query)) {
-                focusRequester.freeFocus()
-            } else {
+            if (!handlePixivLinks(query)) {
                 addSearchHistory(query)
                 openSearchResults(query)
             }
@@ -328,6 +336,12 @@ internal fun SearchScreenContent(
     val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
+    // 离开搜索页前先清除焦点并收起软键盘，避免退场过渡期间键盘与输入连接仍在活跃状态。
+    fun clearSearchFocus() {
+        focusManager.clearFocus()
+        softwareKeyboardController?.hide()
+    }
+
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     // 第一排选择搜索对象，第二排是 ID 搜索。
     val filters: @Composable () -> Unit = {
@@ -363,16 +377,21 @@ internal fun SearchScreenContent(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
         ) {
-            focusManager.clearFocus()
-            softwareKeyboardController?.hide()
+            clearSearchFocus()
         },
         topBar = {
             SearchScreenAppBar(
                 state = searchTextState,
                 focusRequester = focusRequester,
                 edgePadding = edgePadding,
-                onBack = onBack,
-                onSearch = onSearch,
+                onBack = {
+                    clearSearchFocus()
+                    onBack()
+                },
+                onSearch = {
+                    clearSearchFocus()
+                    onSearch()
+                },
             )
         },
     ) { innerPadding ->
@@ -384,9 +403,15 @@ internal fun SearchScreenContent(
             suggestions = suggestions,
             edgePadding = edgePadding,
             bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(),
-            onHistoryClick = onHistoryClick,
+            onHistoryClick = { query ->
+                clearSearchFocus()
+                onHistoryClick(query)
+            },
             onDeleteHistory = onDeleteHistory,
-            onSuggestionClick = onSuggestionClick,
+            onSuggestionClick = { word ->
+                clearSearchFocus()
+                onSuggestionClick(word)
+            },
             onSuggestionLongClick = onSuggestionLongClick,
             modifier = Modifier.pageViewportPadding(innerPadding),
         )

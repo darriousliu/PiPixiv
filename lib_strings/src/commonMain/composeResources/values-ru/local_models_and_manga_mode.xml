@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Режим перевода манги</string>
+    <string name="manga_mode_ocr_online">Локальное OCR и онлайн-перевод (рекомендуется)</string>
+    <string name="manga_mode_ocr_send">В %1$s отправляется распознанный текст, название и теги без отправки изображений</string>
+    <string name="manga_mode_vlm">Онлайн-перевод изображений (VLM)</string>
+    <string name="manga_mode_vlm_send">В %1$s отправляются уменьшенные изображения манги</string>
+    <string name="manga_som_anchors_title">Уточнять позиции локальными рамками (SoM)</string>
+    <string name="manga_som_anchors_desc">Заранее выделяет нумерованные рамки локально в режиме VLM, снижая смещение облачков</string>
+    <string name="manga_error_local_ocr_unavailable">Локальное распознавание недоступно — проверьте модели в настройках ИИ-перевода</string>
+    <string name="manga_error_page_not_cached">Изображение недоступно офлайн. Откройте оригинал этой страницы при подключении к интернету и повторите попытку.</string>
+    <string name="local_models_group_title">Распознавание текста манги</string>
+    <string name="local_models_status_installed">Готово</string>
+    <string name="local_models_status_unavailable">Загрузка пока недоступна</string>
+    <string name="local_models_status_not_installed">Не установлено</string>
+    <string name="local_models_status_verifying">Проверка SHA-256…</string>
+    <string name="local_models_status_incompatible">Требуется движок v%1$s</string>
+    <string name="local_models_action_download">Скачать</string>
+    <string name="local_models_action_cancel">Отмена</string>
+    <string name="local_models_action_delete">Удалить</string>
+    <string name="local_models_usage">Установите модели обнаружения текста и OCR для распознавания японской манги на устройстве. Для перевода нужен онлайн-сервис.</string>
+    <string name="local_models_action_import">Импортировать модель</string>
+    <string name="local_models_status_failed">Установка не удалась. Проверьте подключение, файл модели и свободное место, затем повторите попытку.</string>
+    <string name="local_models_confirm_delete">Удалить %1$s?</string>
+    <string name="local_models_release_sources">Модели загружаются из GitHub Releases, словарь OCR — с Hugging Face. Полные локальные пакеты можно импортировать без интернета.</string>
+    <string name="local_models_system_builtin">Встроен в систему</string>
+    <string name="local_models_tap_for_details_hint">Нажмите на модель, чтобы посмотреть подробности, импортировать локальный пакет или удалить её.</string>
+    <string name="local_models_detail_variant">Вариант</string>
+    <string name="local_models_detail_size">Размер</string>
+    <string name="local_models_detail_license">Лицензия</string>
+    <string name="local_models_detail_file">Файл пакета</string>
+    <string name="local_models_detail_runtime">Движок</string>
+    <string name="local_models_status_downloading">Загрузка</string>
+    <string name="manga_mode_ocr_short">Локальное OCR</string>
+    <string name="manga_mode_vlm_short">Онлайн VLM</string>
+    <string name="manga_mode_ocr_install_hint">Локальные модели распознавания ещё не установлены; установите их ниже в разделе «Распознавание текста манги»</string>
+</resources>

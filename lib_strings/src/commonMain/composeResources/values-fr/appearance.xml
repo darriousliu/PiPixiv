@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Luminosité</string>
     <string name="custom_color_style_hint">Le style « %1$s » réduit la saturation</string>
     <string name="custom_color_use_fidelity">Utiliser Fidèle</string>
+    <string name="desktop_ui_scale">Échelle de l’interface</string>
+    <string name="desktop_ui_scale_desc">Ajuster l’échelle d’affichage de l’application et de la page de connexion</string>
+    <string name="desktop_ui_scale_shortcut_hint">Utilisez %1$s + / - / 0 pour zoomer ou réinitialiser</string>
+    <string name="desktop_ui_scale_reset">Réinitialiser</string>
+    <string name="desktop_ui_scale_decrease">Réduire l’échelle</string>
+    <string name="desktop_ui_scale_increase">Augmenter l’échelle</string>
 </resources>

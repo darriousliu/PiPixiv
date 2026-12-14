@@ -8,8 +8,11 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_CREATE
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_URI
 import androidx.sqlite.execSQL
+import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.databasesDir
@@ -51,6 +54,9 @@ fun buildGlobalDatabase(path: Path = globalDatabasePath()): PixivDatabase {
             PixivDatabase.MIGRATION_8_9,
             PixivDatabase.MIGRATION_9_10,
             PixivDatabase.MIGRATION_10_11,
+            PixivDatabase.MIGRATION_11_12,
+            PixivDatabase.MIGRATION_12_13,
+            PixivDatabase.MIGRATION_13_14,
         )
         .build()
 }
@@ -92,3 +98,15 @@ fun provideDownloadDao(provider: GlobalDatabaseProvider): DownloadDao = StartupD
 @Single
 fun provideNovelTranslationDao(provider: GlobalDatabaseProvider): NovelTranslationDao =
     StartupNovelTranslationDao(provider)
+
+@Single
+fun provideNovelStoryBibleDao(provider: GlobalDatabaseProvider): NovelStoryBibleDao =
+    StartupNovelStoryBibleDao(provider)
+
+@Single
+fun provideAiUsageDao(provider: GlobalDatabaseProvider): AiUsageDao =
+    StartupAiUsageDao(provider)
+
+@Single
+fun provideMangaPageTranslationDao(provider: GlobalDatabaseProvider): MangaPageTranslationDao =
+    StartupMangaPageTranslationDao(provider)

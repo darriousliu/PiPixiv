@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">服务预设</string>
+    <string name="ai_service_presets_desc_desktop">在线、本机或局域网服务</string>
+    <string name="ai_service_presets_desc_mobile">在线服务或局域网网关</string>
+    <string name="ai_service_preset_custom">自定义</string>
+    <string name="ai_openai_response_api_unsupported_desc">当前预设仅支持传统 Chat Completions 接口</string>
+
+    <string name="ai_service_presets_sheet_subtitle">仅显示支持 %1$s 协议的服务</string>
+    <string name="ai_service_presets_group_local">本机服务</string>
+    <string name="ai_service_presets_group_lan">局域网服务</string>
+    <string name="ai_service_presets_group_online">在线服务</string>
+    <string name="ai_service_preset_local_running">运行中</string>
+    <string name="ai_local_probing_title">正在检测本机服务…</string>
+    <string name="ai_local_probing_desc">正在探测本机运行中的模型网关</string>
+    <string name="ai_local_scan_empty_title">未检测到本机服务</string>
+    <string name="ai_local_scan_empty_desc">启动本机模型服务后点按重新检测</string>
+    <string name="ai_service_preset_api_responses" translatable="false">Responses</string>
+    <string name="ai_service_preset_api_chat_completions" translatable="false">Chat Completions</string>
+    <string name="ai_service_preset_requires_key">需 API Key</string>
+    <string name="ai_service_preset_models_count">%1$d 个模型</string>
+
+    <string name="ai_lan_rescan_action">重新扫描</string>
+    <string name="ai_lan_stop_action">停止</string>
+    <string name="ai_lan_scan_entry_title">扫描局域网中的 LLM 服务</string>
+    <string name="ai_lan_scan_entry_desc">探测当前局域网内常用模型网关端口</string>
+    <string name="ai_lan_scanning_title">正在扫描局域网…</string>
+    <string name="ai_lan_scanning_progress">已检测 %1$d / %2$d 个网关端口</string>
+    <string name="ai_lan_scan_empty_title">未发现局域网服务</string>
+    <string name="ai_lan_scan_empty_desc">请确认服务已监听局域网并开放端口，点按重试</string>
+    <string name="ai_lan_scan_no_network_title">当前未连接局域网</string>
+    <string name="ai_lan_scan_no_network_desc">请连接 Wi-Fi 或局域网后点按重试</string>
+    <string name="ai_lan_scan_permission_denied_title">需要本地网络权限</string>
+    <string name="ai_lan_scan_permission_denied_desc">授予本地网络权限后才能扫描局域网服务，点按重试</string>
+
+    <string name="ai_online_preset_openai" translatable="false">OpenAI</string>
+    <string name="ai_online_preset_anthropic" translatable="false">Anthropic</string>
+    <string name="ai_online_preset_google_gemini" translatable="false">Google Gemini</string>
+    <string name="ai_online_preset_deepseek" translatable="false">DeepSeek</string>
+    <string name="ai_online_preset_minimax" translatable="false">MiniMax</string>
+    <string name="ai_online_preset_openrouter" translatable="false">OpenRouter</string>
+    <string name="ai_online_preset_aliyun_bailian">阿里云百炼</string>
+    <string name="ai_online_preset_volcengine_ark">火山方舟</string>
+    <string name="ai_online_preset_zhipu_bigmodel">智谱 BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">月之暗面 Kimi</string>
+    <string name="ai_online_preset_siliconflow">硅基流动</string>
+    <string name="ai_online_preset_tencent_hunyuan">腾讯混元</string>
+    <string name="ai_online_preset_baidu_qianfan">百度千帆</string>
+    <string name="ai_online_preset_stepfun">阶跃星辰</string>
+</resources>

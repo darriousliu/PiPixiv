@@ -129,20 +129,27 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 
 ## ダウンロード
 
-現在のソースコードのバージョンは **2.8.4** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
+現在のソースコードのバージョンは **2.9.0** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
 
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |
 | Android | Android 8.0 以降 | APK（Default / FOSS）。[F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) からもインストールできます |
-| iOS | iOS 18 以降 | 未署名の IPA。インストール前に各自で署名が必要です |
+| iOS | iOS 18 以降 | 未署名の IPA。SideStore / LiveContainer / AltStore のソースからインストール・自動更新するか、手動で署名してインストール |
 | Windows | Windows 10 以降、x86_64 | MSI |
 | macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
 
 Android 版は 2 種類あります。
 
 - **Default** は Firebase と Sentry を使ってクラッシュを報告し、匿名の利用統計を収集します。匿名の利用統計は設定で無効にできます。
 - **FOSS** には利用統計やクラッシュ報告のライブラリを含みません。F-Droid ではこちらを配布しています。
+
+iOS では公式ソースを追加しておくと、SideStore・LiveContainer・AltStore から IPA を手動ダウンロードせずに直接更新できます。
+
+- **公式サイトの動的ソース（推奨）**：`https://pipixiv.com/apps.json`
+- **GitHub の静的ソース（ミラー）**：`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+**SideStore**・**AltStore**・**LiveContainer** の Sources タブで右上の `+` をタップし、いずれかの URL を貼り付けて追加してください。iPhone / iPad からは [公式サイトのダウンロード欄](https://pipixiv.com/ja#download) にあるボタンからワンタップで SideStore に追加することもできます。
 
 リリース情報は Telegram チャンネル [@PiPixivChannel](https://t.me/PiPixivChannel) でもお知らせしています。
 
@@ -220,7 +227,7 @@ PiPixiv は Kotlin Multiplatform で構築しています。UI、ビジネスロ
 
 - **規約プラグイン**　`build-logic` の `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application`、`pixiv.desktop.compose` で各モジュールのビルド設定を共通化しています。
 - **依存関係の管理**　バージョンは [`gradle/libs.versions.toml`](./gradle/libs.versions.toml) にまとめ、Renovate が更新を提案します。FOSS ビルドでは依存関係グラフを検査し、利用統計用ライブラリが含まれていないことを確認します。
-- **継続的インテグレーション**　`develop` へのプッシュごとに全プラットフォームをビルドします。バージョンタグをプッシュすると 6 種類の配布ファイル（Android Default / FOSS、iOS、Windows、macOS、Linux）をビルドし、GitHub Releases にまとめます。翻訳リソースの整合性と Fastlane メタデータも検証します。
+- **継続的インテグレーション** `develop` または `feature/**` にプッシュすると全プラットフォームをビルドします。iOS の開発用 IPA では Kotlin/Native のプログラム全体の最適化を省略します。最適化版を検証するには Dev Builds で `fullIosRelease` を選択してください。バージョンタグでは常に完全な最適化を行い、Android Default / FOSS、iOS、Windows、macOS、Linux AppImage と deb の計7種類を配布します。翻訳リソースの整合性と Fastlane メタデータも検証します。
 - **パフォーマンスと開発ツール**　Android では Baseline Profile で起動を高速化しています。開発中はデスクトップで Compose Hot Reload、Android と iOS シミュレーターで HotSwan のホットリロードが使えます。
 
 ## ローカルでのビルド
@@ -240,6 +247,8 @@ PiPixiv は Kotlin Multiplatform で構築しています。UI、ビジネスロ
 # デスクトップ
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
+
+Android FOSS / F-DroidではMaven Centralの公式ONNX Runtime（テレメトリ削除・無効化済み）を直接使用し、Android Defaultとデスクトップ版では[PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime)から公開される軽量版Mavenパッケージ（`pipixiv-onnxruntime-android`、`pipixiv-onnxruntime-jvm`、各OS向けの`pipixiv-onnxruntime-nativelib-*`）を使用します。すべてのORT対象プラットフォームが単一の純Kotlin推論実装と共通の`.ort`モデルパッケージを共有しており、本リポジトリでAndroidやデスクトップ版をビルドする際にNDK、CMake、Ninja、Pythonは不要です。詳しくは[ランタイムの説明](./native/manga-vision/README.md)をご覧ください。
 
 iOS では Xcode で `iosApp/PiPixiv.xcodeproj` を開いて実行してください。
 

@@ -1,19 +1,26 @@
 package com.mrl.pixiv.common.compose.ui.novel
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
@@ -26,11 +33,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.CommentEntryGroup
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.TagItem
@@ -46,6 +60,7 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
+import com.mrl.pixiv.strings.cover
 import com.mrl.pixiv.strings.novel_work_information
 import com.mrl.pixiv.strings.view_count
 import com.mrl.pixiv.strings.word_count
@@ -63,6 +78,12 @@ internal fun adjustedNovelBookmarkCount(
     else -> 0L
 }).coerceAtLeast(0L)
 
+/** 优先使用非空译文，否则回退原文。 */
+internal fun resolveMetadataDisplayText(
+    original: String,
+    translated: String?,
+): String = translated?.takeIf { it.isNotBlank() } ?: original
+
 @Composable
 fun NovelMetadataBottomSheet(
     novel: Novel,
@@ -71,6 +92,8 @@ fun NovelMetadataBottomSheet(
     modifier: Modifier = Modifier,
     navigationManager: NavigationManager = currentNavigationManager(),
     onBeforeCommentClick: () -> Unit = {},
+    translatedTitle: String? = null,
+    translatedCaption: String? = null,
 ) {
     val onLinkClick = rememberPixivLinkHandler(navigationManager, beforeNavigate = onDismissRequest)
 
@@ -106,6 +129,8 @@ fun NovelMetadataBottomSheet(
                 navigationManager.navigateToCommentScreen(novel.id, CommentType.NOVEL)
             },
             modifier = Modifier.align(Alignment.CenterHorizontally),
+            translatedTitle = translatedTitle,
+            translatedCaption = translatedCaption,
         )
     }
 }
@@ -119,6 +144,8 @@ internal fun NovelMetadataContent(
     onCaptionLinkClick: (String) -> Unit,
     onCommentClick: () -> Unit,
     modifier: Modifier = Modifier,
+    translatedTitle: String? = null,
+    translatedCaption: String? = null,
 ) {
     val currentBookmarkState = novel.isBookmark
     val totalBookmarks = adjustedNovelBookmarkCount(
@@ -127,6 +154,9 @@ internal fun NovelMetadataContent(
         currentlyBookmarked = currentBookmarkState,
     )
     val seriesId = validNovelSeriesId(novel.series.id)
+    val displayedTitle = resolveMetadataDisplayText(novel.title, translatedTitle)
+    val originalTitleSubtitle = novel.title.takeIf { displayedTitle != it }
+    val displayedCaption = resolveMetadataDisplayText(novel.caption, translatedCaption)
 
     LazyColumn(
         modifier = modifier
@@ -145,83 +175,126 @@ internal fun NovelMetadataContent(
             )
         }
 
-        item(key = "metadata_title") {
-            Text(
-                text = novel.title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-        }
-
-        item(key = "metadata_author") {
+        // 紧凑横排头部：小封面 + 标题（含原文副标题）+ 作者 + 系列，避免封面占满弹层首屏。
+        item(key = "metadata_header") {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .throttleClick { onAuthorClick(novel.user.id) }
-                    .padding(vertical = 12.dp),
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                UserAvatar(
-                    url = novel.user.profileImageUrls.medium,
-                    modifier = Modifier.size(36.dp),
-                    onClick = throttleClick { onAuthorClick(novel.user.id) },
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = novel.user.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
+                val coverUrl = novel.imageUrls.medium.ifBlank { novel.imageUrls.squareMedium }
+                if (coverUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalPlatformContext.current)
+                            .data(coverUrl)
+                            .build(),
+                        contentDescription = stringResource(RStrings.cover),
+                        modifier = Modifier
+                            .width(84.dp)
+                            .aspectRatio(0.72f)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.workCardInset),
+                        contentScale = ContentScale.Crop,
+                        placeholder = rememberVectorPainter(Icons.Rounded.Refresh),
+                        error = rememberVectorPainter(Icons.Rounded.ErrorOutline),
+                    )
+                }
 
-        novel.series.title?.let { seriesTitle ->
-            item(key = "metadata_series") {
-                Text(
-                    text = seriesTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (seriesId != null) {
-                                Modifier.throttleClick { onSeriesClick(seriesId) }
-                            } else {
-                                Modifier
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    novel.series.title?.takeIf { it.isNotBlank() }?.let { seriesTitle ->
+                        SelectionContainer {
+                            Text(
+                                text = seriesTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.extraSmall)
+                                    .then(
+                                        if (seriesId != null) {
+                                            Modifier.throttleClick { onSeriesClick(seriesId) }
+                                        } else {
+                                            Modifier
+                                        }
+                                    ),
+                            )
+                        }
+                    }
+
+                    SelectionContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = displayedTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            if (originalTitleSubtitle != null) {
+                                Text(
+                                    text = originalTitleSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(MaterialTheme.shapes.small)
+                            .throttleClick { onAuthorClick(novel.user.id) }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        UserAvatar(
+                            url = novel.user.profileImageUrls.medium,
+                            modifier = Modifier.size(28.dp),
+                            onClick = throttleClick { onAuthorClick(novel.user.id) },
                         )
-                        .padding(vertical = 8.dp),
-                )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        SelectionContainer {
+                            Text(
+                                text = novel.user.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                }
             }
         }
 
         item(key = "metadata_stats") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
-                NovelMetadataStat(Icons.Rounded.Favorite, stringResource(RStrings.bookmarked), totalBookmarks)
-                NovelMetadataStat(Icons.Rounded.Visibility, stringResource(RStrings.view_count), novel.totalView)
-                NovelMetadataStat(Icons.Rounded.TextFields, stringResource(RStrings.word_count), novel.textLength)
+            SelectionContainer {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                ) {
+                    NovelMetadataStat(Icons.Rounded.Favorite, stringResource(RStrings.bookmarked), totalBookmarks)
+                    NovelMetadataStat(Icons.Rounded.Visibility, stringResource(RStrings.view_count), novel.totalView)
+                    NovelMetadataStat(Icons.Rounded.TextFields, stringResource(RStrings.word_count), novel.textLength)
+                }
             }
         }
 
         item(key = "metadata_created_at") {
-            Text(
-                text = convertUtcStringToLocalDateTime(novel.createDate),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            SelectionContainer {
+                Text(
+                    text = convertUtcStringToLocalDateTime(novel.createDate),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
 
         if (novel.tags.isNotEmpty()) {
             item(key = "metadata_tags") {
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     val tagMaxWidth = maxWidth
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -240,12 +313,12 @@ internal fun NovelMetadataContent(
             }
         }
 
-        if (novel.caption.isNotEmpty()) {
+        if (displayedCaption.isNotEmpty()) {
             item(key = "metadata_caption") {
                 val linkColor = MaterialTheme.colorScheme.primary
-                val caption = remember(novel.caption, linkColor, onCaptionLinkClick) {
+                val caption = remember(displayedCaption, linkColor, onCaptionLinkClick) {
                     novelCaptionToAnnotatedString(
-                        html = novel.caption,
+                        html = displayedCaption,
                         linkColor = linkColor,
                         onLinkClick = onCaptionLinkClick,
                     )
@@ -254,10 +327,12 @@ internal fun NovelMetadataContent(
                     modifier = Modifier.padding(top = 12.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    Text(
-                        text = caption,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    SelectionContainer {
+                        Text(
+                            text = caption,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
         }

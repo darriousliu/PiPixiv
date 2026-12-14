@@ -106,7 +106,7 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 #### Network and privacy
 
-- Use the system proxy by default, or switch to a direct connection or a manual HTTP / SOCKS proxy. New requests use the saved setting immediately. Android, iOS, and desktop also offer an ECH mode. Web sign-in uses the selected connection mode where the platform supports it and the system network otherwise.
+- On a fresh install, Mainland China defaults to ECH while other regions default to the system proxy. You can switch between system proxy, direct connection, manual HTTP / SOCKS proxy, and ECH at any time, and new requests use the saved setting immediately. In ECH mode, Pixiv-managed hosts use encrypted connections while auxiliary services and web sign-in continue to follow the system network.
 - Set a custom App API proxy domain in **Network settings**, and run a **Network check** for DNS, the Pixiv API, the Pixiv website, sign-in, and image downloads.
 - When Pixiv is under maintenance or its servers return an error, pages say so instead of showing a generic network error.
 - Choose whether R-18 content is shown and whether the clipboard is read when you open Search. Android Default, iOS, and desktop users can turn off anonymous usage statistics.
@@ -129,20 +129,27 @@ An open-source third-party Pixiv client built with Compose Multiplatform
 
 ## Download
 
-Current source version: **2.8.4**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
+Current source version: **2.9.0**. Installers for every platform are on [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest).
 
 | Platform | Requirement | Package |
 | --- | --- | --- |
 | Android | Android 8.0 or later | APK (Default / FOSS), also on [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) |
-| iOS | iOS 18 or later | Unsigned IPA; sign it yourself before installing |
+| iOS | iOS 18 or later | Unsigned IPA; install & auto-update via SideStore / LiveContainer / AltStore source, or sign manually |
 | Windows | Windows 10 or later, x86_64 | MSI |
 | macOS | macOS 12 or later, Apple Silicon (arm64) | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 or later (or an equivalent distro), x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 or later (or an equivalent distro), x86_64 | AppImage / deb |
 
 Android comes in two variants:
 
 - **Default** includes Firebase and Sentry for crash reporting and anonymous usage statistics. Anonymous statistics can be turned off in Settings.
 - **FOSS** contains no analytics or crash-reporting dependencies. This is the variant published on F-Droid.
+
+For iOS, add the official app source to install and update PiPixiv directly in SideStore, LiveContainer, or AltStore without manually downloading IPAs:
+
+- **Website dynamic source (recommended)**: `https://pipixiv.com/apps.json`
+- **GitHub static source (mirror)**: `https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+Open the **Sources** tab in **SideStore**, **AltStore**, or **LiveContainer**, tap `+`, and paste either URL. On iPhone or iPad, you can also use the one-tap **Add to SideStore** button on the [website download section](https://pipixiv.com/en#download).
 
 Release announcements are posted to the Telegram channel [@PiPixivChannel](https://t.me/PiPixivChannel).
 
@@ -220,7 +227,7 @@ The diagram shows the main dependency directions by layer. Arrows point to the m
 
 - **Convention plugins**: `pixiv.multiplatform`, `pixiv.multiplatform.compose`, `pixiv.android.application`, and `pixiv.desktop.compose` in `build-logic` keep module build configuration consistent.
 - **Dependencies**: Versions live in [`gradle/libs.versions.toml`](./gradle/libs.versions.toml), and Renovate opens upgrade PRs automatically. FOSS builds check the dependency graph to make sure no analytics dependencies slip in.
-- **CI**: Every push to `develop` builds all platforms. Pushing a version tag builds six packages (Android Default / FOSS, iOS, Windows, macOS, Linux) and collects them in a release. Localization consistency and Fastlane metadata are checked as well.
+- **CI** Pushes to `develop` and `feature/**` build all platforms. Development IPAs skip Kotlin/Native whole-program optimization. Select `fullIosRelease` in Dev Builds to test an optimized IPA. Version tags always use full optimization and publish seven packages (Android Default and FOSS, iOS, Windows, macOS, Linux AppImage and deb). CI also checks translations and Fastlane metadata.
 - **Performance and tooling**: A Baseline Profile speeds up Android startup. During development, desktop supports Compose Hot Reload and Android and the iOS Simulator support HotSwan hot reload.
 
 ## Building locally
@@ -240,6 +247,8 @@ For local builds, pass `-PapplyFirebasePlugins=false` to build the FOSS variant,
 # Desktop
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
+
+Android FOSS / F-Droid uses the official ONNX Runtime from Maven Central (with telemetry removed and disabled), while Android Default and desktop consume the minimal Maven packages published by [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) (`pipixiv-onnxruntime-android`, `pipixiv-onnxruntime-jvm`, and OS-specific `pipixiv-onnxruntime-nativelib-*`). All ORT targets share a single pure-Kotlin inference implementation and the same `.ort` model packages, so building Android or desktop in this repository no longer requires the NDK, CMake, Ninja, or Python. See the [runtime guide](./native/manga-vision/README.md).
 
 For iOS, open `iosApp/PiPixiv.xcodeproj` in Xcode and run it from there.
 

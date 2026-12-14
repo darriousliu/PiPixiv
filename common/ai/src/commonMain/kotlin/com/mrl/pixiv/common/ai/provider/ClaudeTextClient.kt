@@ -1,14 +1,17 @@
 package com.mrl.pixiv.common.ai.provider
 
+import com.mrl.pixiv.common.ai.AiFinishReason
 import com.mrl.pixiv.common.ai.AiMessageRole
 import com.mrl.pixiv.common.ai.AiTextRequest
 import com.mrl.pixiv.common.ai.AiTextResponse
+import com.mrl.pixiv.common.ai.AiTokenUsage
 import com.mrl.pixiv.common.ai.internal.AiHttpClientHolder
 import com.mrl.pixiv.common.ai.internal.aiJson
 import com.mrl.pixiv.common.ai.internal.configureAiGenerationTimeout
 import com.mrl.pixiv.common.ai.internal.jsonArrayOrNull
 import com.mrl.pixiv.common.ai.internal.jsonObjectOrNull
-import com.mrl.pixiv.common.ai.internal.normalizeBaseUrl
+import com.mrl.pixiv.common.ai.internal.longOrNull
+import com.mrl.pixiv.common.ai.internal.resolveClaudeApiUrl
 import com.mrl.pixiv.common.ai.internal.stringOrNull
 import com.mrl.pixiv.common.ai.internal.toJsonObject
 import com.mrl.pixiv.common.ai.internal.withExtraBody
@@ -61,11 +64,21 @@ class ClaudeTextClient(
                 ?.joinToString(separator = "")
                 ?.trim()
                 .orEmpty()
+            val rawStopReason = payload["stop_reason"].stringOrNull()
+            val finishReason = mapClaudeFinishReason(rawStopReason)
 
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
+            if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+                require(text.isNotBlank()) {
+                    "AI returned empty text response."
+                }
             }
-            AiTextResponse(text = text)
+            val usage = parseClaudeUsage(payload["usage"]?.jsonObjectOrNull())
+            AiTextResponse(
+                text = text,
+                usage = usage,
+                finishReason = finishReason,
+                rawFinishReason = rawStopReason,
+            )
         }
 
     override fun generateTextStream(request: AiTextRequest): Flow<AiTextStreamEvent> = flow {
@@ -120,7 +133,35 @@ class ClaudeTextClient(
                     add(
                         buildJsonObject {
                             put("role", message.role.toClaudeRole())
-                            put("content", message.content)
+                            if (message.images.isEmpty()) {
+                                put("content", message.content)
+                            } else {
+                                putJsonArray("content") {
+                                    message.images.forEach { image ->
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "image")
+                                                put(
+                                                    "source",
+                                                    buildJsonObject {
+                                                        put("type", "base64")
+                                                        put("media_type", image.mimeType)
+                                                        put("data", image.base64Data)
+                                                    }
+                                                )
+                                            }
+                                        )
+                                    }
+                                    if (message.content.isNotEmpty()) {
+                                        add(
+                                            buildJsonObject {
+                                                put("type", "text")
+                                                put("text", message.content)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     )
                 }
@@ -143,14 +184,8 @@ class ClaudeTextClient(
         }
     }
 
-    private fun claudeUrl(endpoint: String): String {
-        val base = normalizeBaseUrl(endpoint)
-        return when {
-            base.endsWith("/messages") -> base
-            base.endsWith("/v1") -> "$base/messages"
-            else -> "$base/v1/messages"
-        }
-    }
+    internal fun claudeUrl(endpoint: String): String =
+        resolveClaudeApiUrl(endpoint, "messages")
 
     private companion object {
         private const val ANTHROPIC_VERSION = "2023-06-01"
@@ -163,12 +198,18 @@ internal data class ClaudeStreamFrame(
     val completed: Boolean = false,
     val error: String? = null,
     val reasoning: Boolean = false,
+    val usage: AiTokenUsage? = null,
+    val finishReason: AiFinishReason? = null,
+    val rawFinishReason: String? = null,
 )
 
 internal fun claudeStreamEvents(
     dataFrames: Flow<String>,
 ): Flow<AiTextStreamEvent> = flow {
     val accumulated = StringBuilder()
+    var mergedUsage: AiTokenUsage? = null
+    var latestFinishReason: AiFinishReason? = null
+    var latestRawFinishReason: String? = null
     var completed = false
 
     dataFrames.firstOrNull { data ->
@@ -176,6 +217,13 @@ internal fun claudeStreamEvents(
         val frame = parseClaudeStreamFrame(data)
         frame.error?.let { error ->
             throw IllegalStateException(error)
+        }
+        frame.usage?.let { usage ->
+            mergedUsage = mergeClaudeUsage(mergedUsage, usage)
+        }
+        if (frame.finishReason != null) {
+            latestFinishReason = frame.finishReason
+            latestRawFinishReason = frame.rawFinishReason
         }
         if (frame.reasoning) {
             emit(AiTextStreamEvent.Reasoning)
@@ -186,21 +234,41 @@ internal fun claudeStreamEvents(
         }
         if (frame.completed) {
             val text = accumulated.toString().trim()
-            require(text.isNotBlank()) {
-                "AI returned empty text response."
+            val finishReason = latestFinishReason ?: AiFinishReason.STOP
+            if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+                require(text.isNotBlank()) {
+                    "AI returned empty text response."
+                }
             }
             completed = true
-            emit(AiTextStreamEvent.Completed(text))
+            emit(
+                AiTextStreamEvent.Completed(
+                    text = text,
+                    usage = mergedUsage,
+                    finishReason = finishReason,
+                    rawFinishReason = latestRawFinishReason,
+                )
+            )
         }
         completed
     }
 
     if (!completed) {
         val text = accumulated.toString().trim()
-        check(text.isNotBlank()) {
-            "AI stream ended before a completion event."
+        val finishReason = latestFinishReason ?: AiFinishReason.STOP
+        if (finishReason != AiFinishReason.REFUSAL && finishReason != AiFinishReason.LENGTH) {
+            check(text.isNotBlank()) {
+                "AI stream ended before a completion event."
+            }
         }
-        emit(AiTextStreamEvent.Completed(text))
+        emit(
+            AiTextStreamEvent.Completed(
+                text = text,
+                usage = mergedUsage,
+                finishReason = finishReason,
+                rawFinishReason = latestRawFinishReason,
+            )
+        )
     }
 }
 
@@ -212,6 +280,25 @@ internal fun parseClaudeStreamFrame(data: String): ClaudeStreamFrame {
     } ?: return ClaudeStreamFrame(error = "Invalid Claude streaming event.")
 
     return when (payload["type"].stringOrNull()) {
+        "message_start" -> {
+            val message = payload["message"]?.jsonObjectOrNull()
+            val rawStopReason = message?.get("stop_reason").stringOrNull()
+            ClaudeStreamFrame(
+                usage = parseClaudeUsage(message?.get("usage")?.jsonObjectOrNull()),
+                finishReason = rawStopReason?.let(::mapClaudeFinishReason),
+                rawFinishReason = rawStopReason,
+            )
+        }
+
+        "message_delta" -> {
+            val rawStopReason = payload["delta"]?.jsonObjectOrNull()?.get("stop_reason").stringOrNull()
+            ClaudeStreamFrame(
+                usage = parseClaudeUsage(payload["usage"]?.jsonObjectOrNull()),
+                finishReason = rawStopReason?.let(::mapClaudeFinishReason),
+                rawFinishReason = rawStopReason,
+            )
+        }
+
         "content_block_start" -> {
             val block = payload["content_block"]?.jsonObjectOrNull()
             val text = if (block?.get("type").stringOrNull() == "text") {
@@ -250,6 +337,46 @@ internal fun parseClaudeStreamFrame(data: String): ClaudeStreamFrame {
         }
     }
 }
+
+/** 解析 Claude Messages API 的 usage 字段，并将缓存读写计入总输入以与 OpenAI/Gemini 口径一致。 */
+internal fun parseClaudeUsage(usageObj: JsonObject?): AiTokenUsage? {
+    if (usageObj == null) return null
+    val baseInput = usageObj["input_tokens"].longOrNull() ?: 0L
+    val cacheCreation = usageObj["cache_creation_input_tokens"].longOrNull() ?: 0L
+    val cacheRead = usageObj["cache_read_input_tokens"].longOrNull() ?: 0L
+    val inputTokens = baseInput + cacheCreation + cacheRead
+    val outputTokens = usageObj["output_tokens"].longOrNull() ?: 0L
+    val usage = AiTokenUsage(
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = inputTokens + outputTokens,
+        cachedInputTokens = cacheRead,
+    )
+    return usage.takeIf { it.hasAnyTokens }
+}
+
+/** 合并 Claude 流式 message_start（输入用量）与 message_delta（最终累计输出用量）。 */
+private fun mergeClaudeUsage(previous: AiTokenUsage?, next: AiTokenUsage): AiTokenUsage {
+    if (previous == null) return next
+    val inputTokens = if (next.inputTokens > 0L) next.inputTokens else previous.inputTokens
+    val outputTokens = if (next.outputTokens > 0L) next.outputTokens else previous.outputTokens
+    val cachedInputTokens = if (next.cachedInputTokens > 0L) next.cachedInputTokens else previous.cachedInputTokens
+    return AiTokenUsage(
+        inputTokens = inputTokens,
+        outputTokens = outputTokens,
+        totalTokens = inputTokens + outputTokens,
+        cachedInputTokens = cachedInputTokens,
+    )
+}
+
+/** 将 Claude Messages API 的 stop_reason 映射为结构化结束原因。 */
+internal fun mapClaudeFinishReason(rawStopReason: String?): AiFinishReason =
+    when (rawStopReason?.trim()?.lowercase()) {
+        null, "", "end_turn", "stop_sequence" -> AiFinishReason.STOP
+        "max_tokens", "model_context_window_exceeded" -> AiFinishReason.LENGTH
+        "refusal" -> AiFinishReason.REFUSAL
+        else -> AiFinishReason.OTHER
+    }
 
 private fun AiMessageRole.toClaudeRole(): String = when (this) {
     AiMessageRole.SYSTEM -> "user"

@@ -19,21 +19,33 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NetworkCheck
+import androidx.compose.material.icons.rounded.NetworkWifi
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -102,16 +114,6 @@ import com.mrl.pixiv.common.compose.ui.novel.NovelCard
 import com.mrl.pixiv.common.compose.ui.novel.NovelPreviewGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterButtonContent
 import com.mrl.pixiv.common.data.Tag
-import com.mrl.pixiv.common.icons.rounded.Collections
-import com.mrl.pixiv.common.icons.rounded.History
-import com.mrl.pixiv.common.icons.rounded.Info
-import com.mrl.pixiv.common.icons.rounded.NetworkCheck
-import com.mrl.pixiv.common.icons.rounded.NetworkWifi
-import com.mrl.pixiv.common.icons.rounded.OpenInNew
-import com.mrl.pixiv.common.icons.rounded.Search
-import com.mrl.pixiv.common.icons.rounded.Storage
-import com.mrl.pixiv.common.icons.rounded.Tag
-import com.mrl.pixiv.common.icons.rounded.ViewModule
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.isDebug
@@ -127,8 +129,8 @@ import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.maskSecret
 import com.mrl.pixiv.setting.components.menuCheckMark
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import kotlinx.coroutines.launch
-import com.mrl.pixiv.common.icons.Icons as ProjectIcons
 
 @Composable
 fun ComponentGalleryScreen(navigationManager: NavigationManager = currentNavigationManager()) {
@@ -198,7 +200,7 @@ private fun SettingsSamples() {
             SettingRow("语言", Icons.Rounded.Language, onClick = {}, supportingContent = { Text("跟随系统") })
         }
         item { SettingRow("外观", Icons.Rounded.Palette, onClick = {}) }
-        item { SettingRow("网络", ProjectIcons.Rounded.NetworkWifi, onClick = {}) }
+        item { SettingRow("网络", Icons.Rounded.NetworkWifi, onClick = {}) }
         item { SettingRow("应用链接", Icons.Rounded.Link, onClick = {}) }
     }
 
@@ -226,7 +228,7 @@ private fun SettingsSamples() {
         }
         item {
             SettingRow(
-                "屏蔽的标签", ProjectIcons.Rounded.Tag,
+                "屏蔽的标签", Icons.Rounded.Tag,
                 trailingContent = { ListTrailingMeta("12") },
             )
         }
@@ -241,12 +243,24 @@ private fun SettingsSamples() {
                 },
             )
         }
-        item { SettingRow("开源许可", ProjectIcons.Rounded.Info, onClick = {}) }
+        item { SettingRow("开源许可", Icons.Rounded.Info, onClick = {}) }
         item {
             SettingRow(
                 "项目主页", Icons.Rounded.Code, onClick = {},
                 supportingContent = { Text("在浏览器中打开 GitHub") },
-                trailingContent = { Icon(ProjectIcons.Rounded.OpenInNew, contentDescription = null) },
+                trailingContent = { Icon(Icons.Rounded.OpenInNew, contentDescription = null) },
+            )
+        }
+    }
+
+    SettingGroup(title = "账号") {
+        item { SettingRow("切换账户", Icons.Rounded.People, onClick = {}) }
+        item {
+            SettingRow(
+                "登出",
+                Icons.AutoMirrored.Rounded.Logout,
+                onClick = {},
+                colors = settingDangerSegmentColors(),
             )
         }
     }
@@ -271,13 +285,13 @@ private fun ChoiceSamples() {
     SettingGroup(title = "作品网格") {
         item {
             SettingChoiceGroupRow(
-                "作品展示列数（竖屏）", ProjectIcons.Rounded.ViewModule, listOf("2", "3", "4", "自适应"),
+                "作品展示列数（竖屏）", Icons.Rounded.ViewModule, listOf("2", "3", "4", "自适应"),
                 columns, { columns = it }, { it },
             )
         }
         item {
             SettingChoiceGroupRow(
-                "插画搜索结果布局", ProjectIcons.Rounded.Collections, listOf("方形网格", "原始比例"),
+                "插画搜索结果布局", Icons.Rounded.Collections, listOf("方形网格", "原始比例"),
                 layout, { layout = it }, { it },
             )
         }
@@ -297,7 +311,7 @@ private fun ChoiceSamples() {
     var target by remember { mutableStateOf(targets.first()) }
     var order by remember { mutableStateOf(orders.first()) }
     SettingGroup(title = "搜索") {
-        item { SettingChoiceRow("默认搜索目标", ProjectIcons.Rounded.Search, target, targets, { target = it }, { it }) }
+        item { SettingChoiceRow("默认搜索目标", Icons.Rounded.Search, target, targets, { target = it }, { it }) }
         item { SettingChoiceRow("默认排序", Icons.AutoMirrored.Rounded.Sort, order, orders, { order = it }, { it }) }
     }
 }
@@ -339,7 +353,7 @@ private fun FormSamples() {
         }
         item {
             SettingRow(
-                "模型", ProjectIcons.Rounded.Storage, onClick = { editing = FormField.Model },
+                "模型", Icons.Rounded.Storage, onClick = { editing = FormField.Model },
                 supportingContent = { Text(model) },
             )
         }
@@ -347,14 +361,14 @@ private fun FormSamples() {
     SettingGroup(title = "请求") {
         item {
             SettingRow(
-                "生成超时", ProjectIcons.Rounded.History, onClick = { editing = FormField.Timeout },
+                "生成超时", Icons.Rounded.History, onClick = { editing = FormField.Timeout },
                 supportingContent = { Text("单次生成请求的最长等待时间") },
                 trailingContent = { ListTrailingValue("$timeout 秒") },
             )
         }
         item {
             SettingRow(
-                "最大并发请求数", ProjectIcons.Rounded.NetworkCheck, onClick = { editing = FormField.Concurrency },
+                "最大并发请求数", Icons.Rounded.NetworkCheck, onClick = { editing = FormField.Concurrency },
                 supportingContent = { Text("即时翻译与稍后阅读共用的并发上限") },
                 trailingContent = { ListTrailingValue(concurrency.toString()) },
             )
@@ -458,11 +472,26 @@ private fun TagSamples() {
     var workType by remember { mutableStateOf("插画") }
     SettingConnectedChoices(listOf("插画", "漫画", "小说"), workType, { workType = it }, { it })
 
-    GalleryCaption("元信息 MetaPill：只读信息，不可点按")
+    GalleryCaption("元信息 MetaPill：只读信息，不可点按；多项并列属性拆成独立标签放入 FlowRow，严禁用「·」拼接")
     FlowRow(horizontalArrangement = spacing, verticalArrangement = spacing) {
         MetaPill("12,345", leadingIcon = Icons.Rounded.Visibility)
         MetaPill("2,048", leadingIcon = Icons.Rounded.Favorite)
         MetaPill("3P")
+        MetaPill(
+            text = "Responses",
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        MetaPill(
+            text = "Chat Completions",
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MetaPill(
+            text = "需 API Key",
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        )
     }
 }
 
@@ -607,11 +636,29 @@ private fun CardSamples() {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         InfoGroup(index = 0, count = 2) {
             Text("中秋月饼你站哪一派？", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "2026-09-15 · 12,345 浏览 · 2,048 收藏",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                MetaPill(
+                    text = "2026-09-15",
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tabular = true,
+                )
+                MetaPill(
+                    text = "12,345",
+                    leadingIcon = Icons.Rounded.Visibility,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                MetaPill(
+                    text = "2,048",
+                    leadingIcon = Icons.Rounded.Favorite,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         InfoGroup(index = 1, count = 2, onClick = {}) {
             Text("评论", style = MaterialTheme.typography.titleSmall)
@@ -757,7 +804,7 @@ private fun PopupSamples() {
             val actions = listOf(
                 "复制链接" to Icons.Rounded.ContentCopy,
                 "分享" to Icons.Rounded.Share,
-                "在浏览器中打开" to ProjectIcons.Rounded.OpenInNew,
+                "在浏览器中打开" to Icons.Rounded.OpenInNew,
             )
             DropdownMenuPopup(expanded = showGroupedMenu, onDismissRequest = { showGroupedMenu = false }) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
@@ -915,7 +962,7 @@ internal fun MultiChoiceSheetContent(onSave: () -> Unit) {
                     onCheckedChange = { checked = if (it) checked + tag else checked - tag },
                     shapes = ListItemDefaults.segmentedShapes(index, tags.size),
                     colors = sheetSegmentColors(),
-                    leadingContent = { Icon(ProjectIcons.Rounded.Tag, contentDescription = null) },
+                    leadingContent = { Icon(Icons.Rounded.Tag, contentDescription = null) },
                     trailingContent = { Checkbox(checked = isChecked, onCheckedChange = null) },
                 ) { Text(tag) }
             }

@@ -22,11 +22,7 @@ internal fun OkHttpClient.Builder.configureNetworkRouting(
     // 代理由 OkHttp 选择，底层 TCP 不应再次套用 JVM 的系统 SOCKS 代理。
     socketFactory(DirectSocketFactory)
     when (setting) {
-        BypassSetting.System -> {
-            proxy(null)
-            // Ktor 会复用基础 OkHttp 客户端，创建客户端时显式获取当前系统选择器。
-            proxySelector(ProxySelector.getDefault() ?: DirectProxySelector)
-        }
+        BypassSetting.System -> configureSystemProxy()
         BypassSetting.Direct -> proxy(Proxy.NO_PROXY)
         is BypassSetting.Proxy -> proxy(
             Proxy(
@@ -38,16 +34,26 @@ internal fun OkHttpClient.Builder.configureNetworkRouting(
             if (usePixivEch) {
                 bypassECH(setting.url, dohClient ?: OkHttpClient(), observeDns)
             } else {
-                // AI 与更新检查沿用直连，避免把 Pixiv 的 DNS、ECH 和证书策略用于其他服务。
-                proxy(Proxy.NO_PROXY)
+                // AI、更新检查与模型下载在 ECH 模式下遵循系统代理；系统未配置代理时自动直连。
+                configureSystemProxy()
             }
         }
     }
 }
 
-private object DirectProxySelector : ProxySelector() {
-    override fun select(uri: URI): List<Proxy> = listOf(Proxy.NO_PROXY)
-    override fun connectFailed(uri: URI, address: SocketAddress, exception: IOException) = Unit
+private fun OkHttpClient.Builder.configureSystemProxy() {
+    proxy(null)
+    // 动态读取系统代理选择器，避免 Ktor 复用客户端时滞后或忽略系统代理变更。
+    proxySelector(SystemProxySelector)
+}
+
+internal object SystemProxySelector : ProxySelector() {
+    override fun select(uri: URI): List<Proxy> =
+        ProxySelector.getDefault()?.select(uri)?.takeIf { it.isNotEmpty() } ?: listOf(Proxy.NO_PROXY)
+
+    override fun connectFailed(uri: URI, address: SocketAddress, exception: IOException) {
+        ProxySelector.getDefault()?.connectFailed(uri, address, exception)
+    }
 }
 
 internal fun OkHttpConfig.configureProxyOrECH(

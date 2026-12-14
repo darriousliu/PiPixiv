@@ -106,7 +106,7 @@
 
 #### 網路與隱私
 
-- 預設使用系統代理伺服器，可改為直接連線或手動設定 HTTP / SOCKS 代理伺服器。儲存後，新連線請求會立即套用設定。Android、iOS 和桌面版皆提供 ECH 模式。網頁登入在平台支援時沿用所選連線方式，否則使用系統網路。
+- 首次安裝時，中國大陸地區預設使用 ECH，其他地區預設使用系統代理伺服器；可隨時切換為系統代理、直接連線、手動 HTTP / SOCKS 代理伺服器或 ECH，儲存後新連線請求會立即套用。ECH 模式下僅 Pixiv 託管網域走加密連線，其他服務與網頁登入仍沿用系統網路。
 - 在「網路設定」自訂 App API 的代理網域，並透過「網路自我檢測」檢查 DNS、Pixiv API、官網、登入及圖片下載。
 - Pixiv 維護中或伺服器發生錯誤時，頁面會顯示具體原因，不再一律顯示為網路錯誤。
 - 可選擇是否顯示 R-18 內容，以及進入搜尋頁面時是否讀取剪貼簿。Android Default、iOS 和桌面版皆可關閉匿名使用統計。
@@ -129,20 +129,27 @@
 
 ## 下載
 
-目前的原始碼版本為 **2.8.4**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
+目前的原始碼版本為 **2.9.0**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
 
 | 平台 | 系統需求 | 安裝檔 |
 | --- | --- | --- |
 | Android | Android 8.0 以上 | APK（Default / FOSS），也可透過 [F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) 安裝 |
-| iOS | iOS 18 以上 | 未簽署的 IPA，需自行簽署後安裝 |
+| iOS | iOS 18 以上 | 未簽署的 IPA，支援透過 SideStore / LiveContainer / AltStore 軟體來源安裝與自動更新，或自行簽署安裝 |
 | Windows | Windows 10 以上，x86_64 | MSI |
 | macOS | macOS 12 以上，Apple Silicon（arm64） | DMG |
-| Linux | Ubuntu 24.04 / Debian 13 以上或同期發行版，x86_64 | AppImage / deb |
+| Linux | Ubuntu 22.04 / Debian 12 以上或同期發行版，x86_64 | AppImage / deb |
 
 Android 提供兩種版本。
 
 - **Default** 整合 Firebase 和 Sentry，用於當機回報與匿名使用統計。匿名統計可在設定中關閉。
 - **FOSS** 不含統計或當機回報的相依套件。F-Droid 提供此版本。
+
+iOS 建議直接加入軟體來源，之後有新版本時可在 SideStore、LiveContainer 或 AltStore 中直接更新，不需每次手動下載 IPA：
+
+- **官網動態來源（推薦）**：`https://pipixiv.com/apps.json`
+- **GitHub 靜態來源（備用）**：`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
+
+在 **SideStore** / **AltStore** 或 **LiveContainer** 的「Sources」分頁點擊右上角 `+`，貼上任一來源網址即可加入；iPhone / iPad 也可前往 [官網下載區](https://pipixiv.com/zh-TW#download) 一鍵加入 SideStore。
 
 版本更新也會發布至 Telegram 頻道 [@PiPixivChannel](https://t.me/PiPixivChannel)。
 
@@ -220,7 +227,7 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 
 - **建置慣例外掛程式**　`build-logic` 中的 `pixiv.multiplatform`、`pixiv.multiplatform.compose`、`pixiv.android.application` 和 `pixiv.desktop.compose` 統一各模組的建置設定。
 - **相依套件管理**　套件版本集中在 [`gradle/libs.versions.toml`](./gradle/libs.versions.toml)，由 Renovate 自動提出更新。建置 FOSS 版本時會檢查相依關係，確認其中沒有統計套件。
-- **持續整合**　每次推送至 `develop` 都會建置所有平台。推送版本標籤後，會建置 Android Default、Android FOSS、iOS、Windows、macOS 和 Linux 共 6 個安裝檔，並附在同一個 Release 中。此外也會檢查多語系資源的一致性與 Fastlane 中繼資料。
+- **持續整合** 推送至 `develop` 或 `feature/**` 時建置所有平台。iOS 開發版 IPA 會略過 Kotlin/Native 全程式最佳化，可在 Dev Builds 勾選 `fullIosRelease` 驗證完整最佳化。版本標籤一律使用完整最佳化，發佈 Android Default / FOSS、iOS、Windows、macOS、Linux AppImage 和 deb 共 7 個安裝檔。另會檢查多語系資源的一致性及 Fastlane 中繼資料。
 - **效能與除錯**　Android 使用 Baseline Profile 改善啟動速度。開發時，桌面版支援 Compose Hot Reload，Android 和 iOS 模擬器則支援 HotSwan 熱重載。
 
 ## 在本機建置
@@ -240,6 +247,8 @@ PiPixiv 使用 Kotlin Multiplatform 開發，共用程式碼涵蓋使用者介�
 # 桌面版
 ./gradlew :desktopApp:run -PapplyFirebasePlugins=false
 ```
+
+Android FOSS / F-Droid 直接使用 Maven Central 的官方 ONNX Runtime（已移除並關閉遙測）；Android Default 和桌面版直接透過 Maven 引入 [PiPixiv-ONNXRuntime](https://github.com/darriousliu/PiPixiv-ONNXRuntime) 發佈的精簡版執行階段套件（`pipixiv-onnxruntime-android`、`pipixiv-onnxruntime-jvm` 及各平台 `pipixiv-onnxruntime-nativelib-*`）。所有平台共用同一套純 Kotlin 推論實作與 `.ort` 模型套件，主倉庫建置 Android 和桌面版均無須 NDK、CMake、Ninja 或 Python，詳見[執行階段說明](./native/manga-vision/README.md)。
 
 若要執行 iOS 版，請使用 Xcode 開啟 `iosApp/PiPixiv.xcodeproj`。
 

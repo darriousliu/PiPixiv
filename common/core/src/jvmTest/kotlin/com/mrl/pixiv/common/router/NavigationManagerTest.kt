@@ -436,10 +436,41 @@ class NavigationManagerTest {
     }
 
     @Test
+    fun novelDetailAlwaysOpensFullWidthAndDoesNotHostSidePages() {
+        for (openFromSource in listOf(true, false)) {
+            val navigation = NavigationManager(Destination.Following(1))
+            val source = navigation.backStack.last()
+            navigation.navigateToProfileDetailScreen(2)
+            val previousContext = navigation.backStack
+            val origin = if (openFromSource) source else navigation.backStack.last()
+
+            navigation.forEntry(origin.entryId).navigateToNovelDetailScreen(10, markerPage = 3)
+            val novel = navigation.backStack.last()
+
+            assertNull(novel.ownerEntryId)
+            assertFalse(novel.destination.paneSpec.canShowAsDetail)
+            assertFalse(novel.destination.paneSpec.canHostDetail)
+            assertTrue(novel.destination.paneSpec.preferredFullWidth)
+            assertEquals(previousContext, navigation.backStack.dropLast(1))
+
+            val novelNavigation = navigation.forEntry(novel.entryId)
+            novelNavigation.navigateToCommentScreen(10, CommentType.NOVEL)
+            assertNull(navigation.backStack.last().ownerEntryId)
+            navigation.popBackStack()
+            assertEquals(novel, navigation.backStack.last())
+
+            navigation.popBackStack()
+            assertEquals(previousContext, navigation.backStack)
+        }
+    }
+
+    @Test
     fun explicitlyOpeningAFullWidthVisitPreservesThePreviousRightPane() {
-        val navigation = NavigationManager(Destination.NovelReadLater)
-        navigation.navigateToNovelDetailScreen(10, markerPage = 3)
+        val navigation = NavigationManager(Destination.Following(1))
+        val source = navigation.backStack.last()
+        navigation.navigateToProfileDetailScreen(2)
         val split = navigation.backStack
+        assertEquals(source.entryId, split.last().ownerEntryId)
 
         navigation.forEntry(split.last().entryId).openInMainPane()
 

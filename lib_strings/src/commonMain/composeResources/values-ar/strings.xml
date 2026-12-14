@@ -71,7 +71,7 @@
     <string name="label_default">افتراضي</string>
     <string name="app_language">لغة التطبيق</string>
     <string name="setting">الإعدادات</string>
-    <string name="network_setting">إعدادات الشبكة</string>
+    <string name="network_setting">الشبكة</string>
     <string name="network_plan">خطة الشبكة</string>
     <string name="use_system_proxy">وكيل النظام</string>
     <string name="use_system_proxy_desc">استخدام إعدادات وكيل النظام، والاتصال مباشرة إذا لم يتم إعداد وكيل</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">المتابعون</string>
     <string name="cancel_favorite">إزالة الإشارة المرجعية</string>
     <string name="artworks">الأعمال الفنية</string>
-    <string name="block_settings">إعدادات الحظر</string>
+    <string name="block_settings">الحظر</string>
     <string name="block_user">حظر المستخدم</string>
     <string name="block_tags">حظر العلامات</string>
     <string name="block_comments">حظر التعليقات</string>
@@ -284,13 +284,17 @@
     <string name="delete_translation">حذف الترجمة</string>
     <string name="show_original_text">إظهار النص الأصلي</string>
     <string name="show_translated_text">إظهار النص المترجم</string>
-    <string name="ai_translation_setting">إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="ai_translation_setting">الترجمة بالذكاء الاصطناعي</string>
     <string name="ai_provider">مزود الذكاء الاصطناعي</string>
     <string name="ai_endpoint">عنوان الواجهة</string>
     <string name="ai_model">النموذج</string>
     <string name="ai_connection_group">الاتصال</string>
     <string name="ai_request_group">الطلبات</string>
-    <string name="ai_advanced_group">إعدادات متقدمة</string>
+    <string name="ai_novel_translation_group">ترجمة الروايات</string>
+    <string name="ai_manga_translation_group">ترجمة المانغا</string>
+    <string name="ai_allow_empty_api_key">السماح بمفتاح API فارغ</string>
+    <string name="ai_allow_empty_api_key_desc">لبوابات النماذج المحلية أو على الشبكة المحلية التي لا تتطلب مصادقة</string>
+    <string name="ai_api_key_empty_allowed">مسموح بمفتاح API فارغ</string>
     <string name="ai_not_set">لم يُضبط</string>
     <string name="ai_generation_timeout">مهلة الإنشاء</string>
     <string name="ai_timeout_unit_seconds">ث</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">الحد الأقصى للانتظار لكل طلب إنشاء</string>
     <string name="ai_generation_timeout_invalid">أدخل عددًا صحيحًا من %1$d إلى %2$d.</string>
     <string name="ai_max_concurrent_requests">الحد الأقصى للطلبات المتزامنة</string>
-    <string name="ai_max_concurrent_requests_desc">حد الطلبات المتزامنة المشترك بين الترجمة الفورية والقراءة لاحقًا. الحد الأدنى هو %1$d. اضبطه وفقًا لحصة مزوّد الخدمة.</string>
-    <string name="ai_max_concurrent_requests_summary">حد الطلبات المتزامنة المشترك بين الترجمة الفورية والقراءة لاحقًا</string>
+    <string name="ai_max_concurrent_requests_desc">حد الطلبات المتزامنة المشترك لترجمة الروايات والمانغا والقراءة لاحقًا. الحد الأدنى هو %1$d. اضبطه وفقًا لحصة مزوّد الخدمة.</string>
+    <string name="ai_max_concurrent_requests_summary">حد الطلبات المتزامنة المشترك للروايات والمانغا والقراءة لاحقًا</string>
     <string name="ai_max_concurrent_requests_invalid">أدخل عددًا صحيحًا صالحًا لا يقل عن %1$d.</string>
     <string name="ai_refresh_models">تحديث قائمة النماذج</string>
     <string name="ai_openai_use_response_api">استخدام Response API</string>
@@ -322,11 +326,14 @@
     <string name="ai_model_suggestions">النماذج المقترحة</string>
     <string name="ai_translation_config_required">يرجى إكمال إعدادات الترجمة بالذكاء الاصطناعي أولاً</string>
     <string name="ai_translation_failed">فشلت الترجمة: %1$s</string>
+    <string name="ai_translation_error_content_filtered">تم حظر الترجمة أو رفضها بموجب سياسة الأمان الخاصة بالنموذج</string>
+    <string name="ai_translation_error_output_truncated">تجاوز الإخراج حد النموذج. يرجى زيادة حد الإخراج أو التبديل إلى نموذج آخر من الإعدادات</string>
     <string name="ai_translation_success">اكتملت الترجمة</string>
     <string name="ai_translation_in_progress">جارٍ الترجمة بالذكاء الاصطناعي…</string>
     <string name="ai_translation_interrupted_translated">تمت الترجمة: %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">محفوظ في ذاكرة التخزين المؤقت: %1$d/%2$d</string>
     <string name="ai_translation_resume">متابعة</string>
+    <string name="novel_refusal_switch_model_retranslate">تغيير النموذج وإعادة الترجمة</string>
     <string name="ai_translation_cache_hit">تم تحميل الترجمة من ذاكرة التخزين المؤقت</string>
     <string name="ai_translation_deleted">تم حذف الترجمة واستعادة النص الأصلي</string>
     <string name="ai_translation_notification_channel_progress">تقدّم الترجمة بالذكاء الاصطناعي</string>
@@ -350,12 +357,12 @@
     <string name="novel_hidden">تم حظر هذه الرواية</string>
     <string name="show_novel">إظهار هذه الرواية</string>
     <string name="block_tag_as_regex">مطابقة باستخدام تعبير نمطي</string>
-    <string name="browsing_setting">إعدادات التصفح</string>
-    <string name="privacy_setting">إعدادات الخصوصية</string>
+    <string name="browsing_setting">التصفح</string>
+    <string name="privacy_setting">الخصوصية</string>
     <string name="read_clipboard_on_search">قراءة الحافظة عند فتح البحث</string>
     <string name="read_clipboard_on_search_desc">عند التفعيل، تقرأ شاشة البحث الحافظة وتكتشف روابط Pixiv الموجودة فيها</string>
     <string name="select_pixiv_link">اختر رابط Pixiv لفتحه</string>
-    <string name="search_setting">إعدادات البحث</string>
+    <string name="search_setting">البحث</string>
     <string name="default_search_target">هدف البحث الافتراضي</string>
     <string name="default_search_sort">ترتيب البحث الافتراضي</string>
     <string name="preview_image_quality">جودة صورة المعاينة</string>
@@ -377,7 +384,7 @@
     <string name="previous_page">الصفحة السابقة</string>
     <string name="next_page">الصفحة التالية</string>
     <string name="page_index">الصفحة %1$d</string>
-    <string name="history_setting">إعدادات السجل</string>
+    <string name="history_setting">السجل</string>
     <string name="enable_history">تفعيل السجل</string>
     <string name="enable_history_desc">عند التعطيل، لن يتم تسجيل مشاهدات الرسوم أو الروايات</string>
     <string name="enable_cloud_history">تفعيل سجل السحابة</string>
@@ -461,4 +468,6 @@
     <string name="search_show_r18">عرض محتوى R-18</string>
     <string name="search_show_r18_desc">البحث بالمعرف (ID) يجد المعرف المطابق تمامًا ولا يتأثر بهذا الإعداد</string>
     <string name="search_r18_only">R-18 فقط</string>
+    <string name="show_content">إظهار المحتوى</string>
+    <string name="hide_content">إخفاء المحتوى</string>
 </resources>

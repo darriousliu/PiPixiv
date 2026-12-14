@@ -1,25 +1,33 @@
 package com.mrl.pixiv.common.network
 
+import com.mrl.pixiv.common.data.Constants.ACCOUNTS_HOST
 import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
+import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
+import com.mrl.pixiv.common.data.Constants.STATIC_IMAGE_HOST
 import com.mrl.pixiv.common.data.Constants.WEB_HOST
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import okhttp3.Call
 import okhttp3.Dns
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
+import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -28,12 +36,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PixivEchTlsTest {
     @Test
-    fun apiOauthAndWebClientHelloEncryptOriginalHostname() {
-        for (host in listOf(API_HOST, AUTH_HOST, WEB_HOST)) {
+    fun allPixivEchHostsEncryptOriginalHostname() {
+        for (host in listOf(API_HOST, AUTH_HOST, WEB_HOST, ACCOUNTS_HOST, IMAGE_HOST, STATIC_IMAGE_HOST)) {
             val hello = captureClientHello(host)
             val extensions = DataInputStream(ByteArrayInputStream(hello)).run {
                 skipBytes(4 + 2 + 32)
@@ -66,12 +75,14 @@ class PixivEchTlsTest {
     }
 
     @Test
-    fun apiWithoutEchConfigFailsBeforeSendingUnencryptedHostname() {
-        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
-            connectedTlsSocket(server, API_HOST).use { socket ->
-                val failure = assertFailsWith<SSLException> { socket.startHandshake() }
+    fun pixivEchHostsWithoutEchConfigFailBeforeSendingUnencryptedHostname() {
+        for (host in listOf(API_HOST, AUTH_HOST, WEB_HOST, ACCOUNTS_HOST, IMAGE_HOST, STATIC_IMAGE_HOST)) {
+            ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+                connectedTlsSocket(server, host).use { socket ->
+                    val failure = assertFailsWith<SSLException> { socket.startHandshake() }
 
-                assertTrue(failure.message.orEmpty().contains("No ECH config provided"))
+                    assertTrue(failure.message.orEmpty().contains("No ECH config provided"))
+                }
             }
         }
     }
@@ -118,6 +129,98 @@ class PixivEchTlsTest {
                 }
             } finally {
                 client.connectionPool.evictAll()
+            }
+        }
+    }
+
+    @Test
+    fun cancellingCallInterruptsBlockingEchConfigLookup() {
+        val imageCert = HeldCertificate.Builder()
+            .addSubjectAlternativeName(IMAGE_HOST)
+            .build()
+        val dohCert = HeldCertificate.Builder()
+            .addSubjectAlternativeName("127.0.0.1")
+            .build()
+        val imageServerCerts = HandshakeCertificates.Builder().heldCertificate(imageCert).build()
+        val imageClientCerts = HandshakeCertificates.Builder().addTrustedCertificate(imageCert.certificate).build()
+        val dohServerCerts = HandshakeCertificates.Builder().heldCertificate(dohCert).build()
+        val dohClientCerts = HandshakeCertificates.Builder().addTrustedCertificate(dohCert.certificate).build()
+        val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+
+        MockWebServer().use { imageServer ->
+            MockWebServer().use { slowDohServer ->
+                imageServer.useHttps(imageServerCerts.sslSocketFactory())
+                imageServer.start(loopback, 0)
+                slowDohServer.useHttps(dohServerCerts.sslSocketFactory())
+                slowDohServer.start(loopback, 0)
+                slowDohServer.enqueue(
+                    MockResponse.Builder()
+                        .headersDelay(5, TimeUnit.SECONDS)
+                        .body("""{"Status":0}""")
+                        .build()
+                )
+
+                val dohCallCanceled = CountDownLatch(1)
+                val dohBaseClient = OkHttpClient.Builder()
+                    .sslSocketFactory(dohClientCerts.sslSocketFactory(), dohClientCerts.trustManager)
+                    .eventListener(object : EventListener() {
+                        override fun canceled(call: Call) {
+                            dohCallCanceled.countDown()
+                        }
+                    })
+                    .build()
+                val slowResolver = DnsJsonResolver(
+                    queryUrl = slowDohServer.url("/dns-query").newBuilder().host("127.0.0.1").build().toString(),
+                    timeoutSeconds = 5,
+                    baseClient = dohBaseClient,
+                )
+                val activeCall = ThreadLocal<Call>()
+                val echConfig = PixivEchConfigCache(lookup = slowResolver::lookupEchConfig)
+                val client = OkHttpClient.Builder()
+                    .proxy(Proxy.NO_PROXY)
+                    .dns(Dns { listOf(loopback) })
+                    .sslSocketFactory(
+                        PixivEchSslSocketFactory(imageClientCerts.sslSocketFactory()) { socket ->
+                            fetchEchConfigForCall(socket, activeCall, echConfig)
+                        },
+                        imageClientCerts.trustManager,
+                    )
+                    .addInterceptor { chain ->
+                        val previous = activeCall.get()
+                        activeCall.set(chain.call())
+                        try {
+                            chain.proceed(chain.request())
+                        } finally {
+                            if (previous == null) activeCall.remove() else activeCall.set(previous)
+                        }
+                    }
+                    .build()
+
+                val executor = Executors.newSingleThreadExecutor()
+                val targetCall = client.newCall(request(imageServer, IMAGE_HOST))
+                val cancelIssuedNanos = AtomicLong(0L)
+                val cancelTask = executor.submit {
+                    val received = slowDohServer.takeRequest(5, TimeUnit.SECONDS)
+                    assertNotNull(received, "DoH 请求应已到达测试服务器")
+                    cancelIssuedNanos.set(System.nanoTime())
+                    targetCall.cancel()
+                }
+                try {
+                    assertFailsWith<IOException> {
+                        targetCall.execute().close()
+                    }
+                    val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(
+                        (System.nanoTime() - cancelIssuedNanos.get()).coerceAtLeast(0L)
+                    )
+                    cancelTask.get(5, TimeUnit.SECONDS)
+                    assertTrue(targetCall.isCanceled())
+                    assertTrue(dohCallCanceled.await(1, TimeUnit.SECONDS), "取消后应立即中断底层 DoH 请求")
+                    assertTrue(elapsedMillis < 1_500L, "取消后应及时结束等待: ${elapsedMillis}ms")
+                } finally {
+                    executor.shutdownNow()
+                    client.connectionPool.evictAll()
+                    dohBaseClient.connectionPool.evictAll()
+                }
             }
         }
     }

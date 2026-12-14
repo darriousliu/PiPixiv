@@ -1,7 +1,9 @@
 package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessState
+import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiHttpStatusException
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
@@ -227,6 +229,8 @@ class NovelReadLaterQueuePolicyTest {
                 "Expected HTTP $status to be permanent",
             )
         }
+        assertFalse(AiContentFilteredException(rawReason = "content_filter").isTransientQueueFailure())
+        assertFalse(AiOutputTruncatedException(rawReason = "length").isTransientQueueFailure())
 
         val retryableTransition = NovelReadLaterQueuePolicy.failureTransition(
             retryCount = 0,

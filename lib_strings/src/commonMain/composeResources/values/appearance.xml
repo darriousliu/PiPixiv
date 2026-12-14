@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">亮度</string>
     <string name="custom_color_style_hint">「%1$s」会降低饱和度</string>
     <string name="custom_color_use_fidelity">改用原色</string>
+    <string name="desktop_ui_scale">界面缩放</string>
+    <string name="desktop_ui_scale_desc">调整应用整体界面与登录页的显示比例</string>
+    <string name="desktop_ui_scale_shortcut_hint">可使用 %1$s + / - / 0 快捷缩放与重置</string>
+    <string name="desktop_ui_scale_reset">重置</string>
+    <string name="desktop_ui_scale_decrease">减小缩放比例</string>
+    <string name="desktop_ui_scale_increase">增大缩放比例</string>
 </resources>

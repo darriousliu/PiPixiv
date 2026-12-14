@@ -152,13 +152,33 @@ class NetworkProxyTest {
     }
 
     @Test
-    fun echAppliesOnlyToPixivClientsAndNeverUsesSystemProxy() {
-        val pixiv = OkHttpClient.Builder().configureNetworkRouting(BypassSetting.ECH(), true).build()
-        val auxiliary = OkHttpClient.Builder().configureNetworkRouting(BypassSetting.ECH(), false).build()
-        assertEquals(Proxy.NO_PROXY, pixiv.proxy)
-        assertIs<PixivEchDns>(pixiv.dns)
-        assertEquals(Proxy.NO_PROXY, auxiliary.proxy)
-        assertSame(Dns.SYSTEM, auxiliary.dns)
+    fun echFollowsSystemProxyForAuxiliaryAndCustomHostsWhileBypassingForPixivHosts() = runBlocking {
+        MockWebServer().use { proxy ->
+            proxy.start()
+            withSystemProxy({ listOf(proxy.httpProxy()) }) {
+                val pixiv = OkHttpClient.Builder().configureNetworkRouting(BypassSetting.ECH(), true).build()
+                val auxiliary = OkHttpClient.Builder().configureNetworkRouting(BypassSetting.ECH(), false).build()
+                assertNull(pixiv.proxy)
+                assertIs<PixivEchDns>(pixiv.dns)
+                assertNull(auxiliary.proxy)
+                assertSame(Dns.SYSTEM, auxiliary.dns)
+
+                for (host in PIXIV_BYPASS_HOSTS) {
+                    assertEquals(listOf(Proxy.NO_PROXY), pixiv.proxySelector.select(URI("https://$host/")))
+                }
+                assertEquals(listOf(proxy.httpProxy()), pixiv.proxySelector.select(URI("https://custom-proxy.invalid/")))
+
+                proxy.enqueue(MockResponse(body = "aux-proxied"))
+                HttpClient(OkHttp) { configureNetworkProxy(BypassSetting.ECH()) }.use { client ->
+                    assertEquals("aux-proxied", client.get("http://ai-endpoint.invalid/v1/chat").bodyAsText())
+                }
+                proxy.enqueue(MockResponse(body = "custom-host-proxied"))
+                httpClient(OkHttp) { configureProxyOrECH(BypassSetting.ECH()) }.use { client ->
+                    assertEquals("custom-host-proxied", client.get("http://custom-mirror.invalid/image.jpg").bodyAsText())
+                }
+                assertEquals(2, proxy.requestCount)
+            }
+        }
     }
 
     @Test

@@ -9,6 +9,12 @@ import java.util.Locale
 actual object LocaleHelper {
     actual fun currentLanguageTag(): String = Locale.getDefault().toLanguageTag()
 
+    actual fun currentRegionCode(): String? {
+        val locale = Locale.getDefault()
+        return locale.country.takeIf { it.isNotBlank() }?.uppercase()
+            ?: extractRegionCode(locale.toLanguageTag())
+    }
+
     actual fun formatCount(count: Long, languageTag: String): String =
         NumberFormat.getIntegerInstance(Locale.forLanguageTag(languageTag)).format(count)
 

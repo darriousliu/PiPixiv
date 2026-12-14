@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 
 internal val aiJson = Json {
     ignoreUnknownKeys = true
@@ -66,3 +67,5 @@ internal fun JsonElement?.jsonObjectOrNull(): JsonObject? = this as? JsonObject
 internal fun JsonElement?.jsonArrayOrNull(): JsonArray? = this as? JsonArray
 
 internal fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonElement?.longOrNull(): Long? = (this as? JsonPrimitive)?.longOrNull?.coerceAtLeast(0L)

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
+import com.mrl.pixiv.common.repository.AiTranslationDataRepository
+import com.mrl.pixiv.common.repository.AiTranslationDataSnapshot
 import com.mrl.pixiv.common.repository.recovery.DataRecoveryRepository
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
@@ -20,6 +22,8 @@ import io.github.vinceglb.filekit.cacheDir
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.list
 import io.github.vinceglb.filekit.sizeRecursively
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.koin.android.annotation.KoinViewModel
@@ -39,11 +43,17 @@ data class AppDataState(
 class AppDataViewModel(
     private val backupRunner: AppBackupRunner,
     dataRecoveryRepository: DataRecoveryRepository,
+    translationDataRepository: AiTranslationDataRepository,
 ) : BaseMviViewModel<AppDataState, ViewIntent>(
     initialState = AppDataState(),
 ) {
     val hasPendingRecovery = dataRecoveryRepository.hasPending
     val historyImportRequest = backupRunner.historyImportRequest
+    val translationDataSnapshot = translationDataRepository.observeSnapshot().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = AiTranslationDataSnapshot(),
+    )
 
     var cacheDirSize by mutableStateOf(0L.adaptiveFileSize1())
 

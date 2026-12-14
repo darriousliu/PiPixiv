@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">إعدادات الخدمة المسبقة</string>
+    <string name="ai_service_presets_desc_desktop">خدمات سحابية أو محلية أو شبكية</string>
+    <string name="ai_service_presets_desc_mobile">خدمات سحابية أو فحص الشبكة المحلية</string>
+    <string name="ai_service_preset_custom">مخصص</string>
+    <string name="ai_openai_response_api_unsupported_desc">الإعداد المسبق المحدد يدعم واجهة Chat Completions فقط</string>
+
+    <string name="ai_service_presets_sheet_subtitle">عرض الخدمات المتوافقة مع بروتوكول %1$s فقط</string>
+    <string name="ai_service_presets_group_local">الخدمات المحلية</string>
+    <string name="ai_service_presets_group_lan">خدمات الشبكة المحلية</string>
+    <string name="ai_service_presets_group_online">الخدمات عبر الإنترنت</string>
+    <string name="ai_service_preset_local_running">قيد التشغيل</string>
+    <string name="ai_local_probing_title">جارٍ فحص الخدمات المحلية…</string>
+    <string name="ai_local_probing_desc">جارٍ الكشف عن بوابات النماذج النشطة على هذا الجهاز</string>
+    <string name="ai_local_scan_empty_title">لم يتم العثور على خدمات محلية</string>
+    <string name="ai_local_scan_empty_desc">شغّل خدمة نموذج محلية ثم انقر لإعادة الفحص</string>
+    <string name="ai_service_preset_requires_key">يتطلب مفتاح API</string>
+    <string name="ai_service_preset_models_count">%1$d نموذج</string>
+
+    <string name="ai_lan_rescan_action">إعادة الفحص</string>
+    <string name="ai_lan_stop_action">إيقاف</string>
+    <string name="ai_lan_scan_entry_title">فحص خدمات LLM على الشبكة المحلية</string>
+    <string name="ai_lan_scan_entry_desc">اكتشاف منافذ بوابات LLM الشائعة في شبكتك المحلية</string>
+    <string name="ai_lan_scanning_title">جارٍ فحص الشبكة المحلية…</string>
+    <string name="ai_lan_scanning_progress">تم فحص %1$d / %2$d من منافذ البوابات</string>
+    <string name="ai_lan_scan_empty_title">لم يتم العثور على خدمات في الشبكة المحلية</string>
+    <string name="ai_lan_scan_empty_desc">تأكد من استماع الخدمة على الشبكة المحلية وفتح المنفذ ثم انقر لإعادة المحاولة</string>
+    <string name="ai_lan_scan_no_network_title">غير متصل بشبكة محلية</string>
+    <string name="ai_lan_scan_no_network_desc">اتصل بشبكة Wi-Fi أو شبكة محلية ثم انقر لإعادة المحاولة</string>
+    <string name="ai_lan_scan_permission_denied_title">مطلوب إذن الشبكة المحلية</string>
+    <string name="ai_lan_scan_permission_denied_desc">امنح إذن الوصول إلى الشبكة المحلية للفحص ثم انقر لإعادة المحاولة</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

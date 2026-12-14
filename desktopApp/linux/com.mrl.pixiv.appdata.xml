@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.mrl.pixiv</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>PiPixiv</name>
+  <summary>Open-source third-party Pixiv client built with Compose Multiplatform</summary>
+  <developer_name>Darrious Liu</developer_name>
+  <description>
+    <p>
+      PiPixiv is an open-source third-party Pixiv client built with Compose Multiplatform.
+      Browse illustrations, manga, and novels with direct connection support, ugoira export,
+      and AI-assisted novel translation.
+    </p>
+  </description>
+  <launchable type="desktop-id">PiPixiv.desktop</launchable>
+  <categories>
+    <category>Graphics</category>
+  </categories>
+  <url type="homepage">https://github.com/darriousliu/PiPixiv</url>
+  <url type="bugtracker">https://github.com/darriousliu/PiPixiv/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

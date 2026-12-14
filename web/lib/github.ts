@@ -28,7 +28,7 @@ const ASSET_RULES: [AssetKey, RegExp][] = [
   ["ios", /\.ipa$/i],
   ["windows", /windows.*\.msi$/i],
   ["macos", /macos.*\.dmg$/i],
-  ["linux", /linux.*\.AppImage$/i],
+  ["linux", /\.AppImage$/i],
   ["linux-deb", /linux.*\.deb$/i],
 ];
 

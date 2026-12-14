@@ -78,8 +78,8 @@ AOT 缓存本身为 11,255,808 字节（10.73 MiB）。两次构建的应用 JAR
 - 已发布客户端的 Windows 更新资产筛选为 `.msi`，直接只发布 `.exe` 会中断其更新下载。
 - 当前 MSI 默认在 `%LOCALAPPDATA%/Programs/PiPixiv/PiPixiv`，NSIS 向导模式默认在其父目录。
   直接并装会出现嵌套目录及递归卸载误删问题，需要阻止共存或设计迁移流程。
-- FileKit appId 保留即可保留独立的 MMKV/应用 token；但 WebView2 默认浏览器 profile 随 exe 路径变化，
-  需要稳定的浏览器数据目录及必要的 profile 迁移，避免登录页会话重置。
+- 保持 FileKit appId 不变即可保留 MMKV 中的应用 Token。桌面网页登录使用隐身模式，
+  WebView2 使用临时数据目录，无需随安装路径迁移浏览器配置。
 - CI 当前使用 MSI COM、ComponentPath 和 msiexec；NSIS 需要独立安装验证分支。企业部署的 MSI 检测及修复规则也需调整。
 
 Nucleus 更新器本身同时支持 MSI 和 NSIS，不要求为了自动更新更换安装格式。

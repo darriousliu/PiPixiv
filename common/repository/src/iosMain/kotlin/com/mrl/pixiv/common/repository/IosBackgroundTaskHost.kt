@@ -2,7 +2,6 @@ package com.mrl.pixiv.common.repository
 
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.coroutine.AppForegroundState
-import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason.BACKGROUND_LIMIT
 import com.mrl.pixiv.common.util.AppUtil.getString
 import com.mrl.pixiv.common.util.ContinuedProcessingBridge
 import com.mrl.pixiv.common.util.ContinuedProcessingListener
@@ -33,19 +32,11 @@ import kotlin.time.TimeSource
 @Single(createdAtStart = true)
 class IosBackgroundTaskHost(
     private val coordinator: NovelTranslationCoordinator,
+    private val keepAliveRegistry: KeepAliveCoordinatorRegistry,
     private val bridge: ContinuedProcessingBridge,
 ) : BackgroundTaskHost, ContinuedProcessingListener {
     private enum class State { IDLE, SUBMITTING, RUNNING }
     private enum class FallbackWindow { AVAILABLE, EXHAUSTED }
-
-    private data class Work(
-        val tasks: List<NovelTranslationActiveTask>,
-        val queue: NovelReadLaterQueueProgress?,
-    ) {
-        val exists: Boolean get() = queue != null || tasks.any { it.state.totalChunks > 0 }
-
-        fun texts() = novelTranslationNotificationContent(tasks, queue).texts()
-    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val foreground = AppForegroundState.isForeground
@@ -57,7 +48,8 @@ class IosBackgroundTaskHost(
     private var armed = false
     private var fallbackWindow = FallbackWindow.AVAILABLE
     private var fallbackTask: UIBackgroundTaskIdentifier = UIBackgroundTaskInvalid
-    private var progressUnits: NovelTranslationProgressUnits? = null
+    private var maxCompletedUnits = 0L
+    private var maxTotalUnits = 1L
     private var progressJob: Job? = null
     private var lastProgressAt: TimeMark? = null
     private var lastResult: NovelTranslationTaskState? = null
@@ -69,7 +61,7 @@ class IosBackgroundTaskHost(
             coordinator.results.collect { lastResult = it.state }
         }
         scope.launch {
-            coordinator.userInitiated.collect {
+            keepAliveRegistry.userInitiated.collect {
                 if (foreground.value) {
                     armed = true
                     reconcile()
@@ -87,14 +79,14 @@ class IosBackgroundTaskHost(
                     fallbackWindow = FallbackWindow.AVAILABLE
                     notifications.cancelPaused()
                     endFallback()
-                    coordinator.resumeInterrupted(BACKGROUND_LIMIT)
+                    keepAliveRegistry.resumeAllAfterBackgroundLimit()
                 }
                 wasForeground = isForeground
                 reconcile()
             }
         }
         scope.launch {
-            combine(coordinator.activeTasks, coordinator.readLaterQueue) { _, _ -> Unit }.collect {
+            combine(keepAliveRegistry.hasActiveWork, keepAliveRegistry.aggregatedProgress) { _, _ -> Unit }.collect {
                 reconcile()
             }
         }
@@ -131,24 +123,26 @@ class IosBackgroundTaskHost(
         }
     }
 
-    private fun currentWork() = Work(coordinator.activeTasks.value, coordinator.readLaterQueue.value)
+    private fun currentProgressSnapshot(): KeepAliveProgress? =
+        if (keepAliveRegistry.hasActiveWorkNow()) keepAliveRegistry.currentProgress() else null
 
     private fun reconcile() {
-        val work = currentWork()
+        val progress = currentProgressSnapshot()
+        val hasWork = progress != null
         val isForeground = foreground.value
         if (state == State.RUNNING) {
-            scheduleProgress(work)
-        } else if (isForeground && armed && work.exists && state == State.IDLE) {
+            scheduleProgress(progress)
+        } else if (isForeground && armed && hasWork && state == State.IDLE) {
             armed = false
-            val (title, text) = work.texts()
+            val (title, text) = progress.resolveTextsOrDefault()
             if (bridge.submit(title, text.orEmpty())) {
                 state = State.SUBMITTING
             } else {
-                Logger.d(tag = TAG) { "未能提交小说翻译继续处理任务" }
+                Logger.d(tag = TAG) { "未能提交后台翻译继续处理任务" }
             }
         }
 
-        if (isForeground || !work.exists || state == State.RUNNING) {
+        if (isForeground || !hasWork || state == State.RUNNING) {
             endFallback()
         } else if (fallbackTask == UIBackgroundTaskInvalid && fallbackWindow == FallbackWindow.AVAILABLE) {
             startFallback()
@@ -163,20 +157,21 @@ class IosBackgroundTaskHost(
 
         state = State.RUNNING
         lastResult = null
+        maxCompletedUnits = 0L
+        maxTotalUnits = 1L
         endFallback()
-        val work = currentWork()
-        if (!work.exists) {
+        val progress = currentProgressSnapshot()
+        if (progress == null) {
             finish(success = true)
             return
         }
-        progressUnits = NovelTranslationProgressUnits()
-        scheduleProgress(work)
+        scheduleProgress(progress)
     }
 
     override fun onSubmitFailed() {
         if (state != State.SUBMITTING) return
         state = State.IDLE
-        Logger.w(tag = TAG) { "小说翻译继续处理任务提交失败" }
+        Logger.w(tag = TAG) { "后台翻译继续处理任务提交失败" }
         reconcile()
     }
 
@@ -184,35 +179,44 @@ class IosBackgroundTaskHost(
         if (state != State.RUNNING) return
         if (!foreground.value) fallbackWindow = FallbackWindow.EXHAUSTED
         resetContinuedProcessing()
-        coordinator.pauseAll(BACKGROUND_LIMIT)
+        keepAliveRegistry.pauseAllForBackgroundLimit()
         if (!foreground.value) notifications.postPaused()
     }
 
-    private fun scheduleProgress(work: Work) {
-        val units = checkNotNull(progressUnits).update(work.tasks)
-        _keepAliveActive.value = work.exists
+    private fun recordUnits(progress: KeepAliveProgress?): Pair<Long, Long> {
+        if (progress != null) {
+            maxCompletedUnits = maxOf(maxCompletedUnits, progress.completedUnits.coerceAtLeast(0L))
+            maxTotalUnits = maxOf(maxTotalUnits, maxCompletedUnits, progress.totalUnits.coerceAtLeast(1L))
+        }
+        return maxCompletedUnits to maxTotalUnits
+    }
+
+    private fun scheduleProgress(progress: KeepAliveProgress?) {
+        val units = recordUnits(progress)
+        _keepAliveActive.value = progress != null
         if (progressJob != null) return
 
         val wait = lastProgressAt?.let { 1.seconds - it.elapsedNow() } ?: Duration.ZERO
         if (wait <= Duration.ZERO) {
-            sendProgress(work, units)
+            sendProgress(progress, units)
         } else {
-            // 每次都累计字符数，延后发送时读取最新状态，完成前也提交最后一次进度。
+            // 每次都累计进度单位，延后发送时读取最新状态，完成前也提交最后一次进度。
             progressJob = scope.launch {
                 delay(wait)
                 progressJob = null
-                val latest = currentWork()
-                sendProgress(latest, checkNotNull(progressUnits).update(latest.tasks))
+                val latest = currentProgressSnapshot()
+                sendProgress(latest, recordUnits(latest))
             }
         }
     }
 
-    private fun sendProgress(work: Work, units: NovelTranslationProgressUnits.Units) {
+    private fun sendProgress(progress: KeepAliveProgress?, units: Pair<Long, Long>) {
+        val (completed, total) = units
         lastProgressAt = TimeSource.Monotonic.markNow()
-        if (work.exists) {
-            val (title, text) = work.texts()
+        if (progress != null) {
+            val (title, text) = progress.resolveTextsOrDefault()
             lastTitle = title
-            bridge.update(title, text.orEmpty(), units.completed, units.total)
+            bridge.update(title, text.orEmpty(), completed, total)
             return
         }
 
@@ -221,7 +225,7 @@ class IosBackgroundTaskHost(
         val success = when {
             title == null -> true
             result is NovelTranslationTaskState.Completed -> {
-                bridge.update(title, getString(RStrings.ai_translation_success), units.total, units.total)
+                bridge.update(title, getString(RStrings.ai_translation_success), total, total)
                 true
             }
             result is NovelTranslationTaskState.Interrupted -> {
@@ -230,10 +234,13 @@ class IosBackgroundTaskHost(
                     result.prefixChunks,
                     result.totalChunks,
                 )
-                bridge.update(title, text, units.completed, units.total)
+                bridge.update(title, text, completed, total)
                 false
             }
-            else -> true
+            else -> {
+                bridge.update(title, getString(RStrings.ai_translation_success), total, total)
+                true
+            }
         }
         finish(success = success)
     }
@@ -248,23 +255,24 @@ class IosBackgroundTaskHost(
         armed = false
         progressJob?.cancel()
         progressJob = null
-        progressUnits = null
+        maxCompletedUnits = 0L
+        maxTotalUnits = 1L
         lastProgressAt = null
         lastTitle = null
         _keepAliveActive.value = false
     }
 
     private fun startFallback() {
-        fallbackTask = UIApplication.sharedApplication.beginBackgroundTaskWithName("NovelTranslation") {
+        fallbackTask = UIApplication.sharedApplication.beginBackgroundTaskWithName("TranslationKeepAlive") {
             // 翻译协程稍后才收尾，期间不再向系统申请新的后台时间。
             fallbackWindow = FallbackWindow.EXHAUSTED
-            coordinator.pauseAll(BACKGROUND_LIMIT)
+            keepAliveRegistry.pauseAllForBackgroundLimit()
             notifications.postPaused()
             endFallback()
         }
         if (fallbackTask == UIBackgroundTaskInvalid) {
             fallbackWindow = FallbackWindow.EXHAUSTED
-            Logger.w(tag = TAG) { "系统未提供小说翻译后台时间" }
+            Logger.w(tag = TAG) { "系统未提供翻译后台时间" }
         }
     }
 

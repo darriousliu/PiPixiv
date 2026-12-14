@@ -1,6 +1,8 @@
 package com.mrl.pixiv.common.repository
 
 import co.touchlab.kermit.Logger
+import com.mrl.pixiv.common.ai.AiContentFilteredException
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -51,9 +53,16 @@ sealed interface NovelTranslationTaskState {
         val draftChunks: Int,
         val totalChunks: Int,
         val errorMessage: String? = null,
+        val failureKind: NovelTranslationFailureKind? = null,
     ) : NovelTranslationTaskState
 
     data class Completed(val fromCache: Boolean) : NovelTranslationTaskState
+}
+
+/** 翻译失败的可区分业务分类，便于界面给出明确的操作提示。 */
+enum class NovelTranslationFailureKind {
+    CONTENT_FILTERED,
+    OUTPUT_TRUNCATED,
 }
 
 enum class NovelTranslationInterruptReason {
@@ -73,6 +82,7 @@ data class NovelTranslationRequest(
     val configFingerprint: String,
     val origin: NovelTranslationOrigin,
     val forceRefresh: Boolean = false,
+    val storyBibleScopeKey: String? = null,
 )
 
 data class NovelTranslationDraftSnapshot(
@@ -104,6 +114,8 @@ class NovelTranslationCoordinator internal constructor(
     private val translationService: NovelAiTranslationService,
     private val translationRepository: NovelTranslationRepository,
     dispatcher: CoroutineDispatcher,
+    private val storyBibleRepository: NovelStoryBibleRepository? = null,
+    private val aiUsageRepository: AiUsageRepository? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
@@ -154,7 +166,9 @@ class NovelTranslationCoordinator internal constructor(
     constructor(
         translationService: NovelAiTranslationService,
         translationRepository: NovelTranslationRepository,
-    ) : this(translationService, translationRepository, Dispatchers.IO)
+        storyBibleRepository: NovelStoryBibleRepository? = null,
+        aiUsageRepository: AiUsageRepository? = null,
+    ) : this(translationService, translationRepository, Dispatchers.IO, storyBibleRepository, aiUsageRepository)
 
     suspend fun start(request: NovelTranslationRequest): StateFlow<NovelTranslationTaskState> =
         operationMutex.withLock {
@@ -264,6 +278,52 @@ class NovelTranslationCoordinator internal constructor(
             old?.job?.join()
             synchronized(taskLock) { tasks.remove(key) }
             translationRepository.deleteTranslation(key.novelId, key.targetLanguage)
+        }
+    }
+
+    /** 停止全部进行中的翻译任务并等待收尾，再清空本地全部已完成译文与断点草稿。 */
+    suspend fun deleteAllTranslations() {
+        operationMutex.withLock {
+            val jobs = synchronized(taskLock) {
+                val activeJobs = tasks.values.map { task ->
+                    task.interrupt(NovelTranslationInterruptReason.STOPPED)
+                    task.job
+                }
+                _queuePaused.value = true
+                activeJobs
+            }
+            jobs.forEach { it.cancel() }
+            jobs.forEach { it.join() }
+            synchronized(taskLock) {
+                tasks.clear()
+                publishActiveTasks()
+            }
+            draftCleanup.join()
+            translationRepository.deleteAllTranslationsAndChunks()
+        }
+    }
+
+    /** 清理全部未完成的断点续译草稿；如有进行中任务会先停止并等待退出，无任务时不暂停队列。 */
+    suspend fun clearAllChunkDrafts() {
+        operationMutex.withLock {
+            val runningJobs = synchronized(taskLock) {
+                val active = tasks.values.filter { it.state.value is NovelTranslationTaskState.Running }
+                if (active.isNotEmpty()) {
+                    _queuePaused.value = true
+                }
+                active.map { task ->
+                    task.interrupt(NovelTranslationInterruptReason.STOPPED)
+                    task.job
+                }
+            }
+            runningJobs.forEach { it.cancel() }
+            runningJobs.forEach { it.join() }
+            synchronized(taskLock) {
+                tasks.entries.removeAll { it.value.state.value !is NovelTranslationTaskState.Running }
+                publishActiveTasks()
+            }
+            draftCleanup.join()
+            translationRepository.deleteAllChunkDrafts()
         }
     }
 
@@ -383,6 +443,17 @@ class NovelTranslationCoordinator internal constructor(
                 task.text.value = cachedBody
             }
 
+            var translatedBodyForStoryBible: String? = null
+            val existingStoryBible = if (cachedBody == null && request.storyBibleScopeKey != null) {
+                // 稍后读乱序翻译时若前置术语表尚不存在，直接按常规翻译不阻塞队列。
+                runCatching {
+                    storyBibleRepository?.get(request.storyBibleScopeKey, key.targetLanguage)
+                }.getOrNull()
+            } else {
+                null
+            }
+            val storyBibleContext = buildStoryBiblePromptContext(existingStoryBible)
+
             coroutineScope {
                 val metadata = if (metadataHit) null else async {
                     translateAndSaveMetadata(request, metadataSourceMd5)
@@ -413,6 +484,8 @@ class NovelTranslationCoordinator internal constructor(
                                 }
                             },
                             progress = tracker,
+                            storyBibleContext = storyBibleContext,
+                            sequentialCoherence = request.config.sequentialCoherenceMode,
                         ).onEach { task.text.value = it.text }.last().text
                         currentCoroutineContext().ensureActive()
                         withContext(NonCancellable) {
@@ -425,12 +498,45 @@ class NovelTranslationCoordinator internal constructor(
                                 sourceMd5 = sourceMd5,
                                 translatedText = translated,
                             )
+                            aiUsageRepository?.recordCompletedNovelTranslation()
                             bodySaved = true
+                            translatedBodyForStoryBible = translated
                         }
                     }
                     metadata?.await()
                 } finally {
                     progressJob?.cancel()
+                }
+            }
+            if (translatedBodyForStoryBible != null &&
+                request.config.enableStoryBibleExtraction &&
+                request.storyBibleScopeKey != null &&
+                storyBibleRepository != null
+            ) {
+                val finalTranslated = translatedBodyForStoryBible
+                val scopeKey = request.storyBibleScopeKey
+                scope.launch {
+                    try {
+                        val extracted = translationService.extractStoryBible(
+                            sourceText = request.sourceText,
+                            translatedText = finalTranslated,
+                            existingTerms = existingStoryBible?.terms.orEmpty(),
+                            targetLanguageTag = key.targetLanguage,
+                            config = request.config,
+                        )
+                        storyBibleRepository.mergeExtracted(
+                            scopeKey = scopeKey,
+                            targetLanguage = key.targetLanguage,
+                            extracted = extracted,
+                            sourceText = request.sourceText,
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Logger.w(error, tag = "NovelTranslationCoordinator") {
+                            "Best-effort Story Bible extraction failed for $scopeKey"
+                        }
+                    }
                 }
             }
             synchronized(taskLock) {
@@ -452,6 +558,11 @@ class NovelTranslationCoordinator internal constructor(
                         totalChunks = totalChunks,
                         errorMessage = if (reason == NovelTranslationInterruptReason.FAILED) {
                             error.message ?: error::class.simpleName
+                        } else {
+                            null
+                        },
+                        failureKind = if (reason == NovelTranslationInterruptReason.FAILED) {
+                            error.toNovelTranslationFailureKind()
                         } else {
                             null
                         },
@@ -526,6 +637,19 @@ class NovelTranslationCoordinator internal constructor(
         )
     }
 
+    private fun Throwable.toNovelTranslationFailureKind(): NovelTranslationFailureKind? {
+        var current: Throwable? = this
+        val visited = mutableSetOf<Throwable>()
+        while (current != null && visited.add(current)) {
+            when (current) {
+                is AiContentFilteredException -> return NovelTranslationFailureKind.CONTENT_FILTERED
+                is AiOutputTruncatedException -> return NovelTranslationFailureKind.OUTPUT_TRUNCATED
+            }
+            current = current.cause
+        }
+        return null
+    }
+
     private fun NovelTranslationRequest.sourceHash(): String =
         buildNovelTranslationSourceHash(sourceText.trim(), config.extraBody)
 
@@ -586,4 +710,11 @@ class NovelTranslationCoordinator internal constructor(
 fun provideNovelTranslationCoordinator(
     translationService: NovelAiTranslationService,
     translationRepository: NovelTranslationRepository,
-): NovelTranslationCoordinator = NovelTranslationCoordinator(translationService, translationRepository)
+    storyBibleRepository: NovelStoryBibleRepository,
+    aiUsageRepository: AiUsageRepository,
+): NovelTranslationCoordinator = NovelTranslationCoordinator(
+    translationService = translationService,
+    translationRepository = translationRepository,
+    storyBibleRepository = storyBibleRepository,
+    aiUsageRepository = aiUsageRepository,
+)

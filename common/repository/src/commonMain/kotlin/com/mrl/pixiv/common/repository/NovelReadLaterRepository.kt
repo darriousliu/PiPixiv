@@ -1,6 +1,8 @@
 package com.mrl.pixiv.common.repository
 
+import com.mrl.pixiv.common.ai.AiContentFilteredException
 import com.mrl.pixiv.common.ai.AiHttpStatusException
+import com.mrl.pixiv.common.ai.AiOutputTruncatedException
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessGate
 import com.mrl.pixiv.common.ai.AiLocalNetworkAccessState
 import com.mrl.pixiv.common.ai.isReadyForAiRequest
@@ -201,6 +203,17 @@ class NovelReadLaterRepository(
         taskOwnershipMutex.withLock { block() }
     }
 
+    /** 将当前账号稍后读队列中所有「已就绪」条目回退为「已保存」，防止清空本地译文后仍误标已译好或自动重译。 */
+    suspend fun downgradeAllReadyToSaved() {
+        taskOwnershipMutex.withLock {
+            val account = databases.current.value ?: return@withLock
+            account.db.novelReadLaterDao().downgradeReadyToSaved(
+                userId = account.userId,
+                updatedAtMillis = currentTimeMillis(),
+            )
+        }
+    }
+
     suspend fun cancelAccountWork(userId: Long) {
         val job = taskOwnershipMutex.withLock {
             check(databases.current.value?.userId != userId) { "The account queue is still active." }
@@ -276,11 +289,12 @@ class NovelReadLaterRepository(
         }
     }
 
+    /** 加入稍后阅读；返回 `true` 表示当前配置可直接发起后台翻译，否则仅保存书签。 */
     suspend fun enqueue(
         novel: Novel,
         targetLanguage: String,
         config: AiTranslationConfig = requireUserPreferenceValue.aiTranslationConfig,
-    ) {
+    ): Boolean {
         val account = databases.requireCurrent()
         val normalizedConfig = config.normalizedForQueue()
         val canTranslate = normalizedConfig.isReadyForQueue()
@@ -312,6 +326,7 @@ class NovelReadLaterRepository(
             account.db.novelReadLaterDao().insert(entity)
             resumeQueue()
         }
+        return canTranslate
     }
 
     suspend fun remove(
@@ -534,6 +549,9 @@ class NovelReadLaterRepository(
             require(item.configFingerprint == buildNovelAiConfigFingerprint(config)) {
                 "AI translation configuration changed. Retry the task to use the new configuration."
             }
+            require(config.isReadyForAiRequest()) {
+                "AI translation configuration is incomplete."
+            }
             sourceContent = withContext(RequestAccount(item.userId)) { source.load(item.novelId) }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -559,6 +577,10 @@ class NovelReadLaterRepository(
                     config = config,
                     configFingerprint = item.configFingerprint,
                     origin = NovelTranslationOrigin.READ_LATER,
+                    storyBibleScopeKey = novelStoryBibleScopeKey(
+                        novelId = sourceContent.novel.id,
+                        seriesId = sourceContent.novel.series.id,
+                    ),
                 ),
             )
             attached = true
@@ -713,6 +735,9 @@ internal fun NovelReadLaterEntity.toExecutionConfig(
         extraBody = extraBody,
         generationTimeoutSeconds = currentConfig.generationTimeoutSeconds,
         maxConcurrentRequests = currentConfig.maxConcurrentRequests,
+        enableStoryBibleExtraction = currentConfig.enableStoryBibleExtraction,
+        sequentialCoherenceMode = currentConfig.sequentialCoherenceMode,
+        allowEmptyApiKey = currentConfig.allowEmptyApiKey,
     )
 }
 
@@ -750,6 +775,9 @@ internal fun Throwable.isTransientQueueFailure(): Boolean {
     var current: Throwable? = this
     val visited = mutableSetOf<Throwable>()
     while (current != null && visited.add(current)) {
+        if (current is AiContentFilteredException || current is AiOutputTruncatedException) {
+            return false
+        }
         if (current is IOException) return true
         val status = when (current) {
             is AiHttpStatusException -> current.statusCode

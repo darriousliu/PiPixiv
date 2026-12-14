@@ -1,0 +1,25 @@
+[
+  {
+    "schemaVersion": 1,
+    "tag": "",
+    "runtimeConfigSha256": "f16110c14ba0de72af9cb77ef00bd3a0c4972c3abd8fdf6b8de8c2e42fe760a1",
+    "archives": {
+      "manga-detector-ort-v1.zip": {
+        "sizeBytes": 11623516,
+        "sha256": "a461c831352a8eefae84246d4ca2a3ebecc357229985425a6044592b3072af88"
+      },
+      "manga-ocr-ort-v1.zip": {
+        "sizeBytes": 118908028,
+        "sha256": "24953e158ac861ff9585fd05a46bff7db0cb07b0dd936af5873df4abfb6cdcef"
+      },
+      "manga-detector-coreml-v1.zip": {
+        "sizeBytes": 43796425,
+        "sha256": "f8e39b77d3859f82047cd5425376e31c1a1471b3838b5ac6f436a395e80882dc"
+      },
+      "manga-ocr-coreml-v1.zip": {
+        "sizeBytes": 111195139,
+        "sha256": "bc4c0e6d1a36b88df875021b0f400e4f80e6b1ed09e2a19b5786c5704a7f544f"
+      }
+    }
+  }
+]

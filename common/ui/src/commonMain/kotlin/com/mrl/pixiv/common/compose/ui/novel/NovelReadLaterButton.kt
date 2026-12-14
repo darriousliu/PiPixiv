@@ -138,12 +138,12 @@ private fun NovelReadLaterAction(
                     RStrings.read_later_removed
                 } else {
                     val config = preference.aiTranslationConfig
-                    repository.enqueue(
+                    val willTranslate = repository.enqueue(
                         novel = novel,
                         targetLanguage = targetLanguage,
                         config = config,
                     )
-                    if (config.apiKey.isNotBlank()) {
+                    if (willTranslate) {
                         NotificationPermissionGate.request()
                         RStrings.read_later_added
                     } else {

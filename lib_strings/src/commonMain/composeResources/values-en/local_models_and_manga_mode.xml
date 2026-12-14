@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">Manga translation mode</string>
+    <string name="manga_mode_ocr_online">Local OCR + online translation (recommended)</string>
+    <string name="manga_mode_ocr_send">Send recognized text and any available title and tags to %1$s without uploading images</string>
+    <string name="manga_mode_vlm">Online image translation (VLM)</string>
+    <string name="manga_mode_vlm_send">Send resized manga images to %1$s</string>
+    <string name="manga_som_anchors_title">Enhance placement with local anchors (SoM)</string>
+    <string name="manga_som_anchors_desc">Pre-detect numbered anchor boxes locally in VLM mode to reduce speech bubble drift</string>
+    <string name="manga_error_local_ocr_unavailable">Local OCR is unavailable; check model status in AI Translation settings</string>
+    <string name="manga_error_page_not_cached">This image isn’t available offline. Open the original while online and try again.</string>
+    <string name="local_models_group_title">Manga recognition models</string>
+    <string name="local_models_status_installed">Ready</string>
+    <string name="local_models_status_unavailable">Download not yet available</string>
+    <string name="local_models_status_not_installed">Not installed</string>
+    <string name="local_models_status_verifying">Verifying SHA-256…</string>
+    <string name="local_models_status_incompatible">Requires runtime v%1$s</string>
+    <string name="local_models_action_download">Download</string>
+    <string name="local_models_action_cancel">Cancel</string>
+    <string name="local_models_action_delete">Delete</string>
+    <string name="local_models_usage">Install both the detector and OCR model to read Japanese manga text on this device. Translation still requires an online service.</string>
+    <string name="local_models_action_import">Import model</string>
+    <string name="local_models_status_failed">Installation failed. Check your connection, model package and free space, then try again.</string>
+    <string name="local_models_confirm_delete">Delete %1$s?</string>
+    <string name="local_models_release_sources">Model packages come from GitHub Releases. The OCR vocabulary downloads from Hugging Face. Full local packages can be imported offline.</string>
+    <string name="local_models_system_builtin">System built-in</string>
+    <string name="local_models_tap_for_details_hint">Tap a model to view details, import a local package, or delete it.</string>
+    <string name="local_models_detail_variant">Variant</string>
+    <string name="local_models_detail_size">Size</string>
+    <string name="local_models_detail_license">License</string>
+    <string name="local_models_detail_file">Package file</string>
+    <string name="local_models_detail_runtime">Runtime</string>
+    <string name="local_models_status_downloading">Downloading</string>
+    <string name="manga_mode_ocr_short">Local OCR</string>
+    <string name="manga_mode_vlm_short">Online VLM</string>
+    <string name="manga_mode_ocr_install_hint">Local recognition models are not installed yet; install them under Manga recognition models below</string>
+</resources>

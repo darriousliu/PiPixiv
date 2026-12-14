@@ -72,6 +72,23 @@ class AdaptiveSceneStrategyTest {
     }
 
     @Test
+    fun novelDetailAlwaysOpensFullScreenAndDoesNotHostASidePage() {
+        val source = entry("list", Destination.NovelReadLater)
+        val novel = entry("novel", Destination.NovelDetail(123), "list")
+        val novelScene = scene(listOf(source, novel), width = 2000.dp)
+
+        assertNull(novelScene.source)
+        assertEquals(listOf(novel), novelScene.entries)
+        assertEquals(listOf(source), novelScene.previousEntries)
+
+        val comment = entry("comment", Destination.Comment(123, CommentType.NOVEL), "novel")
+        val commentScene = scene(listOf(novel.copyWithOwner(null), comment), width = 2000.dp)
+
+        assertNull(commentScene.source)
+        assertEquals(listOf(comment), commentScene.entries)
+    }
+
+    @Test
     fun exactWidthAndHeightLimitsSelectSplitWithoutChangingHistory() {
         val source = entry("settings", Destination.Setting)
         val detail = entry("network", Destination.NetworkSetting, "settings")

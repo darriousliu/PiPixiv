@@ -2,7 +2,7 @@
 <resources>
     <string name="reading_title">Minhas leituras</string>
     <string name="data_storage_title">Dados e armazenamento</string>
-    <string name="download_settings_title">Configurações de download</string>
+    <string name="download_settings_title">Downloads</string>
     <string name="settings_section_content">Conteúdo e experiência</string>
     <string name="settings_section_app">Aplicativo</string>
     <string name="settings_section_account">Conta</string>

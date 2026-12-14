@@ -57,28 +57,11 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
     override suspend fun execute(data: HttpRequestData): HttpResponseData {
         val resolver = dns ?: return darwin.execute(data)
         val host = data.url.host.lowercase().removeSuffix(".")
-        val policy = when (host) {
-            in PIXIV_ECH_HOSTS -> PixivTlsPolicy.ECH
-            in PIXIV_NO_SNI_HOSTS -> PixivTlsPolicy.NO_SNI
-            else -> return darwin.execute(data)
-        }
+        if (host !in PIXIV_BYPASS_HOSTS) return darwin.execute(data)
         if (data.url.protocol != URLProtocol.HTTPS) throw IOException("Pixiv TLS routes require HTTPS")
 
         val context = callContext()
         val start = GMTDate()
-        val route = try {
-            resolver.addresses(host)
-        } catch (failure: IOException) {
-            config.trace?.record(NetworkDiagnosticEvent(NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.FAILED, host))
-            throw failure
-        }
-        config.trace?.record(
-            NetworkDiagnosticEvent(
-                NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.SUCCEEDED, host,
-                addresses = route.ips, resolvers = route.resolvers,
-            )
-        )
-
         val headers = buildString {
             mergeHeaders(data.headers, data.body) { name, value ->
                 require(value.none { it == '\r' || it == '\n' || it == '\u0000' }) { "Invalid HTTP header value" }
@@ -87,22 +70,32 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
         }
         val body = data.body.buffered()
         val timeout = data.getCapabilityOrNull(HttpTimeoutCapability)
+        val route = try {
+            resolver.addresses(host)
+        } catch (failure: IOException) {
+            config.trace?.record(
+                NetworkDiagnosticEvent(NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.FAILED, host)
+            )
+            throw failure
+        }
+        config.trace?.record(
+            NetworkDiagnosticEvent(
+                NetworkDiagnosticStage.DNS, NetworkDiagnosticEventStatus.SUCCEEDED, host,
+                addresses = route.ips, resolvers = route.resolvers,
+            )
+        )
         val configOverride = config.echConfigOverride
         val transport = checkNotNull(native)
 
         suspend fun send(): HttpResponseData {
-            val ech = if (policy == PixivTlsPolicy.ECH) {
-                configOverride ?: resolver.configCache.get()
-            } else {
-                byteArrayOf()
-            }
+            val ech = configOverride ?: resolver.configCache.get()
             var call: NativeCall? = null
             try {
                 // 回调只复制 C 数据，由 Kotlin 调度器恢复协程。
                 val head = withContext<NativeHead>(Dispatchers.Default) {
                     suspendCancellableCoroutine { continuation ->
                         call = transport.start(
-                            data, host, route.ips, policy, ech, headers, body,
+                            data, host, route.ips, PixivTlsPolicy.ECH, ech, headers, body,
                             timeout?.connectTimeoutMillis.toNativeMillis(10_000),
                             timeout?.socketTimeoutMillis.toNativeMillis(30_000),
                             continuation,
@@ -112,7 +105,14 @@ internal class PixivEchEngine(override val config: PixivEchEngineConfig) : HttpC
                 val responseBody = checkNotNull(call).asChannel(context, host, timeout)
                 call = null
                 recordHead(host, data.url.port, head)
-                return HttpResponseData(HttpStatusCode.fromValue(head.status), start, head.headers, head.version, responseBody, context)
+                return HttpResponseData(
+                    HttpStatusCode.fromValue(head.status),
+                    start,
+                    head.headers,
+                    head.version,
+                    responseBody,
+                    context,
+                )
             } catch (failure: PixivEchFailure) {
                 if (failure.error == PixivEchError.REJECTED && configOverride == null) {
                     resolver.configCache.invalidate(ech)

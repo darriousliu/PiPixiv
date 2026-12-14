@@ -51,24 +51,26 @@ class SniTlsIntegrationTest {
     }
 
     @Test
-    fun imageClientHelloOmitsSniAndKeepsStrictHostnameVerification() {
-        withTlsServer(IMAGE_HOST) { server, client ->
-            val request = execute(server, client, IMAGE_HOST)
+    fun accountsKeepsOriginalInnerServerNameAndHttpHost() {
+        withTlsServer(ACCOUNTS_HOST) { server, client ->
+            val request = execute(server, client, ACCOUNTS_HOST)
 
-            assertTrue(request.handshakeServerNames.isEmpty())
-            assertEquals(IMAGE_HOST, request.url.host)
+            assertEquals(listOf(ACCOUNTS_HOST), request.handshakeServerNames)
+            assertEquals(ACCOUNTS_HOST, request.url.host)
             assertEquals(server.port, request.url.port)
         }
     }
 
     @Test
-    fun staticImageClientHelloOmitsSniAndKeepsStrictHostnameVerification() {
-        withTlsServer(STATIC_IMAGE_HOST) { server, client ->
-            val request = execute(server, client, STATIC_IMAGE_HOST)
+    fun imageHostsKeepOriginalInnerServerNameInEchMode() {
+        for (host in listOf(IMAGE_HOST, STATIC_IMAGE_HOST)) {
+            withTlsServer(host) { server, client ->
+                val request = execute(server, client, host)
 
-            assertTrue(request.handshakeServerNames.isEmpty())
-            assertEquals(STATIC_IMAGE_HOST, request.url.host)
-            assertEquals(server.port, request.url.port)
+                assertEquals(listOf(host), request.handshakeServerNames)
+                assertEquals(host, request.url.host)
+                assertEquals(server.port, request.url.port)
+            }
         }
     }
 
@@ -173,6 +175,7 @@ class SniTlsIntegrationTest {
         const val API_HOST = "app-api.pixiv.net"
         const val AUTH_HOST = "oauth.secure.pixiv.net"
         const val WEB_HOST = "www.pixiv.net"
+        const val ACCOUNTS_HOST = "accounts.pixiv.net"
         const val IMAGE_HOST = "i.pximg.net"
         const val STATIC_IMAGE_HOST = "s.pximg.net"
         const val UNKNOWN_HOST = "unrelated.example"

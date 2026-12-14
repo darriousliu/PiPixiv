@@ -74,7 +74,7 @@
     <string name="label_default">默认</string>
     <string name="app_language">应用语言</string>
     <string name="setting">设置</string>
-    <string name="network_setting">网络设置</string>
+    <string name="network_setting">网络</string>
     <string name="network_plan">网络方案</string>
     <string name="use_system_proxy">系统代理</string>
     <string name="use_system_proxy_desc">使用系统配置的代理；系统未设置代理时直接连接</string>
@@ -107,7 +107,7 @@
     <string name="latest_tab_following">关注</string>
     <string name="cancel_favorite">取消收藏</string>
     <string name="artworks">作品</string>
-    <string name="block_settings">屏蔽设定</string>
+    <string name="block_settings">屏蔽</string>
     <string name="block_user">屏蔽用户</string>
     <string name="block_tags">屏蔽标签</string>
     <string name="block_comments">屏蔽评论</string>
@@ -292,7 +292,7 @@
     <string name="delete_translation">删除翻译</string>
     <string name="show_original_text">显示原文</string>
     <string name="show_translated_text">显示译文</string>
-    <string name="ai_translation_setting">AI 翻译设置</string>
+    <string name="ai_translation_setting">AI 翻译</string>
     <string name="ai_provider">AI 提供商</string>
     <string name="ai_provider_openai" translatable="false">OpenAI</string>
     <string name="ai_provider_claude" translatable="false">Claude</string>
@@ -302,7 +302,11 @@
     <string name="ai_model">模型</string>
     <string name="ai_connection_group">连接</string>
     <string name="ai_request_group">请求</string>
-    <string name="ai_advanced_group">高级</string>
+    <string name="ai_novel_translation_group">小说翻译</string>
+    <string name="ai_manga_translation_group">漫画翻译</string>
+    <string name="ai_allow_empty_api_key">允许空 API Key</string>
+    <string name="ai_allow_empty_api_key_desc">适用于无需鉴权的本机或局域网模型网关</string>
+    <string name="ai_api_key_empty_allowed">已允许空 API Key</string>
     <string name="ai_not_set">未设置</string>
     <string name="ai_generation_timeout">生成超时</string>
     <string name="ai_timeout_unit_seconds">秒</string>
@@ -312,8 +316,8 @@
     <string name="ai_generation_timeout_summary">单次生成请求的最长等待时间</string>
     <string name="ai_generation_timeout_invalid">请输入 %1$d 到 %2$d 之间的整数</string>
     <string name="ai_max_concurrent_requests">最大并发请求数</string>
-    <string name="ai_max_concurrent_requests_desc">即时翻译与稍后阅读共用的并发上限，最小为 %1$d，请按服务商额度设置</string>
-    <string name="ai_max_concurrent_requests_summary">即时翻译与稍后阅读共用的并发上限</string>
+    <string name="ai_max_concurrent_requests_desc">小说、漫画与稍后阅读共用的并发上限，最小为 %1$d，请按服务商额度设置</string>
+    <string name="ai_max_concurrent_requests_summary">小说、漫画与稍后阅读共用的并发上限</string>
     <string name="ai_max_concurrent_requests_invalid">请输入不小于 %1$d 的有效整数</string>
     <string name="ai_refresh_models">刷新模型列表</string>
     <string name="ai_openai_use_response_api">使用 Response API</string>
@@ -334,11 +338,14 @@
     <string name="ai_model_suggestions">推荐模型</string>
     <string name="ai_translation_config_required">请先在设置中完成 AI 翻译配置</string>
     <string name="ai_translation_failed">翻译失败: %1$s</string>
+    <string name="ai_translation_error_content_filtered">翻译被模型安全策略拦截或拒绝</string>
+    <string name="ai_translation_error_output_truncated">输出超过模型单次上限，可在设置中调大输出上限或更换模型</string>
     <string name="ai_translation_success">翻译完成</string>
     <string name="ai_translation_in_progress">AI 翻译中…</string>
     <string name="ai_translation_interrupted_translated">已翻译 %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">已缓存 %1$d/%2$d</string>
     <string name="ai_translation_resume">继续</string>
+    <string name="novel_refusal_switch_model_retranslate">换模型重新翻译</string>
     <string name="ai_translation_cache_hit">已加载缓存翻译</string>
     <string name="ai_translation_deleted">已删除翻译并恢复原文</string>
     <string name="ai_translation_notification_channel_progress">AI 翻译进度</string>
@@ -362,12 +369,12 @@
     <string name="novel_hidden">该小说已被屏蔽</string>
     <string name="show_novel">显示该小说</string>
     <string name="block_tag_as_regex">按正则表达式匹配</string>
-    <string name="browsing_setting">浏览设置</string>
-    <string name="privacy_setting">隐私设置</string>
+    <string name="browsing_setting">浏览</string>
+    <string name="privacy_setting">隐私</string>
     <string name="read_clipboard_on_search">进入搜索时读取剪切板</string>
     <string name="read_clipboard_on_search_desc">开启后，进入搜索页时读取剪切板并识别其中的 Pixiv 链接</string>
     <string name="select_pixiv_link">选择要打开的 Pixiv 链接</string>
-    <string name="search_setting">搜索设置</string>
+    <string name="search_setting">搜索</string>
     <string name="default_search_target">默认搜索范围</string>
     <string name="default_search_sort">默认搜索排序</string>
     <string name="preview_image_quality">预览图片质量</string>
@@ -389,7 +396,7 @@
     <string name="previous_page">上一页</string>
     <string name="next_page">下一页</string>
     <string name="page_index">第 %1$d 页</string>
-    <string name="history_setting">历史记录设置</string>
+    <string name="history_setting">历史记录</string>
     <string name="enable_history">启用历史记录</string>
     <string name="enable_history_desc">关闭后不会记录插画或小说浏览历史</string>
     <string name="enable_cloud_history">启用云端历史记录</string>
@@ -472,4 +479,6 @@
     <string name="search_show_r18">显示 R-18 内容</string>
     <string name="search_show_r18_desc">ID 搜索为精确查找，不受此开关限制</string>
     <string name="search_r18_only">只看 R-18</string>
+    <string name="show_content">显示内容</string>
+    <string name="hide_content">隐藏内容</string>
 </resources>

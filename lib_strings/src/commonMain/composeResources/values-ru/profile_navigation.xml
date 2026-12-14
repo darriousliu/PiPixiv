@@ -2,7 +2,7 @@
 <resources>
     <string name="reading_title">Моё чтение</string>
     <string name="data_storage_title">Данные и хранилище</string>
-    <string name="download_settings_title">Настройки загрузки</string>
+    <string name="download_settings_title">Загрузки</string>
     <string name="settings_section_content">Контент и удобство</string>
     <string name="settings_section_app">Приложение</string>
     <string name="settings_section_account">Аккаунт</string>

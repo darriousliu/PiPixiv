@@ -7,41 +7,52 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NovelReaderChromeTest {
     @Test
-    fun toggleBeforeContentKeepsToolbar() = runTest {
+    fun startsExpandedAndAutoCollapsesAfterThreeSeconds() = runTest {
         val controller = NovelReaderChromeController(backgroundScope)
-        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
-
-        controller.onToggleRequest()
-
-        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
-        assertFalse(controller.isManuallyExpanded)
-    }
-
-    @Test
-    fun enteringContentShowsCapsuleAndScrollingWithinContentKeepsIt() = runTest {
-        val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-
-        controller.onContentBoundaryChanged(true)
-
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-    }
-
-    @Test
-    fun manualExpansionCollapsesAfterThreeSeconds() = runTest {
-        val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
+        assertTrue(controller.isExpanded)
         assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
 
         advanceTimeBy(2999)
         runCurrent()
-        controller.onContentBoundaryChanged(true)
+        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(controller.isExpanded)
+        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
+    }
+
+    @Test
+    fun userDragCollapsesImmediatelyUnlessPaused() = runTest {
+        val controller = NovelReaderChromeController(backgroundScope)
+        controller.setPaused(true)
+        controller.onUserDragStart()
+        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
+
+        controller.setPaused(false)
+        controller.onUserDragStart()
+        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
+    }
+
+    @Test
+    fun toggleWorksInEitherStateAndRestartsIdleTimerOnExpand() = runTest {
+        val controller = NovelReaderChromeController(backgroundScope)
+        controller.onToggleRequest()
+        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
+
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
+
+        controller.onToggleRequest()
+        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
+        advanceTimeBy(2999)
+        runCurrent()
         assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
 
         advanceTimeBy(1)
@@ -52,9 +63,6 @@ class NovelReaderChromeTest {
     @Test
     fun interactionRestartsIdleTimer() = runTest {
         val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
-
         advanceTimeBy(2000)
         controller.onInteraction()
         advanceTimeBy(2900)
@@ -69,8 +77,6 @@ class NovelReaderChromeTest {
     @Test
     fun resumingAfterPauseStartsFullIdleTimeout() = runTest {
         val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
         advanceTimeBy(1000)
 
         controller.setPaused(true)
@@ -89,54 +95,8 @@ class NovelReaderChromeTest {
     }
 
     @Test
-    fun secondToggleCollapsesImmediatelyAndCancelsIdleTimer() = runTest {
-        val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
-        advanceTimeBy(1000)
-
-        controller.onToggleRequest()
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-
-        controller.onToggleRequest()
-        advanceTimeBy(2000)
-        runCurrent()
-        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
-
-        advanceTimeBy(1000)
-        runCurrent()
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-    }
-
-    @Test
-    fun leavingContentClearsManualExpansionAndCancelsIdleTimer() = runTest {
-        val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
-        advanceTimeBy(1000)
-
-        controller.onContentBoundaryChanged(false)
-        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
-        assertFalse(controller.isManuallyExpanded)
-
-        controller.onContentBoundaryChanged(true)
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-        controller.onToggleRequest()
-
-        advanceTimeBy(2000)
-        runCurrent()
-        assertEquals(NovelReaderChromeMode.Toolbar, controller.mode)
-
-        advanceTimeBy(1000)
-        runCurrent()
-        assertEquals(NovelReaderChromeMode.Capsule, controller.mode)
-    }
-
-    @Test
     fun disposeCancelsIdleTimer() = runTest {
         val controller = NovelReaderChromeController(backgroundScope)
-        controller.onContentBoundaryChanged(true)
-        controller.onToggleRequest()
         advanceTimeBy(1000)
 
         controller.dispose()
@@ -147,77 +107,69 @@ class NovelReaderChromeTest {
     }
 
     @Test
-    fun chapterActionsReflectAvailableNeighbors() {
+    fun chapterActionsReflectAvailableNeighborsAndToc() {
         assertEquals(
             NovelReaderToolbarActions(
                 showChapterButtons = false,
                 canGoPrevious = false,
                 canGoNext = false,
-                canScrollToTop = false,
+                hasTableOfContents = false,
             ),
-            novelReaderToolbarActions(null, null, canScrollBack = false, isTranslationRequestRunning = false),
+            novelReaderToolbarActions(null, null, hasTableOfContents = false),
         )
         assertEquals(
             NovelReaderToolbarActions(
                 showChapterButtons = true,
                 canGoPrevious = false,
                 canGoNext = true,
-                canScrollToTop = true,
+                hasTableOfContents = true,
             ),
-            novelReaderToolbarActions(null, 2L, canScrollBack = true, isTranslationRequestRunning = false),
+            novelReaderToolbarActions(null, 2L, hasTableOfContents = true),
         )
         assertEquals(
             NovelReaderToolbarActions(
                 showChapterButtons = true,
                 canGoPrevious = true,
                 canGoNext = false,
-                canScrollToTop = true,
+                hasTableOfContents = true,
             ),
-            novelReaderToolbarActions(2L, null, canScrollBack = true, isTranslationRequestRunning = false),
-        )
-        assertEquals(
-            NovelReaderToolbarActions(
-                showChapterButtons = true,
-                canGoPrevious = true,
-                canGoNext = true,
-                canScrollToTop = false,
-            ),
-            novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = true),
+            novelReaderToolbarActions(2L, null, hasTableOfContents = true),
         )
     }
 
     @Test
-    fun toolbarModeRequiresChapterButtonsOrAnEnabledBackToTopAction() {
-        val atTop = novelReaderToolbarActions(null, null, canScrollBack = false, isTranslationRequestRunning = false)
-        val scrolled = novelReaderToolbarActions(null, null, canScrollBack = true, isTranslationRequestRunning = false)
-        val chapterAtTop = novelReaderToolbarActions(null, 2L, canScrollBack = false, isTranslationRequestRunning = true)
-
-        assertEquals(
-            NovelReaderBottomChrome.Hidden,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, atTop, tracksParagraphProgress = true),
-        )
+    fun bottomChromeRespectsImmersiveStatusBarMutualExclusionAndTranslationState() {
         assertEquals(
             NovelReaderBottomChrome.Toolbar,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, scrolled, tracksParagraphProgress = true),
+            resolveNovelReaderBottomChrome(
+                mode = NovelReaderChromeMode.Toolbar,
+                tracksParagraphProgress = false,
+                showImmersiveStatusBar = true,
+            ),
         )
-        assertEquals(
-            NovelReaderBottomChrome.Toolbar,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Toolbar, chapterAtTop, tracksParagraphProgress = false),
-        )
-    }
-
-    @Test
-    fun capsuleModeHidesProgressDuringTranslation() {
-        val reading = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = false)
-        val translating = novelReaderToolbarActions(1L, 3L, canScrollBack = true, isTranslationRequestRunning = true)
-
         assertEquals(
             NovelReaderBottomChrome.Capsule,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, reading, tracksParagraphProgress = true),
+            resolveNovelReaderBottomChrome(
+                mode = NovelReaderChromeMode.Capsule,
+                tracksParagraphProgress = true,
+                showImmersiveStatusBar = false,
+            ),
         )
         assertEquals(
             NovelReaderBottomChrome.Hidden,
-            resolveNovelReaderBottomChrome(NovelReaderChromeMode.Capsule, translating, tracksParagraphProgress = false),
+            resolveNovelReaderBottomChrome(
+                mode = NovelReaderChromeMode.Capsule,
+                tracksParagraphProgress = true,
+                showImmersiveStatusBar = true,
+            ),
+        )
+        assertEquals(
+            NovelReaderBottomChrome.Hidden,
+            resolveNovelReaderBottomChrome(
+                mode = NovelReaderChromeMode.Capsule,
+                tracksParagraphProgress = false,
+                showImmersiveStatusBar = false,
+            ),
         )
     }
 

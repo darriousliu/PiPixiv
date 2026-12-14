@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">漫画翻訳モード</string>
+    <string name="manga_mode_ocr_online">端末でOCR＋オンライン翻訳（推奨）</string>
+    <string name="manga_mode_ocr_send">認識した文字と利用可能なタイトル・タグを%1$sに送信します（画像は送信しません）</string>
+    <string name="manga_mode_vlm">オンライン画像翻訳（VLM）</string>
+    <string name="manga_mode_vlm_send">縮小した漫画画像を%1$sに送信します</string>
+    <string name="manga_som_anchors_title">ローカルアンカー枠で位置精度を強化（SoM）</string>
+    <string name="manga_som_anchors_desc">オンラインVLMモード時にローカル検出器で番号枠を付与し、吹き出しの位置ずれを軽減します</string>
+    <string name="manga_error_local_ocr_unavailable">端末でOCRを使用できないため、AI翻訳設定でモデルの状態を確認してください</string>
+    <string name="manga_error_page_not_cached">端末に画像がありません。オンラインでこのページの原寸画像を開いてから、もう一度お試しください。</string>
+    <string name="local_models_group_title">漫画の文字認識モデル</string>
+    <string name="local_models_status_installed">準備完了</string>
+    <string name="local_models_status_unavailable">現在ダウンロードできません</string>
+    <string name="local_models_status_not_installed">未インストール</string>
+    <string name="local_models_status_verifying">SHA-256を検証中…</string>
+    <string name="local_models_status_incompatible">ランタイムv%1$sが必要</string>
+    <string name="local_models_action_download">ダウンロード</string>
+    <string name="local_models_action_cancel">キャンセル</string>
+    <string name="local_models_action_delete">削除</string>
+    <string name="local_models_usage">検出モデルとOCRモデルを両方インストールすると、端末上で日本語の漫画の文字を認識できます。翻訳にはオンラインサービスが必要です。</string>
+    <string name="local_models_action_import">モデルを読み込む</string>
+    <string name="local_models_status_failed">インストールできません。ネットワーク、モデルファイル、空き容量を確認して再試行してください。</string>
+    <string name="local_models_confirm_delete">%1$sを削除しますか？</string>
+    <string name="local_models_release_sources">モデルはGitHub Releases、OCR語彙ファイルはHugging Faceから取得します。完全版のローカルパッケージはオフラインで読み込めます。</string>
+    <string name="local_models_system_builtin">システム内蔵</string>
+    <string name="local_models_tap_for_details_hint">モデルをタップすると詳細の確認、オフライン読み込み、削除ができます。</string>
+    <string name="local_models_detail_variant">仕様</string>
+    <string name="local_models_detail_size">サイズ</string>
+    <string name="local_models_detail_license">ライセンス</string>
+    <string name="local_models_detail_file">パッケージファイル</string>
+    <string name="local_models_detail_runtime">ランタイム</string>
+    <string name="local_models_status_downloading">ダウンロード中</string>
+    <string name="manga_mode_ocr_short">端末OCR</string>
+    <string name="manga_mode_vlm_short">オンラインVLM</string>
+    <string name="manga_mode_ocr_install_hint">ローカル認識モデルが未インストールです。下の「漫画の文字認識モデル」からインストールしてください</string>
+</resources>

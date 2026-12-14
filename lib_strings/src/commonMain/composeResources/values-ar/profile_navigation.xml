@@ -2,7 +2,7 @@
 <resources>
     <string name="reading_title">قراءاتي</string>
     <string name="data_storage_title">البيانات والتخزين</string>
-    <string name="download_settings_title">إعدادات التنزيل</string>
+    <string name="download_settings_title">التنزيلات</string>
     <string name="settings_section_content">المحتوى وتجربة الاستخدام</string>
     <string name="settings_section_app">التطبيق</string>
     <string name="settings_section_account">الحساب</string>

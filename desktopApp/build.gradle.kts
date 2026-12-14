@@ -12,6 +12,12 @@ plugins {
 }
 
 val desktopOsName = System.getProperty("os.name").toString()
+val desktopOsArch = System.getProperty("os.arch").toString().lowercase()
+val desktopLinuxArch = when (desktopOsArch) {
+    "amd64", "x86_64" -> "x86_64"
+    "aarch64", "arm64" -> "aarch64"
+    else -> null
+}
 // AOT trades additional cache bytes for startup work; keep size-focused builds unchanged.
 val desktopAotEnabled = providers.gradleProperty("desktopAot")
     .map(String::toBooleanStrict)
@@ -28,6 +34,36 @@ val (mmkvNativeLibraryName, mmkvNativeLibraryDependency) = when {
 
     else -> error("Unsupported desktop OS: $desktopOsName")
 }
+val mmkvNativeLibraryEntryPath = if (desktopOsName.startsWith("Linux")) {
+    val linuxArch = checkNotNull(desktopLinuxArch) {
+        "Unsupported Linux architecture: $desktopOsArch"
+    }
+    "linux-$linuxArch/$mmkvNativeLibraryName"
+} else {
+    mmkvNativeLibraryName
+}
+
+val (ortNativeEntryPrefix, visionLibraryNames, ortNativeLibraryDependency) = when {
+    desktopOsName == "Mac OS X" -> Triple(
+        "ai/onnxruntime/native/osx-aarch64",
+        listOf("libonnxruntime.dylib", "libonnxruntime4j_jni.dylib"),
+        libs.pipixiv.onnxruntime.nativelib.macos.arm64,
+    )
+
+    desktopOsName.startsWith("Windows") -> Triple(
+        "ai/onnxruntime/native/win-x64",
+        listOf("onnxruntime.dll", "onnxruntime4j_jni.dll"),
+        libs.pipixiv.onnxruntime.nativelib.windows.x8664,
+    )
+
+    desktopOsName.startsWith("Linux") -> Triple(
+        "ai/onnxruntime/native/linux-x64",
+        listOf("libonnxruntime.so", "libonnxruntime4j_jni.so"),
+        libs.pipixiv.onnxruntime.nativelib.linux.x8664,
+    )
+
+    else -> error("Unsupported desktop OS: $desktopOsName")
+}
 
 val mmkvNativeLibrary = configurations.create("mmkvNativeLibrary") {
     description = "MMKV native library packaged by the desktop launcher"
@@ -36,13 +72,64 @@ val mmkvNativeLibrary = configurations.create("mmkvNativeLibrary") {
     isTransitive = false
 }
 
+val ortNativeLibrary = configurations.create("ortNativeLibrary") {
+    description = "ONNX Runtime native libraries packaged by the desktop launcher"
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    isTransitive = false
+}
+
 dependencies {
     add(mmkvNativeLibrary.name, mmkvNativeLibraryDependency)
+    add(ortNativeLibrary.name, ortNativeLibraryDependency)
 }
 
 val desktopResourcesDirectory = layout.buildDirectory.dir("generated/desktopResources")
+val visionPath = "composeResources/files/manga-vision"
+val visionResources = desktopResourcesDirectory.map { it.dir(visionPath) }
+val ortNoticeFileNames = listOf("onnxruntime-LICENSE", "onnxruntime-ThirdPartyNotices.txt")
 val mmkvResourcesDirectory = desktopResourcesDirectory.map { it.dir("composeResources/files/mmkv") }
 val packagedMMKVLibraryPath = "composeResources/files/mmkv/$mmkvNativeLibraryName"
+
+val copyOrtNativeLibrariesToDesktopResources =
+    tasks.register("copyOrtNativeLibrariesToDesktopResources", Sync::class) {
+        group = "build"
+        description = "Copies the current platform's ONNX Runtime native libraries and notices into Compose app resources"
+
+        val nativeLibraryArchives = ortNativeLibrary.incoming.files.elements.map { artifacts ->
+            artifacts.map { zipTree(it.asFile) }
+        }
+        from(nativeLibraryArchives) {
+            visionLibraryNames.forEach { libName ->
+                include("$ortNativeEntryPrefix/$libName")
+            }
+            eachFile {
+                path = "libs/$name"
+            }
+            includeEmptyDirs = false
+        }
+        from(nativeLibraryArchives) {
+            ortNoticeFileNames.forEach { noticeName ->
+                include("META-INF/$noticeName")
+            }
+            eachFile {
+                path = "notices/$name"
+            }
+            includeEmptyDirs = false
+        }
+        into(visionResources)
+
+        doLast {
+            val expectedFiles = visionLibraryNames.map { "libs/$it" } +
+                ortNoticeFileNames.map { "notices/$it" }
+            for (relativePath in expectedFiles) {
+                val copiedFile = destinationDir.resolve(relativePath)
+                check(copiedFile.isFile && copiedFile.length() > 0) {
+                    "ONNX Runtime resource $relativePath was not found in ${ortNativeLibrary.files}"
+                }
+            }
+        }
+    }
 
 val copyMMKVNativeLibraryToDesktopResources =
     tasks.register("copyMMKVNativeLibraryToDesktopResources", Sync::class) {
@@ -53,17 +140,63 @@ val copyMMKVNativeLibraryToDesktopResources =
             artifacts.map { zipTree(it.asFile) }
         }
         from(nativeLibraryArchives) {
-            include(mmkvNativeLibraryName)
+            include(mmkvNativeLibraryEntryPath)
+            eachFile {
+                path = name
+            }
+            includeEmptyDirs = false
         }
         into(mmkvResourcesDirectory)
 
         doLast {
             val copiedLibrary = destinationDir.resolve(mmkvNativeLibraryName)
             check(copiedLibrary.isFile) {
-                "MMKV native library $mmkvNativeLibraryName was not found in ${mmkvNativeLibrary.files}"
+                "MMKV native library $mmkvNativeLibraryEntryPath was not found in ${mmkvNativeLibrary.files}"
             }
         }
     }
+
+// 桌面打包防线：校验随包原生资源目录不含 macOS dSYM 符号包及跨 OS 冗余原生库。
+val verifyDesktopNativeBundle = tasks.register("verifyDesktopNativeBundle") {
+    group = "verification"
+    description = "Verifies desktop packaged resources contain no dSYM bundles or foreign-OS native libraries"
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
+    val resourcesDirProvider = desktopResourcesDirectory
+    val currentOs = desktopOsName
+    val expectedFiles = visionLibraryNames.map { "$visionPath/libs/$it" } +
+        ortNoticeFileNames.map { "$visionPath/notices/$it" }
+    doLast {
+        val root = resourcesDirProvider.get().asFile
+        for (entry in expectedFiles) {
+            val file = root.resolve(entry)
+            check(file.isFile && file.length() > 0) { "缺少漫画识别运行库或许可文件：$file" }
+        }
+        val forbiddenExtensions = when {
+            currentOs == "Mac OS X" -> setOf("so", "dll")
+            currentOs.startsWith("Windows") -> setOf("so", "dylib")
+            currentOs.startsWith("Linux") -> setOf("dylib", "dll")
+            else -> emptySet()
+        }
+        val violations = mutableListOf<String>()
+        root.walkTopDown().forEach { entry ->
+            if (entry.name.endsWith(".dSYM", ignoreCase = true) ||
+                entry.absolutePath.contains(".dSYM/", ignoreCase = true)
+            ) {
+                violations += "dSYM artifact found: ${entry.relativeTo(root)}"
+            }
+            if (entry.isFile && entry.extension.lowercase() in forbiddenExtensions) {
+                violations += "Foreign-OS native library found for $currentOs: ${entry.relativeTo(root)}"
+            }
+        }
+        check(violations.isEmpty()) {
+            "Desktop native bundle verification failed:\n${violations.joinToString("\n")}"
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(verifyDesktopNativeBundle)
+}
 
 dependencies {
     implementation(project(":composeApp"))
@@ -188,10 +321,10 @@ if (desktopAotEnabled && findProperty("debug") != "true") {
 
 val prepareDesktopAppResources = tasks.withType<Sync>().matching { it.name == "prepareAppResources" }
 prepareDesktopAppResources.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(verifyDesktopNativeBundle)
     // Include a real file in the installer; loading MMKV must never extract resources at startup.
     from(desktopResourcesDirectory) {
-        include(packagedMMKVLibraryPath)
+        include(packagedMMKVLibraryPath, "$visionPath/**")
     }
 }
 
@@ -227,11 +360,47 @@ tasks.withType<AbstractElectronBuilderPackageTask>().configureEach {
     }
 }
 
+if (desktopOsName.startsWith("Linux")) {
+    val appImageMetadataDir = layout.projectDirectory.dir("linux")
+    afterEvaluate {
+        listOf(
+            Triple("createDistributable", "prepareAppImageDistributable", "packageAppImage"),
+            Triple("createReleaseDistributable", "prepareReleaseAppImageDistributable", "packageReleaseAppImage"),
+        ).forEach { (distributableTaskName, stagingTaskName, packageTaskName) ->
+            if (tasks.names.contains(packageTaskName) && tasks.names.contains(distributableTaskName)) {
+                val distributableTask = tasks.named<AbstractJPackageTask>(distributableTaskName)
+                val stagingDir = layout.buildDirectory.dir("compose/binaries/$stagingTaskName")
+                val stagingTask = tasks.register<Sync>(stagingTaskName) {
+                    group = "build"
+                    description = "Stages AppStream metadata into the Linux AppImage distributable"
+                    dependsOn(distributableTask)
+                    if (desktopAotEnabled && packageTaskName == "packageReleaseAppImage" && findProperty("debug") != "true") {
+                        dependsOn("verifyReleaseAotCache")
+                    }
+                    from(distributableTask.flatMap { it.destinationDir })
+                    // 仅向 AppImage 注入 AppStream 元数据与对应 desktop 文件，供 appstreamcli validate-tree 校验。
+                    from(appImageMetadataDir.file("com.mrl.pixiv.appdata.xml")) {
+                        into("${rootProject.name}/usr/share/metainfo")
+                    }
+                    from(appImageMetadataDir.file("PiPixiv.desktop")) {
+                        into("${rootProject.name}/usr/share/applications")
+                    }
+                    into(stagingDir)
+                }
+                tasks.named<AbstractElectronBuilderPackageTask>(packageTaskName).configure {
+                    dependsOn(stagingTask)
+                    appImageRoot.set(stagingDir)
+                }
+            }
+        }
+    }
+}
+
 val directJvmRunTasks = setOf("run", "hotRun", "hotDev")
 tasks.withType(JavaExec::class.java).configureEach {
     if (name in directJvmRunTasks) {
         systemProperty("java.net.useSystemProxies", "true")
-        dependsOn(copyMMKVNativeLibraryToDesktopResources)
+        dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
         systemProperty(
             "compose.application.resources.dir",
             desktopResourcesDirectory.get().asFile.absolutePath,
@@ -240,7 +409,7 @@ tasks.withType(JavaExec::class.java).configureEach {
 }
 
 tasks.matching { it.name == "hotRunAsync" || it.name == "hotDevAsync" }.configureEach {
-    dependsOn(copyMMKVNativeLibraryToDesktopResources)
+    dependsOn(copyMMKVNativeLibraryToDesktopResources, copyOrtNativeLibrariesToDesktopResources)
 }
 
 logger.quiet("debug: ${findProperty("debug")}")

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_service_presets_title">Service presets</string>
+    <string name="ai_service_presets_desc_desktop">Online, local, or LAN services</string>
+    <string name="ai_service_presets_desc_mobile">Online services or LAN scan</string>
+    <string name="ai_service_preset_custom">Custom</string>
+    <string name="ai_openai_response_api_unsupported_desc">Selected preset only supports Chat Completions API</string>
+
+    <string name="ai_service_presets_sheet_subtitle">Showing services compatible with %1$s</string>
+    <string name="ai_service_presets_group_local">Local services</string>
+    <string name="ai_service_presets_group_lan">LAN services</string>
+    <string name="ai_service_presets_group_online">Online services</string>
+    <string name="ai_service_preset_local_running">Running</string>
+    <string name="ai_local_probing_title">Checking local services…</string>
+    <string name="ai_local_probing_desc">Probing running LLM gateways on this device</string>
+    <string name="ai_local_scan_empty_title">No local services found</string>
+    <string name="ai_local_scan_empty_desc">Start a local model service, then tap to check again</string>
+    <string name="ai_service_preset_requires_key">API key required</string>
+    <string name="ai_service_preset_models_count">%1$d models</string>
+
+    <string name="ai_lan_rescan_action">Rescan</string>
+    <string name="ai_lan_stop_action">Stop</string>
+    <string name="ai_lan_scan_entry_title">Scan LAN for LLM services</string>
+    <string name="ai_lan_scan_entry_desc">Probe common LLM gateway ports on your local network</string>
+    <string name="ai_lan_scanning_title">Scanning local network…</string>
+    <string name="ai_lan_scanning_progress">Checked %1$d / %2$d gateway ports</string>
+    <string name="ai_lan_scan_empty_title">No LAN services found</string>
+    <string name="ai_lan_scan_empty_desc">Ensure your gateway listens on the LAN and allows connections, then tap to retry</string>
+    <string name="ai_lan_scan_no_network_title">Not connected to a local network</string>
+    <string name="ai_lan_scan_no_network_desc">Connect to Wi-Fi or a local network, then tap to retry</string>
+    <string name="ai_lan_scan_permission_denied_title">Local network permission required</string>
+    <string name="ai_lan_scan_permission_denied_desc">Grant local network access to scan for LAN services, then tap to retry</string>
+
+    <string name="ai_online_preset_aliyun_bailian">Alibaba Cloud Model Studio</string>
+    <string name="ai_online_preset_volcengine_ark">Volcengine Ark</string>
+    <string name="ai_online_preset_zhipu_bigmodel">Zhipu BigModel</string>
+    <string name="ai_online_preset_moonshot_kimi">Moonshot Kimi</string>
+    <string name="ai_online_preset_siliconflow">SiliconFlow</string>
+    <string name="ai_online_preset_tencent_hunyuan">Tencent Hunyuan</string>
+    <string name="ai_online_preset_baidu_qianfan">Baidu Qianfan</string>
+    <string name="ai_online_preset_stepfun">StepFun</string>
+</resources>

@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Яркость</string>
     <string name="custom_color_style_hint">Стиль «%1$s» снижает насыщенность</string>
     <string name="custom_color_use_fidelity">Выбрать исходный</string>
+    <string name="desktop_ui_scale">Масштаб интерфейса</string>
+    <string name="desktop_ui_scale_desc">Изменить общий масштаб приложения и страницы входа</string>
+    <string name="desktop_ui_scale_shortcut_hint">Используйте %1$s + / - / 0 для масштабирования и сброса</string>
+    <string name="desktop_ui_scale_reset">Сбросить</string>
+    <string name="desktop_ui_scale_decrease">Уменьшить масштаб</string>
+    <string name="desktop_ui_scale_increase">Увеличить масштаб</string>
 </resources>

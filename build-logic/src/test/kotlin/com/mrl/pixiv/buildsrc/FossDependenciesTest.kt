@@ -24,8 +24,20 @@ class FossDependenciesTest {
         assertFalse("kotzilla" in report)
 
         val rejected = runner(project, "-PwithAnalytics=true").buildAndFail()
-        assertTrue("FOSS runtime contains excluded analytics dependencies" in rejected.output, rejected.output)
+        assertTrue("FOSS runtime contains excluded proprietary/analytics dependencies" in rejected.output, rejected.output)
         assertTrue("io.kotzilla:kotzilla-sdk-compose:1.0" in rejected.output, rejected.output)
+    }
+
+    @Test
+    fun `proprietary ML Kit and GMS dependencies are rejected in FOSS runtime`() {
+        val project = fixture()
+        val mlKitRejected = runner(project, "-PwithMlKit=true").buildAndFail()
+        assertTrue("FOSS runtime contains excluded proprietary/analytics dependencies" in mlKitRejected.output, mlKitRejected.output)
+        assertTrue("com.google.mlkit:translate:1.0" in mlKitRejected.output, mlKitRejected.output)
+
+        val gmsRejected = runner(project, "-PwithGms=true").buildAndFail()
+        assertTrue("FOSS runtime contains excluded proprietary/analytics dependencies" in gmsRejected.output, gmsRejected.output)
+        assertTrue("com.google.android.gms:play-services-mlkit-text-recognition:1.0" in gmsRejected.output, gmsRejected.output)
     }
 
     @Test
@@ -40,7 +52,7 @@ class FossDependenciesTest {
     fun `default analytics project is rejected even without SDK artifacts`() {
         val project = fixture()
         val rejected = runner(project, "-PwithDefaultAnalytics=true").buildAndFail()
-        assertTrue("FOSS runtime contains excluded analytics dependencies" in rejected.output, rejected.output)
+        assertTrue("FOSS runtime contains excluded proprietary/analytics dependencies" in rejected.output, rejected.output)
         assertTrue(":common:analytics-default" in rejected.output, rejected.output)
     }
 
@@ -70,6 +82,12 @@ class FossDependenciesTest {
                 if (providers.gradleProperty("withDefaultAnalytics").isPresent) {
                     implementation(project(":common:analytics-default"))
                 }
+                if (providers.gradleProperty("withMlKit").isPresent) {
+                    implementation("com.google.mlkit:translate:1.0")
+                }
+                if (providers.gradleProperty("withGms").isPresent) {
+                    implementation("com.google.android.gms:play-services-mlkit-text-recognition:1.0")
+                }
             }
             val verify = registerFossDependencyCheck(configurations.named("runtimeClasspath"))
             tasks.named("check") { dependsOn(verify) }
@@ -77,6 +95,8 @@ class FossDependenciesTest {
         )
         publishPom(project, "example", "clean")
         publishPom(project, "io.kotzilla", "kotzilla-sdk-compose")
+        publishPom(project, "com.google.mlkit", "translate")
+        publishPom(project, "com.google.android.gms", "play-services-mlkit-text-recognition")
         publishPom(
             project, "example", "bridge",
             """<dependencies><dependency><groupId>io.kotzilla</groupId><artifactId>kotzilla-sdk-compose</artifactId><version>1.0</version></dependency></dependencies>""",

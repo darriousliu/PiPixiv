@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Parlaklık</string>
     <string name="custom_color_style_hint">“%1$s” stili doygunluğu azaltır</string>
     <string name="custom_color_use_fidelity">Özgün rengi kullan</string>
+    <string name="desktop_ui_scale">Arayüz ölçeği</string>
+    <string name="desktop_ui_scale_desc">Uygulama genelinin ve oturum açma sayfasının görüntü ölçeğini ayarlayın</string>
+    <string name="desktop_ui_scale_shortcut_hint">Yakınlaştırmak, uzaklaştırmak veya sıfırlamak için %1$s + / - / 0 tuşlarını kullanın</string>
+    <string name="desktop_ui_scale_reset">Sıfırla</string>
+    <string name="desktop_ui_scale_decrease">Ölçeği azalt</string>
+    <string name="desktop_ui_scale_increase">Ölçeği artır</string>
 </resources>

@@ -17,6 +17,7 @@ import coil3.PlatformContext
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import com.mrl.pixiv.common.compose.theme.LocalAppDarkTheme
 import com.mrl.pixiv.common.compose.theme.rememberAppColorScheme
 import com.mrl.pixiv.common.compose.ui.LocalScrollbarStyle
 import com.mrl.pixiv.common.compose.ui.defaultScrollbarStyle
@@ -95,6 +96,7 @@ fun App(
     }
 
     CompositionLocalProvider(
+        LocalAppDarkTheme provides darkTheme,
         LocalScrollbarStyle provides scrollbarStyle,
         LocalLayoutDirection provides layoutDirection,
     ) {

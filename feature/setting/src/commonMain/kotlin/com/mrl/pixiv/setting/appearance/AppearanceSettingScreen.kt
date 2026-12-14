@@ -60,6 +60,7 @@ import com.mrl.pixiv.common.compose.theme.rememberAppColorSchemeState
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
+import com.mrl.pixiv.common.data.setting.DESKTOP_UI_SCALE_DEFAULT
 import com.mrl.pixiv.common.data.setting.ResolvedThemeColor
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.ThemeColor
@@ -70,6 +71,8 @@ import com.mrl.pixiv.common.router.MainPage
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.isDesktop
+import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.util.setAppCompatDelegateThemeMode
 import com.mrl.pixiv.strings.appearance_setting
 import com.mrl.pixiv.strings.back
@@ -110,6 +113,8 @@ fun AppearanceSettingScreen(
         },
         onBack = navigationManager::popBackStack,
         modifier = modifier,
+        desktopUiScale = preferences.desktopUiScale,
+        onDesktopUiScaleChange = SettingRepository::setDesktopUiScale,
     )
 }
 
@@ -144,6 +149,9 @@ internal fun AppearanceSettingContent(
     onGlassChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
+    onDesktopUiScaleChange: (Float) -> Unit = {},
+    showDesktopUiScale: Boolean = platform.isDesktop(),
 ) {
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     var useFidelity by rememberSaveable { mutableStateOf(false) }
@@ -192,6 +200,9 @@ internal fun AppearanceSettingContent(
                         ?: (resolved as? ResolvedThemeColor.Seeded)?.seed
                         ?: pageScheme.primary.toArgb().toUInt().toLong()
                 },
+                desktopUiScale = desktopUiScale,
+                onDesktopUiScaleChange = onDesktopUiScaleChange,
+                showDesktopUiScale = showDesktopUiScale,
             )
         },
         picker = { wide, panelModifier, close ->

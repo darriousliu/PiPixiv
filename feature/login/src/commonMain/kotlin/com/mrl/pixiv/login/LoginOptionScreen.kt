@@ -48,10 +48,8 @@ import com.mrl.pixiv.common.mmkv.withAccountStorageLock
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
-import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RDrawables
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.ic_launcher
 import com.mrl.pixiv.strings.network_setting
@@ -60,7 +58,6 @@ import com.mrl.pixiv.strings.sign_in_with_cookie
 import com.mrl.pixiv.strings.sign_in_with_token
 import com.mrl.pixiv.strings.sign_up
 import com.mrl.pixiv.strings.switch_to_another_account
-import com.mrl.pixiv.strings.webview_runtime_required
 import kotlinx.coroutines.awaitCancellation
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -71,17 +68,17 @@ fun LoginOptionScreen(
     navigationManager: NavigationManager = currentNavigationManager(),
     addAccount: Boolean = false,
 ) {
-    var availability by remember {
-        mutableStateOf(
-            if (platform == Platform.Desktop.Windows) null else WebLoginAvailability.Available
-        )
-    }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (platform == Platform.Desktop.Windows) availability = null
-            availability = checkWebLoginAvailability()
-            awaitCancellation()
+    var availability by remember { mutableStateOf(initialWebLoginAvailability()) }
+    if (availability !is WebLoginAvailability.Available) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        LaunchedEffect(lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (availability !is WebLoginAvailability.Available) {
+                    availability = WebLoginAvailability.Checking
+                    availability = checkWebLoginAvailability()
+                }
+                awaitCancellation()
+            }
         }
     }
     val onSwitchAccount: (() -> Unit)? = if (addAccount) {
@@ -120,7 +117,7 @@ fun LoginOptionScreen(
 
 @Composable
 internal fun LoginOptionContent(
-    availability: WebLoginAvailability?,
+    availability: WebLoginAvailability,
     onSignIn: () -> Unit,
     onSignUp: () -> Unit,
     onTokenLogin: () -> Unit,
@@ -194,7 +191,7 @@ internal fun LoginOptionContent(
             )
             Button(
                 onClick = onSignIn,
-                enabled = availability == WebLoginAvailability.Available,
+                enabled = availability is WebLoginAvailability.Available,
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -205,7 +202,7 @@ internal fun LoginOptionContent(
             Button(
                 onClick = onSignUp,
                 colors = ButtonDefaults.filledTonalButtonColors(),
-                enabled = availability == WebLoginAvailability.Available,
+                enabled = availability is WebLoginAvailability.Available,
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -213,9 +210,9 @@ internal fun LoginOptionContent(
                     text = stringResource(RStrings.sign_up)
                 )
             }
-            if (availability == WebLoginAvailability.Unavailable) {
+            if (availability is WebLoginAvailability.Unavailable) {
                 Text(
-                    text = stringResource(RStrings.webview_runtime_required),
+                    text = stringResource(availability.messageRes),
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

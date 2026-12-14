@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Helligkeit</string>
     <string name="custom_color_style_hint">„%1$s“ verringert die Sättigung</string>
     <string name="custom_color_use_fidelity">Original verwenden</string>
+    <string name="desktop_ui_scale">Oberflächenskalierung</string>
+    <string name="desktop_ui_scale_desc">Anzeigegröße für die gesamte App und die Anmeldeseite anpassen</string>
+    <string name="desktop_ui_scale_shortcut_hint">Mit %1$s + / - / 0 zoomen oder zurücksetzen</string>
+    <string name="desktop_ui_scale_reset">Zurücksetzen</string>
+    <string name="desktop_ui_scale_decrease">Skalierung verringern</string>
+    <string name="desktop_ui_scale_increase">Skalierung vergrößern</string>
 </resources>

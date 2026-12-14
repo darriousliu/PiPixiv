@@ -1,10 +1,13 @@
 package com.mrl.pixiv.common.repository
 
 import com.mrl.pixiv.common.data.setting.AiProvider
+import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationChunkStorageSummary
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationStorageSummary
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 import com.mrl.pixiv.common.util.currentTimeMillis
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.koin.core.annotation.Single
@@ -179,6 +182,26 @@ class NovelTranslationRepository(
             novelId = novelId,
             targetLanguage = targetLanguage,
         )
+    }
+
+    fun observeTranslationStorageSummary(): Flow<NovelTranslationStorageSummary> =
+        dao.observeTranslationStorageSummary()
+
+    fun observeChunkStorageSummary(): Flow<NovelTranslationChunkStorageSummary> =
+        dao.observeChunkStorageSummary()
+
+    /** 清空全部本地已完成译文与未完成断点草稿。 */
+    suspend fun deleteAllTranslationsAndChunks() {
+        writeMutex.withLock {
+            dao.deleteAllTranslationsAndChunks()
+        }
+    }
+
+    /** 仅清空全部未完成的断点续译草稿分片。 */
+    suspend fun deleteAllChunkDrafts() {
+        writeMutex.withLock {
+            dao.deleteAllChunks()
+        }
     }
 }
 

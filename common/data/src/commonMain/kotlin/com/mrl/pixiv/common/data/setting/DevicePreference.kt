@@ -4,6 +4,7 @@ package com.mrl.pixiv.common.data.setting
 
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -26,12 +27,14 @@ data class DevicePreference(
     val historyViewMode: AppViewMode = AppViewMode.ILLUST,
     val readingTab: ReadingTab = ReadingTab.READ_LATER,
     val aiTranslationConfig: AiTranslationConfig = AiTranslationConfig(),
+    val mangaTranslationSettings: MangaTranslationSettings = MangaTranslationSettings(),
     val browsingSettings: BrowsingSettings = BrowsingSettings(),
     val searchSettings: SearchSettings = SearchSettings(),
     val historySettings: HistorySettings = HistorySettings(),
     val novelReaderSettings: NovelReaderSettings = NovelReaderSettings(),
     val useLiquidGlassNavigation: Boolean = true,
     val appApiProxyHost: String = "",
+    val desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
     val appearance: AppearanceSettings = AppearanceSettings(),
 )
 
@@ -58,12 +61,14 @@ fun UserPreference.toDevicePreference() = DevicePreference(
     historyViewMode = historyViewMode,
     readingTab = readingTab,
     aiTranslationConfig = aiTranslationConfig,
+    mangaTranslationSettings = mangaTranslationSettings,
     browsingSettings = browsingSettings,
     searchSettings = searchSettings,
     historySettings = historySettings,
     novelReaderSettings = novelReaderSettings,
     useLiquidGlassNavigation = useLiquidGlassNavigation,
     appApiProxyHost = appApiProxyHost,
+    desktopUiScale = desktopUiScale,
     appearance = appearance,
 )
 
@@ -91,11 +96,13 @@ fun DevicePreference.toUserPreference(account: AccountPreference) = UserPreferen
     historyViewMode = historyViewMode,
     readingTab = readingTab,
     aiTranslationConfig = aiTranslationConfig,
+    mangaTranslationSettings = mangaTranslationSettings,
     browsingSettings = browsingSettings,
     searchSettings = searchSettings,
     historySettings = historySettings,
     novelReaderSettings = novelReaderSettings,
     useLiquidGlassNavigation = useLiquidGlassNavigation,
     appApiProxyHost = appApiProxyHost,
+    desktopUiScale = desktopUiScale,
     appearance = appearance,
 )

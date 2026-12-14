@@ -357,8 +357,20 @@ class PicturePagerViewModelTest {
             System.getProperty("os.name").startsWith("Windows") -> "mmkvc.dll"
             else -> "libmmkvc.so"
         }
+        val resourcePath = if (name == "libmmkvc.so") {
+            val arch = when (System.getProperty("os.arch").lowercase()) {
+                "amd64", "x86_64" -> "x86_64"
+                "aarch64", "arm64" -> "aarch64"
+                else -> error("Unsupported Linux architecture: ${System.getProperty("os.arch")}")
+            }
+            "linux-$arch/$name"
+        } else {
+            name
+        }
         val library = directory.resolve(name)
-        requireNotNull(javaClass.classLoader.getResourceAsStream(name)).use { input -> library.outputStream().use(input::copyTo) }
+        requireNotNull(
+            javaClass.classLoader.getResourceAsStream(resourcePath)
+        ) { "MMKV native library resource not found: $resourcePath" }.use { input -> library.outputStream().use(input::copyTo) }
         initialize(directory.resolve("mmkv").absolutePath, MMKVCLibLoader { library.absolutePath }, MMKVLogLevel.LevelNone)
     }
 

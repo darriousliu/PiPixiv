@@ -5,6 +5,7 @@ import platform.Foundation.NSLocaleIdentifier
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
+import platform.Foundation.countryCode
 import platform.Foundation.currentLocale
 import platform.Foundation.languageIdentifier
 import platform.Foundation.localeIdentifier
@@ -16,6 +17,12 @@ actual object LocaleHelper {
     actual fun currentLanguageTag(): String =
         NSLocale.preferredLanguages.firstOrNull() as? String
             ?: NSLocale.currentLocale.localeIdentifier
+
+    actual fun currentRegionCode(): String? {
+        val current = NSLocale.currentLocale
+        return current.countryCode?.takeIf { it.isNotBlank() }?.uppercase()
+            ?: extractRegionCode(current.localeIdentifier)
+    }
 
     actual fun formatCount(count: Long, languageTag: String): String = NSNumberFormatter().apply {
         locale = NSLocale.localeWithLocaleIdentifier(languageTag)

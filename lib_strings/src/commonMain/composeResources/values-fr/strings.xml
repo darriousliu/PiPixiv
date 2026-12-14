@@ -71,7 +71,7 @@
     <string name="label_default">Par défaut</string>
     <string name="app_language">Langue de l'application</string>
     <string name="setting">Paramètres</string>
-    <string name="network_setting">Paramètres réseau</string>
+    <string name="network_setting">Réseau</string>
     <string name="network_plan">Plan réseau</string>
     <string name="use_system_proxy">Proxy système</string>
     <string name="use_system_proxy_desc">Utiliser les paramètres proxy du système et, si aucun proxy n’est configuré, se connecter directement</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">Abonnements</string>
     <string name="cancel_favorite">Supprimer le signet</string>
     <string name="artworks">Œuvres</string>
-    <string name="block_settings">Paramètres de blocage</string>
+    <string name="block_settings">Blocage</string>
     <string name="block_user">Bloquer l'utilisateur</string>
     <string name="block_tags">Bloquer les tags</string>
     <string name="block_comments">Bloquer les commentaires</string>
@@ -284,13 +284,17 @@
     <string name="delete_translation">Supprimer la traduction</string>
     <string name="show_original_text">Afficher le texte original</string>
     <string name="show_translated_text">Afficher le texte traduit</string>
-    <string name="ai_translation_setting">Paramètres de traduction IA</string>
+    <string name="ai_translation_setting">Traduction IA</string>
     <string name="ai_provider">Fournisseur IA</string>
     <string name="ai_endpoint">Adresse du point de terminaison</string>
     <string name="ai_model">Modèle</string>
     <string name="ai_connection_group">Connexion</string>
     <string name="ai_request_group">Requêtes</string>
-    <string name="ai_advanced_group">Options avancées</string>
+    <string name="ai_novel_translation_group">Traduction de romans</string>
+    <string name="ai_manga_translation_group">Traduction de mangas</string>
+    <string name="ai_allow_empty_api_key">Autoriser une clé API vide</string>
+    <string name="ai_allow_empty_api_key_desc">Pour les passerelles de modèles locales ou LAN sans authentification</string>
+    <string name="ai_api_key_empty_allowed">Clé API vide autorisée</string>
     <string name="ai_not_set">Non définie</string>
     <string name="ai_generation_timeout">Délai de génération</string>
     <string name="ai_timeout_unit_seconds">s</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">Délai maximal par requête de génération</string>
     <string name="ai_generation_timeout_invalid">Saisissez un nombre entier entre %1$d et %2$d.</string>
     <string name="ai_max_concurrent_requests">Nombre maximal de requêtes simultanées</string>
-    <string name="ai_max_concurrent_requests_desc">Limite commune à la traduction immédiate et à Lire plus tard. Minimum : %1$d. Ajustez cette valeur selon les limites de votre fournisseur.</string>
-    <string name="ai_max_concurrent_requests_summary">Limite de requêtes simultanées commune à la traduction immédiate et à Lire plus tard</string>
+    <string name="ai_max_concurrent_requests_desc">Limite commune aux traductions de romans, de mangas et à Lire plus tard. Minimum : %1$d. Ajustez cette valeur selon les limites de votre fournisseur.</string>
+    <string name="ai_max_concurrent_requests_summary">Limite de requêtes simultanées commune aux romans, aux mangas et à Lire plus tard</string>
     <string name="ai_max_concurrent_requests_invalid">Saisissez un nombre entier valide supérieur ou égal à %1$d.</string>
     <string name="ai_refresh_models">Actualiser la liste des modèles</string>
     <string name="ai_openai_use_response_api">Utiliser Response API</string>
@@ -322,11 +326,14 @@
     <string name="ai_model_suggestions">Modèles recommandés</string>
     <string name="ai_translation_config_required">Veuillez d'abord terminer la configuration de la traduction IA dans les paramètres</string>
     <string name="ai_translation_failed">Échec de la traduction : %1$s</string>
+    <string name="ai_translation_error_content_filtered">La traduction a été bloquée ou refusée par la politique de sécurité du modèle</string>
+    <string name="ai_translation_error_output_truncated">La sortie a dépassé la limite du modèle. Augmentez la limite de sortie ou changez de modèle dans les paramètres</string>
     <string name="ai_translation_success">Traduction terminée</string>
     <string name="ai_translation_in_progress">Traduction par IA en cours…</string>
     <string name="ai_translation_interrupted_translated">Traduit : %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Mis en cache : %1$d/%2$d</string>
     <string name="ai_translation_resume">Reprendre</string>
+    <string name="novel_refusal_switch_model_retranslate">Changer de modèle et retraduire</string>
     <string name="ai_translation_cache_hit">Traduction en cache chargée</string>
     <string name="ai_translation_deleted">Traduction supprimée et texte original restauré</string>
     <string name="ai_translation_notification_channel_progress">Progression de la traduction par IA</string>
@@ -350,12 +357,12 @@
     <string name="novel_hidden">Ce roman est bloqué</string>
     <string name="show_novel">Afficher ce roman</string>
     <string name="block_tag_as_regex">Faire correspondre via une expression régulière</string>
-    <string name="browsing_setting">Paramètres de navigation</string>
-    <string name="privacy_setting">Paramètres de confidentialité</string>
+    <string name="browsing_setting">Navigation</string>
+    <string name="privacy_setting">Confidentialité</string>
     <string name="read_clipboard_on_search">Lire le presse-papiers à l’ouverture de la recherche</string>
     <string name="read_clipboard_on_search_desc">Lorsque cette option est activée, l’écran de recherche lit le presse-papiers et y détecte les liens Pixiv</string>
     <string name="select_pixiv_link">Choisir un lien Pixiv à ouvrir</string>
-    <string name="search_setting">Paramètres de recherche</string>
+    <string name="search_setting">Recherche</string>
     <string name="default_search_target">Cible de recherche par défaut</string>
     <string name="default_search_sort">Tri de recherche par défaut</string>
     <string name="preview_image_quality">Qualité de l'image d'aperçu</string>
@@ -377,7 +384,7 @@
     <string name="previous_page">Page précédente</string>
     <string name="next_page">Page suivante</string>
     <string name="page_index">Page %1$d</string>
-    <string name="history_setting">Paramètres de l'historique</string>
+    <string name="history_setting">Historique</string>
     <string name="enable_history">Activer l'historique</string>
     <string name="enable_history_desc">Si désactivé, les vues d'illustrations et de romans ne seront pas enregistrées</string>
     <string name="enable_cloud_history">Activer l'historique cloud</string>
@@ -461,4 +468,6 @@
     <string name="search_show_r18">Afficher le contenu R-18</string>
     <string name="search_show_r18_desc">La recherche par ID trouve l'ID exact et n'est pas affectée par ce réglage</string>
     <string name="search_r18_only">R-18 uniquement</string>
+    <string name="show_content">Afficher le contenu</string>
+    <string name="hide_content">Masquer le contenu</string>
 </resources>

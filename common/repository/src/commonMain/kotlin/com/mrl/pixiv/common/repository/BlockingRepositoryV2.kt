@@ -1,9 +1,12 @@
 package com.mrl.pixiv.common.repository
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.mrl.pixiv.common.coroutine.launchCatch
 import com.mrl.pixiv.common.data.comment.Comment
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
@@ -20,7 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.sync.Mutex
@@ -269,44 +272,20 @@ object BlockingRepositoryV2 : KoinComponent {
     }
 
     @Composable
-    fun collectIllustBlockAsState(illustId: Long): Boolean {
-        val isBlocked by remember(illustId) {
-            blockIllustIds
-                .map { illustId in it }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = false)
-        return isBlocked
-    }
+    fun collectIllustBlockAsState(illustId: Long): Boolean =
+        collectBlockedIdAsState(blockIllustIds, illustId)
 
     @Composable
-    fun collectUserBlockAsState(userId: Long): Boolean {
-        val isBlocked by remember(userId) {
-            blockUserIds
-                .map { userId in it }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = false)
-        return isBlocked
-    }
+    fun collectUserBlockAsState(userId: Long): Boolean =
+        collectBlockedIdAsState(blockUserIds, userId)
 
     @Composable
-    fun collectNovelBlockAsState(novelId: Long): Boolean {
-        val isBlocked by remember(novelId) {
-            blockNovelIds
-                .map { novelId in it }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = false)
-        return isBlocked
-    }
+    fun collectNovelBlockAsState(novelId: Long): Boolean =
+        collectBlockedIdAsState(blockNovelIds, novelId)
 
     @Composable
-    fun collectCommentBlockAsState(commentId: Long): Boolean {
-        val isBlocked by remember(commentId) {
-            blockCommentIds
-                .map { commentId in it }
-                .distinctUntilChanged()
-        }.collectAsStateWithLifecycle(initialValue = false)
-        return isBlocked
-    }
+    fun collectCommentBlockAsState(commentId: Long): Boolean =
+        collectBlockedIdAsState(blockCommentIds, commentId)
 
     private fun write(block: suspend BlockContentDao.() -> Unit) {
         scope.launchCatch {
@@ -359,6 +338,29 @@ object BlockingRepositoryV2 : KoinComponent {
         blockTagRegexValues.value = regexList
     }
 
+}
+
+/**
+ * 同步读取当前屏蔽 ID 集合作为首帧初值并按生命周期订阅后续变更，
+ * 避免已屏蔽条目进入懒加载网格或从详情页返回时首帧先按未屏蔽渲染、下一帧再卸载封面子节点与共享元素。
+ */
+@Composable
+internal fun collectBlockedIdAsState(
+    blockedIdsFlow: StateFlow<Set<Long>>,
+    id: Long,
+): Boolean {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isBlocked = remember(blockedIdsFlow, id) {
+        mutableStateOf(id in blockedIdsFlow.value)
+    }
+    LaunchedEffect(blockedIdsFlow, id, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            blockedIdsFlow.collect { ids ->
+                isBlocked.value = id in ids
+            }
+        }
+    }
+    return isBlocked.value
 }
 
 @Serializable

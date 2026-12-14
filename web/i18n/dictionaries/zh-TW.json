@@ -337,7 +337,10 @@
     "actions": {
       "androidDefault": "下載 APK",
       "ios": "下載 IPA",
-      "iosHelp": "如何安裝 IPA？",
+      "iosSideStore": "加入 SideStore",
+      "iosCopySource": "複製來源網址",
+      "iosSourceCopied": "已複製來源網址",
+      "iosHelp": "如何安裝與自動更新？",
       "windows": "下載 MSI",
       "macos": "下載 DMG",
       "linux": "下載 AppImage",
@@ -382,8 +385,8 @@
       },
       {
         "id": "ios",
-        "q": "如何安裝 iOS 版？",
-        "a": "請從 Release 下載 IPA 安裝檔，再使用 AltStore、SideStore 等簽署工具安裝至裝置。需要 iOS 18 或更新版本。"
+        "q": "如何安裝與自動更新 iOS 版？",
+        "a": "支援 iOS 18 及以上版本。建議直接加入軟體來源，之後有新版本時可在 SideStore、LiveContainer 或 AltStore 中直接更新，不需每次手動下載 IPA：\n\n1. SideStore 使用者：點擊上方「加入 SideStore」，或在「Sources」分頁點右上角「+」貼上來源網址 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json)。\n2. LiveContainer 使用者：開啟「Sources」分頁點右上角「+」，貼上上述來源網址即可安裝與更新。\n3. 備用來源網址：若官網連線不便，可使用 GitHub 靜態來源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下載未簽署的 IPA，透過 AltStore、SideStore、LiveContainer 或 Sideloadly 等工具手動匯入安裝。"
       },
       {
         "id": "network",

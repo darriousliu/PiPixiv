@@ -110,6 +110,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- FOSS 变体使用官方 ONNX Runtime AAR 时移除其默认遥测初始化器，避免冷启动加载运行库和隐私上报。 -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"

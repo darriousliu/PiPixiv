@@ -109,6 +109,11 @@ private val globalTables = listOf(
     LegacyTable("block_user", "userId, name", mapOf("name" to "''")),
     LegacyTable("block_tag", "tag, isRegex", mapOf("isRegex" to "0")),
     LegacyTable("block_comment", "commentId, commentJson"),
+    LegacyTable(
+        "novel_story_bible",
+        "scopeKey, targetLanguage, glossaryJson, summaryTail, updatedAtMillis",
+        mapOf("glossaryJson" to "'[]'", "summaryTail" to "''", "updatedAtMillis" to "0"),
+    ),
 )
 
 private val translationTable = LegacyTable(

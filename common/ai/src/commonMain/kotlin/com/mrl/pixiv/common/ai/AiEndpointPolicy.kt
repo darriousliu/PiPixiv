@@ -1,6 +1,5 @@
 package com.mrl.pixiv.common.ai
 
-import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import io.ktor.http.URLProtocol
 import io.ktor.http.Url
@@ -62,14 +61,14 @@ fun validateAiEndpoint(endpoint: String): AiEndpointValidation {
 fun AiTranslationConfig.isReadyForAiRequest(): Boolean {
     val endpointValidation = validateAiEndpoint(endpoint)
     val hasCredentials = apiKey.isNotBlank() ||
-            provider == AiProvider.OPENAI && endpointValidation.isLocalNetwork
+        (allowEmptyApiKey && endpointValidation.isLocalNetwork)
     val hasValidGenerationTimeout =
         generationTimeoutSeconds in AiTranslationConfig.GENERATION_TIMEOUT_MIN_SECONDS..
             AiTranslationConfig.GENERATION_TIMEOUT_MAX_SECONDS
     return endpointValidation.isValid &&
-            model.isNotBlank() &&
-            hasCredentials &&
-            hasValidGenerationTimeout
+        model.isNotBlank() &&
+        hasCredentials &&
+        hasValidGenerationTimeout
 }
 
 internal fun requireValidAiEndpoint(endpoint: String): String {

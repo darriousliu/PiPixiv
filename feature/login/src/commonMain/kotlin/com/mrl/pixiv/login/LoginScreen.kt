@@ -45,12 +45,12 @@ import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.login_other_methods
 import com.mrl.pixiv.strings.login_page_load_failed
+import com.mrl.pixiv.strings.login_page_load_failed_ech
 import com.mrl.pixiv.strings.login_webview_failed
 import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
 import dev.nucleusframework.webview.request.WebRequestInterceptResult
 import dev.nucleusframework.webview.web.LoadingState
-import dev.nucleusframework.webview.web.NativeWebView
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewNavigator
 import dev.nucleusframework.webview.web.rememberWebViewState
@@ -71,8 +71,8 @@ fun LoginScreen(
     var failure by rememberSaveable(startUrl) { mutableStateOf<LoginPageFailure?>(null) }
     val networkPreference = remember(startUrl) { requireUserPreferenceValue.networkSettings() }
     val bypassSetting = when (val configured = networkPreference.bypassSetting) {
-        // iOS 的 WKWebView 无法使用应用内的 TLS 栈，登录网页继续直连。
-        is BypassSetting.ECH -> BypassSetting.Direct
+        // 各端 WebView 无法使用应用内 TLS 栈，ECH 模式下登录网页遵循系统网络。
+        is BypassSetting.ECH -> BypassSetting.System
         else -> configured
     }
     val nativeDesktopOverlay = platform is Platform.Desktop
@@ -146,8 +146,9 @@ fun LoginScreen(
                 } else {
                     navigationManager::navigateToLoginOptionScreen
                 },
-                modifier = Modifier.pageViewportPadding(innerPadding),
                 bottomInset = innerPadding.calculateBottomPadding(),
+                modifier = Modifier.pageViewportPadding(innerPadding),
+                usingEch = networkPreference.bypassSetting is BypassSetting.ECH,
             )
             return@Scaffold
         }
@@ -172,13 +173,9 @@ fun LoginScreen(
                 bypassSetting = bypassSetting,
                 onError = { error ->
                     if (failure == null) {
-                        recordCrashOperation("LoginWebViewFailed")
                         failure = LoginPageFailure.WebViewUnavailable
-                        logException(error)
+                        reportLoginWebViewFailure(error)
                     }
-                },
-                onCreated = { webview ->
-                    webview.setUp()
                 },
                 content = {
                     // Native desktop WebViews need their own Compose overlay surface.
@@ -200,18 +197,45 @@ internal enum class LoginPageFailure {
     PageLoadFailed,
 }
 
+/**
+ * 记录登录页 WebView 初始化或运行失败事件。
+ * 预期的系统 WebView 运行时缺失已优雅降级至备用登录方式，仅保留本地警告与崩溃面包屑，不上报 Sentry。
+ */
+internal fun reportLoginWebViewFailure(
+    error: Throwable,
+    recordOperation: (String) -> Unit = ::recordCrashOperation,
+    reportException: (Throwable) -> Unit = ::logException,
+    logWarning: (Throwable) -> Unit = {
+        Logger.w(it, tag = "LoginWebView") {
+            "WebView runtime is unavailable; falling back to alternative login methods"
+        }
+    },
+) {
+    recordOperation("LoginWebViewFailed")
+    if (error.isExpectedWebViewRuntimeFailure()) {
+        logWarning(error)
+    } else {
+        reportException(error)
+    }
+}
+
 @Composable
 internal fun LoginWebViewError(
     failure: LoginPageFailure,
     onTryOtherMethods: () -> Unit,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
+    usingEch: Boolean = false,
 ) {
     ContentCrashState(
         message = stringResource(
             when (failure) {
                 LoginPageFailure.WebViewUnavailable -> RStrings.login_webview_failed
-                LoginPageFailure.PageLoadFailed -> RStrings.login_page_load_failed
+                LoginPageFailure.PageLoadFailed -> if (usingEch) {
+                    RStrings.login_page_load_failed_ech
+                } else {
+                    RStrings.login_page_load_failed
+                }
             }
         ),
         onAction = onTryOtherMethods,
@@ -237,5 +261,3 @@ private fun LoginLoadingOverlay(
         }
     }
 }
-
-internal expect fun NativeWebView.setUp()

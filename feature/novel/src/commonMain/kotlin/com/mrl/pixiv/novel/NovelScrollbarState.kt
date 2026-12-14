@@ -7,7 +7,6 @@ import com.mrl.pixiv.common.compose.ui.ScrollbarState
 import kotlin.math.abs
 
 private const val NOVEL_THUMB_SIZE = 0.05f
-private const val METADATA_WEIGHT = 128
 
 /** 用全文的固定权重定位，避免可见段落高度变化时重新估算整篇长度。 */
 internal class NovelScrollContent(weights: List<Int>) {
@@ -49,7 +48,7 @@ internal class NovelScrollContent(weights: List<Int>) {
         return ScrollbarMetrics(fraction * (1f - NOVEL_THUMB_SIZE), NOVEL_THUMB_SIZE)
     }
 
-    /** 根据实际可见范围反求顶部位置，兼容封面、短段落与长正文混排。 */
+    /** 根据实际可见范围反求顶部位置，兼容卷首头、短段落与长正文混排。 */
     suspend fun seek(
         fraction: Float,
         visibleRange: () -> Pair<Double, Double>?,
@@ -80,26 +79,9 @@ internal class NovelScrollContent(weights: List<Int>) {
 internal data class NovelScrollTarget(val index: Int, val itemFraction: Double)
 
 internal fun novelScrollContent(
+    listModel: NovelReaderListModel,
     spans: List<NovelSpanData>,
-    hasSeriesTitle: Boolean,
-    caption: String,
-): NovelScrollContent = NovelScrollContent(buildList {
-    // 顺序与阅读列表的封面、标题、作者、系列、统计、日期、标签、简介及操作区一致。
-    repeat(3) { add(METADATA_WEIGHT) }
-    if (hasSeriesTitle) add(METADATA_WEIGHT)
-    repeat(3) { add(METADATA_WEIGHT) }
-    if (caption.isNotEmpty()) add(caption.length.coerceAtLeast(METADATA_WEIGHT))
-    repeat(2) { add(METADATA_WEIGHT) }
-    spans.forEach { span ->
-        add(when (span) {
-            is NovelSpanData.Text -> span.value.length.coerceAtLeast(1)
-            is NovelSpanData.Chapter -> span.value.length.coerceAtLeast(1)
-            is NovelSpanData.PixivImage, is NovelSpanData.UploadedImage -> METADATA_WEIGHT
-            NovelSpanData.NewPage -> 1
-        })
-    }
-    add(1)
-})
+): NovelScrollContent = NovelScrollContent(listModel.buildScrollWeights(spans))
 
 internal class NovelScrollbarState(
     private val listState: LazyListState,

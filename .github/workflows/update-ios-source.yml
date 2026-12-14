@@ -1,0 +1,75 @@
+name: Update iOS Sideload Source
+
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-ios-source
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository == 'darriousliu/PiPixiv' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (!github.event.release.draft && !github.event.release.prerelease))
+    runs-on: ubuntu-latest
+    steps:
+      - name: 校验稳定版本标签
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "跳过非正式版本标签：$RELEASE_TAG"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+        id: check-tag
+
+      - name: Checkout master
+        if: steps.check-tag.outputs.skip != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - name: 生成 apps.json
+        if: steps.check-tag.outputs.skip != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/generate_altstore_source.py --output apps.json
+
+      - name: 提交并推送变更到 master
+        if: steps.check-tag.outputs.skip != 'true'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if git diff --quiet -- apps.json; then
+            echo "apps.json 无变更，跳过提交。"
+            echo "apps.json 已是最新，无需更新。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          latest_version=$(jq -r '.apps[0].versions[0].version' apps.json)
+          latest_build=$(jq -r '.apps[0].versions[0].buildVersion // ""' apps.json)
+          tag_label="${RELEASE_TAG:-v$latest_version}"
+
+          git add apps.json
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore(ios): 更新 SideStore / LiveContainer 软件源至 ${tag_label} [skip ci]"
+          git push origin HEAD:master
+
+          {
+            echo "## iOS 侧载软件源已更新"
+            echo ""
+            echo "- 最新版本：\`${latest_version}\`（build \`${latest_build}\`）"
+            echo "- GitHub 静态源：\`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json\`"
+            echo "- 官网动态源：\`https://pipixiv.com/apps.json\`"
+          } >> "$GITHUB_STEP_SUMMARY"

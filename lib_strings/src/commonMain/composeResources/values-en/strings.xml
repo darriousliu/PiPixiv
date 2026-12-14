@@ -72,7 +72,7 @@
     <string name="label_default">Default</string>
     <string name="app_language">App Language</string>
     <string name="setting">Setting</string>
-    <string name="network_setting">Network Setting</string>
+    <string name="network_setting">Network</string>
     <string name="network_plan">Network Plan</string>
     <string name="use_system_proxy">System proxy</string>
     <string name="use_system_proxy_desc">Use the system proxy settings, connecting directly when no proxy is configured</string>
@@ -102,7 +102,7 @@
     <string name="latest_tab_following">Following</string>
     <string name="cancel_favorite">Remove bookmark</string>
     <string name="artworks">Artworks</string>
-    <string name="block_settings">Block Settings</string>
+    <string name="block_settings">Blocking</string>
     <string name="block_user">Block User</string>
     <string name="block_tags">Block Tags</string>
     <string name="block_comments">Block comments</string>
@@ -285,13 +285,17 @@
     <string name="delete_translation">Delete Translation</string>
     <string name="show_original_text">Show Original</string>
     <string name="show_translated_text">Show Translation</string>
-    <string name="ai_translation_setting">AI Translation Settings</string>
+    <string name="ai_translation_setting">AI Translation</string>
     <string name="ai_provider">AI Provider</string>
     <string name="ai_endpoint">Endpoint</string>
     <string name="ai_model">Model</string>
     <string name="ai_connection_group">Connection</string>
     <string name="ai_request_group">Requests</string>
-    <string name="ai_advanced_group">Advanced</string>
+    <string name="ai_novel_translation_group">Novel translation</string>
+    <string name="ai_manga_translation_group">Manga translation</string>
+    <string name="ai_allow_empty_api_key">Allow empty API key</string>
+    <string name="ai_allow_empty_api_key_desc">For local or LAN model gateways that do not require authentication</string>
+    <string name="ai_api_key_empty_allowed">Empty API key allowed</string>
     <string name="ai_not_set">Not set</string>
     <string name="ai_generation_timeout">Generation timeout</string>
     <string name="ai_timeout_unit_seconds">sec</string>
@@ -301,8 +305,8 @@
     <string name="ai_generation_timeout_summary">Max wait for each generation request</string>
     <string name="ai_generation_timeout_invalid">Enter a whole number from %1$d to %2$d.</string>
     <string name="ai_max_concurrent_requests">Maximum concurrent requests</string>
-    <string name="ai_max_concurrent_requests_desc">Shared limit for on-demand translation and Read later. Minimum: %1$d. Set it according to your provider’s limits.</string>
-    <string name="ai_max_concurrent_requests_summary">Shared limit for instant translation and read later</string>
+    <string name="ai_max_concurrent_requests_desc">Shared limit for novel, manga, and Read later translation. Minimum: %1$d. Set it according to your provider’s limits.</string>
+    <string name="ai_max_concurrent_requests_summary">Shared limit for novel, manga, and Read later translation</string>
     <string name="ai_max_concurrent_requests_invalid">Enter a valid whole number of at least %1$d.</string>
     <string name="ai_refresh_models">Refresh model list</string>
     <string name="ai_openai_use_response_api">Use Response API</string>
@@ -323,11 +327,14 @@
     <string name="ai_model_suggestions">Suggested Models</string>
     <string name="ai_translation_config_required">Please complete AI translation settings first.</string>
     <string name="ai_translation_failed">Translation failed: %1$s</string>
+    <string name="ai_translation_error_content_filtered">Translation was blocked or refused by the model's safety policy</string>
+    <string name="ai_translation_error_output_truncated">Output exceeded the model's limit. Increase the output limit or switch to another model in Settings</string>
     <string name="ai_translation_success">Translation completed</string>
     <string name="ai_translation_in_progress">AI translation in progress…</string>
     <string name="ai_translation_interrupted_translated">Translated %1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">Cached %1$d/%2$d</string>
     <string name="ai_translation_resume">Resume</string>
+    <string name="novel_refusal_switch_model_retranslate">Switch model &amp; retranslate</string>
     <string name="ai_translation_cache_hit">Loaded translation from cache</string>
     <string name="ai_translation_deleted">Translation deleted and original text restored</string>
     <string name="ai_translation_notification_channel_progress">AI translation progress</string>
@@ -351,12 +358,12 @@
     <string name="novel_hidden">This novel is blocked</string>
     <string name="show_novel">Show this novel</string>
     <string name="block_tag_as_regex">Match using regex</string>
-    <string name="browsing_setting">Browsing Settings</string>
-    <string name="privacy_setting">Privacy Settings</string>
+    <string name="browsing_setting">Browsing</string>
+    <string name="privacy_setting">Privacy</string>
     <string name="read_clipboard_on_search">Read clipboard when opening search</string>
     <string name="read_clipboard_on_search_desc">When enabled, the search screen reads the clipboard and detects Pixiv links in it</string>
     <string name="select_pixiv_link">Choose a Pixiv link to open</string>
-    <string name="search_setting">Search Settings</string>
+    <string name="search_setting">Search</string>
     <string name="default_search_target">Default Search Target</string>
     <string name="default_search_sort">Default Search Sort</string>
     <string name="preview_image_quality">Preview Image Quality</string>
@@ -378,7 +385,7 @@
     <string name="previous_page">Previous</string>
     <string name="next_page">Next</string>
     <string name="page_index">Page %1$d</string>
-    <string name="history_setting">History Settings</string>
+    <string name="history_setting">History</string>
     <string name="enable_history">Enable history</string>
     <string name="enable_history_desc">When disabled, illustration and novel views will not be recorded</string>
     <string name="enable_cloud_history">Enable cloud history</string>
@@ -461,4 +468,6 @@
     <string name="search_show_r18">Show R-18 content</string>
     <string name="search_show_r18_desc">ID Search looks up the exact ID and is not affected by this setting</string>
     <string name="search_r18_only">R-18 only</string>
+    <string name="show_content">Show content</string>
+    <string name="hide_content">Hide content</string>
 </resources>

@@ -337,7 +337,10 @@
     "actions": {
       "androidDefault": "APKをダウンロード",
       "ios": "IPAをダウンロード",
-      "iosHelp": "IPAのインストール方法",
+      "iosSideStore": "SideStoreに追加",
+      "iosCopySource": "ソースURLをコピー",
+      "iosSourceCopied": "コピーしました",
+      "iosHelp": "インストール・更新方法",
       "windows": "MSIをダウンロード",
       "macos": "DMGをダウンロード",
       "linux": "AppImageをダウンロード",
@@ -382,8 +385,8 @@
       },
       {
         "id": "ios",
-        "q": "iOS版はどうやってインストールしますか？",
-        "a": "ReleaseからIPAをダウンロードし、AltStoreやSideStoreなどの署名ツールを使って端末にインストールしてください。iOS 18以降が必要です。"
+        "q": "iOS版のインストールと更新方法は？",
+        "a": "iOS 18以降に対応しています。SideStore・LiveContainer・AltStoreに公式ソースを追加しておくと、新しいバージョンを手動でIPAダウンロードせずに更新できます。\n\n1. SideStore：上の「SideStoreに追加」をタップするか、Sourcesタブの「+」から [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) を追加します。\n2. LiveContainer：Sourcesタブの「+」から同じソースURLを追加すると、そのままインストールと更新ができます。\n3. GitHubミラー：GitHubの静的ソースを利用する場合は [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json) を追加してください。\n\n未署名のIPAを直接ダウンロードし、AltStore、SideStore、LiveContainer、Sideloadlyなどで手動インストールすることもできます。"
       },
       {
         "id": "network",

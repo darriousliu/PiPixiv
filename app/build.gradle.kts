@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import com.mrl.pixiv.buildsrc.CopyApk
+import com.mrl.pixiv.buildsrc.configureCrashlyticsMappingUpload
 import com.mrl.pixiv.buildsrc.registerFossDependencyCheck
 import io.sentry.android.gradle.extensions.SentryPluginExtension
 import org.gradle.internal.extensions.stdlib.capitalized
@@ -9,7 +10,13 @@ plugins {
 //    alias(libs.plugins.baselineprofile)
 }
 
-if (project.findProperty("applyFirebasePlugins") == "true") {
+val uploadMappingFiles = providers.gradleProperty("uploadMappingFiles")
+    .map(String::toBooleanStrict)
+    .getOrElse(true)
+
+val applyFirebasePlugins = project.findProperty("applyFirebasePlugins") == "true"
+
+if (applyFirebasePlugins) {
     pluginManager.apply(libs.plugins.sentry.android.get().pluginId)
     pluginManager.apply(libs.plugins.google.services.get().pluginId)
     pluginManager.apply(libs.plugins.firebase.crashlytics.get().pluginId)
@@ -17,7 +24,6 @@ if (project.findProperty("applyFirebasePlugins") == "true") {
 
 android {
     namespace = "com.mrl.pixiv"
-    ndkVersion = "28.2.13676358"
 
     lint {
         disable.add("Instantiatable")
@@ -34,7 +40,6 @@ android {
 
         ndk {
             abiFilters.add("arm64-v8a")
-            abiFilters.add("x86_64")
         }
     }
 
@@ -68,10 +73,12 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("release")
+            configureCrashlyticsMappingUpload(uploadMappingFiles)
         }
         debug {
             isMinifyEnabled = false
             versionNameSuffix = "-debug"
+            applicationIdSuffix = ".debug"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -83,7 +90,40 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // 仅保留应用支持的 13 种语言（含简繁中文与葡语地区变体），裁剪第三方库携带的其余无用语言资源。
+        localeFilters += setOf(
+            "zh-rCN",
+            "zh-rTW",
+            "en",
+            "ja",
+            "ko",
+            "de",
+            "fr",
+            "es",
+            "pt",
+            "pt-rBR",
+            "pt-rPT",
+            "ru",
+            "ar",
+            "hi",
+            "tr",
+        )
+    }
+
     packaging {
+        jniLibs {
+            // 通过 GitHub Release / F-Droid 直接分发 APK 时压缩 .so（安装时解压并按页映射，兼容 Android 15+ 16 KiB 页对齐）。
+            useLegacyPackaging = true
+            // 在原生库合并阶段即显式排除非 arm64-v8a 架构，避免官方 AAR 中其他架构的 .so 进入中间产物。
+            excludes += setOf(
+                "lib/armeabi/**",
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+                "lib/riscv64/**",
+            )
+        }
         resources {
             excludes.add("/META-INF/{AL2.0,LGPL2.1}")
         }
@@ -100,7 +140,7 @@ androidComponents {
             // wiring mechanism
             output.set(
                 project.layout.projectDirectory.dir(variant.name).dir(
-                    if (project.findProperty("applyFirebasePlugins") == "true") {
+                    if (applyFirebasePlugins) {
                         "default"
                     } else {
                         "foss"
@@ -148,7 +188,7 @@ dependencies {
     implementation(libs.mmkv.kotlin)
 }
 
-if (project.findProperty("applyFirebasePlugins") != "true") {
+if (!applyFirebasePlugins) {
     val verifyFossDependencies = registerFossDependencyCheck(
         providers.provider { configurations.getByName("releaseRuntimeClasspath") },
     )
@@ -163,8 +203,8 @@ if (pluginManager.hasPlugin(libs.plugins.sentry.android.get().pluginId)) {
         projectName.set("pipixiv")
         authToken.set(System.getenv("SENTRY_AUTH_TOKEN"))
         url = null
-        includeProguardMapping.set(true)
-        autoUploadProguardMapping.set(true)
+        includeProguardMapping.set(uploadMappingFiles)
+        autoUploadProguardMapping.set(uploadMappingFiles)
         uploadNativeSymbols.set(false)
         includeNativeSources.set(false)
         includeSourceContext.set(false)

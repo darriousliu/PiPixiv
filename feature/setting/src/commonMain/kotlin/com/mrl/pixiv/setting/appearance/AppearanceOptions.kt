@@ -52,12 +52,14 @@ import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
 import com.mrl.pixiv.common.compose.theme.rememberSeededColorScheme
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
+import com.mrl.pixiv.common.data.setting.DESKTOP_UI_SCALE_DEFAULT
 import com.mrl.pixiv.common.data.setting.ResolvedThemeColor
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.ThemeColor
 import com.mrl.pixiv.common.data.setting.resolve
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.LiquidGlassNavigationSetting
 import com.mrl.pixiv.setting.components.SettingConnectedChoices
@@ -154,6 +156,9 @@ internal fun AppearanceOptions(
     onThemeChange: (SettingTheme) -> Unit,
     onGlassChange: (Boolean) -> Unit,
     onCustomColor: () -> Unit,
+    desktopUiScale: Float = DESKTOP_UI_SCALE_DEFAULT,
+    onDesktopUiScaleChange: (Float) -> Unit = {},
+    showDesktopUiScale: Boolean = platform.isDesktop(),
 ) {
     val wallpaper = platformDynamicColorScheme(darkTheme)
     val baseline = remember(darkTheme) { baselineColorScheme(darkTheme) }
@@ -242,6 +247,14 @@ internal fun AppearanceOptions(
             )
         }
         item { LiquidGlassNavigationSetting(useLiquidGlassNavigation, onGlassChange) }
+        if (showDesktopUiScale) {
+            item {
+                DesktopUiScaleSettingRow(
+                    scale = desktopUiScale,
+                    onScaleChange = onDesktopUiScaleChange,
+                )
+            }
+        }
     }
 }
 

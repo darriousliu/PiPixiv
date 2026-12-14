@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">Brilho</string>
     <string name="custom_color_style_hint">O estilo “%1$s” reduz a saturação</string>
     <string name="custom_color_use_fidelity">Usar o estilo fiel</string>
+    <string name="desktop_ui_scale">Escala da interface</string>
+    <string name="desktop_ui_scale_desc">Ajuste a escala de exibição do aplicativo e da página de login</string>
+    <string name="desktop_ui_scale_shortcut_hint">Use %1$s + / - / 0 para dar zoom ou redefinir</string>
+    <string name="desktop_ui_scale_reset">Redefinir</string>
+    <string name="desktop_ui_scale_decrease">Diminuir escala</string>
+    <string name="desktop_ui_scale_increase">Aumentar escala</string>
 </resources>

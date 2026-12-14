@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="manga_mode_section_title">وضع ترجمة المانجا</string>
+    <string name="manga_mode_ocr_online">التعرّف المحلي على النصوص والترجمة عبر الإنترنت (موصى به)</string>
+    <string name="manga_mode_ocr_send">يُرسل النص المستخرج وعنوان العمل ووسومه المتوفرة إلى %1$s دون إرسال أي صور</string>
+    <string name="manga_mode_vlm">ترجمة الصور عبر الإنترنت (VLM)</string>
+    <string name="manga_mode_vlm_send">تُرسل صور المانغا بعد تصغيرها إلى %1$s</string>
+    <string name="manga_som_anchors_title">تحسين الموضع بإطارات مرجعية محلية (SoM)</string>
+    <string name="manga_som_anchors_desc">يكشف إطارات مرقمة محلياً في وضع VLM لتقليل انزياح فقاعات الحوار</string>
+    <string name="manga_error_local_ocr_unavailable">التعرّف المحلي على النصوص غير متاح، تحقّق من حالة النماذج في إعدادات الترجمة بالذكاء الاصطناعي</string>
+    <string name="manga_error_page_not_cached">هذه الصورة غير متاحة دون اتصال. افتح الصورة الأصلية لهذه الصفحة أثناء الاتصال بالإنترنت، ثم أعد المحاولة.</string>
+    <string name="local_models_group_title">نماذج التعرف على نصوص المانغا</string>
+    <string name="local_models_status_installed">جاهز</string>
+    <string name="local_models_status_unavailable">التنزيل غير متاح حاليًا</string>
+    <string name="local_models_status_not_installed">غير مثبّت</string>
+    <string name="local_models_status_verifying">جارٍ التحقق من SHA-256…</string>
+    <string name="local_models_status_incompatible">يتطلب المحرك v%1$s</string>
+    <string name="local_models_action_download">تنزيل</string>
+    <string name="local_models_action_cancel">إلغاء</string>
+    <string name="local_models_action_delete">حذف</string>
+    <string name="local_models_usage">ثبّت نموذج الكشف ونموذج التعرّف على النصوص لقراءة نصوص المانغا اليابانية على الجهاز. لا تزال الترجمة تتطلب خدمة عبر الإنترنت.</string>
+    <string name="local_models_action_import">استيراد نموذج</string>
+    <string name="local_models_status_failed">تعذّر التثبيت. تحقق من الاتصال وحزمة النموذج والمساحة المتاحة ثم أعد المحاولة.</string>
+    <string name="local_models_confirm_delete">هل تريد حذف %1$s؟</string>
+    <string name="local_models_release_sources">تُنزَّل النماذج من GitHub Releases ومفردات التعرّف على النصوص من Hugging Face. يمكنك استيراد الحزم المحلية الكاملة دون اتصال.</string>
+    <string name="local_models_system_builtin">مدمج في النظام</string>
+    <string name="local_models_tap_for_details_hint">اضغط على أي نموذج لعرض التفاصيل أو استيراد حزمة محلية أو حذفه.</string>
+    <string name="local_models_detail_variant">الإصدار</string>
+    <string name="local_models_detail_size">الحجم</string>
+    <string name="local_models_detail_license">الترخيص</string>
+    <string name="local_models_detail_file">ملف الحزمة</string>
+    <string name="local_models_detail_runtime">المحرك</string>
+    <string name="local_models_status_downloading">جارٍ التنزيل</string>
+    <string name="manga_mode_ocr_short">OCR محلي</string>
+    <string name="manga_mode_vlm_short">VLM عبر الإنترنت</string>
+    <string name="manga_mode_ocr_install_hint">لم تُثبَّت نماذج التعرف المحلية بعد؛ ثبّتها من قسم «نماذج التعرف على نصوص المانغا» أدناه</string>
+</resources>

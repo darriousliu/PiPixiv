@@ -7,15 +7,22 @@ import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import com.mrl.pixiv.common.datasource.local.dao.AiUsageDao
 import com.mrl.pixiv.common.datasource.local.dao.BlockContentDao
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
+import com.mrl.pixiv.common.datasource.local.dao.MangaPageTranslationDao
+import com.mrl.pixiv.common.datasource.local.dao.NovelStoryBibleDao
 import com.mrl.pixiv.common.datasource.local.dao.NovelTranslationDao
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageMetaEntity
+import com.mrl.pixiv.common.datasource.local.entity.AiUsageStatsEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockCommentEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockIllustEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockNovelEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.datasource.local.entity.BlockUserEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
+import com.mrl.pixiv.common.datasource.local.entity.MangaPageTranslationEntity
+import com.mrl.pixiv.common.datasource.local.entity.NovelStoryBibleEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationChunkEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
 
@@ -24,20 +31,27 @@ import com.mrl.pixiv.common.datasource.local.entity.NovelTranslationEntity
         DownloadEntity::class,
         NovelTranslationEntity::class,
         NovelTranslationChunkEntity::class,
+        NovelStoryBibleEntity::class,
+        AiUsageStatsEntity::class,
+        AiUsageMetaEntity::class,
         BlockIllustEntity::class,
         BlockNovelEntity::class,
         BlockTagEntity::class,
         BlockCommentEntity::class,
         BlockUserEntity::class,
+        MangaPageTranslationEntity::class,
     ],
-    version = 11,
+    version = 14,
     exportSchema = false
 )
 @ConstructedBy(PixivDatabaseConstructor::class)
 abstract class PixivDatabase : RoomDatabase() {
     abstract fun downloadDao(): DownloadDao
     abstract fun novelTranslationDao(): NovelTranslationDao
+    abstract fun novelStoryBibleDao(): NovelStoryBibleDao
+    abstract fun aiUsageDao(): AiUsageDao
     abstract fun blockContentDao(): BlockContentDao
+    abstract fun mangaPageTranslationDao(): MangaPageTranslationDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -350,6 +364,90 @@ abstract class PixivDatabase : RoomDatabase() {
                         updatedAtMillis INTEGER NOT NULL,
                         PRIMARY KEY(novelId, targetLanguage, chunkIndex)
                     )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS novel_story_bible (
+                        scopeKey TEXT NOT NULL,
+                        targetLanguage TEXT NOT NULL,
+                        glossaryJson TEXT NOT NULL,
+                        summaryTail TEXT NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(scopeKey, targetLanguage)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_usage_stats (
+                        provider TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        requestCount INTEGER NOT NULL,
+                        successCount INTEGER NOT NULL,
+                        failureCount INTEGER NOT NULL,
+                        inputTokens INTEGER NOT NULL,
+                        outputTokens INTEGER NOT NULL,
+                        totalTokens INTEGER NOT NULL,
+                        cachedInputTokens INTEGER NOT NULL,
+                        reasoningTokens INTEGER NOT NULL,
+                        usageReportedCount INTEGER NOT NULL,
+                        sourceChars INTEGER NOT NULL,
+                        outputChars INTEGER NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(provider, model)
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS ai_usage_meta (
+                        id INTEGER NOT NULL,
+                        statsSinceMillis INTEGER NOT NULL,
+                        completedNovelsCount INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS manga_page_translation (
+                        illustId INTEGER NOT NULL,
+                        pageIndex INTEGER NOT NULL,
+                        targetLanguage TEXT NOT NULL,
+                        mode TEXT NOT NULL,
+                        provider TEXT NOT NULL,
+                        model TEXT NOT NULL,
+                        configFingerprint TEXT NOT NULL,
+                        imageRevision TEXT NOT NULL DEFAULT '',
+                        sourceImageWidth INTEGER NOT NULL,
+                        sourceImageHeight INTEGER NOT NULL,
+                        blocksJson TEXT NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL,
+                        lastAccessedAtMillis INTEGER NOT NULL,
+                        PRIMARY KEY(illustId, pageIndex, targetLanguage)
+                    )
+                    """.trimIndent()
+                )
+                connection.execSQL(
+                    """
+                    CREATE INDEX IF NOT EXISTS index_manga_page_translation_lastAccessedAtMillis
+                    ON manga_page_translation(lastAccessedAtMillis)
                     """.trimIndent()
                 )
             }

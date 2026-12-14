@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.data.AppViewMode
+import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AccountPreference
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
@@ -18,6 +19,7 @@ import com.mrl.pixiv.common.data.setting.SearchFilterPreferences
 import com.mrl.pixiv.common.data.setting.SearchSettings
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.UserPreference
+import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
 import com.mrl.pixiv.common.data.setting.toAccountPreference
 import com.mrl.pixiv.common.data.setting.toDevicePreference
 import com.mrl.pixiv.common.data.setting.toUserPreference
@@ -27,9 +29,12 @@ import com.mrl.pixiv.common.mmkv.AccountStore
 import com.mrl.pixiv.common.mmkv.MMKVApp
 import com.mrl.pixiv.common.mmkv.MMKVOwner
 import com.mrl.pixiv.common.mmkv.MMKVStorageException
+import com.mrl.pixiv.common.mmkv.mmkvBool
 import com.mrl.pixiv.common.mmkv.mmkvOwner
 import com.mrl.pixiv.common.mmkv.mmkvSerializable
 import com.mrl.pixiv.common.mmkv.withAccountStorageLock
+import com.mrl.pixiv.common.util.LocaleHelper
+import com.mrl.pixiv.common.util.isMainlandChinaRegion
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,13 +50,44 @@ val requireUserPreferenceFlow
 
 internal const val DEVICE_PREFERENCE_KEY = "devicePreference"
 internal const val ACCOUNT_PREFERENCE_KEY = "accountPreference"
+internal const val FRESH_INSTALL_DEFAULT_ECH_KEY = "freshInstallDefaultEch"
+
+private fun defaultDevicePreference(app: MMKVOwner): DevicePreference =
+    if (app.mmkvBool(false).read(app, FRESH_INSTALL_DEFAULT_ECH_KEY)) {
+        DevicePreference(bypassSetting = UserPreference.BypassSetting.ECH())
+    } else {
+        DevicePreference()
+    }
 
 fun readDevicePreference(app: MMKVOwner, legacy: MMKVOwner): DevicePreference =
-    if (app.contains(DEVICE_PREFERENCE_KEY)) {
-        app.mmkvSerializable(DevicePreference()).read(app, DEVICE_PREFERENCE_KEY)
-    } else {
-        legacy.mmkvSerializable(UserPreference()).read(legacy, "userPreference").toDevicePreference()
+    when {
+        app.contains(DEVICE_PREFERENCE_KEY) ->
+            app.mmkvSerializable(DevicePreference()).read(app, DEVICE_PREFERENCE_KEY)
+        legacy.contains("userPreference") ->
+            legacy.mmkvSerializable(UserPreference()).read(legacy, "userPreference").toDevicePreference()
+        else -> defaultDevicePreference(app)
     }
+
+/**
+ * 读取设备级设置；仅在全新安装（应用与旧版存储均为空）时记录地区默认网络方案标记并落盘，
+ * 不提前写入 `devicePreference`，以便老用户升级不被静默切换、后续切换系统地区不覆盖默认值，
+ * 同时允许全新安装后尚未主动修改设备偏好的用户继续通过旧数据包恢复原有设备设置。
+ */
+fun initializeOrReadDevicePreference(
+    app: MMKVOwner,
+    legacy: MMKVOwner,
+    regionCode: () -> String? = LocaleHelper::currentRegionCode,
+): DevicePreference {
+    if (app.contains(DEVICE_PREFERENCE_KEY) || legacy.contains("userPreference")) {
+        return readDevicePreference(app, legacy)
+    }
+    if (app.isEmpty() && legacy.isEmpty()) {
+        app.mmkvBool(false).write(app, FRESH_INSTALL_DEFAULT_ECH_KEY, isMainlandChinaRegion(regionCode()))
+        app.sync()
+        return defaultDevicePreference(app)
+    }
+    return readDevicePreference(app, legacy)
+}
 
 private val accountPreferenceField = AccountStore.mmkvSerializable(AccountPreference())
 
@@ -65,7 +101,7 @@ object SettingRepository : MMKVApp, AccountScoped {
         accountPreferenceField, ACCOUNT_PREFERENCE_KEY, AccountPreference(),
     )
     private var devicePreference = try {
-        readDevicePreference(this, legacy)
+        withAccountStorageLock { initializeOrReadDevicePreference(this, legacy) }
     } catch (_: MMKVStorageException) {
         // Splash can still render the storage failure and retry actions.
         DevicePreference()
@@ -130,6 +166,10 @@ object SettingRepository : MMKVApp, AccountScoped {
         it.copy(appearance = settings)
     }
 
+    fun setDesktopUiScale(scale: Float) = update {
+        it.copy(desktopUiScale = normalizeDesktopUiScale(scale))
+    }
+
     fun setPictureSourceHost(host: String) = update {
         it.copy(imageHost = host)
     }
@@ -174,6 +214,17 @@ object SettingRepository : MMKVApp, AccountScoped {
         it.copy(aiTranslationConfig = config)
     }
 
+    fun setMangaTranslationSettings(settings: MangaTranslationSettings) = update {
+        it.copy(
+            mangaTranslationSettings = settings.copy(
+                // 改变输入方式后，用户需重新开启预译，避免把文字授权延伸到图片。
+                prefetchEnabled = settings.prefetchEnabled &&
+                        settings.preferredMode == it.mangaTranslationSettings.preferredMode,
+                prefetchPageCount = settings.safePrefetchPageCount,
+            )
+        )
+    }
+
     fun setBrowsingSettings(settings: BrowsingSettings) {
         val previous = userPreference.value.browsingSettings
         update {
@@ -214,7 +265,10 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun restore(preference: UserPreference, userId: Long = AccountStore.activeUserId) {
         update(userId) { current ->
-            preference.copy(appApiProxyHost = current.appApiProxyHost)
+            preference.copy(
+                appApiProxyHost = current.appApiProxyHost,
+                desktopUiScale = current.desktopUiScale,
+            )
         }
     }
 }

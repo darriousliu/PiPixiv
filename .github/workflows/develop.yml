@@ -13,6 +13,14 @@ on:
         description: "Existing run ID for Windows startup only; leave empty to build all platforms"
         type: string
         default: ""
+      fullIosRelease:
+        description: "Build the fully optimized iOS Release IPA"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.windowsArtifactRunId != '' && 'windows-verify' || 'build' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   android-foss:
@@ -27,15 +35,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-37.2'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Decode Keystore
         env:
@@ -49,8 +60,6 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           sed -i -e '/firebase/d' -e '/google.services/d' {.,app}/build.gradle.kts
           sed -i '/foojay/d' settings.gradle.kts
@@ -75,15 +84,18 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-37.2'
+          log-accepted-android-sdk-licenses: false
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Decode Keystore
         env:
@@ -103,10 +115,9 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEYSTORE_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
-          ./gradlew assembleRelease -PapplyFirebasePlugins=true -Pdebug=false --stacktrace
+          ./gradlew assembleRelease -PapplyFirebasePlugins=true -Pdebug=false -PuploadMappingFiles=false --stacktrace
 
       - name: Upload Android Artifacts
         uses: actions/upload-artifact@v7
@@ -117,7 +128,8 @@ jobs:
 
   desktop-linux:
     if: ${{ inputs.windowsArtifactRunId == '' }}
-    runs-on: ubuntu-latest
+    # 原生识别库和 AppImage 验收使用同一套 glibc / libstdc++ 基线。
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -127,31 +139,17 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
-
-      - name: Setup Sentry CLI
-        run: python .github/scripts/setup-sentry-cli.py
-
-      - name: Build Linux Distributions
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
         with:
-          name: desktop-linux-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
+
+      - name: Build Linux Distributions and Verify Desktop Tests
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: ./gradlew :desktopApp:packageReleaseAppImage :desktopApp:packageReleaseDeb :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Upload Linux Artifacts
         uses: actions/upload-artifact@v7
@@ -161,6 +159,54 @@ jobs:
           path: |
             desktopApp/build/compose/binaries/main-release/AppImage/*.AppImage
             desktopApp/build/compose/binaries/main-release/deb/*.deb
+
+  verify-desktop-linux:
+    if: ${{ !cancelled() && needs.desktop-linux.result == 'success' }}
+    needs: [ desktop-linux ]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Download Linux Artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-artifacts
+          path: desktopApp/build/compose/binaries/main-release
+
+      - name: Install Linux AppImage verification dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            appstream binutils desktop-file-utils file icewm imagemagick \
+            libegl1 libfuse2 libgl1-mesa-dri libgtk-3-0 tesseract-ocr tesseract-ocr-eng \
+            x11-utils xdotool xvfb
+
+      - name: Verify Linux AppImage compatibility and offline startup
+        run: |
+          appimages=(desktopApp/build/compose/binaries/main-release/AppImage/*.AppImage)
+          if [ "${#appimages[@]}" -ne 1 ] || [ ! -f "${appimages[0]}" ]; then
+            echo "Expected exactly one Linux AppImage" >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            version_tag="${GITHUB_REF#refs/tags/}"
+          else
+            version_tag="v$(sed -n 's/^versionName=//p' gradle.properties | tr -d '\r')"
+          fi
+          bash .github/scripts/test-linux-appimage.sh \
+            --appimage "${appimages[0]}" \
+            --output "$RUNNER_TEMP/linux-appimage-verification" \
+            --release-name "PiPixiv-${version_tag}-x86_64.AppImage"
+
+      - name: Upload Linux AppImage diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-appimage-diagnostics
+          path: ${{ runner.temp }}/linux-appimage-verification
+          if-no-files-found: ignore
 
   desktop-windows:
     runs-on: windows-latest
@@ -176,34 +222,19 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
 
       - name: Set up gradle
         if: ${{ inputs.windowsArtifactRunId == '' }}
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
-      - name: Setup Sentry CLI
-        if: ${{ inputs.windowsArtifactRunId == '' }}
-        run: python .github/scripts/setup-sentry-cli.py
-
-      - name: Build Windows Distribution
+      - name: Build Windows Distribution and Verify Desktop Tests
         if: ${{ inputs.windowsArtifactRunId == '' }}
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseMsi :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && inputs.windowsArtifactRunId == '' && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-windows-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+        run: ./gradlew :desktopApp:packageReleaseMsi :feature:login:jvmTest :composeApp:jvmTest --tests "com.mrl.pixiv.di.InitializationJvmTest" --tests "com.mrl.pixiv.splash.LoginOptionScreenTest" -Pdebug=false
 
       - name: Download Windows MSI for startup verification
         if: ${{ inputs.windowsArtifactRunId != '' }}
@@ -253,31 +284,17 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
-          cache: 'gradle'
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
-
-      - name: Setup Sentry CLI
-        run: python .github/scripts/setup-sentry-cli.py
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+          cache-cleanup: on-success
 
       - name: Build MacOS Distribution
         env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: ./gradlew :desktopApp:packageReleaseDmg :desktopApp:uploadDesktopSentryMapping -Pdebug=false
-
-      - name: Save desktop Sentry mapping
-        if: ${{ always() && hashFiles('desktopApp/build/compose/binaries/main-release/proguard/mapping.txt') != '' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: desktop-macos-sentry-mapping
-          if-no-files-found: error
-          path: |
-            desktopApp/build/compose/binaries/main-release/proguard/mapping.txt
-            desktopApp/build/compose/binaries/main-release/proguard/sentry-debug-meta.properties
+        run: ./gradlew :desktopApp:packageReleaseDmg -Pdebug=false
 
       - name: Upload MacOS Artifacts
         uses: actions/upload-artifact@v7
@@ -290,6 +307,8 @@ jobs:
     runs-on: xcode-27
     env:
       RUSTUP_TOOLCHAIN: stable
+      # 开发包只跳过 Kotlin/Native 全程序优化，版本标签始终走完整发布路径。
+      IPA_VARIANT: ${{ (inputs.fullIosRelease || startsWith(github.ref, 'refs/tags/v')) && 'Release' || 'Development' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -310,45 +329,63 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: 25
-          cache: 'gradle'
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          # iOS 冷构建耗时显著高于其他平台，允许功能分支保存自身的 iOS Gradle 缓存以加速后续推送；
+          # 其余五个平台仍仅在 develop 写入，控制仓库总缓存容量在 10 GB 配额内。
+          cache-read-only: false
+          cache-cleanup: on-success
+
+      - name: Restore Kotlin/Native, SwiftPM and Cargo dependencies
+        id: ios-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &ios-cache-paths |
+            ~/.konan/dependencies
+            !~/.konan/dependencies/cache
+            ~/.konan/kotlin-native-prebuilt-*
+            !~/.konan/kotlin-native-prebuilt-*/.lock
+            ~/Library/Caches/org.swift.swiftpm/repositories
+            ~/Library/Caches/org.swift.swiftpm/artifacts
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ios-deps-v2-xcode27-${{ runner.arch }}-${{ env.IPA_VARIANT }}-${{ hashFiles('gradle/libs.versions.toml', 'iosApp/PiPixiv.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'common/network/rust/Cargo.lock') }}
+          restore-keys: |
+            ios-deps-v2-xcode27-${{ runner.arch }}-${{ env.IPA_VARIANT }}-
+            ios-deps-v2-xcode27-${{ runner.arch }}-
 
       - name: Resolve SwiftPM Dependencies
         working-directory: iosApp
-        run: xcodebuild -resolvePackageDependencies -project PiPixiv.xcodeproj -scheme PiPixiv
+        run: xcodebuild -resolvePackageDependencies -onlyUsePackageVersionsFromResolvedFile -project PiPixiv.xcodeproj -scheme PiPixiv
 
-      - name: Setup Sentry CLI
-        run: python3 .github/scripts/setup-sentry-cli.py
-
-      - name: Build iOS IPA
+      - name: Build iOS ${{ env.IPA_VARIANT }} IPA
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-        run: ./gradlew :composeApp:buildReleaseIpa -Pdebug=false
-
-      - name: Upload iOS dSYMs to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-          SENTRY_ORG: pipixiv
-          SENTRY_PROJECT: pipixiv
-        run: |
-          dsym_dir="composeApp/build/archives/release/PiPixiv.xcarchive/dSYMs"
-          test -d "$dsym_dir"
-          find "$dsym_dir" -maxdepth 1 -name '*.dSYM' | grep -q .
-          "$SENTRY_CLI_EXECUTABLE" debug-files upload \
-            --org "$SENTRY_ORG" \
-            --project "$SENTRY_PROJECT" \
-            "$dsym_dir"
+        run: bash .github/scripts/build-ios-ipa.sh --variant "${IPA_VARIANT}" --skip-package-updates
 
       - name: Upload iOS Artifacts
         uses: actions/upload-artifact@v7
         with:
           name: ios-artifacts
-          path: composeApp/build/archives/release/PiPixiv.ipa
+          path: composeApp/build/archives/${{ env.IPA_VARIANT == 'Release' && 'release' || 'development' }}/PiPixiv.ipa
+          if-no-files-found: error
+
+      - name: Prune stale Kotlin/Native distributions before cache save
+        if: steps.ios-cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/cleanup-ios-cache.sh
+
+      - name: Save Kotlin/Native, SwiftPM and Cargo dependencies
+        if: steps.ios-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *ios-cache-paths
+          key: ${{ steps.ios-cache.outputs.cache-primary-key }}
 
   release:
-    needs: [ android-foss, android-default, desktop-linux, desktop-windows, desktop-macos, ios ]
+    needs: [ android-foss, android-default, desktop-linux, verify-desktop-linux, desktop-windows, desktop-macos, ios ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -367,7 +404,7 @@ jobs:
         run: |
           mv artifacts/android-foss-apk/*.apk artifacts/android-foss-apk/PiPixiv-${VERSION_TAG}-android-foss.apk
           mv artifacts/android-default-apk/*.apk artifacts/android-default-apk/PiPixiv-${VERSION_TAG}-android-default.apk
-          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.AppImage
+          mv artifacts/linux-artifacts/AppImage/*.AppImage artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-x86_64.AppImage
           mv artifacts/linux-artifacts/deb/*.deb artifacts/linux-artifacts/PiPixiv-${VERSION_TAG}-linux-x86_64.deb
           mv artifacts/windows-artifacts/*.msi artifacts/windows-artifacts/PiPixiv-${VERSION_TAG}-windows-x86_64.msi
           mv artifacts/macos-artifacts/*.dmg artifacts/macos-artifacts/PiPixiv-${VERSION_TAG}-macos-arm64.dmg

@@ -11,16 +11,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,12 +41,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.cancel_favorite
 import com.mrl.pixiv.strings.download
 import com.mrl.pixiv.strings.liked
+import com.mrl.pixiv.strings.manga_translate_action
 import com.mrl.pixiv.strings.share
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -57,10 +65,15 @@ internal fun ArtworkActionToolbar(
     onEditBookmark: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    canTranslate: Boolean = false,
+    isTranslating: Boolean = false,
+    hasTranslation: Boolean = false,
+    onTranslate: (() -> Unit)? = null,
 ) {
     val downloadLabel = stringResource(RStrings.download)
     val bookmarkLabel = stringResource(if (isBookmarked) RStrings.cancel_favorite else RStrings.liked)
     val shareLabel = stringResource(RStrings.share)
+    val translateLabel = stringResource(RStrings.manga_translate_action)
 
     HorizontalFloatingToolbar(
         expanded = true,
@@ -77,6 +90,32 @@ internal fun ArtworkActionToolbar(
             }
         },
     ) {
+        if (canTranslate && onTranslate != null) {
+            ArtworkActionTooltip(translateLabel) {
+                // 翻译进行中仍允许打开翻译选项面板，便于查看批量进度或停止任务。
+                IconButton(
+                    onClick = onTranslate,
+                    modifier = Modifier.semantics { contentDescription = translateLabel },
+                    colors = if (hasTranslation) {
+                        IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        IconButtonDefaults.iconButtonColors()
+                    },
+                ) {
+                    if (isTranslating) {
+                        LoadingIndicator(modifier = Modifier.size(20.dp))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Translate,
+                            contentDescription = null,
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         ArtworkActionTooltip(downloadLabel) {
             IconButton(onClick = onDownload, enabled = canDownload) {
                 Icon(Icons.Rounded.Download, contentDescription = downloadLabel)

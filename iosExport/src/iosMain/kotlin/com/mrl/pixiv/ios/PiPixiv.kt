@@ -4,6 +4,7 @@ import com.mrl.pixiv.IosBackgroundDownloads
 import com.mrl.pixiv.MainViewController
 import com.mrl.pixiv.common.util.ContinuedProcessingBridge
 import com.mrl.pixiv.common.util.PhotoUtil
+import com.mrl.pixiv.common.util.VisionMangaOcrBridge
 import com.mrl.pixiv.common.util.ZipUtil
 import com.mrl.pixiv.di.Initialization
 import com.mrl.pixiv.di.initIOSKoin
@@ -16,19 +17,24 @@ object PiPixiv {
         zipUtil: ZipUtil,
         photoUtil: PhotoUtil,
         continuedProcessing: ContinuedProcessingBridge,
+        visionMangaOcr: VisionMangaOcrBridge = VisionMangaOcrBridge(),
     ) {
         if (initialized) return
         initialized = true
         Initialization.initKoin {
             initIOSKoin(
-                di = listOf(zipUtil, photoUtil, continuedProcessing),
+                di = listOf(zipUtil, photoUtil, continuedProcessing, visionMangaOcr),
             )
         }
     }
 
     fun makeMainViewController(
         onStatusBarVisibilityChange: (Boolean) -> Unit,
-    ): UIViewController = MainViewController(onStatusBarVisibilityChange)
+        onStatusBarStyleChange: (Int) -> Unit = {},
+    ): UIViewController = MainViewController(
+        onStatusBarVisibilityChange = onStatusBarVisibilityChange,
+        onStatusBarStyleChange = onStatusBarStyleChange,
+    )
 
     fun handleBackgroundDownloadEvents(identifier: String, onFinished: () -> Unit) {
         IosBackgroundDownloads.handleEvents(identifier, onFinished)

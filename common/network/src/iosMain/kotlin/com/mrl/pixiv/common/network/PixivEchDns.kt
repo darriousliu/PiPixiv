@@ -1,6 +1,5 @@
 package com.mrl.pixiv.common.network
 
-import com.mrl.pixiv.common.data.Constants.hostMap
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
@@ -46,7 +45,7 @@ internal class PixivEchDns(private val endpoint: String) {
             null
         }
         val doh = resolved?.value.orEmpty()
-        val fallback = hostMap[host].orEmpty().split(FALLBACK_ADDRESS_SEPARATOR)
+        val fallback = PIXIV_ECH_FALLBACKS[host].orEmpty().split(FALLBACK_ADDRESS_SEPARATOR)
             .filter { parseIpv4Bytes(it) != null }
         val sources = buildList {
             if (doh.isNotEmpty()) add(NetworkDiagnosticResolver.DOH)

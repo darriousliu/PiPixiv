@@ -9,29 +9,31 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
+import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
+import com.mrl.pixiv.common.repository.SettingRepository
+import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.util.platform
 import dev.nucleusframework.webview.web.ActualWebView
 import dev.nucleusframework.webview.web.NativeWebView
-import dev.nucleusframework.webview.web.WebView
 import dev.nucleusframework.webview.web.WebViewError
 import dev.nucleusframework.webview.web.WebViewFactoryParam
 import dev.nucleusframework.webview.web.WebViewNavigator
 import dev.nucleusframework.webview.web.WebViewState
 import dev.nucleusframework.webview.web.defaultWebViewFactory
-import dev.nucleusframework.webview.web.windows.WindowsWebView2NativeWebView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.filterNotNull
 
-internal class WebViewRuntimeUnavailableException :
-    IllegalStateException("Microsoft Edge WebView2 Runtime is unavailable")
-
-/** A failed factory has no native handle and must never be treated as a Windows native view. */
+/** 工厂创建失败时返回的占位实例，不持有原生句柄，避免库内继续触发平台原生调用。 */
 internal class FailedLoginNativeWebView(val failure: Throwable) : NativeWebView()
 
 internal fun createLoginNativeWebView(
     availability: WebLoginAvailability,
     factory: () -> NativeWebView,
 ): NativeWebView {
-    if (availability == WebLoginAvailability.Unavailable) {
+    if (availability is WebLoginAvailability.Unavailable) {
         return FailedLoginNativeWebView(WebViewRuntimeUnavailableException())
     }
     return try {
@@ -45,18 +47,28 @@ internal fun createLoginNativeWebView(
     }
 }
 
-// Desktop WebViews report no load errors, so this only follows the frame flag.
 internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean = isFromMainFrame
 
-private inline fun recoverLoginWebViewFailure(onError: (Throwable) -> Unit, operation: () -> Unit) {
+/** 原生缩放只在创建时生效，后续按相对倍率缩放文档，避免重建视图丢失登录进度。 */
+internal fun applyDesktopWebViewZoomLevel(
+    nativeWebView: NativeWebView,
+    initialZoomLevel: Double,
+    zoomLevel: Double,
+) {
     try {
-        operation()
+        if (!nativeWebView.isReady()) return
+        val pageZoom = if (zoomLevel == initialZoomLevel) "" else (zoomLevel / initialZoomLevel).toString()
+        nativeWebView.evaluateJavaScript("document.documentElement.style.zoom = '$pageZoom';")
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
-        onError(error)
+        Logger.w(error, tag = "LoginWebView") {
+            "无法同步桌面端登录 WebView 缩放倍率"
+        }
     } catch (error: LinkageError) {
-        onError(error)
+        Logger.w(error, tag = "LoginWebView") {
+            "无法同步桌面端登录 WebView 缩放倍率"
+        }
     }
 }
 
@@ -67,57 +79,63 @@ internal actual fun LoginWebView(
     bypassSetting: BypassSetting,
     onError: (Throwable) -> Unit,
     modifier: Modifier,
-    onCreated: (NativeWebView) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    // Desktop WebViews have no per-view proxy, so web sign-in always uses the system network.
+    // 桌面端 WebView 不支持单视图代理覆盖，网页登录始终走系统网络。
     val currentOnError by rememberUpdatedState(onError)
-    // The native factory reads this before it creates the desktop WebView.
-    state.webSettings.desktopWebSettings.incognito = true
-    if (!System.getProperty("os.name").startsWith("Windows")) {
-        WebView(
-            state = state,
-            modifier = modifier,
-            navigator = navigator,
-            onCreated = onCreated,
-            content = content,
-        )
+    var availability by remember(state) { mutableStateOf(initialWebLoginAvailability()) }
+    if (availability !is WebLoginAvailability.Available) {
+        LaunchedEffect(state) {
+            val checked = checkWebLoginAvailability()
+            availability = checked
+            if (checked is WebLoginAvailability.Unavailable) {
+                currentOnError(WebViewRuntimeUnavailableException())
+            }
+        }
         return
     }
-    var availability by remember(state) { mutableStateOf<WebLoginAvailability?>(null) }
-    val currentOnCreated by rememberUpdatedState(onCreated)
-    LaunchedEffect(state) {
-        availability = checkWebLoginAvailability()
-        if (availability == WebLoginAvailability.Unavailable) {
-            currentOnError(WebViewRuntimeUnavailableException())
-        }
+
+    val zoomLevel by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle {
+        normalizeDesktopUiScale(desktopUiScale).toDouble()
     }
-    if (availability != WebLoginAvailability.Available) return
+    val initialZoomLevel = remember(state) { zoomLevel }
+    state.webSettings.desktopWebSettings.incognito = true
+    state.webSettings.zoomLevel = initialZoomLevel
+    val activeNativeWebView = state.webView?.nativeWebView
+    LaunchedEffect(activeNativeWebView, state) {
+        if (activeNativeWebView == null) return@LaunchedEffect
+        snapshotFlow { if (state.isLoading) null else state.lastLoadedUrl to zoomLevel }
+            .filterNotNull()
+            .dropWhile { (_, zoom) -> zoom == initialZoomLevel }
+            .collect { (_, zoom) ->
+                applyDesktopWebViewZoomLevel(activeNativeWebView, initialZoomLevel, zoom)
+            }
+    }
 
     val factory: (WebViewFactoryParam) -> NativeWebView = remember(state) {
         { param ->
-            createLoginNativeWebView(WebLoginAvailability.Available) {
-                val nativeWebView = defaultWebViewFactory(param)
-                check(param.parentHwnd == 0L || nativeWebView is WindowsWebView2NativeWebView) {
-                    "WebView2 native backend is unavailable"
-                }
-                nativeWebView
+            createLoginNativeWebView(availability) {
+                validateDesktopLoginNativeWebView(
+                    targetPlatform = platform,
+                    parentHwnd = param.parentHwnd,
+                    nativeWebView = defaultWebViewFactory(param),
+                )
             }
         }
     }
-    // Login only loads state.content and lets the native page navigate. It does not issue host
-    // navigator commands: their collector is internal to the library. ActualWebView retains
-    // native embedding, redirect interception (Allow/Reject), cookies, polling and destruction.
-    // LocalWebViewFactory is deliberately untouched: overriding it selects the test-only Box.
-    state.webView?.let { webView ->
-        if (webView.nativeWebView !is FailedLoginNativeWebView) {
-            LaunchedEffect(webView, state) {
-                recoverLoginWebViewFailure(onError = { currentOnError(it) }) {
-                    snapshotFlow { state.content }.collect(webView::loadContent)
-                }
+
+    // 登录页仅通过 state.content 加载初始页，页内重定向由原生 WebView 与 RequestInterceptor 接管。
+    BindLoginWebViewContent(
+        state = state,
+        enabled = activeNativeWebView !is FailedLoginNativeWebView,
+        onError = { error ->
+            if (error is Exception || error is LinkageError) {
+                currentOnError(error)
+            } else {
+                throw error
             }
-        }
-    }
+        },
+    )
     ActualWebView(
         state = state,
         modifier = modifier,
@@ -126,13 +144,9 @@ internal actual fun LoginWebView(
         onCreated = { nativeWebView ->
             if (nativeWebView is FailedLoginNativeWebView) {
                 currentOnError(nativeWebView.failure)
-            } else {
-                recoverLoginWebViewFailure(onError = { currentOnError(it) }) {
-                    currentOnCreated(nativeWebView)
-                }
             }
         },
-        onDispose = {},
+        onDispose = NativeWebView::destroy,
         factory = factory,
         content = content,
     )

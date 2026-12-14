@@ -1,10 +1,12 @@
 package com.mrl.pixiv.common.network
 
+import com.mrl.pixiv.common.data.Constants.ACCOUNTS_HOST
 import com.mrl.pixiv.common.data.Constants.API_HOST
 import com.mrl.pixiv.common.data.Constants.AUTH_HOST
 import com.mrl.pixiv.common.data.Constants.IMAGE_HOST
 import com.mrl.pixiv.common.data.Constants.STATIC_IMAGE_HOST
 import com.mrl.pixiv.common.data.Constants.WEB_HOST
+import com.mrl.pixiv.common.data.Constants.hostMap
 import com.mrl.pixiv.common.serialize.JSON
 import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
@@ -14,17 +16,22 @@ internal const val PIXIV_ECH_CONFIG_HOST = "cloudflare-ech.com"
 internal const val PIXIV_API_DNS_ALIAS = "$API_HOST.cdn.cloudflare.net"
 internal const val PIXIV_AUTH_DNS_ALIAS = "$AUTH_HOST.cdn.cloudflare.net"
 internal const val PIXIV_WEB_DNS_ALIAS = "$WEB_HOST.cdn.cloudflare.net"
-internal val PIXIV_ECH_HOSTS = setOf(API_HOST, AUTH_HOST, WEB_HOST)
-internal val PIXIV_NO_SNI_HOSTS = setOf(IMAGE_HOST, STATIC_IMAGE_HOST)
-internal val PIXIV_BYPASS_HOSTS = PIXIV_ECH_HOSTS + PIXIV_NO_SNI_HOSTS
+internal const val PIXIV_ACCOUNTS_DNS_ALIAS = "$ACCOUNTS_HOST.cdn.cloudflare.net"
+// pximg.net 公开 DNS 指向源站 210.140.139.x，图片走 Cloudflare ECH 时复用 Cloudflare 边缘别名。
+internal const val PIXIV_IMAGE_ECH_DNS_ALIAS = PIXIV_API_DNS_ALIAS
+internal val PIXIV_ECH_HOSTS = setOf(API_HOST, AUTH_HOST, WEB_HOST, ACCOUNTS_HOST, IMAGE_HOST, STATIC_IMAGE_HOST)
+internal val PIXIV_BYPASS_HOSTS = PIXIV_ECH_HOSTS
 internal val PIXIV_DNS_ALIASES = mapOf(
-    // API、OAuth 与网站各走自己的 CDN 入口，网站源站会拒绝 API 请求并返回 421/403。
+    // API、OAuth、网站与账号登录各走自己的 CDN 入口，图片走 ECH 时复用 Cloudflare 边缘入口。
     API_HOST to PIXIV_API_DNS_ALIAS,
     AUTH_HOST to PIXIV_AUTH_DNS_ALIAS,
     WEB_HOST to PIXIV_WEB_DNS_ALIAS,
-    IMAGE_HOST to "$IMAGE_HOST.cdn.cloudflare.net",
-    STATIC_IMAGE_HOST to "$STATIC_IMAGE_HOST.cdn.cloudflare.net",
+    ACCOUNTS_HOST to PIXIV_ACCOUNTS_DNS_ALIAS,
+    IMAGE_HOST to PIXIV_IMAGE_ECH_DNS_ALIAS,
+    STATIC_IMAGE_HOST to PIXIV_IMAGE_ECH_DNS_ALIAS,
 )
+internal val PIXIV_ECH_FALLBACKS: Map<String, String> =
+    PIXIV_ECH_HOSTS.mapNotNull { host -> hostMap[host]?.takeIf(String::isNotEmpty)?.let { host to it } }.toMap()
 
 internal const val DOH_TIMEOUT_SECONDS = 5
 internal val FALLBACK_ADDRESS_SEPARATOR = Regex("[,\\s]+")

@@ -71,7 +71,7 @@
     <string name="label_default">デフォルト</string>
     <string name="app_language">アプリの言語</string>
     <string name="setting">設定</string>
-    <string name="network_setting">ネットワーク設定</string>
+    <string name="network_setting">ネットワーク</string>
     <string name="network_plan">ネットワークプラン</string>
     <string name="use_system_proxy">システムのプロキシ</string>
     <string name="use_system_proxy_desc">システムのプロキシ設定を使用し、未設定の場合は直接接続します</string>
@@ -101,7 +101,7 @@
     <string name="latest_tab_following">フォロー中</string>
     <string name="cancel_favorite">ブックマークを解除</string>
     <string name="artworks">作品</string>
-    <string name="block_settings">ブロック設定</string>
+    <string name="block_settings">ブロック</string>
     <string name="block_user">ユーザーをブロック</string>
     <string name="block_tags">タグをブロック</string>
     <string name="block_comments">コメントをブロック</string>
@@ -284,13 +284,17 @@
     <string name="delete_translation">翻訳を削除</string>
     <string name="show_original_text">原文を表示</string>
     <string name="show_translated_text">訳文を表示</string>
-    <string name="ai_translation_setting">AI翻訳設定</string>
+    <string name="ai_translation_setting">AI翻訳</string>
     <string name="ai_provider">AIプロバイダー</string>
     <string name="ai_endpoint">エンドポイント</string>
     <string name="ai_model">モデル</string>
     <string name="ai_connection_group">接続</string>
     <string name="ai_request_group">リクエスト</string>
-    <string name="ai_advanced_group">詳細設定</string>
+    <string name="ai_novel_translation_group">小説翻訳</string>
+    <string name="ai_manga_translation_group">漫画翻訳</string>
+    <string name="ai_allow_empty_api_key">空のAPIキーを許可</string>
+    <string name="ai_allow_empty_api_key_desc">認証不要のローカルまたはLANモデルゲートウェイ向け</string>
+    <string name="ai_api_key_empty_allowed">空のAPIキーを許可済み</string>
     <string name="ai_not_set">未設定</string>
     <string name="ai_generation_timeout">生成タイムアウト</string>
     <string name="ai_timeout_unit_seconds">秒</string>
@@ -300,8 +304,8 @@
     <string name="ai_generation_timeout_summary">生成リクエストごとの最大待ち時間</string>
     <string name="ai_generation_timeout_invalid">%1$d～%2$dの整数を入力してください</string>
     <string name="ai_max_concurrent_requests">最大同時リクエスト数</string>
-    <string name="ai_max_concurrent_requests_desc">即時翻訳と「あとで読む」で共有する同時リクエスト数の上限です。最小値は%1$dです。サービス提供元の利用枠に合わせて設定してください</string>
-    <string name="ai_max_concurrent_requests_summary">即時翻訳と「あとで読む」で共有する同時リクエスト数の上限</string>
+    <string name="ai_max_concurrent_requests_desc">小説、漫画、「あとで読む」で共有する同時リクエスト数の上限です。最小値は%1$dです。サービス提供元の利用枠に合わせて設定してください</string>
+    <string name="ai_max_concurrent_requests_summary">小説、漫画、「あとで読む」で共有する同時リクエスト数の上限</string>
     <string name="ai_max_concurrent_requests_invalid">%1$d以上の有効な整数を入力してください</string>
     <string name="ai_refresh_models">モデル一覧を更新</string>
     <string name="ai_openai_use_response_api">Response APIを使用</string>
@@ -322,11 +326,14 @@
     <string name="ai_model_suggestions">推奨モデル</string>
     <string name="ai_translation_config_required">先に設定でAI翻訳の設定を完了してください</string>
     <string name="ai_translation_failed">翻訳失敗: %1$s</string>
+    <string name="ai_translation_error_content_filtered">モデルの安全ポリシーにより翻訳がブロックまたは拒否されました</string>
+    <string name="ai_translation_error_output_truncated">出力がモデルの上限を超えました。設定で出力上限を引き上げるか、別のモデルに変更してください</string>
     <string name="ai_translation_success">翻訳完了</string>
     <string name="ai_translation_in_progress">AI翻訳中…</string>
     <string name="ai_translation_interrupted_translated">翻訳済み%1$d/%2$d</string>
     <string name="ai_translation_interrupted_cached">キャッシュ済み%1$d/%2$d</string>
     <string name="ai_translation_resume">続ける</string>
+    <string name="novel_refusal_switch_model_retranslate">モデルを変更して再翻訳</string>
     <string name="ai_translation_cache_hit">キャッシュから翻訳を読み込みました</string>
     <string name="ai_translation_deleted">翻訳を削除し原文を復元しました</string>
     <string name="ai_translation_notification_channel_progress">AI翻訳の進捗</string>
@@ -350,12 +357,12 @@
     <string name="novel_hidden">この小説はブロックされています</string>
     <string name="show_novel">この小説を表示</string>
     <string name="block_tag_as_regex">正規表現でマッチ</string>
-    <string name="browsing_setting">閲覧設定</string>
-    <string name="privacy_setting">プライバシー設定</string>
+    <string name="browsing_setting">閲覧</string>
+    <string name="privacy_setting">プライバシー</string>
     <string name="read_clipboard_on_search">検索画面を開くときにクリップボードを読み取る</string>
     <string name="read_clipboard_on_search_desc">有効にすると、検索画面を開いたときにクリップボード内の Pixiv リンクを検出します</string>
     <string name="select_pixiv_link">開く Pixiv リンクを選択</string>
-    <string name="search_setting">検索設定</string>
+    <string name="search_setting">検索</string>
     <string name="default_search_target">デフォルトの検索対象</string>
     <string name="default_search_sort">デフォルトの検索順</string>
     <string name="preview_image_quality">プレビュー画像品質</string>
@@ -377,7 +384,7 @@
     <string name="previous_page">前のページ</string>
     <string name="next_page">次のページ</string>
     <string name="page_index">%1$dページ</string>
-    <string name="history_setting">履歴設定</string>
+    <string name="history_setting">履歴</string>
     <string name="enable_history">履歴を有効にする</string>
     <string name="enable_history_desc">無効にすると、イラストや小説の閲覧履歴を記録しません</string>
     <string name="enable_cloud_history">クラウド履歴を有効にする</string>
@@ -461,4 +468,6 @@
     <string name="search_show_r18">R-18 作品を表示</string>
     <string name="search_show_r18_desc">ID検索は完全一致で探すため、この設定の影響を受けません</string>
     <string name="search_r18_only">R-18 のみ</string>
+    <string name="show_content">内容を表示</string>
+    <string name="hide_content">内容を非表示</string>
 </resources>

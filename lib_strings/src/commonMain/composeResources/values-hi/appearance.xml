@@ -35,4 +35,10 @@
     <string name="custom_color_brightness">चमक</string>
     <string name="custom_color_style_hint">“%1$s” शैली से रंगों की संतृप्ति कम होती है</string>
     <string name="custom_color_use_fidelity">मूल रंग इस्तेमाल करें</string>
+    <string name="desktop_ui_scale">इंटरफ़ेस स्केल</string>
+    <string name="desktop_ui_scale_desc">पूरे ऐप और साइन-इन पृष्ठ का डिस्प्ले अनुपात समायोजित करें</string>
+    <string name="desktop_ui_scale_shortcut_hint">ज़ूम करने या रीसेट करने के लिए %1$s + / - / 0 का उपयोग करें</string>
+    <string name="desktop_ui_scale_reset">रीसेट करें</string>
+    <string name="desktop_ui_scale_decrease">स्केल घटाएँ</string>
+    <string name="desktop_ui_scale_increase">स्केल बढ़ाएँ</string>
 </resources>

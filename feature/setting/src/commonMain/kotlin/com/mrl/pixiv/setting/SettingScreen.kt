@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
@@ -66,6 +67,7 @@ import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingGroupScope
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
+import com.mrl.pixiv.setting.components.settingDangerSegmentColors
 import com.mrl.pixiv.strings.ai_translation_setting
 import com.mrl.pixiv.strings.allow_open_link
 import com.mrl.pixiv.strings.app_language
@@ -82,6 +84,8 @@ import com.mrl.pixiv.strings.label_default
 import com.mrl.pixiv.strings.liquid_glass_navigation
 import com.mrl.pixiv.strings.liquid_glass_navigation_desc
 import com.mrl.pixiv.strings.network_setting
+import com.mrl.pixiv.strings.novel_reader_setting
+import com.mrl.pixiv.strings.novel_reader_setting_desc
 import com.mrl.pixiv.strings.privacy_setting
 import com.mrl.pixiv.strings.recovery_pending_notice
 import com.mrl.pixiv.strings.search_setting
@@ -99,7 +103,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 internal enum class SettingPage {
-    Appearance, Network, Browsing, Search, History, Privacy, Download, AiTranslation, Block, AppData,
+    Appearance, Network, Browsing, Search, History, Privacy, Download, NovelReader, AiTranslation, Block, AppData,
     AccountManagement,
 }
 
@@ -146,6 +150,7 @@ fun SettingScreen(
                 SettingPage.History -> navigationManager.navigateToHistorySettingScreen()
                 SettingPage.Privacy -> navigationManager.navigateToPrivacySettingScreen()
                 SettingPage.Download -> navigationManager.navigateToFileNameFormatScreen()
+                SettingPage.NovelReader -> navigationManager.navigateToNovelReaderSettingScreen()
                 SettingPage.AiTranslation -> navigationManager.navigateToAiTranslationSettingScreen()
                 SettingPage.Block -> navigationManager.navigateToBlockSettings()
                 SettingPage.AppData -> navigationManager.navigateToAppDataScreen()
@@ -296,6 +301,14 @@ internal fun SettingContent(
                     }
                     item {
                         SettingRow(
+                            title = stringResource(RStrings.novel_reader_setting),
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.NovelReader) },
+                            supportingContent = { Text(stringResource(RStrings.novel_reader_setting_desc)) },
+                        )
+                    }
+                    item {
+                        SettingRow(
                             title = stringResource(RStrings.ai_translation_setting),
                             icon = Icons.Rounded.Translate,
                             onClick = rememberThrottleClick { onNavigate(SettingPage.AiTranslation) },
@@ -338,16 +351,17 @@ internal fun SettingContent(
                     }
                     item {
                         SettingRow(
-                            title = stringResource(RStrings.sign_out),
-                            icon = Icons.AutoMirrored.Rounded.Logout,
-                            onClick = rememberThrottleClick { showSignOutConfirmation = true },
+                            title = stringResource(RStrings.switch_account),
+                            icon = Icons.Rounded.People,
+                            onClick = rememberThrottleClick { onNavigate(SettingPage.AccountManagement) },
                         )
                     }
                     item {
                         SettingRow(
-                            title = stringResource(RStrings.switch_account),
-                            icon = Icons.Rounded.People,
-                            onClick = rememberThrottleClick { onNavigate(SettingPage.AccountManagement) },
+                            title = stringResource(RStrings.sign_out),
+                            icon = Icons.AutoMirrored.Rounded.Logout,
+                            onClick = rememberThrottleClick { showSignOutConfirmation = true },
+                            colors = settingDangerSegmentColors(),
                         )
                     }
                 }

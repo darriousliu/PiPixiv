@@ -1,5 +1,6 @@
 package com.mrl.pixiv.novel
 
+import com.mrl.pixiv.common.repository.NovelTranslationFailureKind
 import com.mrl.pixiv.common.repository.NovelTranslationInterruptReason
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -560,5 +561,46 @@ class NovelTranslationRenderTest {
         assertEquals(1f, computeStreamingFollowStepPx(1, 1f / 60f))
         val step = computeStreamingFollowStepPx(120, 1f / 60f)
         assertTrue(step > STREAMING_FOLLOW_MIN_STEP_PX && step < 120f)
+    }
+
+    @Test
+    fun contentFilteredInterruptionRetainsRecoveryPresentationEvenAtZeroDrafts() {
+        val presentation = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(
+                prefixChunks = 0,
+                draftChunks = 0,
+                totalChunks = 3,
+                reason = NovelTranslationInterruptReason.FAILED,
+                failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+                configFingerprint = "fp-old",
+            )
+        )
+        assertEquals(NovelTranslationFailureKind.CONTENT_FILTERED, presentation.failureKind)
+        assertFalse(NovelState(translationPresentation = presentation).showsTranslationSlices)
+
+        // 配置未变时保持拦截态；切换模型/配置后，零草稿回到 Idle，有草稿清除拦截标记恢复继续翻译。
+        assertEquals(presentation, presentation.clearStaleContentFilteredForConfig("fp-old"))
+        assertEquals(
+            NovelTranslationPresentation.Idle,
+            presentation.clearStaleContentFilteredForConfig("fp-new"),
+        )
+
+        val partialRefusal = assertIs<NovelTranslationPresentation.Interrupted>(
+            interruptedNovelTranslationPresentation(
+                prefixChunks = 1,
+                draftChunks = 1,
+                totalChunks = 3,
+                reason = NovelTranslationInterruptReason.FAILED,
+                failureKind = NovelTranslationFailureKind.CONTENT_FILTERED,
+                configFingerprint = "fp-old",
+            )
+        )
+        val recovered = assertIs<NovelTranslationPresentation.Interrupted>(
+            partialRefusal.clearStaleContentFilteredForConfig("fp-new")
+        )
+        assertEquals(null, recovered.failureKind)
+        assertEquals(1, recovered.prefixChunks)
+        assertEquals(1, recovered.draftChunks)
+        assertEquals("fp-new", recovered.configFingerprint)
     }
 }

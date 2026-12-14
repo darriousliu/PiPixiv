@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.StaticLibrary
 import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 
 plugins {
@@ -7,11 +8,21 @@ plugins {
 }
 
 val platformApiDependency = dependencies.project(":common:platform-api")
+val fastIpa = providers.environmentVariable("PIPIXIV_FAST_IPA").orNull == "YES"
 
 kotlin {
     jvmToolchain(25)
 
-    iosArm64()
+    iosArm64 {
+        // 仅开发 IPA 采用 Kotlin/Native 的非优化链接与依赖缓存。Xcode 仍按 Release 打包，
+        // 保留正常的日志级别并禁用 HotSwan。两个开关均为 KotlinNativeLink 的缓存输入。
+        if (fastIpa) {
+            binaries.withType<StaticLibrary>().configureEach {
+                optimized = false
+                debuggable = true
+            }
+        }
+    }
     iosSimulatorArm64()
 
     // Kotlin 2.5 起使用 export { swift { } }；直接声明的 api 依赖会自动导出，无需再逐个 export()
