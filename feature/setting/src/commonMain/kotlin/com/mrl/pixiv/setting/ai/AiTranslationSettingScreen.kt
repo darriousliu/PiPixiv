@@ -24,12 +24,14 @@ import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.AlertDialog
@@ -76,10 +78,13 @@ import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.manga.MangaModeBadges
+import com.mrl.pixiv.common.compose.ui.manga.mangaDetailUseOriginalDescription
+import com.mrl.pixiv.common.compose.ui.manga.previewImageQualityLabel
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.data.translation.LocalModelInstallState
 import com.mrl.pixiv.common.data.translation.LocalModelRuntimeInfo
 import com.mrl.pixiv.common.data.translation.LocalModelSpec
@@ -167,6 +172,8 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.confirm
 import com.mrl.pixiv.strings.load_failed
+import com.mrl.pixiv.strings.manga_detail_preview_quality_entry_desc
+import com.mrl.pixiv.strings.manga_detail_use_original_title
 import com.mrl.pixiv.strings.manga_mode_ocr_install_hint
 import com.mrl.pixiv.strings.manga_mode_ocr_send
 import com.mrl.pixiv.strings.manga_mode_ocr_short
@@ -186,6 +193,7 @@ import com.mrl.pixiv.strings.novel_story_bible_sequential
 import com.mrl.pixiv.strings.novel_story_bible_sequential_desc
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom
 import com.mrl.pixiv.strings.novel_translation_stick_to_bottom_desc
+import com.mrl.pixiv.strings.preview_image_quality
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.CancellationException
@@ -243,6 +251,7 @@ fun AiTranslationSettingScreen(
         onOpenTranslationData = navigationManager::navigateToAiTranslationDataScreen,
         modifier = modifier,
         mangaSettings = userPreference.mangaTranslationSettings,
+        previewImageQuality = userPreference.browsingSettings.previewImageQuality,
         isLocalOcrAvailable = isLocalOcrAvailable,
         onMangaSettingsChange = { updated ->
             val previous = userPreference.mangaTranslationSettings
@@ -251,6 +260,7 @@ fun AiTranslationSettingScreen(
                 mangaTranslationCoordinator.cancelPrefetchTasks()
             }
         },
+        onOpenBrowsingSettings = navigationManager::navigateToBrowsingSettingScreen,
         isDesktop = platform.isDesktop(),
         probeLocalGateways = gatewayDiscoveryService::probeLocalhost,
         scanLanGateways = gatewayDiscoveryService::scanLan,
@@ -278,6 +288,8 @@ internal fun MangaTranslationSettingGroup(
     isLocalOcrAvailable: Boolean,
     onMangaSettingsChange: (MangaTranslationSettings) -> Unit,
     modifier: Modifier = Modifier,
+    previewImageQuality: PreviewImageQuality = PreviewImageQuality.MEDIUM,
+    onOpenBrowsingSettings: () -> Unit = {},
 ) {
     SettingGroup(
         modifier = modifier,
@@ -347,6 +359,34 @@ internal fun MangaTranslationSettingGroup(
         }
         item {
             SettingSwitchRow(
+                title = stringResource(RStrings.manga_detail_use_original_title),
+                icon = Icons.Rounded.Image,
+                checked = mangaSettings.detailUseOriginalImage,
+                onCheckedChange = { enabled ->
+                    onMangaSettingsChange(mangaSettings.copy(detailUseOriginalImage = enabled))
+                },
+                supportingContent = {
+                    Text(text = mangaDetailUseOriginalDescription(mangaSettings.detailUseOriginalImage))
+                },
+            )
+        }
+        if (!mangaSettings.detailUseOriginalImage) {
+            item {
+                SettingRow(
+                    title = stringResource(RStrings.preview_image_quality),
+                    icon = Icons.Rounded.Tune,
+                    onClick = onOpenBrowsingSettings,
+                    supportingContent = {
+                        Text(text = stringResource(RStrings.manga_detail_preview_quality_entry_desc))
+                    },
+                    trailingContent = {
+                        ListTrailingValue(text = previewImageQualityLabel(previewImageQuality))
+                    },
+                )
+            }
+        }
+        item {
+            SettingSwitchRow(
                 title = stringResource(RStrings.manga_prefetch_title),
                 icon = Icons.AutoMirrored.Rounded.ArrowForward,
                 checked = mangaSettings.prefetchEnabled,
@@ -394,8 +434,10 @@ internal fun AiTranslationSettingContent(
     onOpenTranslationData: () -> Unit,
     modifier: Modifier = Modifier,
     mangaSettings: MangaTranslationSettings = MangaTranslationSettings(),
+    previewImageQuality: PreviewImageQuality = PreviewImageQuality.MEDIUM,
     isLocalOcrAvailable: Boolean = false,
     onMangaSettingsChange: (MangaTranslationSettings) -> Unit = {},
+    onOpenBrowsingSettings: () -> Unit = {},
     isDesktop: Boolean = platform.isDesktop(),
     probeLocalGateways: suspend (AiProvider) -> List<DiscoveredAiGateway> = { emptyList() },
     scanLanGateways: (AiProvider) -> Flow<AiLanScanProgress> = { emptyFlow() },
@@ -642,6 +684,8 @@ internal fun AiTranslationSettingContent(
                 serviceLabel = currentConfig.mangaServiceLabel,
                 isLocalOcrAvailable = isLocalOcrAvailable,
                 onMangaSettingsChange = onMangaSettingsChange,
+                previewImageQuality = previewImageQuality,
+                onOpenBrowsingSettings = onOpenBrowsingSettings,
             )
 
             if (localModelRuntime != null && localModelCatalog.isNotEmpty()) {

@@ -90,6 +90,7 @@ internal fun SettingSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
     SettingRow(
@@ -100,7 +101,7 @@ internal fun SettingSwitchRow(
             toggleableState = ToggleableState(checked)
         },
         onClick = { onCheckedChange(!checked) },
-        supportingContent = supportingText?.let { text -> { Text(text) } },
+        supportingContent = supportingContent ?: supportingText?.let { text -> { Text(text) } },
         trailingContent = {
             Switch(
                 checked = checked,

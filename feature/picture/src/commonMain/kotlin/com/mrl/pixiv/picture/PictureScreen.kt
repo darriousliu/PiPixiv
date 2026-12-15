@@ -770,6 +770,7 @@ internal fun PictureScreen(
         mangaController = mangaController,
         isActivePage = isActivePage,
         onOpenAiSettings = { navigationManager.navigate(Destination.AiTranslationSetting) },
+        onOpenBrowsingSettings = navigationManager::navigateToBrowsingSettingScreen,
     )
 }
 

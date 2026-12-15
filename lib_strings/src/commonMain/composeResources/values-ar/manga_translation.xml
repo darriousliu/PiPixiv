@@ -41,4 +41,8 @@
         <item quantity="many">%1$d صفحة</item>
         <item quantity="other">%1$d صفحة</item>
     </plurals>
+    <string name="manga_detail_use_original_title">استخدام الصورة الأصلية للترجمة في صفحة التفاصيل</string>
+    <string name="manga_detail_use_original_desc_on">عند التفعيل: تُستخدم الصورة الأصلية دائمًا للترجمة في صفحة التفاصيل لدقّة أعلى في التعرّف على النص، لكنها قد تستهلك بيانات أكثر</string>
+    <string name="manga_detail_use_original_desc_off">عند الإيقاف: تُستخدم في صفحة التفاصيل جودة الصورة المحدّدة في %1$s</string>
+    <string name="manga_detail_preview_quality_entry_desc">الانتقال إلى إعدادات التصفح لتعديل الجودة</string>
 </resources>

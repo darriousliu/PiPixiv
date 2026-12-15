@@ -2,6 +2,7 @@ package com.mrl.pixiv.common.compose.ui.manga
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import com.mrl.pixiv.common.data.manga.MangaNormalizedRect
 import com.mrl.pixiv.common.data.manga.MangaTranslatedBlock
@@ -103,5 +104,25 @@ class MangaTranslationOverlayTest {
         assertEquals(1, findTappedMangaBlockId(listOf(outer, inner), displayRect, Offset(180f, 160f)))
         // 画布外部点击返回 null。
         assertNull(findTappedMangaBlockId(listOf(outer, inner), displayRect, Offset(10f, 10f)))
+    }
+
+    @Test
+    fun buildBoldPlaceholderAnnotatedStringHighlightsExactTargetSpan() {
+        val sentinel = "\uE000"
+        val path = "设置 > 浏览 > 预览图片质量"
+        val annotated = buildBoldPlaceholderAnnotatedString(
+            templateWithSentinel = "关闭时：详情页按 $sentinel 所选画质翻译",
+            sentinel = sentinel,
+            boldText = path,
+        )
+        assertEquals("关闭时：详情页按 $path 所选画质翻译", annotated.text)
+        val styleRange = annotated.spanStyles.single()
+        assertEquals(FontWeight.SemiBold, styleRange.item.fontWeight)
+        assertEquals(path, annotated.text.substring(styleRange.start, styleRange.end))
+
+        // 占位符缺失时保持原文且不附加多余样式。
+        val fallback = buildBoldPlaceholderAnnotatedString("纯文本", sentinel, path)
+        assertEquals("纯文本", fallback.text)
+        assertTrue(fallback.spanStyles.isEmpty())
     }
 }

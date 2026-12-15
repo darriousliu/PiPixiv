@@ -39,4 +39,8 @@
         <item quantity="many">%1$d страниц</item>
         <item quantity="other">%1$d страницы</item>
     </plurals>
+    <string name="manga_detail_use_original_title">Переводить оригинал на странице работы</string>
+    <string name="manga_detail_use_original_desc_on">Включено: на странице работы перевод всегда выполняется по оригинальному изображению для более точного распознавания текста, но расход трафика может вырасти</string>
+    <string name="manga_detail_use_original_desc_off">Выключено: на странице работы используется качество, выбранное в разделе %1$s</string>
+    <string name="manga_detail_preview_quality_entry_desc">Открыть настройки просмотра для смены качества</string>
 </resources>

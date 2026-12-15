@@ -114,6 +114,8 @@ data class MangaTranslationSettings(
     val preferredMode: MangaTranslationMode = MangaTranslationMode.OCR_ONLINE_TEXT,
     /** 在线 VLM 模式下，若本地检测器就绪则自动叠加 Set-of-Mark（SoM）编号锚框提升气泡定位精度。 */
     val useLocalSomAnchors: Boolean = true,
+    /** 图片详情页触发翻译时是否使用原图；关闭时按「设置 > 浏览 > 预览图片质量」所选画质取图。 */
+    val detailUseOriginalImage: Boolean = true,
 ) {
     /** 本地识别不可用时只提示选择，绝不擅自切换为发送图片。 */
     fun availableMode(isLocalOcrAvailable: Boolean): MangaTranslationMode? =
