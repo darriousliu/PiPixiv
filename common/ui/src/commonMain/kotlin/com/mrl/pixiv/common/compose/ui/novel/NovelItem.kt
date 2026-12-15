@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -214,6 +215,7 @@ fun NovelCard(
                     if (onViewMoreClick != null) {
                         TextButton(
                             onClick = onViewMoreClick,
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 8.dp),
                         ) {
                             Text(
@@ -429,6 +431,7 @@ fun NovelBookmarkAction(
 fun NovelMarkerAction(pageLabel: String, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 8.dp),
     ) {

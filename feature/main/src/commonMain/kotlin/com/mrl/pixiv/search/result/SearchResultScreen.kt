@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -1045,7 +1046,9 @@ internal fun PopularPreviewNotice(
         )
         TextButton(
             onClick = onSwitchToLatest,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.align(Alignment.End),
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
         ) {
             Text(text = stringResource(RStrings.switch_to_latest))
         }

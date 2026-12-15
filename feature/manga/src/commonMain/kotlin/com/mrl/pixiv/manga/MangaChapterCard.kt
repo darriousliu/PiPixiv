@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -143,7 +144,11 @@ internal fun MangaChapterCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!blocked) {
-                    IconButton(onClick = onBookmarkClick, onLongClick = onBookmarkLongClick) {
+                    IconButton(
+                        onClick = onBookmarkClick,
+                        shapes = IconButtonDefaults.shapes(),
+                        onLongClick = onBookmarkLongClick,
+                    ) {
                         BookmarkIcon(
                             isBookmarked = bookmarked,
                             isPrivate = privateBookmark,

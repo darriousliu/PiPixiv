@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.unfilled.Cloud
 import androidx.compose.material.icons.rounded.unfilled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -137,10 +138,16 @@ fun CloudMuteScreen(
                         removeTag?.let(viewModel::removeTag)
                         dismiss()
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) { Text(stringResource(RStrings.confirm)) }
             },
             dismissButton = {
-                TextButton(onClick = dismiss) { Text(stringResource(RStrings.cancel)) }
+                TextButton(
+                    onClick = dismiss,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text(stringResource(RStrings.cancel)) }
             },
         )
     }
@@ -307,8 +314,11 @@ private fun CloudMuteContent(
                 item(key = "import") {
                     FilledTonalButton(
                         onClick = onImport,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
                         enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                     ) {
                         Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))

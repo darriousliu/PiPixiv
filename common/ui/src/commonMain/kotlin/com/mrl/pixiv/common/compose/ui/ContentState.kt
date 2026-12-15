@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -211,7 +212,11 @@ fun ContentErrorState(
                 if (action != null) {
                     action()
                 } else {
-                    TextButton(onClick = onRetry) { Text(stringResource(RStrings.retry)) }
+                    TextButton(
+                        onClick = onRetry,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    ) { Text(stringResource(RStrings.retry)) }
                 }
             }
         }
@@ -232,9 +237,19 @@ fun ContentErrorState(
             if (action != null) {
                 action()
             } else {
-                FilledTonalButton(onClick = onRetry) {
-                    Icon(Icons.Rounded.Refresh, null, Modifier.size(18.dp))
-                    Text(stringResource(RStrings.retry), Modifier.padding(start = 8.dp))
+                FilledTonalButton(
+                    onClick = onRetry,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(RStrings.retry),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
             }
         }

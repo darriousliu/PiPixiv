@@ -204,14 +204,20 @@ private fun NovelReadLaterItem(
         onClick = onOpen,
         trailingActions = {
             if (item.state == NovelReadLaterState.FAILED) {
-                IconButton(onClick = onRetry) {
+                IconButton(
+                    onClick = onRetry,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(RStrings.retry),
                     )
                 }
             }
-            IconButton(onClick = onDelete) {
+            IconButton(
+                onClick = onDelete,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
                     contentDescription = stringResource(RStrings.delete),

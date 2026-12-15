@@ -30,8 +30,8 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.HistoryToggleOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -536,9 +536,9 @@ private fun DisabledHistoryShortcut(
             description = stringResource(RStrings.history_disabled_empty_desc),
             icon = Icons.Rounded.HistoryToggleOff,
             action = {
-                Button(
+                FilledTonalButton(
                     onClick = onOpenHistorySettings,
-                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(RStrings.enable_history_now))
                 }

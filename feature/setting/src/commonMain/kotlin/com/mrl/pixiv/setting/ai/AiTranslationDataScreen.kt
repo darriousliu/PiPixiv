@@ -817,6 +817,7 @@ private fun AiTranslationDataConfirmDialog(
             if (isDestructive) {
                 Button(
                     onClick = onConfirm,
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -825,13 +826,21 @@ private fun AiTranslationDataConfirmDialog(
                     Text(confirmLabel)
                 }
             } else {
-                TextButton(onClick = onConfirm) {
+                TextButton(
+                    onClick = onConfirm,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(confirmLabel)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(RStrings.cancel))
             }
         },

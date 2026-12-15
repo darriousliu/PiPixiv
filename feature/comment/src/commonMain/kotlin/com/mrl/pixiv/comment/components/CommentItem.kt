@@ -262,16 +262,28 @@ internal fun CommentItemContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (isOwnComment) {
-                        TextButton(onClick = throttleClick { showDeleteConfirm = true }) {
+                        TextButton(
+                            onClick = throttleClick { showDeleteConfirm = true },
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        ) {
                             Text(stringResource(RStrings.delete))
                         }
                     }
                     if (!isBlockScreen) {
-                        TextButton(onClick = throttleClick(onClick = onReplyComment)) {
+                        TextButton(
+                            onClick = throttleClick(onClick = onReplyComment),
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        ) {
                             Text(stringResource(RStrings.reply))
                         }
                         if (comment.hasReplies && onViewReplies != null) {
-                            TextButton(onClick = throttleClick(onClick = onViewReplies)) {
+                            TextButton(
+                                onClick = throttleClick(onClick = onViewReplies),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            ) {
                                 Text(stringResource(RStrings.view_replies))
                             }
                         }
@@ -289,14 +301,18 @@ internal fun CommentItemContent(
                     onClick = {
                         onDeleteComment()
                         showDeleteConfirm = false
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showDeleteConfirm = false }
+                    onClick = { showDeleteConfirm = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.cancel))
                 }

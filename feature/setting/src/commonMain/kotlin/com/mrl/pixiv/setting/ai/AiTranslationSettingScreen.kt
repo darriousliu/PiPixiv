@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -810,26 +811,34 @@ internal fun AiTranslationSettingContent(
                 Text(stringResource(RStrings.ai_provider_change_message, nextProvider.toDisplayName()))
             },
             confirmButton = {
-                TextButton(onClick = {
-                    save(
-                        currentConfig.copy(
-                            provider = nextProvider,
-                            endpoint = AiTranslationConfig.defaultEndpoint(nextProvider),
-                            apiKey = "",
-                            model = AiTranslationConfig.defaultModel(nextProvider).modelId,
-                            responseApi = false,
-                            extraBody = "",
-                            endpointPresetId = AiServicePresets.defaultOnlinePresetId(nextProvider),
-                            allowEmptyApiKey = false,
+                TextButton(
+                    onClick = {
+                        save(
+                            currentConfig.copy(
+                                provider = nextProvider,
+                                endpoint = AiTranslationConfig.defaultEndpoint(nextProvider),
+                                apiKey = "",
+                                model = AiTranslationConfig.defaultModel(nextProvider).modelId,
+                                responseApi = false,
+                                extraBody = "",
+                                endpointPresetId = AiServicePresets.defaultOnlinePresetId(nextProvider),
+                                allowEmptyApiKey = false,
+                            )
                         )
-                    )
-                    dismiss()
-                }) {
+                        dismiss()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = dismiss) { Text(stringResource(RStrings.cancel)) }
+                TextButton(
+                    onClick = dismiss,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text(stringResource(RStrings.cancel)) }
             },
         )
     }
@@ -997,6 +1006,8 @@ private fun AiModelEditor(
                         }
                     }
                 },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 if (isRefreshing) {
                     LoadingIndicator(modifier = Modifier.size(16.dp))

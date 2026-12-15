@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.PersonOff
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -1251,6 +1252,7 @@ private fun PictureBlockedContent(
         button = {
             Button(
                 onClick = if (isIllustBlocked) onRemoveBlockIllust else onRemoveBlockUser,
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(
                     text = stringResource(if (isIllustBlocked) RStrings.show_illust else RStrings.cancel_user_blocked),

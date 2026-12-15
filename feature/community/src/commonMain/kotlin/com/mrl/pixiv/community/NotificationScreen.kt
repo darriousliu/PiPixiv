@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.unfilled.Notifications
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -146,7 +147,11 @@ fun NotificationScreen(
                                 stringResource(RStrings.community_unread_failed),
                                 Modifier.weight(1f)
                             )
-                            TextButton(onClick = viewModel::refreshUnread) {
+                            TextButton(
+                                onClick = viewModel::refreshUnread,
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            ) {
                                 Text(
                                     stringResource(
                                         RStrings.retry
@@ -328,7 +333,9 @@ private fun NotificationRow(
             notification.viewMore?.let { more ->
                 TextButton(
                     onClick = { onViewMore(notification.id, more.title.takeIf(String::isNotBlank)) },
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.padding(start = 68.dp, bottom = 8.dp),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(
                         more.title.ifBlank { stringResource(RStrings.view_more) },

@@ -15,14 +15,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -104,7 +107,11 @@ internal fun NovelStoryBibleSheet(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (hasContent) {
-                        TextButton(onClick = { showClearConfirm = true }) {
+                        TextButton(
+                            onClick = { showClearConfirm = true },
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        ) {
                             Text(text = stringResource(RStrings.novel_story_bible_clear))
                         }
                     }
@@ -115,6 +122,7 @@ internal fun NovelStoryBibleSheet(
                             editingCategory = ""
                             showAddDialog = true
                         },
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
@@ -188,7 +196,10 @@ internal fun NovelStoryBibleSheet(
                                 { Text(text = category) }
                             },
                             trailingContent = {
-                                IconButton(onClick = { onDeleteTerm(term.source) }) {
+                                IconButton(
+                                    onClick = { onDeleteTerm(term.source) },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Delete,
                                         contentDescription = stringResource(RStrings.delete),
@@ -214,6 +225,7 @@ internal fun NovelStoryBibleSheet(
                         onValueChange = { editingSource = it },
                         label = { Text(stringResource(RStrings.novel_story_bible_source_term)) },
                         singleLine = true,
+                        shape = OutlinedTextFieldDefaults.roundedShape,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
@@ -221,6 +233,7 @@ internal fun NovelStoryBibleSheet(
                         onValueChange = { editingTarget = it },
                         label = { Text(stringResource(RStrings.novel_story_bible_target_term)) },
                         singleLine = true,
+                        shape = OutlinedTextFieldDefaults.roundedShape,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
@@ -228,12 +241,17 @@ internal fun NovelStoryBibleSheet(
                         onValueChange = { editingCategory = it },
                         label = { Text(stringResource(RStrings.novel_story_bible_category)) },
                         singleLine = true,
+                        shape = OutlinedTextFieldDefaults.roundedShape,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) {
+                TextButton(
+                    onClick = { showAddDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             },
@@ -244,6 +262,8 @@ internal fun NovelStoryBibleSheet(
                         onUpsertTerm(editingSource, editingTarget, editingCategory)
                         showAddDialog = false
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.save))
                 }
@@ -257,7 +277,11 @@ internal fun NovelStoryBibleSheet(
             title = { Text(text = stringResource(RStrings.novel_story_bible_clear)) },
             text = { Text(text = stringResource(RStrings.novel_story_bible_clear_confirm)) },
             dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
+                TextButton(
+                    onClick = { showClearConfirm = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             },
@@ -267,6 +291,8 @@ internal fun NovelStoryBibleSheet(
                         showClearConfirm = false
                         onClearAll()
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.confirm))
                 }

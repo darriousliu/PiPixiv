@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -286,13 +287,21 @@ internal fun AppLogContent(
             title = { Text(stringResource(RStrings.app_logs_clear)) },
             text = { Text(stringResource(RStrings.app_logs_clear_confirmation)) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmClear = false
-                    onClear()
-                }) { Text(stringResource(RStrings.clear)) }
+                TextButton(
+                    onClick = {
+                        confirmClear = false
+                        onClear()
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text(stringResource(RStrings.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text(stringResource(RStrings.cancel)) }
+                TextButton(
+                    onClick = { confirmClear = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text(stringResource(RStrings.cancel)) }
             },
         )
     }

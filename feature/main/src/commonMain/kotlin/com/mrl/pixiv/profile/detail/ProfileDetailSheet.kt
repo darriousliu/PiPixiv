@@ -304,6 +304,7 @@ private fun ProfileExpandToggle(
 ) {
     TextButton(
         onClick = onToggle,
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
     ) {

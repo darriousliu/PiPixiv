@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.unfilled.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -695,7 +696,8 @@ private fun NovelReaderScaffoldContent(
                             },
                             button = {
                                 Button(
-                                    onClick = viewModel::removeBlockNovel
+                                    onClick = viewModel::removeBlockNovel,
+                                    shapes = ButtonDefaults.shapes(),
                                 ) {
                                     Text(text = stringResource(RStrings.show_novel))
                                 }
@@ -934,7 +936,8 @@ private fun NovelReaderScaffoldContent(
                                             chromeController.onInteraction()
                                             viewModel.dispatch(NovelIntent.ToggleBookmark)
                                         },
-                                        onLongClick = { showBookmarkBottomSheet = true }
+                                        shapes = IconButtonDefaults.shapes(),
+                                        onLongClick = { showBookmarkBottomSheet = true },
                                     ) {
                                         val isBookmark = state.novel.isBookmark
                                         BookmarkIcon(

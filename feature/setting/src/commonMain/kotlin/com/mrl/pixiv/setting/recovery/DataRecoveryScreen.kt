@@ -16,10 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
@@ -204,7 +205,7 @@ internal fun DataRecoveryContent(
                         onBack = onBack,
                     )
                     if (state.isBusy && state.activeItem == null && state.items.isNotEmpty()) {
-                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
                 }
             },
@@ -281,7 +282,12 @@ private fun RecoveryTopBar(
     }
     val actions: @Composable RowScope.() -> Unit = {
         if (afterLogin) {
-            TextButton(onClick = onBack, enabled = enabled) {
+            TextButton(
+                onClick = onBack,
+                shapes = ButtonDefaults.shapes(),
+                enabled = enabled,
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(if (hasPending) RStrings.recovery_skip else RStrings.recovery_finish))
             }
         }
@@ -299,7 +305,13 @@ private fun RecoveryItemRow(
     onRetry: () -> Unit,
 ) {
     val retry: @Composable (Modifier) -> Unit = { modifier ->
-        TextButton(onClick = onRetry, modifier = modifier, enabled = canRetry) {
+        TextButton(
+            onClick = onRetry,
+            shapes = ButtonDefaults.shapes(),
+            modifier = modifier,
+            enabled = canRetry,
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
+        ) {
             Text(stringResource(RStrings.retry))
         }
     }
@@ -320,7 +332,7 @@ private fun RecoveryItemRow(
                 if (!status.isResolved) retry(Modifier)
             }
         }
-        if (isRunning) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (isRunning) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -383,19 +395,31 @@ internal fun RecoveryActions(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onExport,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) {
             Text(stringResource(RStrings.recovery_export), textAlign = TextAlign.Center)
         }
         if (canImport) {
-            OutlinedButton(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onImport,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = enabled,
+            ) {
                 Text(stringResource(RStrings.recovery_import), textAlign = TextAlign.Center)
             }
         }
         if (canAbandon) {
             TextButton(
                 onClick = onAbandon,
-                enabled = enabled,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.align(Alignment.CenterHorizontally),
+                enabled = enabled,
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(RStrings.recovery_abandon), textAlign = TextAlign.Center)
             }
@@ -437,8 +461,20 @@ private fun RecoveryConfirmation(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
         text = { Text(description) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(confirmLabel)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(RStrings.cancel)) } },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(confirmLabel)) }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.cancel)) }
+        },
     )
 }
 
@@ -455,14 +491,25 @@ private fun ImportItemDialog(userId: Long, onSelect: (MigrationItem) -> Unit, on
                 Text(stringResource(RStrings.recovery_import_description, userId))
                 for (item in MigrationItem.entries) {
                     if (item != MigrationItem.Session) {
-                        TextButton(onClick = { onSelect(item) }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(
+                            onClick = { onSelect(item) },
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        ) {
                             Text(stringResource(item.title))
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(RStrings.cancel)) } },
+        confirmButton = {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.cancel)) }
+        },
     )
 }
 

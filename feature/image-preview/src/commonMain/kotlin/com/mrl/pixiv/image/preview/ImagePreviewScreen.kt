@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -211,7 +212,7 @@ private fun PlainImagePreviewContent(
                     onError = { loadState = ImageLoadState.Failed },
                 )
                 when (loadState) {
-                    ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
                     ImageLoadState.Failed -> Icon(
                         imageVector = Icons.Rounded.ErrorOutline,
                         contentDescription = null,
@@ -1042,7 +1043,7 @@ private fun MangaPreviewPageItem(
         }
 
         when (loadState) {
-            ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             ImageLoadState.Failed -> Icon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,

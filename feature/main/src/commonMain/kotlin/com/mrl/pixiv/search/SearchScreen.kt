@@ -33,10 +33,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -61,7 +61,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.Dp
@@ -509,26 +508,35 @@ private fun PixivLinkSelectionDialog(
                 modifier = Modifier
                     .heightIn(max = 400.dp)
                     .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                links.forEach { link ->
+                links.forEachIndexed { index, link ->
                     val type = when (link) {
                         is PixivLinkTarget.Illust -> stringResource(RStrings.illust)
                         is PixivLinkTarget.Novel -> stringResource(RStrings.novel)
                         is PixivLinkTarget.User -> stringResource(RStrings.users)
                     }
-                    ListItem(
+                    SegmentedListItem(
                         onClick = rememberThrottleClick {
                             onSelect(link)
                         },
-                        shapes = ListItemDefaults.shapes(shape = RectangleShape),
-                        content = { Text(text = "$type #${link.id}") },
+                        shapes = ListItemDefaults.segmentedShapes(index, links.size),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        ),
                         supportingContent = { Text(text = link.url) },
-                    )
+                    ) {
+                        Text(text = "$type #${link.id}")
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(text = stringResource(RStrings.cancel))
             }
         },

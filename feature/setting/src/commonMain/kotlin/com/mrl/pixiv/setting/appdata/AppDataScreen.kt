@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -127,14 +128,18 @@ fun AppDataScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, true) }
+                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, true) },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, false) }
+                    onClick = { viewModel.onHistoryImportConfirm(request.requestId, false) },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(stringResource(RStrings.cancel))
                 }

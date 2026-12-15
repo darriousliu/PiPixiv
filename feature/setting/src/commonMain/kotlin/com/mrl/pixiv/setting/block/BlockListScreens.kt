@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -30,6 +31,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SnackbarHost
@@ -169,7 +171,10 @@ internal fun BlockTagPage(
             if (it.isRegex) stringResource(RStrings.block_tag_as_regex) else null
         },
         emptyAction = {
-            FilledTonalButton(onClick = { showAddDialog = true }) {
+            FilledTonalButton(
+                onClick = { showAddDialog = true },
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(stringResource(RStrings.block_add_tag))
             }
         },
@@ -214,6 +219,7 @@ internal fun AddBlockTagDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     isError = !regexValid,
+                    shape = OutlinedTextFieldDefaults.roundedShape,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = isRegex, onCheckedChange = { isRegex = it })
@@ -224,13 +230,19 @@ internal fun AddBlockTagDialog(
         confirmButton = {
             TextButton(
                 onClick = { onAdd(normalizedTag, isRegex) },
+                shapes = ButtonDefaults.shapes(),
                 enabled = normalizedTag.isNotEmpty() && regexValid,
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(RStrings.confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(RStrings.cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.cancel)) }
         },
     )
 }
