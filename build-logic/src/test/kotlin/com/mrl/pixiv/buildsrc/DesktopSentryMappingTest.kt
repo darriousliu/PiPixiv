@@ -21,7 +21,12 @@ class DesktopSentryMappingTest {
     val temporary = TemporaryFolder()
 
     private val fixture: ByteArray
-        get() = javaClass.getResourceAsStream("/desktop-sentry/mapping.txt")!!.use { it.readBytes() }
+        get() = javaClass.getResourceAsStream("/desktop-sentry/mapping.txt")!!
+            // 归一化换行符，避免 Windows 在 core.autocrlf=true 下检出 CRLF 改变映射文件字节与 UUID。
+            .use { it.readBytes() }
+            .toString(Charsets.UTF_8)
+            .replace("\r\n", "\n")
+            .toByteArray(Charsets.UTF_8)
 
     @Test
     fun `mapping UUID matches sentry-cli and depends on exact content rather than path`() {
