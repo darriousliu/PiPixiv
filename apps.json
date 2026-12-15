@@ -21,11 +21,11 @@
       "tintColor": "#1689DD",
       "category": "entertainment",
       "beta": false,
-      "version": "2.9.0",
-      "versionDate": "2026-12-14T07:27:07Z",
-      "versionDescription": "✨ 新功能\n\n• 💬 AI 漫画翻译。 支持本地 OCR + 在线翻译与在线识图两种模式，提供气泡叠加层、译文列表、长条漫切片、整部批量翻译与译图导出，并支持在设置中管理本地识别模型。\n• 📖 轻小说阅读器重构。 宽屏改为独占全屏，新增 5 套护眼主题、浮动工具栏、更多排版选项、双视图目录、下一话预载、翻译术语表及独立阅读设置页。\n• 🔌 AI 服务预设与局域网发现。 重构服务预设弹层，支持扫描局域网模型网关与本地服务空 API Key 选项。\n• 📊 翻译数据与 AI 用量统计。 新增本地译文缓存管理与本机 Token / 模型用量统计。\n• 🌐 ECH 优化与中国大陆默认启用。 中国大陆全新安装默认启用 ECH，账号登录与默认图片源纳入 ECH 连接。\n• 🔍 桌面端整体界面缩放。 支持 75%–200% 缩放调节与 Ctrl / Cmd + + / - / 0 快捷键。 #183\n• 📲 iOS 侧载软件源。 新增 SideStore / LiveContainer / AltStore 自动更新软件源及官网一键添加入口。\n\n🐛 问题修复与体验优化\n\n• 优化宽屏自适应双栏架构，修复双栏返回停顿与拖拽分隔条重绘问题。\n• 改进 AI 翻译拒答识别与错误态清理，小说拒答支持换模型重译，切换服务自动隔离旧密钥。\n• 精简设置项命名并统一危险操作样式；Token / Cookie 输入框改用安全密码样式。\n• 修复 Android 登录退场 WebView 崩溃，改进 Windows / Linux WebView 运行时检测与桌面端启动错误提示。\n• 修复搜索结果页滚动崩溃，离开搜索页前自动清除焦点并收起键盘。\n• 修复 Linux AppImage 兼容性与元数据校验，最低系统要求降至 Ubuntu 22.04 / Debian 12。\n\n🔧 依赖与构建\n\n• 升级 Gradle 9.9.4、Coil 3.7.0、Nucleus 3.0.6（迁移至 Nucleus WebView）、Firebase BOM 35.3.0 等依赖，接入精简 ONNX Runtime。\n• Android 收敛为 arm64-v8a，启用原生库压缩与 13 语言裁剪；调试版增加 .debug 后缀。\n• Linux 构建基线调整为 Ubuntu 22.04，AppImage 命名为 PiPixiv-v2.9.0-x86_64.AppImage。\n\n────────\n\n✨ New Features\n\n• 💬 AI manga translation. Supports local OCR + online translation and online image translation, with bubble overlay, text list, long-strip slicing, batch translation, PNG export, and on-device model management.\n• 📖 Redesigned novel reader. Exclusive full-screen mode on wide screens, 5 reading themes, floating toolbar, expanded typography options, dual chapter/series TOC, next-chapter preloading, translation glossary, and dedicated reader settings.\n• 🔌 AI service presets & LAN discovery. Redesigned presets sheet with LAN gateway scanning and an empty API key option for local services.\n• 📊 Translation data & AI usage stats. Local translation cache management and on-device token/model usage statistics.\n• 🌐 ECH updates & Mainland China default. Fresh installs in Mainland China default to ECH; account sign-in and default image hosts now connect over ECH.\n• 🔍 Desktop interface scaling. 75%–200% UI scaling with Ctrl / Cmd + + / - / 0 shortcuts. #183\n• 📲 iOS sideload source. Official auto-updating source for SideStore, LiveContainer, and AltStore, plus one-tap SideStore setup on the website.\n\n🐛 Bug Fixes & Improvements\n\n• Refined wide-screen split-pane navigation to fix back-navigation freezes and divider-drag redraws.\n• Improved AI refusal detection and stale error cleanup, added model switching on novel refusal, and isolated API keys per service.\n• Streamlined settings labels and destructive action styling; switched Token and Cookie inputs to secure password fields.\n• Fixed an Android WebView teardown crash on sign-in exit, improved Windows/Linux WebView checks, and added desktop startup error dialogs.\n• Fixed a search grid scroll crash, and cleared focus and keyboard before leaving Search.\n• Fixed Linux AppImage compatibility and metadata checks, lowering the minimum requirement to Ubuntu 22.04 / Debian 12.\n\n🔧 Dependencies & Build\n\n• Upgraded Gradle 9.9.4, Coil 3.7.0, Nucleus 3.0.6 (Nucleus WebView), Firebase BOM 35.3.0, and integrated trimmed ONNX Runtime.\n• Narrowed Android builds to arm64-v8a with compressed native libs and 13-locale filtering; added a .debug suffix for debug builds.\n• Lowered the Linux build baseline to Ubuntu 22.04 and named the AppImage PiPixiv-v2.9.0-x86_64.AppImage.",
-      "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.0/PiPixiv-v2.9.0-ios.ipa",
-      "size": 24165195,
+      "version": "2.9.1",
+      "versionDate": "2026-12-15T02:51:51Z",
+      "versionDescription": "🐛 问题修复与体验优化\n\n• 修复桌面端进入作品详情页时可能崩溃的问题。\n• 修复批量下载及动图保存时可能触发内存溢出（OOM）崩溃循环与取消残留问题。\n• 优化 iOS 26+ 漫画竖排识别与本地 OCR 状态判断，iOS 18 及以下改用双专用识别模型；统一漫画翻译模式命名为「文字翻译 / 识图翻译」。\n• 移除图片预览页滑动关闭手势，避免浏览缩放时误触退出。\n\n────────\n\n🐛 Bug Fixes & Improvements\n\n• Fixed a crash when opening artwork details on desktop.\n• Fixed batch download and Ugoira saving OOM crash loops and incomplete files after cancellation.\n• Improved vertical manga text recognition on iOS 26+ and local OCR status detection, switched iOS 18 and earlier to dedicated Core ML models, and renamed manga translation modes to Text / Image translation.\n• Removed swipe-to-dismiss on image preview to prevent accidental exits while panning or zooming.",
+      "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.1/PiPixiv-v2.9.1-ios.ipa",
+      "size": 24234251,
       "screenshotURLs": [
         "https://raw.githubusercontent.com/darriousliu/PiPixiv/master/web/assets/screenshots/en/ranking.jpg",
         "https://raw.githubusercontent.com/darriousliu/PiPixiv/master/web/assets/screenshots/en/detail.jpg",
@@ -71,6 +71,16 @@
         }
       },
       "versions": [
+        {
+          "version": "2.9.1",
+          "buildVersion": "20901",
+          "date": "2026-12-15T02:51:51Z",
+          "localizedDescription": "🐛 问题修复与体验优化\n\n• 修复桌面端进入作品详情页时可能崩溃的问题。\n• 修复批量下载及动图保存时可能触发内存溢出（OOM）崩溃循环与取消残留问题。\n• 优化 iOS 26+ 漫画竖排识别与本地 OCR 状态判断，iOS 18 及以下改用双专用识别模型；统一漫画翻译模式命名为「文字翻译 / 识图翻译」。\n• 移除图片预览页滑动关闭手势，避免浏览缩放时误触退出。\n\n────────\n\n🐛 Bug Fixes & Improvements\n\n• Fixed a crash when opening artwork details on desktop.\n• Fixed batch download and Ugoira saving OOM crash loops and incomplete files after cancellation.\n• Improved vertical manga text recognition on iOS 26+ and local OCR status detection, switched iOS 18 and earlier to dedicated Core ML models, and renamed manga translation modes to Text / Image translation.\n• Removed swipe-to-dismiss on image preview to prevent accidental exits while panning or zooming.",
+          "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.1/PiPixiv-v2.9.1-ios.ipa",
+          "size": 24234251,
+          "minOSVersion": "18.0",
+          "sha256": "e90bf42c844372c33b3e3e5a01dd465eef771cf7220ca3bb3662961edf35e625"
+        },
         {
           "version": "2.9.0",
           "buildVersion": "20900",
