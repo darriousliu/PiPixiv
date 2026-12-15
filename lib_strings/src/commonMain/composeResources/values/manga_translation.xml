@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">原文：%1$s</string>
     <string name="manga_view_mode_section_title">显示方式</string>
     <string name="manga_overlay_unavailable_hint">本页不支持叠加显示，请查看译文列表</string>
-    <string name="manga_select_mode_hint">请选择在线识图，或前往 AI 翻译设置安装本地识别模型</string>
+    <string name="manga_select_mode_hint">请选择识图翻译，或前往 AI 翻译设置安装本地识别模型</string>
     <string name="manga_prefetch_count_decrease">减少预译页数</string>
     <string name="manga_prefetch_count_increase">增加预译页数</string>
     <string name="manga_prefetch_count_title">预译页数</string>

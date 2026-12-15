@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">Original: %1$s</string>
     <string name="manga_view_mode_section_title">Anzeigemodus</string>
     <string name="manga_overlay_unavailable_hint">Überlagerung ist für diese Seite nicht verfügbar; nutze stattdessen die Textliste</string>
-    <string name="manga_select_mode_hint">Wähle Online-Bildübersetzung (VLM) oder installiere lokale OCR-Modelle in den KI-Übersetzungseinstellungen</string>
+    <string name="manga_select_mode_hint">Wähle Bildübersetzung oder installiere lokale Erkennungsmodelle in den KI-Übersetzungseinstellungen</string>
     <string name="manga_prefetch_count_decrease">Vorabseiten verringern</string>
     <string name="manga_prefetch_count_increase">Vorabseiten erhöhen</string>
     <string name="manga_prefetch_count_title">Vorabseiten</string>

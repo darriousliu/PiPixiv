@@ -53,9 +53,24 @@
 - **依赖外部配置的失败/拦截态须随配置恢复失效**：与设置项、模型或本地能力相关的失败态或错误横幅（如 `aiTranslationConfig`、本地 OCR 就绪态、图片修订），须记录对应配置指纹/修订并在配置变化或页面预加载时清理已失效状态，避免用户去设置修复后返回仍停留在旧错误态或重复跳设置。
 - **多页预组合容器内的弹窗与事件须校验激活态**：在 `HorizontalPager` 等会预组合相邻页的场景（如 `PictureScreen`）中，响应事件流或弹出对话框前须校验 `isActivePage()` 与当前页匹配，防止非激活缓存页误触发提示或弹窗。
 
+## 后台任务、并发与文件落盘规范
+
+- **执行入口显式限流并隔离重资源阶段**：WorkManager 不限制 `CoroutineWorker` 并发度，批量下载、转码/编解码等重内存或重 I/O 后台任务必须在执行体入口（标记 `RUNNING` 与发起网络/磁盘操作前）通过 `Semaphore` 限流并对重计算阶段单独串行隔离，防止冷启动恢复或积压队列触发 OOM 崩溃循环；长生命周期协程作用域须使用 `SupervisorJob()`。
+- **大文件流式落盘与临时文件原子提交**：网络下载与转码输出严禁整包读入堆内存（如 `readRawBytes()`）或直接写入用户最终目录；须流式写入带任务标识的临时文件、用 `.use {}` 确定性关闭底层流，在完成且确认未取消后再原子移入目标路径，并在 `finally` 中清理临时文件。
+- **高频回调必须双条件节流且禁止整行写库**：下载进度等按网络分片触发的回调须按最小时间间隔与最小步长节流（保持单调递增并放行首次有效进度与 `1.0f` 完成态），仅更新必要字段并节流日志，防止 Room 事务与 `TriggerBasedInvalidationTracker` 失效风暴。
+- **规范协程取消并按代际（attempt token）防旧任务污染**：显式捕获 `CancellationException`（挂起清理放入 `withContext(NonCancellable)` 后必须重抛），并在 `catch (e: Exception)` 入口先执行 `coroutineContext.ensureActive()` 避免取消引发的 `IOException` 被误标失败；同键重入队须按单调递增代际（如 `createTime`）取消并 `join` 旧任务后再申请并发许可，禁止 `putIfAbsent` 静默丢弃；启动、进度、失败、成功与取消写库均须携带代际条件并校验影响行数；同步编解码/拷贝循环须插入 `ensureActive()` 检查点。
+
+## 桌面端发布与 build-logic 规范
+
+- **保持桌面端 ProGuard 字节码校验顺序**：桌面端 `configureDesktopProguardBytecodeVerification` 必须挂载在 `configureDesktopSentryMapping` 及任何 JAR 签名之前，确保先完成全量 `-Xverify:all` 校验与栈图帧修复，再注入映射元数据或签名。
+- **构建子进程必须使用项目 Toolchain，严禁混用 Daemon JDK**：`build-logic` 中 fork `java` 子进程或解析 Multi-Release JAR / 字节码时，必须通过 `JavaToolchainService` 获取目标 `JavaLauncher` 并将目标主版本贯通到索引、ASM 层级解析、任务 `inputs` 与版本断言，禁止依赖 Gradle Daemon 的 `java.home` / `Runtime.version()`；独立子进程入口须保持 Java/Kotlin 17 基线目标，任务 `doLast` 须使用独立可序列化 `Action<Task>` 以兼容 Configuration Cache。
+- **构建门禁严禁静默吞掉版本或格式错误**：字节码校验等门禁对 `VerifyError`、`ClassFormatError` 及 `UnsupportedClassVersionError` 一律阻断构建且不改写产物，仅按规范跳过合法项（如高于目标版本的 Multi-Release 条目）。
+- **防范跨平台文件锁与文本夹具换行符差异**：原位替换 JAR/文件前须确保所有句柄已关闭或独立子进程已退出（避免 Windows 文件锁）再原子移动；按精确字节/哈希断言的文本测试夹具须在 `.gitattributes` 固定 `text eol=lf` 并在测试读取时归一化换行符，防止 Windows `core.autocrlf=true` 误报失败。
+
 ## Compose UI 规范
 
 - 设计与主题遵循 [DESIGN.md](DESIGN.md) 与 [docs/design-language/design.md](docs/design-language/design.md)（Material 3 Expressive 主题、配色角色、排版、间距与圆角），新组件先对照调试包「关于 → 组件样张」页（`feature/setting/.../gallery/ComponentGalleryScreen.kt`）。
+- **控制单体 Composable 规模并按职责拆分**：全项目各端的 Composable 页面与组件在状态、分支或布局膨胀时须及时拆分为状态控制器、弹窗/Sheet 宿主、操作栏与子布局，保持重组边界清晰和代码可维护性，并避免巨型函数堆积过多局部槽位触发 ProGuard/R8 或字节码校验边界缺陷（如非法 `StackMapTable`）。
 - 分页页面复用 `ContentPullToRefreshBox`、`PagingContentState` 和 `PagingAppendState`：
   - 首载或零数据重试使用页面状态，有内容时刷新使用下拉指示器，追加分页使用底部状态；
   - 传入真实 `isRefreshing`，仅控制指示器可见性，避免破坏加载中禁止重复刷新的行为；
@@ -69,6 +84,7 @@
 - 新增或调整测试时，不添加过多防御性测试，只保留与本次改动直接相关的关键边界和实际回归测试，例如配置兼容、重要状态切换与恢复、导航层级等。
 - 优先复用现有测试，同一风险保留最小必要覆盖；避免重复断言、无业务差异的逐项穷举、逐个按钮的简单回调验证，以及仅验证框架或序列化库默认行为的测试，不为追求覆盖率扩充用例。
 - 简单样式和低风险布局调整通过 [docs/ui-review-workflow.md](docs/ui-review-workflow.md) 流程验证；交互或业务行为变化须运行受影响的现有测试，并验证本次改动涉及的关键边界。
+- 涉及并发状态机（取消、重试、重入队、文件落盘）或构建期门禁的改动，不能只单测纯辅助工具类或仅测正常路径：须通过最小化 `internal` 注入直接验证策略类的竞态与取消路径，构建门禁须覆盖失败阻断路径与 Gradle TestKit `--configuration-cache` 复用，并确保 `build-logic` 变更通过 Linux 与 Windows CI 的 `:build-logic:test`。
 
 ## 多语言资源同步
 
@@ -82,6 +98,7 @@
 
 ## 专项流程文档（按需阅读）
 
+- **工程稳定性与构建防错细则**：改动后台下载/并发状态机、大文件流式落盘、桌面端 ProGuard/字节码校验、Gradle `build-logic` 或跨平台字节级测试夹具时，须先阅读 [docs/engineering-guardrails.md](docs/engineering-guardrails.md)。
 - **版本发布（Git Flow / GitHub Release）**：执行发版或升级版本号前，必须先阅读并严格执行 [docs/release-workflow.md](docs/release-workflow.md)。
 - **Compose UI 预览与视觉验证**：需要创建临时 Preview、运行离线截图与审核清理时，必须先阅读并遵循 [docs/ui-review-workflow.md](docs/ui-review-workflow.md)。
 - **设计语言与配色规范**：[DESIGN.md](DESIGN.md) 与 [docs/design-language/design.md](docs/design-language/design.md)。

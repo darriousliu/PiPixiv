@@ -1,3 +1,4 @@
+import com.mrl.pixiv.buildsrc.configureDesktopProguardBytecodeVerification
 import com.mrl.pixiv.buildsrc.configureDesktopSentryMapping
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
@@ -267,7 +268,7 @@ nucleus {
         }
 
         buildTypes.release.proguard {
-            version.set("7.9.1")
+            version.set("7.10.0")
         }
 
         jvmArgs("--enable-native-access", "ALL-UNNAMED", "-Djava.net.useSystemProxies=true")
@@ -423,12 +424,17 @@ if (findProperty("debug") != "true") {
                     .get().asFile.mkdirs()
             }
         }
+        val proguardOutputJar = proguardReleaseJars.flatMap { task ->
+            task.destinationDir.file(task.mainJarBaseName)
+        }
+        configureDesktopProguardBytecodeVerification(
+            proguardTask = proguardReleaseJars,
+            outputJar = proguardOutputJar,
+        )
         configureDesktopSentryMapping(
             proguardTask = proguardReleaseJars,
             mappingFile = layout.buildDirectory.file("compose/binaries/main-release/proguard/mapping.txt"),
-            outputJar = proguardReleaseJars.flatMap { task ->
-                task.destinationDir.file(task.mainJarBaseName)
-            },
+            outputJar = proguardOutputJar,
             organization = "pipixiv",
             sentryProject = "pipixiv",
         )

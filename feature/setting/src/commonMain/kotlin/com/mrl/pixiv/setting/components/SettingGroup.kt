@@ -2,6 +2,8 @@ package com.mrl.pixiv.setting.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,19 +121,33 @@ internal fun <T> SettingChoiceGroupRow(
     label: @Composable (T) -> String,
     modifier: Modifier = Modifier,
     description: String? = null,
+    titleBadges: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = settingSegmentShapes().shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(Modifier.padding(bottom = 16.dp)) {
+        Column(modifier = Modifier.padding(bottom = 16.dp)) {
             SegmentedListItem(
                 shapes = ListItemDefaults.segmentedShapes(0, 1),
                 colors = settingSegmentColors(),
                 leadingContent = { Icon(icon, contentDescription = null) },
                 supportingContent = description?.let { { Text(it) } },
-                content = { Text(title) },
+                content = {
+                    if (titleBadges != null) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(text = title)
+                            titleBadges()
+                        }
+                    } else {
+                        Text(text = title)
+                    }
+                },
             )
             SettingConnectedChoices(
                 options = options,

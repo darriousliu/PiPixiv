@@ -32,7 +32,8 @@ npm run typecheck
 
 ```
 app/[locale]/        根布局与首页（每种语言一个静态页面）
-app/apps.json/       SideStore / LiveContainer / AltStore 动态软件源 JSON
+app/[locale]/source/ iOS 侧载软件源聚合导入页（支持 SideStore / LiveContainer / AltStore / Feather / StikStore / TrollApps）
+app/apps.json/       iOS 侧载动态软件源 JSON
 app/sitemap.ts       sitemap.xml，含多语言 alternates
 app/robots.ts        robots.txt
 proxy.ts             访问 / 时按 Cookie 或 Accept-Language 跳转到对应语言

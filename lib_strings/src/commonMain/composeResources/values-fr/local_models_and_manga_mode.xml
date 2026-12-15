@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Mode de traduction de manga</string>
-    <string name="manga_mode_ocr_online">OCR locale + traduction en ligne (recommandée)</string>
-    <string name="manga_mode_ocr_send">Envoyer le texte reconnu, le titre et les tags disponibles à %1$s sans envoyer d’image</string>
-    <string name="manga_mode_vlm">Traduction d’images en ligne (VLM)</string>
-    <string name="manga_mode_vlm_send">Envoyer les images réduites du manga à %1$s</string>
-    <string name="manga_som_anchors_title">Améliorer le placement par ancres locales (SoM)</string>
-    <string name="manga_som_anchors_desc">Pré-détecte des cadres numérotés en local en mode VLM pour limiter le décalage des bulles</string>
-    <string name="manga_error_local_ocr_unavailable">L’OCR locale est indisponible ; vérifiez les modèles dans les paramètres de traduction par IA</string>
+    <string name="manga_mode_ocr_online">Traduction de texte</string>
+    <string name="manga_mode_ocr_send">Extrait le texte sur l’appareil et l’envoie à %1$s sans envoyer d’image</string>
+    <string name="manga_mode_vlm">Traduction d’image</string>
+    <string name="manga_mode_vlm_send">Envoie les images compressées du manga à %1$s pour mieux gérer les lettrages stylisés et le contexte</string>
+    <string name="manga_som_anchors_title">Positionnement local des bulles</string>
+    <string name="manga_som_anchors_desc_on">Activé : repère les bulles sur l’appareil avant l’envoi pour une superposition plus précise sans jetons supplémentaires, mais les interjections hors bulles risquent de ne pas être traduites</string>
+    <string name="manga_som_anchors_desc_off">Désactivé : envoie directement l’image pour que l’IA localise elle-même le texte, couvrant mieux les interjections hors bulles et les textes manuscrits, adapté aux modèles performants en localisation</string>
+    <string name="manga_error_local_ocr_unavailable">La reconnaissance de texte est indisponible sur cet appareil ; vérifiez l’état des modèles dans les paramètres de traduction IA</string>
     <string name="manga_error_page_not_cached">Cette image est indisponible hors ligne. Ouvrez l’original en ligne, puis réessayez.</string>
     <string name="local_models_group_title">Reconnaissance des mangas</string>
     <string name="local_models_status_installed">Prêt</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">Fichier du paquet</string>
     <string name="local_models_detail_runtime">Moteur</string>
     <string name="local_models_status_downloading">Téléchargement</string>
-    <string name="manga_mode_ocr_short">OCR locale</string>
-    <string name="manga_mode_vlm_short">VLM en ligne</string>
+    <string name="manga_mode_ocr_short">Par texte</string>
+    <string name="manga_mode_vlm_short">Par image</string>
     <string name="manga_mode_ocr_install_hint">Les modèles de reconnaissance locaux ne sont pas encore installés ; installez-les dans « Reconnaissance des mangas » ci-dessous</string>
+    <string name="local_models_active_dedicated">Les modèles dédiés sont utilisés pour reconnaître les mangas japonais. La traduction nécessite toujours un service en ligne.</string>
+    <string name="local_models_active_verifying">Vérification des modèles dédiés installés…</string>
+    <string name="local_models_active_vision">Apple Vision intégré au système est utilisé pour la reconnaissance (texte vertical pris en charge). Installez les deux modèles dédiés ci-dessous pour une meilleure précision.</string>
+    <string name="local_models_active_vision_missing_model">Apple Vision reste utilisé ; installez également %1$s pour passer aux modèles dédiés.</string>
+    <string name="local_models_status_standby">En veille (pris en charge par les modèles dédiés)</string>
+    <string name="local_models_status_active">Actuellement actif</string>
+    <string name="local_models_system_vision_desc">Détection et reconnaissance intégrées au système</string>
+    <string name="manga_mode_badge_recommended">Recommandé</string>
+    <string name="manga_mode_badge_token_low">Peu de jetons</string>
+    <string name="manga_mode_badge_token_high">Beaucoup de jetons</string>
 </resources>

@@ -75,6 +75,7 @@ import com.mrl.pixiv.common.ai.validateAiEndpoint
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.compose.ui.MetaPill
+import com.mrl.pixiv.common.compose.ui.manga.MangaModeBadges
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -176,7 +177,8 @@ import com.mrl.pixiv.strings.manga_prefetch_count_title
 import com.mrl.pixiv.strings.manga_prefetch_count_value
 import com.mrl.pixiv.strings.manga_prefetch_desc
 import com.mrl.pixiv.strings.manga_prefetch_title
-import com.mrl.pixiv.strings.manga_som_anchors_desc
+import com.mrl.pixiv.strings.manga_som_anchors_desc_off
+import com.mrl.pixiv.strings.manga_som_anchors_desc_on
 import com.mrl.pixiv.strings.manga_som_anchors_title
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract
 import com.mrl.pixiv.strings.novel_story_bible_auto_extract_desc
@@ -266,6 +268,115 @@ fun AiTranslationSettingScreen(
             scope.launch { localModelManager.deleteModel(modelId) }
         },
     )
+}
+
+/** 设置页「漫画翻译」独立分组（便于主页面与离线预览复用同一实现）。 */
+@Composable
+internal fun MangaTranslationSettingGroup(
+    mangaSettings: MangaTranslationSettings,
+    serviceLabel: String,
+    isLocalOcrAvailable: Boolean,
+    onMangaSettingsChange: (MangaTranslationSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingGroup(
+        modifier = modifier,
+        title = stringResource(RStrings.ai_manga_translation_group),
+    ) {
+        item {
+            SettingChoiceGroupRow(
+                title = stringResource(RStrings.manga_mode_section_title),
+                icon = Icons.Rounded.Collections,
+                options = listOf(
+                    MangaTranslationMode.OCR_ONLINE_TEXT,
+                    MangaTranslationMode.VLM,
+                ),
+                selected = mangaSettings.preferredMode,
+                onSelect = { mode ->
+                    if (mode != mangaSettings.preferredMode) {
+                        onMangaSettingsChange(mangaSettings.copy(preferredMode = mode))
+                    }
+                },
+                label = { mode ->
+                    when (mode) {
+                        MangaTranslationMode.OCR_ONLINE_TEXT -> stringResource(RStrings.manga_mode_ocr_short)
+                        MangaTranslationMode.VLM -> stringResource(RStrings.manga_mode_vlm_short)
+                    }
+                },
+                description = when (mangaSettings.preferredMode) {
+                    MangaTranslationMode.OCR_ONLINE_TEXT -> if (isLocalOcrAvailable) {
+                        stringResource(
+                            RStrings.manga_mode_ocr_send,
+                            serviceLabel,
+                        )
+                    } else {
+                        stringResource(RStrings.manga_mode_ocr_install_hint)
+                    }
+
+                    MangaTranslationMode.VLM -> stringResource(
+                        RStrings.manga_mode_vlm_send,
+                        serviceLabel,
+                    )
+                },
+                titleBadges = {
+                    MangaModeBadges(
+                        mode = mangaSettings.preferredMode,
+                        neutralContainerColor = MaterialTheme.colorScheme.groupInset,
+                    )
+                },
+            )
+        }
+        if (mangaSettings.preferredMode == MangaTranslationMode.VLM && isLocalOcrAvailable) {
+            item {
+                SettingSwitchRow(
+                    title = stringResource(RStrings.manga_som_anchors_title),
+                    icon = Icons.Rounded.ViewModule,
+                    checked = mangaSettings.useLocalSomAnchors,
+                    onCheckedChange = { enabled ->
+                        onMangaSettingsChange(mangaSettings.copy(useLocalSomAnchors = enabled))
+                    },
+                    supportingText = stringResource(
+                        if (mangaSettings.useLocalSomAnchors) {
+                            RStrings.manga_som_anchors_desc_on
+                        } else {
+                            RStrings.manga_som_anchors_desc_off
+                        },
+                    ),
+                )
+            }
+        }
+        item {
+            SettingSwitchRow(
+                title = stringResource(RStrings.manga_prefetch_title),
+                icon = Icons.AutoMirrored.Rounded.ArrowForward,
+                checked = mangaSettings.prefetchEnabled,
+                onCheckedChange = { enabled ->
+                    onMangaSettingsChange(mangaSettings.copy(prefetchEnabled = enabled))
+                },
+                supportingText = stringResource(RStrings.manga_prefetch_desc),
+            )
+        }
+        if (mangaSettings.prefetchEnabled) {
+            item {
+                val countChoices = (
+                    MangaTranslationSettings.MIN_PREFETCH_PAGES..
+                        MangaTranslationSettings.MAX_PREFETCH_PAGES
+                    ).toList()
+                SettingChoiceRow(
+                    title = stringResource(RStrings.manga_prefetch_count_title),
+                    icon = Icons.Rounded.CollectionsBookmark,
+                    selected = mangaSettings.safePrefetchPageCount,
+                    options = countChoices,
+                    onSelectionChange = { count ->
+                        onMangaSettingsChange(mangaSettings.copy(prefetchPageCount = count))
+                    },
+                    optionLabel = { count ->
+                        pluralStringResource(RPlurals.manga_prefetch_count_value, count, count)
+                    },
+                )
+            }
+        }
+    }
 }
 
 private enum class AiTranslationField {
@@ -526,89 +637,12 @@ internal fun AiTranslationSettingContent(
                 }
             }
 
-            SettingGroup(title = stringResource(RStrings.ai_manga_translation_group)) {
-                item {
-                    SettingChoiceGroupRow(
-                        title = stringResource(RStrings.manga_mode_section_title),
-                        icon = Icons.Rounded.Collections,
-                        options = listOf(
-                            MangaTranslationMode.OCR_ONLINE_TEXT,
-                            MangaTranslationMode.VLM,
-                        ),
-                        selected = mangaSettings.preferredMode,
-                        onSelect = { mode ->
-                            if (mode != mangaSettings.preferredMode) {
-                                onMangaSettingsChange(mangaSettings.copy(preferredMode = mode))
-                            }
-                        },
-                        label = { mode ->
-                            when (mode) {
-                                MangaTranslationMode.OCR_ONLINE_TEXT -> stringResource(RStrings.manga_mode_ocr_short)
-                                MangaTranslationMode.VLM -> stringResource(RStrings.manga_mode_vlm_short)
-                            }
-                        },
-                        description = when (mangaSettings.preferredMode) {
-                            MangaTranslationMode.OCR_ONLINE_TEXT -> if (isLocalOcrAvailable) {
-                                stringResource(
-                                    RStrings.manga_mode_ocr_send,
-                                    currentConfig.mangaServiceLabel,
-                                )
-                            } else {
-                                stringResource(RStrings.manga_mode_ocr_install_hint)
-                            }
-
-                            MangaTranslationMode.VLM -> stringResource(
-                                RStrings.manga_mode_vlm_send,
-                                currentConfig.mangaServiceLabel,
-                            )
-                        },
-                    )
-                }
-                if (mangaSettings.preferredMode == MangaTranslationMode.VLM) {
-                    item {
-                        SettingSwitchRow(
-                            title = stringResource(RStrings.manga_som_anchors_title),
-                            icon = Icons.Rounded.ViewModule,
-                            checked = mangaSettings.useLocalSomAnchors,
-                            onCheckedChange = { enabled ->
-                                onMangaSettingsChange(mangaSettings.copy(useLocalSomAnchors = enabled))
-                            },
-                            supportingText = stringResource(RStrings.manga_som_anchors_desc),
-                        )
-                    }
-                }
-                item {
-                    SettingSwitchRow(
-                        title = stringResource(RStrings.manga_prefetch_title),
-                        icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                        checked = mangaSettings.prefetchEnabled,
-                        onCheckedChange = { enabled ->
-                            onMangaSettingsChange(mangaSettings.copy(prefetchEnabled = enabled))
-                        },
-                        supportingText = stringResource(RStrings.manga_prefetch_desc),
-                    )
-                }
-                if (mangaSettings.prefetchEnabled) {
-                    item {
-                        val countChoices = (
-                            MangaTranslationSettings.MIN_PREFETCH_PAGES..
-                                MangaTranslationSettings.MAX_PREFETCH_PAGES
-                            ).toList()
-                        SettingChoiceRow(
-                            title = stringResource(RStrings.manga_prefetch_count_title),
-                            icon = Icons.Rounded.CollectionsBookmark,
-                            selected = mangaSettings.safePrefetchPageCount,
-                            options = countChoices,
-                            onSelectionChange = { count ->
-                                onMangaSettingsChange(mangaSettings.copy(prefetchPageCount = count))
-                            },
-                            optionLabel = { count ->
-                                pluralStringResource(RPlurals.manga_prefetch_count_value, count, count)
-                            },
-                        )
-                    }
-                }
-            }
+            MangaTranslationSettingGroup(
+                mangaSettings = mangaSettings,
+                serviceLabel = currentConfig.mangaServiceLabel,
+                isLocalOcrAvailable = isLocalOcrAvailable,
+                onMangaSettingsChange = onMangaSettingsChange,
+            )
 
             if (localModelRuntime != null && localModelCatalog.isNotEmpty()) {
                 MangaModelSettings(

@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="manga_mode_section_title">Manga-Übersetzungsmodus</string>
-    <string name="manga_mode_ocr_online">Lokale OCR + Online-Übersetzung (empfohlen)</string>
-    <string name="manga_mode_ocr_send">Erkannten Text sowie verfügbare Titel und Tags ohne Bilder an %1$s senden</string>
-    <string name="manga_mode_vlm">Online-Bildübersetzung (VLM)</string>
-    <string name="manga_mode_vlm_send">Verkleinerte Manga-Bilder an %1$s senden</string>
-    <string name="manga_som_anchors_title">Positionierung mit lokalen Ankerboxen verbessern (SoM)</string>
-    <string name="manga_som_anchors_desc">Nummerierte Ankerboxen im VLM-Modus lokal vorab erkennen, um Versatz bei Sprechblasen zu verringern</string>
-    <string name="manga_error_local_ocr_unavailable">Lokale OCR ist nicht verfügbar; prüfe den Modellstatus in den Einstellungen für KI-Übersetzung</string>
+    <string name="manga_mode_ocr_online">Textübersetzung</string>
+    <string name="manga_mode_ocr_send">Text lokal auf dem Gerät extrahieren und ohne Bilder an %1$s senden</string>
+    <string name="manga_mode_vlm">Bildübersetzung</string>
+    <string name="manga_mode_vlm_send">Komprimierte Manga-Bilder an %1$s senden, genauer bei stilisierter Schrift und Kontext</string>
+    <string name="manga_som_anchors_title">Lokale Sprechblasen-Positionierung</string>
+    <string name="manga_som_anchors_desc_on">Aktiviert: Sprechblasen vor dem Versand lokal markieren für genauere Überlagerung ohne zusätzliche Tokens, wobei Ausrufe außerhalb von Sprechblasen unübersetzt bleiben können</string>
+    <string name="manga_som_anchors_desc_off">Deaktiviert: Bilder direkt senden, damit die KI Text selbst findet und Ausrufe außerhalb von Sprechblasen sowie Handgeschriebenes vollständiger erfasst, geeignet für Modelle mit starker Lokalisierung</string>
+    <string name="manga_error_local_ocr_unavailable">Texterkennung ist auf diesem Gerät derzeit nicht verfügbar; prüfe den Modellstatus in den KI-Übersetzungseinstellungen</string>
     <string name="manga_error_page_not_cached">Dieses Bild ist offline nicht verfügbar. Öffne das Original online und versuche es erneut.</string>
     <string name="local_models_group_title">Manga-Texterkennung</string>
     <string name="local_models_status_installed">Bereit</string>
@@ -31,7 +32,17 @@
     <string name="local_models_detail_file">Paketdatei</string>
     <string name="local_models_detail_runtime">Laufzeit</string>
     <string name="local_models_status_downloading">Wird heruntergeladen</string>
-    <string name="manga_mode_ocr_short">Lokale OCR</string>
-    <string name="manga_mode_vlm_short">Online-VLM</string>
+    <string name="manga_mode_ocr_short">Textübersetzung</string>
+    <string name="manga_mode_vlm_short">Bildübersetzung</string>
     <string name="manga_mode_ocr_install_hint">Lokale Erkennungsmodelle sind noch nicht installiert; installiere sie unten unter „Manga-Texterkennung“</string>
+    <string name="local_models_active_dedicated">Derzeit werden die dedizierten Modelle für die Erkennung japanischer Manga-Texte verwendet. Für die Übersetzung ist weiterhin ein Onlinedienst erforderlich.</string>
+    <string name="local_models_active_verifying">Installierte dedizierte Modelle werden geprüft…</string>
+    <string name="local_models_active_vision">Derzeit wird das systemintegrierte Apple Vision zur Erkennung verwendet (unterstützt vertikalen Text). Installiere unten beide dedizierten Modelle für höhere Genauigkeit.</string>
+    <string name="local_models_active_vision_missing_model">Derzeit wird noch Apple Vision verwendet; installiere zusätzlich %1$s, um zu den dedizierten Modellen zu wechseln.</string>
+    <string name="local_models_status_standby">Standby (von dedizierten Modellen übernommen)</string>
+    <string name="local_models_status_active">Derzeit aktiv</string>
+    <string name="local_models_system_vision_desc">Systemintegrierte Textlokalisierung und -erkennung</string>
+    <string name="manga_mode_badge_recommended">Empfohlen</string>
+    <string name="manga_mode_badge_token_low">Wenig Tokens</string>
+    <string name="manga_mode_badge_token_high">Viele Tokens</string>
 </resources>

@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">मूल: %1$s</string>
     <string name="manga_view_mode_section_title">प्रदर्शन मोड</string>
     <string name="manga_overlay_unavailable_hint">इस पृष्ठ के लिए ओवरले उपलब्ध नहीं है, कृपया पाठ सूची देखें</string>
-    <string name="manga_select_mode_hint">ऑनलाइन इमेज अनुवाद (VLM) चुनें या AI अनुवाद सेटिंग्स में स्थानीय मॉडल इंस्टॉल करें</string>
+    <string name="manga_select_mode_hint">इमेज अनुवाद चुनें या स्थानीय पहचान मॉडल इंस्टॉल करने के लिए AI अनुवाद सेटिंग्स पर जाएँ</string>
     <string name="manga_prefetch_count_decrease">पूर्व-अनुवाद पृष्ठ घटाएँ</string>
     <string name="manga_prefetch_count_increase">पूर्व-अनुवाद पृष्ठ बढ़ाएँ</string>
     <string name="manga_prefetch_count_title">पूर्व-अनुवाद पृष्ठ</string>

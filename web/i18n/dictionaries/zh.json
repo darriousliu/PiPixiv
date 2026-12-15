@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "PiPixiv — 开源跨平台的第三方 Pixiv 客户端",
-    "description": "PiPixiv 是一个完全由 Compose Multiplatform 编写的开源第三方 Pixiv 客户端，支持 Android、iOS、Windows、macOS 与 Linux。插画、动图、漫画、小说与 AI 小说翻译，一个应用全部搞定。",
+    "description": "PiPixiv 是一个完全由 Compose Multiplatform 编写的开源第三方 Pixiv 客户端，支持 Android、iOS、Windows、macOS 与 Linux。插画、动图、漫画、小说，以及 AI 漫画与小说翻译，一个应用全部搞定。",
     "ogTitle": "PiPixiv — 在任何屏幕上畅游 Pixiv",
     "keywords": [
       "PiPixiv",
@@ -12,6 +12,8 @@
       "插画",
       "漫画",
       "小说",
+      "漫画翻译",
+      "小说翻译",
       "开源"
     ]
   },
@@ -65,7 +67,7 @@
     "platformsLabel": "支持的平台",
     "chips": {
       "ugoira": "UGOIRA 动图",
-      "translate": "AI 小说翻译",
+      "translate": "AI 漫画与小说翻译",
       "accounts": "多账号即时切换"
     },
     "downloadHint": "Android · iOS · 桌面"
@@ -80,9 +82,11 @@
         "UGOIRA 动图",
         "排行榜",
         "最新动态",
-        "浏览历史",
+        "AI 漫画翻译",
+        "AI 小说翻译",
+        "阅读主题",
+        "术语表",
         "稍后阅读",
-        "AI 翻译",
         "批量下载",
         "收藏标签",
         "评论"
@@ -93,11 +97,14 @@
         "网络自检",
         "ECH",
         "HTTP / SOCKS 代理",
+        "局域网模型发现",
+        "AI 用量统计",
         "深色模式",
         "液态玻璃导航",
         "屏蔽设置",
         "深度链接",
         "备份与恢复",
+        "界面缩放",
         "键盘快捷键",
         "分页浏览"
       ]
@@ -109,7 +116,7 @@
       "看图、追更、读小说",
       "一个应用就够了"
     ],
-    "lead": "从首页推荐到排行榜，从 UGOIRA 动图到长篇小说，PiPixiv 把逛 Pixiv 的每一步都做得轻快顺手。",
+    "lead": "从首页推荐到排行榜，从 UGOIRA 动图到长篇小说，PiPixiv 把逛 Pixiv 的每一步都做得轻快顺手；看不懂的漫画和小说，也能交给 AI 翻译。",
     "ranking": {
       "title": "推荐、排行、新作",
       "body": "首页瀑布流个性推荐，最新动态按发现、收藏、关注分类。排行榜覆盖日榜、周榜、月榜、男女性向、原创、新人与 AI 生成，还能回看往期。",
@@ -145,7 +152,7 @@
     },
     "ai": {
       "title": "AI 小说翻译",
-      "body": "接入 OpenAI、Claude、Gemini 及兼容接口，也能连接局域网服务。译文流式显示并本地缓存，原文与译文随时切换；稍后阅读还可以排队批量翻译。",
+      "body": "接入 OpenAI、Claude、Gemini 及兼容接口，还能自动发现局域网里的模型服务。译文流式显示并缓存在本地，术语表让人名、地名的译法前后一致；稍后阅读还可以排队批量翻译。",
       "translated": "译文",
       "original": "原文",
       "badge": "流式输出",
@@ -165,11 +172,33 @@
         }
       ]
     },
+    "manga": {
+      "title": "AI 漫画翻译",
+      "body": "在本地识别气泡文字再交给在线模型翻译，或用视觉模型直接识图。译文贴回气泡，轻点即可偷看原图；长条漫自动切片，整部作品可以批量翻译并导出译图。",
+      "views": [
+        "叠加层",
+        "译文列表",
+        "原图"
+      ],
+      "badge": "轻点看原图",
+      "sourceLang": "ja",
+      "outputLang": "zh",
+      "bubbles": [
+        {
+          "source": "今日も\nおつかれさま！",
+          "output": "今天也\n辛苦啦！"
+        },
+        {
+          "source": "また\n明日ね",
+          "output": "明天见～"
+        }
+      ]
+    },
     "reader": {
       "title": "沉浸式小说阅读",
-      "body": "调节字号与行距、拖动滚动条快速定位，调整排版时保持阅读位置。进度自动保存，系列目录一键继续阅读，支持书签与 TXT 导出。",
+      "body": "打开就是正文，宽屏下独占全屏。纸白、羊皮纸、护眼绿与纯黑主题随心换，字号、行距、首行缩进和两端对齐都能调；双视图目录快速跳章，读到后段自动预载下一话。",
+      "theme": "主题",
       "fontSize": "字号",
-      "lineHeight": "行距",
       "progress": "第 3 章 · 已读"
     },
     "accounts": {
@@ -178,7 +207,7 @@
     },
     "network": {
       "title": "网络自检",
-      "body": "系统代理、直连、手动 HTTP / SOCKS 代理，Android、iOS 与桌面端均支持 ECH。一键检查网络连通情况，快速定位问题。",
+      "body": "系统代理、直连、手动 HTTP / SOCKS 代理与 ECH 任选，中国大陆全新安装默认启用 ECH。一键检查网络连通情况，快速定位问题。",
       "checks": [
         "DNS 解析",
         "Pixiv API",
@@ -208,11 +237,12 @@
     },
     "data": {
       "title": "数据由你掌控",
-      "body": "浏览历史保存在本地，支持搜索、清空与自动清理。应用数据可以导入导出备份，升级后的待恢复项能逐项重试，本地日志随时查看。",
+      "body": "浏览历史保存在本地，支持搜索、清空与自动清理。应用数据可以导入导出备份；译文缓存、术语表和本机 AI 用量统计集中查看、按需清理。",
       "pills": [
         "浏览历史",
         "导出备份",
-        "数据恢复"
+        "译文缓存",
+        "AI 用量"
       ]
     }
   },
@@ -232,7 +262,7 @@
       },
       "novel": {
         "title": "小说阅读",
-        "body": "封面、系列、标签与简介一目了然，翻译、目录和收藏都在顶栏。"
+        "body": "打开就是正文，纸张主题、浮动工具栏和双视图目录让长篇读得更舒服。"
       },
       "settings": {
         "title": "液态玻璃导航",
@@ -240,7 +270,7 @@
       },
       "network": {
         "title": "网络设置",
-        "body": "系统代理、直连和手动代理一键切换，配合网络自检快速排查。深色模式同样精致。"
+        "body": "系统代理、直连、手动代理与 ECH 一键切换，配合网络自检快速排查。深色模式同样精致。"
       }
     },
     "highlights": [
@@ -253,7 +283,7 @@
   "bigScreen": {
     "eyebrow": "Big screen",
     "title": "大屏，不只是放大的手机",
-    "lead": "宽度达到 600dp 时切换为侧边导航，840dp 起插画流与作品详情并排显示，保留完整画幅。桌面版还能用键盘操作。",
+    "lead": "宽度达到 600dp 时切换为侧边导航，840dp 起插画流与作品详情并排显示，保留完整画幅。桌面版还能用键盘操作，界面可在 75%–200% 之间缩放。",
     "tabsLabel": "桌面端界面",
     "tabs": {
       "search": {
@@ -265,12 +295,12 @@
         "body": "左侧完整画幅，右侧是作者、标签译名与相关作品；下载、收藏和分享收在悬浮胶囊里。"
       },
       "novel": {
-        "title": "列表与阅读并排",
-        "body": "小说排行与正文左右并排，翻译、目录和收藏都在顶栏。"
+        "title": "全屏沉浸阅读",
+        "body": "宽屏下小说阅读独占全屏，正文列宽适中；主题、排版与目录都收在浮动工具栏里。"
       },
-      "ai": {
+      "settings": {
         "title": "设置双栏展开",
-        "body": "AI 翻译的接口地址、模型、超时与并发数，在设置列表旁直接配置。"
+        "body": "新的「小说阅读」设置页：纸张主题、排版与沉浸状态栏，在设置列表旁边调整、边看预览。"
       }
     },
     "keysLabel": "桌面端快捷键",
@@ -278,6 +308,7 @@
       "refresh": "回到顶部 / 刷新",
       "scroll": "滚动列表",
       "back": "返回上一页",
+      "zoom": "缩放界面",
       "theme": "跟随系统深浅色"
     }
   },
@@ -309,14 +340,14 @@
       },
       "novel": {
         "caption": "小说阅读",
-        "alt": "PiPixiv 小说详情与阅读页"
+        "alt": "PiPixiv 小说阅读页，羊皮纸主题"
       }
     },
     "desktop": {
       "search": "PiPixiv 桌面版中搜索「風景」的结果",
       "detail": "PiPixiv 桌面版作品详情页，左侧大图，右侧作者信息与相关作品",
-      "novel": "PiPixiv 桌面版小说排行与阅读页并排显示",
-      "ai": "PiPixiv 桌面版 AI 翻译设置页"
+      "novel": "PiPixiv 桌面版全屏小说阅读页",
+      "settings": "PiPixiv 桌面版设置页，左侧设置列表，右侧小说阅读设置与羊皮纸主题预览"
     }
   },
   "download": {
@@ -328,16 +359,16 @@
     "changelog": "更新日志",
     "recommended": "适合你的设备",
     "requirements": {
-      "android": "Android 8.0 及以上",
+      "android": "Android 8.0 及以上 · arm64",
       "ios": "iOS 18 及以上",
-      "windows": "x86_64",
-      "macos": "Apple Silicon",
-      "linux": "x86_64"
+      "windows": "Windows 10 及以上 · x86_64",
+      "macos": "macOS 12 及以上 · Apple Silicon",
+      "linux": "Ubuntu 22.04 及以上 · x86_64"
     },
     "actions": {
       "androidDefault": "下载 APK",
       "ios": "下载 IPA",
-      "iosSideStore": "添加到 SideStore",
+      "iosSource": "添加软件源",
       "iosCopySource": "复制源地址",
       "iosSourceCopied": "已复制源地址",
       "iosHelp": "如何安装与自动更新？",
@@ -386,12 +417,17 @@
       {
         "id": "ios",
         "q": "iOS 版怎么安装和自动更新？",
-        "a": "支持 iOS 18 及以上版本。推荐直接添加软件源，后续有新版本时可在 SideStore、LiveContainer 或 AltStore 中直接更新，无需每次手动下载 IPA：\n\n1. SideStore 用户：点击上方「添加到 SideStore」，或在「Sources」页点右上角「+」粘贴源地址 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json)。\n2. LiveContainer 用户：打开「Sources」页点右上角「+」，粘贴上面的源地址即可安装和更新。\n3. 备用源地址：如果官网访问不便，可使用 GitHub 静态源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下载未签名 IPA，使用 AltStore、SideStore、LiveContainer 或 Sideloadly 等工具手动导入安装。"
+        "a": "支持 iOS 18 及以上版本。推荐添加官方软件源，后续有新版本时可在 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps 中直接更新，无需每次手动下载 IPA：\n\n1. 一键添加：点击上方「添加软件源」打开聚合导入页，选择你的签名工具即可一键添加。\n2. 手动添加：在签名工具的「Sources / 源」页点「+」，粘贴官网动态源 [https://pipixiv.com/apps.json](https://pipixiv.com/apps.json) 或 GitHub 静态源 [https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json](https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json)。\n\n也可以直接下载未签名 IPA，使用任意签名工具手动导入安装。"
       },
       {
         "id": "network",
         "q": "连不上 Pixiv 怎么办？",
-        "a": "在「设置 → 网络设置」中可以切换系统代理、直连或手动 HTTP / SOCKS 代理，也可以配置自定义的 App API 代理域名。\n\n2.8.1 起 Android、iOS 和桌面端均支持 ECH。以下场景暂不经过 ECH，会自动改为直连：各平台的网页登录页面，以及 iOS 上的作品下载（由系统后台下载服务执行）。网页登录打不开时，可以改用 Token 或 Cookie 登录。\n\n「网络自检」会逐项检查 DNS、Pixiv API、官网、登录和图片下载，帮你定位问题。"
+        "a": "在「设置 → 网络」中可以切换系统代理、直连、手动 HTTP / SOCKS 代理或 ECH，也可以配置自定义的 App API 代理域名。\n\n2.8.1 起 Android、iOS 和桌面端均支持 ECH；2.9.0 起中国大陆地区全新安装默认启用 ECH，账号登录与默认图片源也走加密连接。以下场景不经过 ECH，会遵循系统网络：各平台的网页登录页面，以及 iOS 上的作品下载（由系统后台下载服务执行）。网页登录打不开时，可以改用 Token 或 Cookie 登录。\n\n「网络自检」会逐项检查 DNS、Pixiv API、官网、登录和图片下载，帮你定位问题。"
+      },
+      {
+        "id": "ai",
+        "q": "AI 翻译怎么用？需要付费吗？",
+        "a": "PiPixiv 不提供翻译服务，需要在「设置 → AI 翻译」中接入你自己的模型：OpenAI、Claude、Gemini 或任何兼容接口都可以，费用由服务商按用量收取。\n\n也可以使用本机或局域网里的模型网关，例如 Ollama、LM Studio，应用会自动扫描局域网；无需鉴权的服务勾选「允许空 API Key」即可。\n\n漫画翻译有两种方式：在线识图需要支持图片输入的视觉模型；本地识别需要先在 AI 翻译设置中下载识别模型，识别出的文字再交给任意文本模型翻译。"
       },
       {
         "id": "feedback",
@@ -418,5 +454,48 @@
     "readme": "中文 README",
     "license": "Apache-2.0 License",
     "builtWith": "使用 Kotlin 与 Compose Multiplatform 构建"
+  },
+  "iosSource": {
+    "meta": {
+      "title": "iOS 软件源 — PiPixiv",
+      "description": "一键添加 PiPixiv 官方 iOS 软件源到 SideStore、LiveContainer、AltStore、Feather、StikStore 或 TrollApps，支持自动接收稳定版更新。"
+    },
+    "backHome": "返回首页",
+    "eyebrow": "iOS 软件源",
+    "title": "一键添加 PiPixiv 软件源",
+    "lead": "选择你的 iOS 签名工具，一键订阅 PiPixiv 官方源并自动接收稳定版更新。",
+    "requirement": "iOS 18 及以上 · 免费开源",
+    "latestVersion": "最新版本 {version}",
+    "sourceLabel": "选择源地址",
+    "sources": {
+      "website": {
+        "label": "官网动态源",
+        "badge": "推荐",
+        "note": "由 pipixiv.com 实时提供，发布新版后自动同步。"
+      },
+      "github": {
+        "label": "GitHub 静态源",
+        "badge": "备用",
+        "note": "托管在 GitHub 仓库 master 分支，适合官网访问不便时使用。"
+      }
+    },
+    "toolsLabel": "选择工具一键添加",
+    "featuredBadge": "推荐",
+    "openIn": "添加到 {name}",
+    "tools": {
+      "sidestore": "免电脑 Wi-Fi 自动续签",
+      "livecontainer": "突破免费账号 3 应用限制",
+      "altstore": "经典 AltStore 签名工具",
+      "feather": "本地开发者证书签名",
+      "stikstore": "集成签名与内置 JIT",
+      "trollapps": "TrollStore 生态软件商店"
+    },
+    "desktopHint": "当前并非 iPhone / iPad：一键唤起需在 iOS 设备上打开本页，也可以先复制下方源地址。",
+    "manualTitle": "手动添加或直接下载",
+    "manualSteps": "在任意兼容签名工具的「Sources / 源」页点击「+」，粘贴以下地址即可：",
+    "copy": "复制源地址",
+    "copied": "已复制",
+    "viewJson": "查看源 JSON",
+    "downloadIpa": "下载未签名 IPA"
   }
 }

@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">Оригинал: %1$s</string>
     <string name="manga_view_mode_section_title">Режим отображения</string>
     <string name="manga_overlay_unavailable_hint">Наложение недоступно для этой страницы; используйте список текста</string>
-    <string name="manga_select_mode_hint">Выберите Онлайн-перевод изображений (VLM) или установите локальные модели в настройках ИИ-перевода</string>
+    <string name="manga_select_mode_hint">Выберите «Перевод изображений» или перейдите в настройки ИИ-перевода, чтобы установить локальные модели распознавания</string>
     <string name="manga_prefetch_count_decrease">Уменьшить число страниц предперевода</string>
     <string name="manga_prefetch_count_increase">Увеличить число страниц предперевода</string>
     <string name="manga_prefetch_count_title">Страниц для предперевода</string>

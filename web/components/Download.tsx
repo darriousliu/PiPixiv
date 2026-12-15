@@ -38,7 +38,7 @@ export function Download({
       requirement: dict.requirements.ios,
       actions: [
         { variant: "primary", label: dict.actions.ios, ...asset("ios") },
-        { variant: "soft", label: dict.actions.iosSideStore, href: siteConfig.links.sideStoreSource },
+        { variant: "soft", label: dict.actions.iosSource, href: `/${locale}/source` },
       ],
     },
     {

@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">الأصل: %1$s</string>
     <string name="manga_view_mode_section_title">وضع العرض</string>
     <string name="manga_overlay_unavailable_hint">الطبقة الفوقية غير متاحة لهذه الصفحة، استخدم قائمة النصوص</string>
-    <string name="manga_select_mode_hint">اختر ترجمة الصور عبر الإنترنت (VLM) أو افتح إعدادات الترجمة بالذكاء الاصطناعي لتثبيت النماذج المحلية</string>
+    <string name="manga_select_mode_hint">اختر ترجمة الصور أو انتقل إلى إعدادات الترجمة بالذكاء الاصطناعي لتثبيت نماذج التعرف المحلية</string>
     <string name="manga_prefetch_count_decrease">تقليل عدد الصفحات للترجمة المسبقة</string>
     <string name="manga_prefetch_count_increase">زيادة عدد الصفحات للترجمة المسبقة</string>
     <string name="manga_prefetch_count_title">عدد صفحات الترجمة المسبقة</string>

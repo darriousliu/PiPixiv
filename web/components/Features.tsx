@@ -1,8 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { Icon } from "./Icon";
+import { MangaDemo } from "./MangaDemo";
 import { TranslateDemo } from "./TranslateDemo";
 import styles from "./Features.module.css";
+
+/** 阅读主题色，与应用 NovelReaderTheme 的纸白、羊皮纸、护眼绿、纯黑一致。 */
+const READER_THEMES = ["#fafafa", "#f5ecd7", "#e3f0e1", "#000000"];
 
 function Card({
   icon,
@@ -75,21 +79,32 @@ export function Features({ dict }: { dict: Dictionary["features"] }) {
             />
           </Card>
 
-          <Card icon="menu_book" title={dict.reader.title} body={dict.reader.body} span={5}>
+          <Card icon="auto_awesome" title={dict.manga.title} body={dict.manga.body} span={5} accent>
+            <MangaDemo
+              bubbles={dict.manga.bubbles}
+              sourceLang={dict.manga.sourceLang}
+              outputLang={dict.manga.outputLang}
+              views={dict.manga.views}
+              badge={dict.manga.badge}
+            />
+          </Card>
+
+          <Card icon="menu_book" title={dict.reader.title} body={dict.reader.body} span={4}>
             <div className={styles.reader} aria-hidden="true">
+              <div className={styles.readerRow}>
+                <span>{dict.reader.theme}</span>
+                <span className={styles.swatches}>
+                  {READER_THEMES.map((c, i) => (
+                    <i key={c} style={{ "--c": c } as CSSProperties} data-on={i === 1 || undefined} />
+                  ))}
+                </span>
+              </div>
               <div className={styles.readerRow}>
                 <span>{dict.reader.fontSize}</span>
                 <span className={styles.track} style={{ "--v": 0.58 } as CSSProperties}>
                   <i />
                 </span>
                 <span className={styles.readerValue}>18</span>
-              </div>
-              <div className={styles.readerRow}>
-                <span>{dict.reader.lineHeight}</span>
-                <span className={styles.track} style={{ "--v": 0.42 } as CSSProperties}>
-                  <i />
-                </span>
-                <span className={styles.readerValue}>1.6</span>
               </div>
               <div className={styles.readerProgress}>
                 <span>{dict.reader.progress}</span>
@@ -131,7 +146,7 @@ export function Features({ dict }: { dict: Dictionary["features"] }) {
             </div>
           </Card>
 
-          <Card icon="search" title={dict.search.title} body={dict.search.body} span={6}>
+          <Card icon="search" title={dict.search.title} body={dict.search.body} span={4}>
             <div className={styles.search} aria-hidden="true">
               <div className={styles.searchField}>
                 <Icon name="search" />
@@ -148,11 +163,11 @@ export function Features({ dict }: { dict: Dictionary["features"] }) {
             </div>
           </Card>
 
-          <Card icon="settings_backup_restore" title={dict.data.title} body={dict.data.body} span={6}>
+          <Card icon="settings_backup_restore" title={dict.data.title} body={dict.data.body} span={4}>
             <div className={styles.pills} aria-hidden="true">
               {dict.data.pills.map((pill, i) => (
                 <span key={pill}>
-                  <Icon name={["history", "download", "settings_backup_restore"][i] ?? "history"} />
+                  <Icon name={["history", "download", "translate", "auto_awesome"][i] ?? "history"} />
                   {pill}
                 </span>
               ))}

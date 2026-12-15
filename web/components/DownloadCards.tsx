@@ -113,7 +113,11 @@ export function DownloadCards({
               {recommended && <span className={styles.badge}>{recommendedLabel}</span>}
             </div>
             <h3>{card.title}</h3>
-            <p className={styles.req}>{card.requirement}</p>
+            <p className={styles.req}>
+              {card.requirement.split(" · ").map((part) => (
+                <span key={part}>{part}</span>
+              ))}
+            </p>
             <div className={styles.actions}>
               {card.actions.map((action) => (
                 <a

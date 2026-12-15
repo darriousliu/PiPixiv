@@ -41,6 +41,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,6 +56,56 @@ import okio.SYSTEM
 import okio.buffer
 import okio.use
 import org.koin.core.annotation.Single
+
+/** 当前设备实际生效的本地漫画识别引擎状态。 */
+sealed interface MangaRecognitionBackendStatus {
+    /** 专用检测 + OCR 两个模型均已就绪并生效（Android / Desktop ORT 或 iOS Core ML）。 */
+    data object DedicatedModelsActive : MangaRecognitionBackendStatus
+
+    /** 正在校验已安装的专用模型（冷启动或安装校验短窗口）。 */
+    data object VerifyingDedicatedModels : MangaRecognitionBackendStatus
+
+    /** iOS 26+ 系统 Apple Vision 生效中；[missingDedicatedModelId] 非空表示用户仅安装了其中一个专用模型。 */
+    data class SystemVisionActive(
+        val missingDedicatedModelId: String? = null,
+    ) : MangaRecognitionBackendStatus
+
+    /** 未就绪（Android / Desktop / iOS 18 及以下尚未安装齐两个专用模型）。 */
+    data class Unavailable(
+        val missingDedicatedModelIds: List<String>,
+    ) : MangaRecognitionBackendStatus
+}
+
+/** 根据运行时能力与各模型安装状态推导当前生效的漫画本地识别引擎状态。 */
+fun resolveMangaRecognitionBackendStatus(
+    runtimeInfo: LocalModelRuntimeInfo,
+    states: Map<String, LocalModelInstallState>,
+): MangaRecognitionBackendStatus {
+    val detectorState = states[LocalModelManager.MODEL_ID_COMIC_DETECTOR]
+    val ocrState = states[LocalModelManager.MODEL_ID_MANGA_OCR]
+    val detectorInstalled = detectorState is LocalModelInstallState.Installed
+    val ocrInstalled = ocrState is LocalModelInstallState.Installed
+
+    if (detectorInstalled && ocrInstalled) {
+        return MangaRecognitionBackendStatus.DedicatedModelsActive
+    }
+    if (detectorState == LocalModelInstallState.Verifying || ocrState == LocalModelInstallState.Verifying) {
+        return MangaRecognitionBackendStatus.VerifyingDedicatedModels
+    }
+    if (LocalModelRuntimeFormat.SYSTEM_NATIVE in runtimeInfo.supportedFormats) {
+        val missingDedicatedModelId = when {
+            detectorInstalled -> LocalModelManager.MODEL_ID_MANGA_OCR
+            ocrInstalled -> LocalModelManager.MODEL_ID_COMIC_DETECTOR
+            else -> null
+        }
+        return MangaRecognitionBackendStatus.SystemVisionActive(missingDedicatedModelId)
+    }
+    val missingDedicatedModelIds = buildList {
+        if (!detectorInstalled) add(LocalModelManager.MODEL_ID_COMIC_DETECTOR)
+        if (!ocrInstalled) add(LocalModelManager.MODEL_ID_MANGA_OCR)
+    }
+    return MangaRecognitionBackendStatus.Unavailable(missingDedicatedModelIds)
+}
 
 /** 两个专用模型包都通过校验后才允许创建本地推理会话。 */
 internal data class MangaModelFiles(val detector: String, val ocr: String, val version: String)
@@ -150,6 +201,18 @@ class LocalModelManager internal constructor(
         val ocr = states[MODEL_ID_MANGA_OCR] as? LocalModelInstallState.Installed ?: return null
         return MangaModelFiles(detector.localPath, ocr.localPath, detector.installedVersion + "-" + ocr.installedVersion)
     }
+
+    /** 若任一专用模型处于冷启动校验窗口，挂起等待两者均离开 `Verifying` 后再读取模型路径。 */
+    internal suspend fun awaitMangaModelsOrNull(): MangaModelFiles? {
+        if (isVerifyingMangaModels(_states.value)) {
+            states.first { !isVerifyingMangaModels(it) }
+        }
+        return mangaModels()
+    }
+
+    private fun isVerifyingMangaModels(states: Map<String, LocalModelInstallState>): Boolean =
+        states[MODEL_ID_COMIC_DETECTOR] == LocalModelInstallState.Verifying ||
+            states[MODEL_ID_MANGA_OCR] == LocalModelInstallState.Verifying
 
     /** 统计本地已下载模型占用的总字节数（不含零体积系统内置项）。 */
     fun totalInstalledBytes(): Long {
@@ -441,7 +504,8 @@ fun defaultLocalModelCatalog(runtimeInfo: LocalModelRuntimeInfo): List<LocalMode
         items += LocalModelSpec(
             id = LocalModelManager.MODEL_ID_APPLE_VISION_OCR,
             kind = LocalModelKind.MANGA_OCR,
-            displayName = "Apple Vision OCR",
+            displayName = "Apple Vision",
+            variant = "iOS 26+",
             version = "system",
             runtimeFormat = LocalModelRuntimeFormat.SYSTEM_NATIVE,
             minRuntimeVersion = "1.0.0",

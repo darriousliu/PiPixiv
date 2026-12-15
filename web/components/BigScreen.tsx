@@ -8,7 +8,7 @@ const TABS = [
   { id: "search", icon: "search" },
   { id: "detail", icon: "image" },
   { id: "novel", icon: "menu_book" },
-  { id: "ai", icon: "translate" },
+  { id: "settings", icon: "settings_backup_restore" },
 ] as const;
 
 /**
@@ -60,6 +60,12 @@ export function BigScreen({
               <li>
                 <kbd>Esc</kbd>
                 {dict.keys.back}
+              </li>
+              <li>
+                <kbd>Ctrl / ⌘</kbd>
+                <kbd>+</kbd>
+                <kbd>−</kbd>
+                {dict.keys.zoom}
               </li>
               <li>
                 <Icon name="dark_mode" />

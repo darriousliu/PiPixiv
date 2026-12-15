@@ -129,12 +129,12 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 
 ## ダウンロード
 
-現在のソースコードのバージョンは **2.9.0** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
+現在のソースコードのバージョンは **2.9.1** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
 
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |
 | Android | Android 8.0 以降 | APK（Default / FOSS）。[F-Droid](https://f-droid.org/packages/com.mrl.pixiv/) からもインストールできます |
-| iOS | iOS 18 以降 | 未署名の IPA。SideStore / LiveContainer / AltStore のソースからインストール・自動更新するか、手動で署名してインストール |
+| iOS | iOS 18 以降 | 未署名の IPA。SideStore / LiveContainer / AltStore / Feather などのソースからインストール・自動更新するか、手動で署名してインストール |
 | Windows | Windows 10 以降、x86_64 | MSI |
 | macOS | macOS 12 以降、Apple Silicon（arm64） | DMG |
 | Linux | Ubuntu 22.04 / Debian 12 以降または同世代のディストリビューション、x86_64 | AppImage / deb |
@@ -144,12 +144,20 @@ Android 版は 2 種類あります。
 - **Default** は Firebase と Sentry を使ってクラッシュを報告し、匿名の利用統計を収集します。匿名の利用統計は設定で無効にできます。
 - **FOSS** には利用統計やクラッシュ報告のライブラリを含みません。F-Droid ではこちらを配布しています。
 
-iOS では公式ソースを追加しておくと、SideStore・LiveContainer・AltStore から IPA を手動ダウンロードせずに直接更新できます。
-
-- **公式サイトの動的ソース（推奨）**：`https://pipixiv.com/apps.json`
-- **GitHub の静的ソース（ミラー）**：`https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json`
-
-**SideStore**・**AltStore**・**LiveContainer** の Sources タブで右上の `+` をタップし、いずれかの URL を貼り付けて追加してください。iPhone / iPad からは [公式サイトのダウンロード欄](https://pipixiv.com/ja#download) にあるボタンからワンタップで SideStore に追加することもできます。
+> [!TIP]
+> **SideStore / LiveContainer / AltStore / Feather / StikStore / TrollApps のソース購読に対応**：iPhone / iPad で下のボタンからワンタップ追加するか、対応ツールの **Sources → +** にソース URL を貼り付けると、PiPixiv をインストールして安定版の更新を自動で受け取れます。
+>
+> <a href="https://pipixiv.com/ja/source"><img src="https://img.shields.io/badge/%E3%82%BD%E3%83%BC%E3%82%B9%E3%82%92%E8%BF%BD%E5%8A%A0-SideStore%20%2F%20LiveContainer%20%2F%20AltStore%20%2F%20Feather-0068B8?style=for-the-badge&logo=apple&logoColor=white&labelColor=1689DD" alt="iOS アプリソースを追加" /></a>
+>
+> 公式サイトの動的ソース（推奨）：
+> ```text
+> https://pipixiv.com/apps.json
+> ```
+>
+> GitHub の静的ソース（ミラー）：
+> ```text
+> https://raw.githubusercontent.com/darriousliu/PiPixiv/master/apps.json
+> ```
 
 リリース情報は Telegram チャンネル [@PiPixivChannel](https://t.me/PiPixivChannel) でもお知らせしています。
 

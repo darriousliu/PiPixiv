@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">Orijinal: %1$s</string>
     <string name="manga_view_mode_section_title">Görünüm modu</string>
     <string name="manga_overlay_unavailable_hint">Bu sayfa için katman kullanılamıyor, bunun yerine metin listesini kullanın</string>
-    <string name="manga_select_mode_hint">Çevrimiçi görsel çevirisi (VLM) seçin veya yapay zekâ çeviri ayarlarından yerel modelleri yükleyin</string>
+    <string name="manga_select_mode_hint">Görsel çevirisi modunu seçin veya yerel tanıma modellerini yüklemek için yapay zekâ çeviri ayarlarına gidin</string>
     <string name="manga_prefetch_count_decrease">Ön çeviri sayfa sayısını azalt</string>
     <string name="manga_prefetch_count_increase">Ön çeviri sayfa sayısını artır</string>
     <string name="manga_prefetch_count_title">Önceden çevrilecek sayfa sayısı</string>

@@ -8,6 +8,9 @@ package com.mrl.pixiv.common.util
 open class VisionMangaOcrBridge {
     open val isAvailable: Boolean = false
 
+    /** 当前系统是否支持面向日漫竖排的文档级 Vision 识别（iOS 26+ `RecognizeDocumentsRequest`）。 */
+    open val supportsDocumentVision: Boolean = false
+
     /**
      * 对指定路径的图片执行本地文本检测与 OCR，返回 JSON 数组：
      * `[{"left":0.1,"top":0.2,"right":0.4,"bottom":0.5,"text":"...","confidence":0.95,"isVertical":true}]`

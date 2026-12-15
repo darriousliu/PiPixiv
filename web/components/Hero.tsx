@@ -1,4 +1,5 @@
 import Image from "next/image";
+import iphoneFrame from "@/assets/frames/iphone-18-pro-max.png";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { fillNodes } from "@/lib/format";
 import type { ReleaseInfo } from "@/lib/github";
@@ -105,6 +106,15 @@ export function Hero({
                     preload={role === "main"}
                   />
                   </div>
+                  {/* 三台手机共用同一份外框资源（sizes 相同） */}
+                  <Image
+                    src={iphoneFrame}
+                    alt=""
+                    aria-hidden
+                    className={styles.device}
+                    sizes="(max-width: 980px) 42vw, 300px"
+                    {...(role === "main" ? { preload: true } : { loading: "eager" as const })}
+                  />
                 </div>
               );
             })}

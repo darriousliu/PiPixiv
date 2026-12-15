@@ -29,7 +29,7 @@
     <string name="manga_original_text_label">원문: %1$s</string>
     <string name="manga_view_mode_section_title">표시 방식</string>
     <string name="manga_overlay_unavailable_hint">이 페이지는 오버레이를 지원하지 않으므로 번역 목록을 확인하세요</string>
-    <string name="manga_select_mode_hint">온라인 이미지 번역(VLM)을 선택하거나 AI 번역 설정에서 로컬 인식 모델을 설치하세요</string>
+    <string name="manga_select_mode_hint">이미지 번역을 선택하거나 AI 번역 설정에서 로컬 인식 모델을 설치하세요</string>
     <string name="manga_prefetch_count_decrease">미리 번역 페이지 수 줄이기</string>
     <string name="manga_prefetch_count_increase">미리 번역 페이지 수 늘리기</string>
     <string name="manga_prefetch_count_title">미리 번역할 페이지 수</string>
