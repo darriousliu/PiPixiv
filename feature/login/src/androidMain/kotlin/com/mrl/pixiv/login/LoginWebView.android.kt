@@ -53,6 +53,9 @@ internal actual fun WebViewError.isLoginPageLoadFailure(): Boolean =
 
 internal actual fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean = false
 
+internal actual fun Throwable.toLoginPageFailure(): LoginPageFailure =
+    LoginPageFailure.WebViewUnavailable
+
 @Composable
 internal actual fun LoginWebView(
     state: WebViewState,

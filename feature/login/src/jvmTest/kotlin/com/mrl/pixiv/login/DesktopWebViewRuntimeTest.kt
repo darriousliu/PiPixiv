@@ -230,6 +230,33 @@ class DesktopWebViewRuntimeTest {
     }
 
     @Test
+    fun desktopLoginPageFailureDistinguishesWindowsLinuxAndUnexpectedErrors() {
+        val runtimeFailure = WebViewRuntimeUnavailableException()
+        assertEquals(
+            LoginPageFailure.WindowsWebViewRuntimeUnavailable,
+            resolveDesktopLoginPageFailure(Platform.Desktop.Windows, runtimeFailure),
+        )
+        assertEquals(
+            LoginPageFailure.LinuxWebViewRuntimeUnavailable,
+            resolveDesktopLoginPageFailure(Platform.Desktop.Linux, runtimeFailure),
+        )
+        assertEquals(
+            LoginPageFailure.WebViewUnavailable,
+            resolveDesktopLoginPageFailure(Platform.Desktop.MacOS, runtimeFailure),
+        )
+
+        val unexpectedFailure = IllegalStateException("Unexpected login failure")
+        assertEquals(
+            LoginPageFailure.WebViewUnavailable,
+            resolveDesktopLoginPageFailure(Platform.Desktop.Windows, unexpectedFailure),
+        )
+        assertEquals(
+            LoginPageFailure.WebViewUnavailable,
+            resolveDesktopLoginPageFailure(Platform.Desktop.Linux, unexpectedFailure),
+        )
+    }
+
+    @Test
     fun expectedWebViewRuntimeFailuresSkipSentryReportingWhileUnexpectedErrorsReport() {
         val expectedFailures = listOf(
             WebViewRuntimeUnavailableException(),
