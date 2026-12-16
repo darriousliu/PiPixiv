@@ -1,6 +1,5 @@
 package com.mrl.pixiv.comment.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -24,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -71,13 +68,18 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import coil3.compose.AsyncImage
+import com.mrl.pixiv.comment.COMMENT_INPUT_COLUMN_TAG
 import com.mrl.pixiv.comment.MAX_COMMENT_LENGTH
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
@@ -102,51 +104,6 @@ private val EMOJI_REGEX = Regex("\\([a-zA-Z0-9_]+\\)")
 private const val REPLACEMENT_STRING = "\u3000"
 
 @Composable
-fun CommentInputPlaceholder(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = BottomAppBarDefaults.containerColor,
-        tonalElevation = BottomAppBarDefaults.ContainerElevation,
-        modifier = modifier.clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-                    .heightIn(min = 40.dp)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Text(
-                    text = stringResource(RStrings.add_comment),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                imageVector = Icons.Rounded.EmojiEmotions,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Send,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
 fun CommentInput(
     state: TextFieldState,
     isSending: Boolean,
@@ -157,8 +114,10 @@ fun CommentInput(
     onSendText: () -> Unit,
     modifier: Modifier = Modifier,
     replyTarget: Comment? = null,
+    canClearReplyTarget: Boolean = true,
     onClearReplyTarget: () -> Unit = {},
     focusRequester: FocusRequester? = null,
+    maxContentWidth: Dp = Dp.Unspecified,
 ) {
     var showEmojiPicker by rememberSaveable { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -197,8 +156,10 @@ fun CommentInput(
         },
         modifier = modifier,
         replyTarget = replyTarget,
+        canClearReplyTarget = canClearReplyTarget,
         onClearReplyTarget = onClearReplyTarget,
         focusRequester = focusRequester,
+        maxContentWidth = maxContentWidth,
     )
 }
 
@@ -215,8 +176,10 @@ private fun CommentInputContent(
     onSendText: () -> Unit,
     modifier: Modifier = Modifier,
     replyTarget: Comment? = null,
+    canClearReplyTarget: Boolean = true,
     onClearReplyTarget: () -> Unit = {},
     focusRequester: FocusRequester? = null,
+    maxContentWidth: Dp = Dp.Unspecified,
 ) {
     val outputTransformation = remember(emojis) {
         OutputTransformation {
@@ -243,12 +206,29 @@ private fun CommentInputContent(
     val scrollState = rememberScrollState()
     val colors = TextFieldDefaults.colors()
 
+    val contentColumnModifier = if (maxContentWidth.isSpecified) {
+        Modifier
+            .windowInsetsPadding(BottomAppBarDefaults.windowInsets)
+            .centeredColumnWidth(maxContentWidth)
+            .testTag(COMMENT_INPUT_COLUMN_TAG)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(BottomAppBarDefaults.windowInsets)
+            .testTag(COMMENT_INPUT_COLUMN_TAG)
+    }
+
     Surface(
+        modifier = modifier.fillMaxWidth(),
         color = BottomAppBarDefaults.containerColor,
         tonalElevation = BottomAppBarDefaults.ContainerElevation,
     ) {
-        Column(modifier = modifier.windowInsetsPadding(BottomAppBarDefaults.windowInsets)) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        Column(modifier = contentColumnModifier) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 if (replyTarget != null) {
                     Surface(
                         modifier = Modifier
@@ -265,14 +245,16 @@ private fun CommentInputContent(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            IconButton(
-                                onClick = onClearReplyTarget,
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(RStrings.cancel),
-                                )
+                            if (canClearReplyTarget) {
+                                IconButton(
+                                    onClick = onClearReplyTarget,
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(RStrings.cancel),
+                                    )
+                                }
                             }
                         }
                     }

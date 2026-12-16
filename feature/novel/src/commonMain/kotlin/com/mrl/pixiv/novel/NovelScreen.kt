@@ -1,6 +1,5 @@
 package com.mrl.pixiv.novel
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -11,8 +10,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
@@ -75,6 +77,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -91,18 +95,23 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.LocalAppDarkTheme
 import com.mrl.pixiv.common.compose.theme.NovelReaderThemeScope
 import com.mrl.pixiv.common.compose.ui.BlockSurface
 import com.mrl.pixiv.common.compose.ui.BookmarkIcon
 import com.mrl.pixiv.common.compose.ui.NovelBottomBookmarkSheet
-import com.mrl.pixiv.common.compose.ui.novel.NovelMetadataBottomSheet
 import com.mrl.pixiv.common.compose.ui.novel.NovelReadLaterListItem
-import com.mrl.pixiv.common.compose.ui.novel.NovelReaderAppearanceControls
 import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
+import com.mrl.pixiv.common.data.search.SearchType
+import com.mrl.pixiv.common.data.setting.NovelReaderSettings
 import com.mrl.pixiv.common.data.setting.NovelReaderTheme
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.NovelReadingProgress
@@ -170,12 +179,18 @@ internal fun resolveNovelTranslationListAnchorItemIndex(
 
 private const val NEXT_CHAPTER_PRELOAD_THRESHOLD = 0.60f
 
+private val NovelSidePanelTabSaver = Saver<NovelReaderSidePanelTab?, String>(
+    save = { it?.name.orEmpty() },
+    restore = { name -> NovelReaderSidePanelTab.entries.find { it.name == name } },
+)
+
 @Composable
 fun NovelScreen(
     novelId: Long,
     modifier: Modifier = Modifier,
     markerPage: Int? = null,
     translationTargetLanguage: String? = null,
+    commentPanel: (@Composable (novelId: Long, topBarWindowInsets: WindowInsets, onClose: () -> Unit) -> Unit)? = null,
     viewModel: NovelViewModel = koinViewModel {
         parametersOf(novelId, markerPage ?: 0)
     },
@@ -192,6 +207,7 @@ fun NovelScreen(
             appColorScheme = appColorScheme,
             appDarkTheme = appDarkTheme,
             translationTargetLanguage = translationTargetLanguage,
+            commentPanel = commentPanel,
             viewModel = viewModel,
             navigationManager = navigationManager,
             modifier = modifier,
@@ -206,11 +222,13 @@ private fun NovelReaderScaffoldContent(
     appColorScheme: androidx.compose.material3.ColorScheme,
     appDarkTheme: Boolean,
     translationTargetLanguage: String?,
+    commentPanel: (@Composable (novelId: Long, topBarWindowInsets: WindowInsets, onClose: () -> Unit) -> Unit)?,
     viewModel: NovelViewModel,
     navigationManager: NavigationManager,
     modifier: Modifier = Modifier,
 ) {
     val paneInfo = currentPaneLayoutInfo()
+    val isExpandedWidth = paneInfo.sizeClass.isWidthAtLeastExpanded
     val density = LocalDensity.current
     val subscribedTranslationKey by viewModel.subscribedTranslationKey.collectAsState()
     subscribedTranslationKey?.let { translationKey ->
@@ -285,11 +303,33 @@ private fun NovelReaderScaffoldContent(
         )
     }
     var showBookmarkBottomSheet by remember { mutableStateOf(false) }
-    var showMetadataBottomSheet by remember(state.novel?.id) { mutableStateOf(false) }
-    var showTypographyBottomSheet by remember { mutableStateOf(false) }
-    var showTocSheet by remember { mutableStateOf(false) }
-    var tocOpenSeriesTab by remember { mutableStateOf(false) }
+    var activePanel by rememberSaveable(stateSaver = NovelSidePanelTabSaver) {
+        mutableStateOf<NovelReaderSidePanelTab?>(null)
+    }
+    var tocOpenSeriesTab by rememberSaveable { mutableStateOf(false) }
     var showStoryBibleSheet by remember { mutableStateOf(false) }
+
+    // 窗口从宽屏拖窄到 < 840dp 时清理仅宽屏停靠的评论面板，避免不可见残留锁死状态。
+    LaunchedEffect(isExpandedWidth) {
+        activePanel = coerceNovelPanelForWidth(activePanel, isExpandedWidth)
+    }
+    LaunchedEffect(isNovelBlocked) {
+        if (isNovelBlocked) {
+            activePanel = null
+        }
+    }
+    val effectiveDockedPanel = if (isExpandedWidth && !isNovelBlocked) activePanel else null
+    val effectiveCompactPanel = if (!isExpandedWidth && !isNovelBlocked) activePanel else null
+    val isBackHandlerActive =
+        navigationManager.entryId == null || navigationManager.topEntryId == navigationManager.entryId
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        val sidePanelBackState = rememberNavigationEventState(NavigationEventInfo.None)
+        NavigationBackHandler(
+            state = sidePanelBackState,
+            isBackEnabled = effectiveDockedPanel != null && isBackHandlerActive,
+            onBackCompleted = { activePanel = null },
+        )
+    }
 
     LaunchedEffect(state.loading, state.novel?.id, translationTargetLanguage) {
         if (!state.loading &&
@@ -305,8 +345,8 @@ private fun NovelReaderScaffoldContent(
     val isResumed = LocalLifecycleOwner.current.lifecycle.currentStateAsState().value
         .isAtLeast(Lifecycle.State.RESUMED)
     val chromePaused =
-        state.showBottomSheet || showMetadataBottomSheet || showBookmarkBottomSheet ||
-            showTypographyBottomSheet || showTocSheet || showStoryBibleSheet || !isResumed
+        state.showBottomSheet || activePanel != null || showBookmarkBottomSheet ||
+            showStoryBibleSheet || !isResumed
     LaunchedEffect(chromeController, chromePaused) {
         chromeController.setPaused(chromePaused)
     }
@@ -674,307 +714,381 @@ private fun NovelReaderScaffoldContent(
                 val seriesId = state.novel.series.id?.takeIf { it > 0L }
                 val hasTableOfContents = seriesId != null || chapters.isNotEmpty()
                 val toolbarBottomPadding = paddingValues.novelReaderToolbarBottomPadding()
-                Box(
-                    modifier = Modifier.novelReaderViewportPadding(paddingValues),
-                ) {
-                    if (isNovelBlocked) {
-                        BlockSurface(
-                            modifier = Modifier.fillMaxSize()
-                                .padding(bottom = paddingValues.calculateBottomPadding()),
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.HideImage,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(100.dp),
-                                )
-                            },
-                            title = {
-                                Text(
-                                    text = stringResource(RStrings.novel_hidden),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            },
-                            button = {
-                                Button(
-                                    onClick = viewModel::removeBlockNovel,
-                                    shapes = ButtonDefaults.shapes(),
-                                ) {
-                                    Text(text = stringResource(RStrings.show_novel))
-                                }
-                            }
-                        )
-                    } else {
-                        NovelReaderContent(
-                            state = state,
-                            listState = listState,
-                            listModel = listModel,
-                            scrollbarState = scrollbarState,
-                            toolbarBottomPadding = toolbarBottomPadding,
-                            onParagraphTextLayout = { paragraphIndex, layout ->
-                                // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
-                                if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
-                                    paragraphLayouts[paragraphIndex] = layout
-                                }
-                            },
-                            paragraphLayoutCacheKey = paragraphLayoutCacheKey,
-                            onContentWidthChanged = { width ->
-                                if (width != readerContentWidthPx) {
-                                    if (resizeReadingAnchor == null && tracksParagraphProgress) {
-                                        resizeReadingAnchor = buildVisibleReadingProgress(
-                                            listState = listState,
-                                            listModel = listModel,
-                                            paragraphLayouts = paragraphLayouts,
-                                            paragraphs = state.paragraphs,
-                                        )
-                                    }
-                                    readerContentWidthPx = width
-                                }
-                            },
-                            onContentClick = chromeController::onToggleRequest,
-                            onUserScrollStart = chromeController::onUserDragStart,
-                            onUserScrollDelta = jumpBackController::onUserScrollDelta,
-                            onBeforePageJump = {
-                                if (tracksParagraphProgress) {
-                                    jumpBackController.recordJump(captureJumpOrigin())
-                                }
-                            },
-                            onResumeTranslation = requestTranslation,
-                            onSwitchModelRetranslate = navigationManager::navigateToAiTranslationSettingScreen,
-                            streamingSlicesFlow = viewModel.streamingSlices,
-                            onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
-                            onPixivImageClick = { illustId ->
-                                navigationManager.navigateToSinglePictureScreen(illustId)
-                            },
-                            onUploadedImageClick = { url ->
-                                navigationManager.navigateToImagePreviewScreen(
-                                    imageUrls = listOf(url),
-                                    initialIndex = 0,
-                                )
-                            },
-                            onSaveUploadedImage = { url ->
-                                viewModel.dispatch(NovelIntent.SaveUploadedImage(url))
-                            },
-                            onAuthorClick = { userId ->
-                                navigationManager.navigateToProfileDetailScreen(userId)
-                            },
-                            onLinkClick = onLinkClick,
-                            onNavigateToChapter = navigateToChapter,
-                            scrollbarInteractionSource = scrollbarInteractionSource,
-                        )
-
-                        // 沉浸阅读顶部/底部状态栏（开启 G-26 且隐藏控制栏时展示，并取代居中百分比胶囊）。
-                        if (state.showImmersiveStatusBar && !showBar) {
-                            NovelImmersiveHeaderBar(
-                                title = activeDisplayHeaderTitle,
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .windowInsetsPadding(topBarInsets.only(WindowInsetsSides.Top)),
-                            )
-                            NovelImmersiveFooterBar(
-                                progressPercent = readingProgressPercent,
-                                tracksParagraphProgress = tracksParagraphProgress,
-                                onClick = chromeController::onToggleRequest,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .padding(bottom = paddingValues.calculateBottomPadding()),
-                            )
+                val openOrTogglePanel: (NovelReaderSidePanelTab) -> Unit = { target ->
+                    when (target) {
+                        NovelReaderSidePanelTab.Toc -> {
+                            saveReadingProgress()
+                            tocOpenSeriesTab = false
+                            activePanel = resolveNovelPanelAfterToggle(activePanel, target, isExpandedWidth)
                         }
 
-                        // 跳转返回悬浮胶囊（G-15）：位于底栏或页脚上方。
-                        val jumpPillBottomOffset = when {
-                            showBar -> toolbarBottomPadding + novelReaderToolbarHeight + 8.dp
-                            state.showImmersiveStatusBar -> paddingValues.calculateBottomPadding() + 40.dp
-                            else -> toolbarBottomPadding + 52.dp
+                        NovelReaderSidePanelTab.Typography,
+                        NovelReaderSidePanelTab.Info -> {
+                            activePanel = resolveNovelPanelAfterToggle(activePanel, target, isExpandedWidth)
                         }
-                        NovelJumpBackPill(
-                            anchor = jumpBackController.anchor,
-                            onJumpBack = {
-                                val origin = jumpBackController.consumeAnchor() ?: return@NovelJumpBackPill
-                                scrollScope.launch {
-                                    if (origin.progress != null) {
-                                        scrollToReadingProgress(origin.progress)
-                                    } else {
-                                        listState.scrollToItem(origin.listItemIndex, origin.scrollOffset)
-                                    }
-                                    saveReadingProgress()
-                                }
-                            },
-                            onDismiss = jumpBackController::dismiss,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = jumpPillBottomOffset),
-                        )
 
-                        val actions = novelReaderToolbarActions(
-                            prevNovelId = state.prevNovelId,
-                            nextNovelId = state.nextNovelId,
-                            hasTableOfContents = hasTableOfContents,
-                        )
-                        NovelReaderBottomBar(
-                            chrome = resolveNovelReaderBottomChrome(
-                                mode = chromeController.mode,
-                                tracksParagraphProgress = tracksParagraphProgress,
-                                showImmersiveStatusBar = state.showImmersiveStatusBar,
-                            ),
-                            actions = actions,
-                            progressFraction = readingProgressFraction.value,
-                            progressPercent = readingProgressPercent,
-                            tracksParagraphProgress = tracksParagraphProgress,
-                            onProgressSeekCommit = { fraction ->
-                                if (tracksParagraphProgress) {
-                                    jumpBackController.recordJump(captureJumpOrigin())
-                                    scrollScope.launch {
-                                        scrollbarState.scrollToFraction(fraction)
-                                        saveReadingProgress()
-                                    }
-                                }
-                            },
-                            onPreviousChapter = {
-                                state.prevNovelId?.let(navigateToChapter)
-                            },
-                            onNextChapter = {
-                                state.nextNovelId?.let(navigateToChapter)
-                            },
-                            onTableOfContentsClick = {
-                                saveReadingProgress()
-                                tocOpenSeriesTab = false
-                                showTocSheet = true
-                            },
-                            onToggleDayNightClick = {
-                                viewModel.dispatch(NovelIntent.ToggleDayNightTheme(appDarkTheme))
-                            },
-                            onTypographyClick = {
-                                showTypographyBottomSheet = true
-                            },
-                            onCommentClick = {
-                                saveReadingProgress()
+                        NovelReaderSidePanelTab.Comments -> {
+                            saveReadingProgress()
+                            if (isExpandedWidth && commentPanel != null) {
+                                activePanel = resolveNovelPanelAfterToggle(activePanel, target, isExpandedWidth = true)
+                            } else {
+                                activePanel = null
                                 navigationManager.navigateToCommentScreen(
                                     state.novel.id,
                                     CommentType.NOVEL,
                                 )
-                            },
-                            onInteraction = chromeController::onInteraction,
-                            onCapsuleClick = chromeController::onToggleRequest,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = toolbarBottomPadding),
+                            }
+                        }
+                    }
+                }
+                val handleInNovelChapterClick: (NovelChapterAnchor) -> Unit = { anchor ->
+                    if (tracksParagraphProgress) {
+                        jumpBackController.recordJump(captureJumpOrigin())
+                    }
+                    scrollScope.launch {
+                        listState.scrollToItem(listModel.paragraphToListIndex(anchor.paragraphIndex), 0)
+                        saveReadingProgress()
+                    }
+                }
+                val handleJumpToMarkerPage: (Int) -> Unit = { page ->
+                    if (tracksParagraphProgress) {
+                        jumpBackController.recordJump(captureJumpOrigin())
+                    }
+                    scrollScope.launch {
+                        val targetParagraph = paragraphIndexForMarkerPage(state.paragraphSpans, page)
+                        listState.scrollToItem(listModel.paragraphToListIndex(targetParagraph), 0)
+                        saveReadingProgress()
+                    }
+                }
+                val handleReaderSettingsChange: (NovelReaderSettings) -> Unit = { updated ->
+                    saveReadingProgress()
+                    viewModel.dispatch(NovelIntent.UpdateReaderSettings(updated))
+                }
+                val handleResetTypography: () -> Unit = {
+                    saveReadingProgress()
+                    viewModel.dispatch(NovelIntent.ResetTypographySettings)
+                }
+                val handleMetadataSeriesClick: (Long) -> Unit = {
+                    saveReadingProgress()
+                    tocOpenSeriesTab = true
+                    activePanel = NovelReaderSidePanelTab.Toc
+                }
+                val handleMetadataTagClick: (String) -> Unit = { tag ->
+                    navigationManager.navigateToSearchResultScreen(
+                        searchWord = tag,
+                        searchType = SearchType.NOVEL,
+                    )
+                }
+                val handleMetadataCommentClick: () -> Unit = {
+                    saveReadingProgress()
+                    if (isExpandedWidth && commentPanel != null) {
+                        activePanel = NovelReaderSidePanelTab.Comments
+                    } else {
+                        activePanel = null
+                        navigationManager.navigateToCommentScreen(
+                            state.novel.id,
+                            CommentType.NOVEL,
                         )
                     }
+                }
 
-                    if (!state.showImmersiveStatusBar || showBar || isNovelBlocked) {
-                        Spacer(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsTopHeight(topBarInsets)
-                                .background(MaterialTheme.colorScheme.surface),
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showBar,
-                        enter = slideInVertically(motionScheme.fastSpatialSpec()) { -it } +
-                            fadeIn(motionScheme.fastEffectsSpec()),
-                        exit = slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
-                            fadeOut(motionScheme.fastEffectsSpec()),
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .novelReaderViewportPadding(paddingValues),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     ) {
-                        val defaultTopBarColors = TopAppBarDefaults.topAppBarColors()
-                        val colors = if (isListScrolled) {
-                            defaultTopBarColors.copy(
-                                containerColor = defaultTopBarColors.scrolledContainerColor,
+                        if (isNovelBlocked) {
+                            BlockSurface(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = paddingValues.calculateBottomPadding()),
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.HideImage,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(100.dp),
+                                    )
+                                },
+                                title = {
+                                    Text(
+                                        text = stringResource(RStrings.novel_hidden),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                },
+                                button = {
+                                    Button(
+                                        onClick = viewModel::removeBlockNovel,
+                                        shapes = ButtonDefaults.shapes(),
+                                    ) {
+                                        Text(text = stringResource(RStrings.show_novel))
+                                    }
+                                }
                             )
                         } else {
-                            defaultTopBarColors
-                        }
-                        TopAppBar(
-                            title = {
-                                if (!isNovelBlocked && activeDisplayHeaderTitle.isNotBlank()) {
-                                    Text(
-                                        text = activeDisplayHeaderTitle,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            },
-                            navigationIcon = {
-                                IconButton(
-                                    onClick = {
-                                        chromeController.onInteraction()
-                                        navigationManager.popBackStack()
-                                    },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(RStrings.back)
-                                    )
-                                }
-                            },
-                            actions = {
-                                if (!isNovelBlocked) {
-                                    NovelTranslationTopBarButton(
-                                        isTranslationRequestRunning = state.isTranslationRequestRunning,
-                                        isTranslated = state.isTranslated,
-                                        isShowingOriginalText = state.isShowingOriginalText,
-                                        onCancelTranslation = {
-                                            chromeController.onInteraction()
-                                            viewModel.dispatch(NovelIntent.CancelTranslation)
-                                        },
-                                        onToggleOrTranslate = {
-                                            chromeController.onInteraction()
-                                            if (state.isTranslated) {
-                                                viewModel.dispatch(NovelIntent.ToggleDisplayOriginalText)
-                                            } else {
-                                                requestTranslation()
-                                            }
-                                        },
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            chromeController.onInteraction()
-                                            viewModel.dispatch(NovelIntent.ToggleBookmark)
-                                        },
-                                        shapes = IconButtonDefaults.shapes(),
-                                        onLongClick = { showBookmarkBottomSheet = true },
-                                    ) {
-                                        val isBookmark = state.novel.isBookmark
-                                        BookmarkIcon(
-                                            isBookmarked = isBookmark,
-                                            isPrivate = state.novel.isPrivateBookmark,
-                                            bookmarkedImageVector = Icons.Rounded.Favorite,
-                                            unbookmarkedImageVector = Icons.Rounded.FavoriteBorder,
-                                            tint = LocalContentColor.current,
-                                            contentDescription = stringResource(RStrings.novel_collection),
-                                        )
+                            NovelReaderContent(
+                                state = state,
+                                listState = listState,
+                                listModel = listModel,
+                                scrollbarState = scrollbarState,
+                                toolbarBottomPadding = toolbarBottomPadding,
+                                onParagraphTextLayout = { paragraphIndex, layout ->
+                                    // 换行后只接收与当前缓存宽度相符的布局，旧布局用于记录字符锚点。
+                                    if (layout.layoutInput.constraints.maxWidth == paragraphLayoutCacheKey.contentWidthPx) {
+                                        paragraphLayouts[paragraphIndex] = layout
                                     }
-                                    IconButton(
-                                        onClick = { showMetadataBottomSheet = true },
-                                        shapes = IconButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Info,
-                                            contentDescription = stringResource(
-                                                RStrings.novel_work_information
+                                },
+                                paragraphLayoutCacheKey = paragraphLayoutCacheKey,
+                                onContentWidthChanged = { width ->
+                                    if (width != readerContentWidthPx) {
+                                        if (resizeReadingAnchor == null && tracksParagraphProgress) {
+                                            resizeReadingAnchor = buildVisibleReadingProgress(
+                                                listState = listState,
+                                                listModel = listModel,
+                                                paragraphLayouts = paragraphLayouts,
+                                                paragraphs = state.paragraphs,
                                             )
-                                        )
+                                        }
+                                        readerContentWidthPx = width
                                     }
-                                    IconButton(
-                                        onClick = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) },
-                                        shapes = IconButtonDefaults.shapes(),
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.MoreVert,
-                                            contentDescription = stringResource(RStrings.more)
-                                        )
+                                },
+                                onContentClick = chromeController::onToggleRequest,
+                                onUserScrollStart = chromeController::onUserDragStart,
+                                onUserScrollDelta = jumpBackController::onUserScrollDelta,
+                                onBeforePageJump = {
+                                    if (tracksParagraphProgress) {
+                                        jumpBackController.recordJump(captureJumpOrigin())
                                     }
-                                }
-                            },
-                            windowInsets = topBarInsets.only(WindowInsetsSides.Top),
-                            colors = colors,
+                                },
+                                onResumeTranslation = requestTranslation,
+                                onSwitchModelRetranslate = navigationManager::navigateToAiTranslationSettingScreen,
+                                streamingSlicesFlow = viewModel.streamingSlices,
+                                onStreamingCompletedAnchor = { streamingCompletionAnchor = it },
+                                onPixivImageClick = { illustId ->
+                                    navigationManager.navigateToSinglePictureScreen(illustId)
+                                },
+                                onUploadedImageClick = { url ->
+                                    navigationManager.navigateToImagePreviewScreen(
+                                        imageUrls = listOf(url),
+                                        initialIndex = 0,
+                                    )
+                                },
+                                onSaveUploadedImage = { url ->
+                                    viewModel.dispatch(NovelIntent.SaveUploadedImage(url))
+                                },
+                                onAuthorClick = { userId ->
+                                    navigationManager.navigateToProfileDetailScreen(userId)
+                                },
+                                onLinkClick = onLinkClick,
+                                onNavigateToChapter = navigateToChapter,
+                                scrollbarInteractionSource = scrollbarInteractionSource,
+                            )
+
+                            // 沉浸阅读顶部/底部状态栏（开启 G-26 且隐藏控制栏时展示，并取代居中百分比胶囊）。
+                            if (state.showImmersiveStatusBar && !showBar) {
+                                NovelImmersiveHeaderBar(
+                                    title = activeDisplayHeaderTitle,
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .windowInsetsPadding(topBarInsets.only(WindowInsetsSides.Top)),
+                                )
+                                NovelImmersiveFooterBar(
+                                    progressPercent = readingProgressPercent,
+                                    tracksParagraphProgress = tracksParagraphProgress,
+                                    onClick = chromeController::onToggleRequest,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .padding(bottom = paddingValues.calculateBottomPadding()),
+                                )
+                            }
+
+                            // 跳转返回悬浮胶囊（G-15）：位于底栏或页脚上方。
+                            val jumpPillBottomOffset = when {
+                                showBar -> toolbarBottomPadding + novelReaderToolbarHeight + 8.dp
+                                state.showImmersiveStatusBar -> paddingValues.calculateBottomPadding() + 40.dp
+                                else -> toolbarBottomPadding + 52.dp
+                            }
+                            NovelJumpBackPill(
+                                anchor = jumpBackController.anchor,
+                                onJumpBack = {
+                                    val origin = jumpBackController.consumeAnchor() ?: return@NovelJumpBackPill
+                                    scrollScope.launch {
+                                        if (origin.progress != null) {
+                                            scrollToReadingProgress(origin.progress)
+                                        } else {
+                                            listState.scrollToItem(origin.listItemIndex, origin.scrollOffset)
+                                        }
+                                        saveReadingProgress()
+                                    }
+                                },
+                                onDismiss = jumpBackController::dismiss,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = jumpPillBottomOffset),
+                            )
+
+                            val actions = novelReaderToolbarActions(
+                                prevNovelId = state.prevNovelId,
+                                nextNovelId = state.nextNovelId,
+                                hasTableOfContents = hasTableOfContents,
+                            )
+                            NovelReaderBottomBar(
+                                chrome = resolveNovelReaderBottomChrome(
+                                    mode = chromeController.mode,
+                                    tracksParagraphProgress = tracksParagraphProgress,
+                                    showImmersiveStatusBar = state.showImmersiveStatusBar,
+                                ),
+                                actions = actions,
+                                progressFraction = readingProgressFraction.value,
+                                progressPercent = readingProgressPercent,
+                                tracksParagraphProgress = tracksParagraphProgress,
+                                onProgressSeekCommit = { fraction ->
+                                    if (tracksParagraphProgress) {
+                                        jumpBackController.recordJump(captureJumpOrigin())
+                                        scrollScope.launch {
+                                            scrollbarState.scrollToFraction(fraction)
+                                            saveReadingProgress()
+                                        }
+                                    }
+                                },
+                                onPreviousChapter = {
+                                    state.prevNovelId?.let(navigateToChapter)
+                                },
+                                onNextChapter = {
+                                    state.nextNovelId?.let(navigateToChapter)
+                                },
+                                onTableOfContentsClick = { openOrTogglePanel(NovelReaderSidePanelTab.Toc) },
+                                onToggleDayNightClick = {
+                                    viewModel.dispatch(NovelIntent.ToggleDayNightTheme(appDarkTheme))
+                                },
+                                onTypographyClick = { openOrTogglePanel(NovelReaderSidePanelTab.Typography) },
+                                onCommentClick = { openOrTogglePanel(NovelReaderSidePanelTab.Comments) },
+                                onInteraction = chromeController::onInteraction,
+                                onCapsuleClick = chromeController::onToggleRequest,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = toolbarBottomPadding),
+                                activeSidePanel = effectiveDockedPanel,
+                            )
+                        }
+
+                        if (!state.showImmersiveStatusBar || showBar || isNovelBlocked) {
+                            Spacer(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsTopHeight(topBarInsets)
+                                    .background(MaterialTheme.colorScheme.surface),
+                            )
+                        }
+
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showBar,
+                            enter = slideInVertically(motionScheme.fastSpatialSpec()) { -it } +
+                                fadeIn(motionScheme.fastEffectsSpec()),
+                            exit = slideOutVertically(motionScheme.fastSpatialSpec()) { -it } +
+                                fadeOut(motionScheme.fastEffectsSpec()),
+                        ) {
+                            NovelReaderTopAppBar(
+                                title = activeDisplayHeaderTitle,
+                                isListScrolled = isListScrolled,
+                                isNovelBlocked = isNovelBlocked,
+                                isTranslationRequestRunning = state.isTranslationRequestRunning,
+                                isTranslated = state.isTranslated,
+                                isShowingOriginalText = state.isShowingOriginalText,
+                                isBookmarked = state.novel.isBookmark,
+                                isPrivateBookmark = state.novel.isPrivateBookmark,
+                                isInfoPanelOpen = effectiveDockedPanel == NovelReaderSidePanelTab.Info,
+                                topBarInsets = topBarInsets,
+                                onBack = {
+                                    chromeController.onInteraction()
+                                    navigationManager.popBackStack()
+                                },
+                                onCancelTranslation = {
+                                    chromeController.onInteraction()
+                                    viewModel.dispatch(NovelIntent.CancelTranslation)
+                                },
+                                onToggleOrTranslate = {
+                                    chromeController.onInteraction()
+                                    if (state.isTranslated) {
+                                        viewModel.dispatch(NovelIntent.ToggleDisplayOriginalText)
+                                    } else {
+                                        requestTranslation()
+                                    }
+                                },
+                                onToggleBookmark = {
+                                    chromeController.onInteraction()
+                                    viewModel.dispatch(NovelIntent.ToggleBookmark)
+                                },
+                                onEditBookmark = { showBookmarkBottomSheet = true },
+                                onToggleInfo = {
+                                    chromeController.onInteraction()
+                                    openOrTogglePanel(NovelReaderSidePanelTab.Info)
+                                },
+                                onMore = { viewModel.dispatch(NovelIntent.ToggleBottomSheet) },
+                            )
+                        }
+                    }
+
+                    if (!isNovelBlocked) {
+                        NovelReaderDockedSidePanel(
+                            activePanel = effectiveDockedPanel,
+                            novel = state.novel,
+                            chapters = chapters,
+                            activeChapterIndex = activeChapterIndex,
+                            markerPage = state.markerPage,
+                            tocOpenSeriesTab = tocOpenSeriesTab,
+                            readerSettings = state.readerSettings,
+                            appColorScheme = appColorScheme,
+                            translatedTitle = displayedNovelTitle.takeIf { state.isTranslated && !state.isShowingOriginalText },
+                            translatedCaption = displayedCaption.takeIf { state.isTranslated && !state.isShowingOriginalText },
+                            topBarInsets = topBarInsets,
+                            bottomInsetPadding = paddingValues.calculateBottomPadding(),
+                            onClose = { activePanel = null },
+                            onInNovelChapterClick = handleInNovelChapterClick,
+                            onSeriesChapterClick = navigateToChapter,
+                            onAuthorClick = navigationManager::navigateToProfileDetailScreen,
+                            onJumpToMarkerPage = handleJumpToMarkerPage,
+                            onSettingsChange = handleReaderSettingsChange,
+                            onResetTypographyDefaults = handleResetTypography,
+                            onMetadataSeriesClick = handleMetadataSeriesClick,
+                            onMetadataTagClick = handleMetadataTagClick,
+                            onMetadataCaptionLinkClick = onLinkClick,
+                            onMetadataCommentClick = handleMetadataCommentClick,
+                            commentPanel = commentPanel,
                         )
                     }
+                }
+
+                if (effectiveCompactPanel != null) {
+                    NovelReaderCompactPanelSheets(
+                        activePanel = effectiveCompactPanel,
+                        novel = state.novel,
+                        chapters = chapters,
+                        activeChapterIndex = activeChapterIndex,
+                        markerPage = state.markerPage,
+                        tocOpenSeriesTab = tocOpenSeriesTab,
+                        readerSettings = state.readerSettings,
+                        appColorScheme = appColorScheme,
+                        translatedTitle = displayedNovelTitle.takeIf { state.isTranslated && !state.isShowingOriginalText },
+                        translatedCaption = displayedCaption.takeIf { state.isTranslated && !state.isShowingOriginalText },
+                        onDismiss = { activePanel = null },
+                        onInNovelChapterClick = handleInNovelChapterClick,
+                        onSeriesChapterClick = navigateToChapter,
+                        onAuthorClick = navigationManager::navigateToProfileDetailScreen,
+                        onJumpToMarkerPage = handleJumpToMarkerPage,
+                        onSettingsChange = handleReaderSettingsChange,
+                        onResetTypographyDefaults = handleResetTypography,
+                        onMetadataSeriesClick = handleMetadataSeriesClick,
+                        onMetadataTagClick = handleMetadataTagClick,
+                        onMetadataCaptionLinkClick = onLinkClick,
+                        onMetadataCommentClick = handleMetadataCommentClick,
+                    )
                 }
             }
         }
@@ -997,81 +1111,6 @@ private fun NovelReaderScaffoldContent(
                 }
             }
         )
-    }
-
-    if (showMetadataBottomSheet && state.novel != null && !isNovelBlocked) {
-        NovelMetadataBottomSheet(
-            novel = state.novel,
-            onDismissRequest = { showMetadataBottomSheet = false },
-            onSeriesClick = {
-                saveReadingProgress()
-                tocOpenSeriesTab = true
-                showTocSheet = true
-            },
-            navigationManager = navigationManager,
-            onBeforeCommentClick = { saveReadingProgress() },
-            translatedTitle = displayedNovelTitle.takeIf { state.isTranslated && !state.isShowingOriginalText },
-            translatedCaption = displayedCaption.takeIf { state.isTranslated && !state.isShowingOriginalText },
-        )
-    }
-
-    if (showTocSheet && state.novel != null && !isNovelBlocked) {
-        NovelTocSheet(
-            chapters = chapters,
-            activeChapterIndex = activeChapterIndex,
-            seriesId = state.novel.series.id?.takeIf { it > 0L },
-            currentNovelId = state.novel.id,
-            markerPage = state.markerPage,
-            onDismissRequest = { showTocSheet = false },
-            onInNovelChapterClick = { anchor ->
-                if (tracksParagraphProgress) {
-                    jumpBackController.recordJump(captureJumpOrigin())
-                }
-                scrollScope.launch {
-                    listState.scrollToItem(listModel.paragraphToListIndex(anchor.paragraphIndex), 0)
-                    saveReadingProgress()
-                }
-            },
-            onSeriesChapterClick = navigateToChapter,
-            onAuthorClick = navigationManager::navigateToProfileDetailScreen,
-            onJumpToMarkerPage = { page ->
-                if (tracksParagraphProgress) {
-                    jumpBackController.recordJump(captureJumpOrigin())
-                }
-                scrollScope.launch {
-                    val targetParagraph = paragraphIndexForMarkerPage(state.paragraphSpans, page)
-                    listState.scrollToItem(listModel.paragraphToListIndex(targetParagraph), 0)
-                    saveReadingProgress()
-                }
-            },
-            initialShowSeriesTab = tocOpenSeriesTab,
-        )
-    }
-
-    if (showTypographyBottomSheet && !isNovelBlocked) {
-        ModalBottomSheet(
-            onDismissRequest = { showTypographyBottomSheet = false },
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        ) {
-            NovelReaderAppearanceControls(
-                settings = state.readerSettings,
-                onSettingsChange = { updated ->
-                    saveReadingProgress()
-                    viewModel.dispatch(NovelIntent.UpdateReaderSettings(updated))
-                },
-                onResetDefaults = {
-                    saveReadingProgress()
-                    viewModel.dispatch(NovelIntent.ResetTypographySettings)
-                },
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                appColorScheme = appColorScheme,
-            )
-        }
     }
 
     if (showStoryBibleSheet && state.novel != null && !isNovelBlocked) {
@@ -1139,6 +1178,114 @@ private fun NovelReaderScaffoldContent(
             )
         }
     }
+}
+
+/** 阅读器顶部操作栏，供生产阅读页与离线预览共同复用。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NovelReaderTopAppBar(
+    title: String,
+    isListScrolled: Boolean,
+    isNovelBlocked: Boolean,
+    isTranslationRequestRunning: Boolean,
+    isTranslated: Boolean,
+    isShowingOriginalText: Boolean,
+    isBookmarked: Boolean,
+    isPrivateBookmark: Boolean,
+    isInfoPanelOpen: Boolean,
+    topBarInsets: WindowInsets,
+    onBack: () -> Unit,
+    onCancelTranslation: () -> Unit,
+    onToggleOrTranslate: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onEditBookmark: () -> Unit,
+    onToggleInfo: () -> Unit,
+    onMore: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val defaultTopBarColors = TopAppBarDefaults.topAppBarColors()
+    val colors = if (isListScrolled) {
+        defaultTopBarColors.copy(
+            containerColor = defaultTopBarColors.scrolledContainerColor,
+        )
+    } else {
+        defaultTopBarColors
+    }
+    TopAppBar(
+        title = {
+            if (!isNovelBlocked && title.isNotBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        modifier = modifier,
+        navigationIcon = {
+            IconButton(
+                onClick = onBack,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(RStrings.back),
+                )
+            }
+        },
+        actions = {
+            if (!isNovelBlocked) {
+                NovelTranslationTopBarButton(
+                    isTranslationRequestRunning = isTranslationRequestRunning,
+                    isTranslated = isTranslated,
+                    isShowingOriginalText = isShowingOriginalText,
+                    onCancelTranslation = onCancelTranslation,
+                    onToggleOrTranslate = onToggleOrTranslate,
+                )
+                IconButton(
+                    onClick = onToggleBookmark,
+                    shapes = IconButtonDefaults.shapes(),
+                    onLongClick = onEditBookmark,
+                ) {
+                    BookmarkIcon(
+                        isBookmarked = isBookmarked,
+                        isPrivate = isPrivateBookmark,
+                        bookmarkedImageVector = Icons.Rounded.Favorite,
+                        unbookmarkedImageVector = Icons.Rounded.FavoriteBorder,
+                        tint = LocalContentColor.current,
+                        contentDescription = stringResource(RStrings.novel_collection),
+                    )
+                }
+                IconToggleButton(
+                    checked = isInfoPanelOpen,
+                    onCheckedChange = { onToggleInfo() },
+                    shapes = IconButtonDefaults.toggleableShapes(),
+                    colors = IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = LocalContentColor.current,
+                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = stringResource(RStrings.novel_work_information),
+                    )
+                }
+                IconButton(
+                    onClick = onMore,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = stringResource(RStrings.more),
+                    )
+                }
+            }
+        },
+        windowInsets = topBarInsets.only(WindowInsetsSides.Top),
+        colors = colors,
+    )
 }
 
 /**

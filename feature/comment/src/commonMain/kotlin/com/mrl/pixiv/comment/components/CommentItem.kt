@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -96,6 +99,7 @@ fun CommentItem(
     onViewReplies: (() -> Unit)? = null,
     onRemoveBlock: () -> Unit = {},
     menuContainerColor: Color = MenuDefaults.groupStandardContainerColor,
+    highlighted: Boolean = false,
 ) {
     val emojis by CommentRepository.emojiCacheFlow.collectAsStateWithLifecycle()
     CommentItemContent(
@@ -112,6 +116,7 @@ fun CommentItem(
         onViewReplies = onViewReplies,
         onRemoveBlock = onRemoveBlock,
         menuContainerColor = menuContainerColor,
+        highlighted = highlighted,
     )
 }
 
@@ -130,167 +135,193 @@ internal fun CommentItemContent(
     onViewReplies: (() -> Unit)? = null,
     onRemoveBlock: () -> Unit = {},
     menuContainerColor: Color = MenuDefaults.groupStandardContainerColor,
+    highlighted: Boolean = false,
 ) {
     var showMenu by rememberSaveable { mutableStateOf(false) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    val dateColor = if (highlighted) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(CommentAvatarSpacing)) {
-        IconButton(
-            onClick = throttleClick(onClick = onNavToUserProfile),
-            modifier = Modifier.size(CommentAvatarTouchSize),
-            shapes = IconButtonDefaults.shapes(),
+    val rowContent: @Composable (Modifier) -> Unit = { rowModifier ->
+        Row(
+            modifier = rowModifier,
+            horizontalArrangement = Arrangement.spacedBy(CommentAvatarSpacing),
         ) {
-            UserAvatar(
-                url = comment.user.profileImageUrls.medium,
-                modifier = Modifier.size(CommentAvatarSize),
-                contentDescription = comment.user.name,
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            IconButton(
+                onClick = throttleClick(onClick = onNavToUserProfile),
+                modifier = Modifier.size(CommentAvatarTouchSize),
+                shapes = IconButtonDefaults.shapes(),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = comment.user.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = comment.dateString,
-                        style = MaterialTheme.typography.bodySmall.tabularNumbers,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (!isOwnComment) {
-                    Box {
-                        IconButton(
-                            onClick = throttleClick { showMenu = true },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreHoriz,
-                                contentDescription = stringResource(RStrings.more),
-                            )
-                        }
-                        DropdownMenuPopup(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            DropdownMenuGroup(
-                                shapes = MenuDefaults.groupShape(0, 1),
-                                containerColor = menuContainerColor,
+                UserAvatar(
+                    url = comment.user.profileImageUrls.medium,
+                    modifier = Modifier.size(CommentAvatarSize),
+                    contentDescription = comment.user.name,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = comment.user.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = comment.dateString,
+                            style = MaterialTheme.typography.bodySmall.tabularNumbers,
+                            color = dateColor,
+                        )
+                    }
+                    if (!isOwnComment) {
+                        Box {
+                            IconButton(
+                                onClick = throttleClick { showMenu = true },
+                                shapes = IconButtonDefaults.shapes(),
                             ) {
-                                if (isBlockScreen) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(RStrings.unblock_comment)) },
-                                        shape = MenuDefaults.itemShape(0, 1).shape,
-                                        onClick = {
-                                            onRemoveBlock()
-                                            showMenu = false
-                                        },
-                                    )
-                                } else {
-                                    val itemCount = if (comment.stamp == null) 2 else 1
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(RStrings.block_comment)) },
-                                        shape = MenuDefaults.itemShape(0, itemCount).shape,
-                                        onClick = {
-                                            onBlockComment()
-                                            showMenu = false
-                                        },
-                                    )
-                                    // 根据官方APP逻辑，纯stamp评论无法举报
-                                    if (comment.stamp == null) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreHoriz,
+                                    contentDescription = stringResource(RStrings.more),
+                                )
+                            }
+                            DropdownMenuPopup(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                                DropdownMenuGroup(
+                                    shapes = MenuDefaults.groupShape(0, 1),
+                                    containerColor = menuContainerColor,
+                                ) {
+                                    if (isBlockScreen) {
                                         DropdownMenuItem(
-                                            text = { Text(stringResource(RStrings.report_comment)) },
-                                            shape = MenuDefaults.itemShape(1, itemCount).shape,
+                                            text = { Text(stringResource(RStrings.unblock_comment)) },
+                                            shape = MenuDefaults.itemShape(0, 1).shape,
                                             onClick = {
-                                                onReportComment()
+                                                onRemoveBlock()
                                                 showMenu = false
                                             },
                                         )
+                                    } else {
+                                        val itemCount = if (comment.stamp == null) 2 else 1
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(RStrings.block_comment)) },
+                                            shape = MenuDefaults.itemShape(0, itemCount).shape,
+                                            onClick = {
+                                                onBlockComment()
+                                                showMenu = false
+                                            },
+                                        )
+                                        // 根据官方APP逻辑，纯stamp评论无法举报
+                                        if (comment.stamp == null) {
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(RStrings.report_comment)) },
+                                                shape = MenuDefaults.itemShape(1, itemCount).shape,
+                                                onClick = {
+                                                    onReportComment()
+                                                    showMenu = false
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-            if (comment.stamp != null) {
-                LoadingImage(
-                    model = comment.stamp!!.stampUrl,
-                    contentDescription = null,
-                    modifier = Modifier.size(100.dp).clip(MaterialTheme.shapes.small),
-                )
-            } else {
-                val emojiMap = remember(emojis) { emojis.associateBy { it.slug } }
-                val annotatedString = remember(comment.comment, emojiMap) {
-                    parseComment(comment.comment, emojiMap)
-                }
-                val inlineContent = remember(emojiMap) {
-                    emojiMap.mapValues { [_, emoji] ->
-                        InlineTextContent(
-                            Placeholder(
-                                width = 1.em,
-                                height = 1.em,
-                                placeholderVerticalAlign = PlaceholderVerticalAlign.Center
-                            )
-                        ) {
-                            LoadingImage(
-                                model = emoji.imageUrlMedium,
-                                contentDescription = emoji.slug,
-                                modifier = Modifier.fillMaxSize()
-                            )
+                if (comment.stamp != null) {
+                    LoadingImage(
+                        model = comment.stamp!!.stampUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(100.dp)
+                            .clip(MaterialTheme.shapes.small),
+                    )
+                } else {
+                    val emojiMap = remember(emojis) { emojis.associateBy { it.slug } }
+                    val annotatedString = remember(comment.comment, emojiMap) {
+                        parseComment(comment.comment, emojiMap)
+                    }
+                    val inlineContent = remember(emojiMap) {
+                        emojiMap.mapValues { [_, emoji] ->
+                            InlineTextContent(
+                                Placeholder(
+                                    width = 1.em,
+                                    height = 1.em,
+                                    placeholderVerticalAlign = PlaceholderVerticalAlign.Center
+                                )
+                            ) {
+                                LoadingImage(
+                                    model = emoji.imageUrlMedium,
+                                    contentDescription = emoji.slug,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
                     }
+                    Text(
+                        text = annotatedString,
+                        style = MaterialTheme.typography.bodyMedium,
+                        inlineContent = inlineContent
+                    )
                 }
-                Text(
-                    text = annotatedString,
-                    style = MaterialTheme.typography.bodyMedium,
-                    inlineContent = inlineContent
-                )
-            }
-            if (isOwnComment || !isBlockScreen) {
-                // 文字按钮自带水平内边距，向起点偏移让按钮文字与正文对齐
-                val buttonStartPadding = ButtonDefaults.TextButtonContentPadding
-                    .calculateStartPadding(LocalLayoutDirection.current)
-                FlowRow(
-                    modifier = Modifier.offset(x = -buttonStartPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (isOwnComment) {
-                        TextButton(
-                            onClick = throttleClick { showDeleteConfirm = true },
-                            shapes = ButtonDefaults.shapes(),
-                            contentPadding = ButtonDefaults.TextButtonContentPadding,
-                        ) {
-                            Text(stringResource(RStrings.delete))
-                        }
-                    }
-                    if (!isBlockScreen) {
-                        TextButton(
-                            onClick = throttleClick(onClick = onReplyComment),
-                            shapes = ButtonDefaults.shapes(),
-                            contentPadding = ButtonDefaults.TextButtonContentPadding,
-                        ) {
-                            Text(stringResource(RStrings.reply))
-                        }
-                        if (comment.hasReplies && onViewReplies != null) {
+                if (isOwnComment || !isBlockScreen) {
+                    // 文字按钮自带水平内边距，向起点偏移让按钮文字与正文对齐
+                    val buttonStartPadding = ButtonDefaults.TextButtonContentPadding
+                        .calculateStartPadding(LocalLayoutDirection.current)
+                    FlowRow(
+                        modifier = Modifier.offset(x = -buttonStartPadding),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (isOwnComment) {
                             TextButton(
-                                onClick = throttleClick(onClick = onViewReplies),
+                                onClick = throttleClick { showDeleteConfirm = true },
                                 shapes = ButtonDefaults.shapes(),
                                 contentPadding = ButtonDefaults.TextButtonContentPadding,
                             ) {
-                                Text(stringResource(RStrings.view_replies))
+                                Text(stringResource(RStrings.delete))
+                            }
+                        }
+                        if (!isBlockScreen) {
+                            TextButton(
+                                onClick = throttleClick(onClick = onReplyComment),
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            ) {
+                                Text(stringResource(RStrings.reply))
+                            }
+                            if (comment.hasReplies && onViewReplies != null) {
+                                TextButton(
+                                    onClick = throttleClick(onClick = onViewReplies),
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                                ) {
+                                    Text(stringResource(RStrings.view_replies))
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (highlighted) {
+        Surface(
+            modifier = modifier.semantics { selected = true },
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            rowContent(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
+        }
+    } else {
+        rowContent(modifier.semantics { selected = false })
     }
 
     if (showDeleteConfirm) {

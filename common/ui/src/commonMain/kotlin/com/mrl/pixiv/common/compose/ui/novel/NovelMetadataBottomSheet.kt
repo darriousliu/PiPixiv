@@ -18,12 +18,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -62,6 +65,7 @@ import com.mrl.pixiv.common.util.throttleClick
 import com.mrl.pixiv.strings.bookmarked
 import com.mrl.pixiv.strings.cover
 import com.mrl.pixiv.strings.novel_work_information
+import com.mrl.pixiv.strings.split_pane_close
 import com.mrl.pixiv.strings.view_count
 import com.mrl.pixiv.strings.word_count
 import org.jetbrains.compose.resources.stringResource
@@ -135,8 +139,9 @@ fun NovelMetadataBottomSheet(
     }
 }
 
+/** 小说作品信息内容，供底部弹层与宽屏右侧停靠侧栏共同复用。 */
 @Composable
-internal fun NovelMetadataContent(
+fun NovelMetadataContent(
     novel: Novel,
     onAuthorClick: (Long) -> Unit,
     onSeriesClick: (Long) -> Unit,
@@ -146,6 +151,8 @@ internal fun NovelMetadataContent(
     modifier: Modifier = Modifier,
     translatedTitle: String? = null,
     translatedCaption: String? = null,
+    onClose: (() -> Unit)? = null,
+    fillMaxHeightFraction: Float? = 0.85f,
 ) {
     val currentBookmarkState = novel.isBookmark
     val totalBookmarks = adjustedNovelBookmarkCount(
@@ -162,17 +169,49 @@ internal fun NovelMetadataContent(
         modifier = modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
-            .fillMaxHeight(0.85f),
+            .then(
+                if (fillMaxHeightFraction != null) {
+                    Modifier.fillMaxHeight(fillMaxHeightFraction)
+                } else {
+                    Modifier.fillMaxHeight()
+                }
+            ),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item(key = "metadata_heading") {
-            Text(
-                text = stringResource(RStrings.novel_work_information),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
+            if (onClose != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(RStrings.novel_work_information),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        onClick = onClose,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(RStrings.split_pane_close),
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(RStrings.novel_work_information),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 16.dp),
+                )
+            }
         }
 
         // 紧凑横排头部：小封面 + 标题（含原文副标题）+ 作者 + 系列，避免封面占满弹层首屏。

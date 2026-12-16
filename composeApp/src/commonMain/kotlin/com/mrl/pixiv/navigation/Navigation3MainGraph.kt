@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -54,6 +55,7 @@ import com.mrl.pixiv.common.compose.layout.PaneInputState
 import com.mrl.pixiv.common.compose.listener.EscBackHandler
 import com.mrl.pixiv.common.repository.IllustCacheRepo
 import com.mrl.pixiv.common.repository.recovery.DataRecoveryRepository
+import com.mrl.pixiv.common.router.CommentType
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.LocalNavigationManager
 import com.mrl.pixiv.common.router.MainPage
@@ -457,6 +459,16 @@ private fun buildDestinationEntryProvider(
             novelId = it.novelId,
             markerPage = it.markerPage,
             translationTargetLanguage = it.translationTargetLanguage,
+            commentPanel = { activeNovelId, topBarInsets, onClose ->
+                key(activeNovelId) {
+                    CommentScreen(
+                        id = activeNovelId,
+                        type = CommentType.NOVEL,
+                        onBack = onClose,
+                        topBarWindowInsets = topBarInsets,
+                    )
+                }
+            },
         )
     }
     entry<Destination.NovelSeries> {

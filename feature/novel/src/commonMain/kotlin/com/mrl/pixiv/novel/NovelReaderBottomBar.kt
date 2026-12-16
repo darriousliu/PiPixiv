@@ -2,11 +2,13 @@ package com.mrl.pixiv.novel
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +35,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -50,10 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +98,7 @@ internal fun NovelReaderBottomBar(
     onInteraction: () -> Unit,
     onCapsuleClick: () -> Unit,
     modifier: Modifier = Modifier,
+    activeSidePanel: NovelReaderSidePanelTab? = null,
 ) {
     val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
@@ -117,7 +123,7 @@ internal fun NovelReaderBottomBar(
         },
     ) { targetChrome ->
         when (targetChrome) {
-            NovelReaderBottomChrome.Hidden -> Spacer(Modifier)
+            NovelReaderBottomChrome.Hidden -> Spacer(modifier = Modifier)
             NovelReaderBottomChrome.Toolbar -> NovelReaderDock(
                 actions = actions,
                 progressFraction = progressFraction,
@@ -130,6 +136,7 @@ internal fun NovelReaderBottomBar(
                 onTypographyClick = onTypographyClick,
                 onCommentClick = onCommentClick,
                 onInteraction = onInteraction,
+                activeSidePanel = activeSidePanel,
             )
 
             NovelReaderBottomChrome.Capsule -> NovelReaderProgressCapsule(
@@ -153,6 +160,7 @@ private fun NovelReaderDock(
     onTypographyClick: () -> Unit,
     onCommentClick: () -> Unit,
     onInteraction: () -> Unit,
+    activeSidePanel: NovelReaderSidePanelTab? = null,
 ) {
     val toolbarColors = FloatingToolbarDefaults.standardFloatingToolbarColors()
     var draggingFraction by remember { mutableStateOf<Float?>(null) }
@@ -240,6 +248,7 @@ private fun NovelReaderDock(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 DockActionItem(
                     icon = Icons.AutoMirrored.Rounded.List,
@@ -250,6 +259,7 @@ private fun NovelReaderDock(
                         onTableOfContentsClick()
                     },
                     modifier = Modifier.weight(1f),
+                    selected = activeSidePanel == NovelReaderSidePanelTab.Toc,
                 )
                 DockActionItem(
                     icon = Icons.Rounded.BrightnessMedium,
@@ -270,6 +280,7 @@ private fun NovelReaderDock(
                         onTypographyClick()
                     },
                     modifier = Modifier.weight(1f),
+                    selected = activeSidePanel == NovelReaderSidePanelTab.Typography,
                 )
                 DockActionItem(
                     icon = Icons.AutoMirrored.Rounded.Comment,
@@ -280,6 +291,7 @@ private fun NovelReaderDock(
                         onCommentClick()
                     },
                     modifier = Modifier.weight(1f),
+                    selected = activeSidePanel == NovelReaderSidePanelTab.Comments,
                 )
             }
         }
@@ -293,11 +305,32 @@ private fun DockActionItem(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            Color.Transparent
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "novel_dock_action_container",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            LocalContentColor.current
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "novel_dock_action_content",
+    )
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.medium)
+            .background(containerColor)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.selected = selected }
             .heightIn(min = 48.dp)
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 4.dp, vertical = 4.dp),
@@ -308,10 +341,12 @@ private fun DockActionItem(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
+            tint = contentColor,
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

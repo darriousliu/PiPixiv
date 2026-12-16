@@ -133,6 +133,30 @@ class PaneLayoutInfo internal constructor(
         activeDetailPayloadsProvider = activeDetailPayloadsProvider,
     )
 
+    /**
+     * 基于内部嵌套的 [ResizableSplitLayout] 派生左/右子栏窗格信息：
+     * - 尺寸与 [ResizableSplitLayout] 测量阶段的像素取整严格一致；
+     * - 保持惰性求值并完整继承外层分栏角色与右侧详情分支（如三栏场景下左栏内的详情高亮）。
+     */
+    fun splitChild(
+        pane: PaneRole,
+        density: Density,
+        minSourceWidth: Dp,
+        minDetailWidth: Dp,
+        fractionProvider: () -> Float,
+    ): PaneLayoutInfo = withSizeProvider {
+        val current = sizeProvider()
+        resolveSplitPaneDpSize(
+            role = pane,
+            availableWidth = current.width,
+            availableHeight = current.height,
+            density = density,
+            minSourceWidth = minSourceWidth,
+            minDetailWidth = minDetailWidth,
+            fraction = fractionProvider(),
+        )
+    }
+
     override fun toString(): String =
         "PaneLayoutInfo(size=$size, sizeClass=$sizeClass, role=$role, isSplit=$isSplit, activeDetailPayloads=$activeDetailPayloads)"
 }

@@ -43,7 +43,7 @@ data class CommentState(
 
 sealed class CommentSideEffect : SideEffect {
     data class CommentAdded(val commentId: Long, val parentCommentId: Long?) : CommentSideEffect()
-    data object CommentDeleted : CommentSideEffect()
+    data class CommentDeleted(val commentId: Long) : CommentSideEffect()
 }
 
 @KoinViewModel
@@ -109,6 +109,7 @@ class CommentViewModel(
     fun sendText(isSubComment: Boolean = false) {
         launchIO(
             onError = {
+                updateState { copy(isSending = false) }
                 ToastUtil.safeShortToast(RStrings.comment_failed)
             }
         ) {
@@ -149,6 +150,7 @@ class CommentViewModel(
     fun sendStamp(stamp: Stamp, isSubComment: Boolean = false) {
         launchIO(
             onError = {
+                updateState { copy(isSending = false) }
                 ToastUtil.safeShortToast(RStrings.comment_failed)
             }
         ) {
@@ -196,7 +198,7 @@ class CommentViewModel(
                 CommentType.ILLUST -> PixivRepository.deleteIllustComment(commentId)
                 CommentType.NOVEL -> PixivRepository.deleteNovelComment(commentId)
             }
-            sendEffect(CommentSideEffect.CommentDeleted)
+            sendEffect(CommentSideEffect.CommentDeleted(commentId))
         }
     }
 }

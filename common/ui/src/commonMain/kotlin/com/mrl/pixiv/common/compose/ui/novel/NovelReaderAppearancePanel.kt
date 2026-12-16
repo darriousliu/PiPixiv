@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +77,7 @@ import com.mrl.pixiv.strings.novel_reader_theme_sage
 import com.mrl.pixiv.strings.novel_reader_theme_sepia
 import com.mrl.pixiv.strings.novel_reader_theme_system
 import com.mrl.pixiv.strings.novel_reader_typography
+import com.mrl.pixiv.strings.split_pane_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -101,6 +104,7 @@ fun NovelReaderAppearanceControls(
     itemContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     showHeader: Boolean = true,
     appColorScheme: ColorScheme = MaterialTheme.colorScheme,
+    onClose: (() -> Unit)? = null,
 ) {
     val itemColors = ListItemDefaults.segmentedColors(containerColor = itemContainerColor)
 
@@ -118,19 +122,38 @@ fun NovelReaderAppearanceControls(
                     text = stringResource(RStrings.novel_reader_typography),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-                TextButton(
-                    onClick = onResetDefaults,
-                    shapes = ButtonDefaults.shapes(),
-                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(4.dp))
-                    Text(text = stringResource(RStrings.novel_reader_reset_defaults))
+                    TextButton(
+                        onClick = onResetDefaults,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text(text = stringResource(RStrings.novel_reader_reset_defaults))
+                    }
+                    if (onClose != null) {
+                        IconButton(
+                            onClick = onClose,
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(RStrings.split_pane_close),
+                            )
+                        }
+                    }
                 }
             }
         }

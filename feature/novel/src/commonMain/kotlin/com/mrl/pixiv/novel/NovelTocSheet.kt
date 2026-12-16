@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,9 +14,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -52,6 +54,7 @@ import com.mrl.pixiv.strings.novel_toc_chapters_empty
 import com.mrl.pixiv.strings.novel_toc_jump_marker
 import com.mrl.pixiv.strings.novel_toc_tab_chapters
 import com.mrl.pixiv.strings.novel_toc_tab_series
+import com.mrl.pixiv.strings.split_pane_close
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -120,9 +123,8 @@ internal fun NovelTocSheet(
     onJumpToMarkerPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
     initialShowSeriesTab: Boolean = false,
+    seriesContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    val hasChapters = chapters.isNotEmpty()
-    val hasSeries = seriesId != null && seriesId > 0L
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
@@ -134,9 +136,6 @@ internal fun NovelTocSheet(
             action()
         }
     }
-    var selectedTab by rememberSaveable(currentNovelId, hasChapters, hasSeries, initialShowSeriesTab) {
-        mutableIntStateOf(if (initialShowSeriesTab && hasSeries) 1 else if (hasChapters) 0 else 1)
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -145,98 +144,177 @@ internal fun NovelTocSheet(
         // 弹层承载整页目录列表，沿用页面 surface 底色保持层级一致。
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Column(
+        NovelTocContent(
+            chapters = chapters,
+            activeChapterIndex = activeChapterIndex,
+            seriesId = seriesId,
+            currentNovelId = currentNovelId,
+            markerPage = markerPage,
+            onInNovelChapterClick = { anchor ->
+                dismissThen { onInNovelChapterClick(anchor) }
+            },
+            onSeriesChapterClick = { novelId ->
+                dismissThen {
+                    if (novelId != currentNovelId) onSeriesChapterClick(novelId)
+                }
+            },
+            onAuthorClick = { userId ->
+                dismissThen { onAuthorClick(userId) }
+            },
+            onJumpToMarkerPage = { page ->
+                dismissThen { onJumpToMarkerPage(page) }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.85f),
+            initialShowSeriesTab = initialShowSeriesTab,
+            seriesContent = seriesContent,
+        )
+    }
+}
+
+/** 阅读器目录主体内容，供窄屏底部弹层与宽屏右侧停靠侧栏共同复用。 */
+@Composable
+internal fun NovelTocContent(
+    chapters: List<NovelChapterAnchor>,
+    activeChapterIndex: Int?,
+    seriesId: Long?,
+    currentNovelId: Long,
+    markerPage: Int?,
+    onInNovelChapterClick: (NovelChapterAnchor) -> Unit,
+    onSeriesChapterClick: (Long) -> Unit,
+    onAuthorClick: (Long) -> Unit,
+    onJumpToMarkerPage: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    initialShowSeriesTab: Boolean = false,
+    onClose: (() -> Unit)? = null,
+    seriesContent: (@Composable (Modifier) -> Unit)? = null,
+) {
+    val hasChapters = chapters.isNotEmpty()
+    val hasSeries = seriesId != null && seriesId > 0L
+    var selectedTab by rememberSaveable(currentNovelId, hasChapters, hasSeries, initialShowSeriesTab) {
+        mutableIntStateOf(if (initialShowSeriesTab && hasSeries) 1 else if (hasChapters) 0 else 1)
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(RStrings.novel_table_of_contents),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (markerPage != null && markerPage > 0) {
-                    AssistChip(
-                        onClick = { dismissThen { onJumpToMarkerPage(markerPage) } },
-                        label = {
-                            Text(
-                                text = stringResource(RStrings.novel_toc_jump_marker, markerPage),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Bookmark,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        },
+            Text(
+                text = stringResource(RStrings.novel_table_of_contents),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (onClose != null) {
+                IconButton(
+                    onClick = onClose,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = stringResource(RStrings.split_pane_close),
                     )
                 }
-            }
-
-            if (hasChapters && hasSeries) {
-                PrimaryTabRow(selectedTabIndex = selectedTab) {
-                    Tab(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        text = { Text(stringResource(RStrings.novel_toc_tab_chapters)) },
-                    )
-                    Tab(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        text = { Text(stringResource(RStrings.novel_toc_tab_series)) },
-                    )
-                }
-            }
-
-            val showChaptersTab = when {
-                hasChapters && hasSeries -> selectedTab == 0
-                hasChapters -> true
-                else -> false
-            }
-
-            if (showChaptersTab) {
-                NovelInTextChapterList(
-                    chapters = chapters,
-                    activeChapterIndex = activeChapterIndex,
-                    onChapterClick = { anchor ->
-                        dismissThen { onInNovelChapterClick(anchor) }
-                    },
-                    modifier = Modifier.weight(1f),
+            } else if (markerPage != null && markerPage > 0) {
+                NovelTocMarkerChip(
+                    markerPage = markerPage,
+                    onClick = { onJumpToMarkerPage(markerPage) },
                 )
-            } else if (hasSeries) {
+            }
+        }
+
+        if (onClose != null && markerPage != null && markerPage > 0) {
+            NovelTocMarkerChip(
+                markerPage = markerPage,
+                onClick = { onJumpToMarkerPage(markerPage) },
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+            )
+        }
+
+        if (hasChapters && hasSeries) {
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text(stringResource(RStrings.novel_toc_tab_chapters)) },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text(stringResource(RStrings.novel_toc_tab_series)) },
+                )
+            }
+        }
+
+        val showChaptersTab = when {
+            hasChapters && hasSeries -> selectedTab == 0
+            hasChapters -> true
+            else -> false
+        }
+
+        if (showChaptersTab) {
+            NovelInTextChapterList(
+                chapters = chapters,
+                activeChapterIndex = activeChapterIndex,
+                onChapterClick = onInNovelChapterClick,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (hasSeries) {
+            if (seriesContent != null) {
+                seriesContent(Modifier.weight(1f))
+            } else {
                 NovelSeriesTabContent(
                     seriesId = seriesId,
                     currentNovelId = currentNovelId,
                     onChapterClick = { novelId ->
-                        dismissThen {
-                            if (novelId != currentNovelId) onSeriesChapterClick(novelId)
-                        }
+                        if (novelId != currentNovelId) onSeriesChapterClick(novelId)
                     },
-                    onAuthorClick = { userId ->
-                        dismissThen { onAuthorClick(userId) }
-                    },
+                    onAuthorClick = onAuthorClick,
                     modifier = Modifier.weight(1f),
                 )
-            } else {
-                ContentEmptyState(
-                    message = stringResource(RStrings.novel_toc_chapters_empty),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                )
             }
+        } else {
+            ContentEmptyState(
+                message = stringResource(RStrings.novel_toc_chapters_empty),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            )
         }
     }
+}
+
+@Composable
+private fun NovelTocMarkerChip(
+    markerPage: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AssistChip(
+        onClick = onClick,
+        modifier = modifier,
+        label = {
+            Text(
+                text = stringResource(RStrings.novel_toc_jump_marker, markerPage),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Bookmark,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

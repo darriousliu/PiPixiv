@@ -50,10 +50,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -77,9 +79,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.PlatformContext
 import coil3.compose.AsyncImage
@@ -87,6 +92,9 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.LocalPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.PaneRole
 import com.mrl.pixiv.common.compose.layout.ResizableSplitLayout
 import com.mrl.pixiv.common.compose.layout.SplitPaneState
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
@@ -247,31 +255,16 @@ internal fun PictureScreen(
     val navToUserDetailScreen = navigationManager::navigateToProfileDetailScreen
     val state = pictureViewModel.asState()
     val paneLayoutInfo = currentPaneLayoutInfo()
-    // Keep both image and details panes usable; medium widths need the single-column layout.
+    // 保证左侧画布与右侧详情栏均具备舒适可读宽度；中等宽度沿用单栏排版。
     val useTwoPaneLayout = paneLayoutInfo.sizeClass.isWidthAtLeastExpanded
+    val activeDetail = resolvePictureActiveDetail(
+        paneInfo = paneLayoutInfo,
+        illustId = illust.id,
+        authorId = illust.user.id,
+    )
     val relatedLayoutParams = IllustGridDefaults.relatedLayoutParameters(
         if (useTwoPaneLayout) paneLayoutInfo.copy(isSplit = true) else paneLayoutInfo,
     )
-    val density = LocalDensity.current
-    val detailMargin = if (paneLayoutInfo.size.width >= 600.dp) 24.dp else 12.dp
-    val relatedCardGap = IllustGridSpacing.cardGap(paneLayoutInfo.size.width)
-    val userSpanCount = artworkAuthorColumnCount(
-        paneWidth = paneLayoutInfo.size.width,
-        edgePadding = detailMargin,
-    )
-    val relatedSpanCount = with(relatedLayoutParams.gridCells) {
-        with(density) {
-            density.calculateCrossAxisCellSizes(
-                (paneLayoutInfo.size.width - detailMargin * 2).roundToPx(),
-                relatedCardGap.roundToPx(),
-            ).size
-        }
-    }
-    val relatedRowCount = if (relatedIllusts.itemCount % relatedSpanCount == 0) {
-        relatedIllusts.itemCount / relatedSpanCount
-    } else {
-        relatedIllusts.itemCount / relatedSpanCount + 1
-    }
 
     val lazyListState = rememberLazyListState()
     val pictureSplitState = rememberSplitPaneState(key = illust.id, initialFraction = 0.5f)
@@ -565,15 +558,18 @@ internal fun PictureScreen(
         }
         item(key = KEY_ILLUST_AUTHOR) {
             val works = state.userIllusts.take(currentUserSpanCount)
+            val isAuthorSelected = activeDetail == PictureActiveDetail.Author
             ArtworkAuthorGroup(
                 columns = currentUserSpanCount,
                 workCount = works.size,
                 modifier = inset.padding(top = 12.dp),
+                authorSelected = isAuthorSelected,
                 author = {
                     UserFollowInfo(
                         illust = illust,
                         navToUserDetailScreen = navToUserDetailScreen,
                         isFollowed = isFollowed,
+                        selected = isAuthorSelected,
                     )
                 },
             ) { index, cell ->
@@ -590,7 +586,10 @@ internal fun PictureScreen(
             CommentEntryGroup(
                 count = illust.totalComments?.toLong(),
                 onClick = { navigationManager.navigateToCommentScreen(illust.id, CommentType.ILLUST) },
-                modifier = inset.padding(top = 12.dp),
+                modifier = inset
+                    .padding(top = 12.dp)
+                    .testTag(PICTURE_COMMENT_ENTRY_TAG),
+                selected = activeDetail == PictureActiveDetail.Comments,
             )
         }
         item(key = KEY_ILLUST_RELATED_TITLE) {
@@ -687,16 +686,22 @@ internal fun PictureScreen(
                 },
             )
         } else {
-            ArtworkDetailList(state = lazyListState, toolbar = artworkActions) {
-                illustImageItems()
-                illustDetailItems(
-                    margin = detailMargin,
-                    cardGap = relatedCardGap,
-                    currentUserSpanCount = userSpanCount,
-                    currentRelatedSpanCount = relatedSpanCount,
-                    currentRelatedRowCount = relatedRowCount,
-                )
-            }
+            PictureSinglePaneContent(
+                listState = lazyListState,
+                relatedGridCells = relatedLayoutParams.gridCells,
+                relatedItemCount = relatedIllusts.itemCount,
+                toolbar = artworkActions,
+                imageItems = { illustImageItems() },
+                detailItems = { margin, cardGap, currentUserSpanCount, currentRelatedSpanCount, currentRelatedRowCount ->
+                    illustDetailItems(
+                        margin = margin,
+                        cardGap = cardGap,
+                        currentUserSpanCount = currentUserSpanCount,
+                        currentRelatedSpanCount = currentRelatedSpanCount,
+                        currentRelatedRowCount = currentRelatedRowCount,
+                    )
+                },
+            )
         }
         if (state.bottomSheetState != null) {
             BottomMenu(
@@ -981,6 +986,7 @@ private fun UserFollowInfo(
     navToUserDetailScreen: (Long) -> Unit,
     isFollowed: Boolean,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     val user = illust.user
@@ -995,6 +1001,7 @@ private fun UserFollowInfo(
             if (isFollowed) FollowState.unFollowUser(user.id) else FollowState.followUser(user.id)
         },
         modifier = modifier,
+        selected = selected,
         avatarPlaceholderColor = avatarPlaceholderColor,
     )
 }
@@ -1262,9 +1269,112 @@ private fun PictureBlockedContent(
     )
 }
 
+private val PictureSplitMinSourceWidth = 320.dp
+private val PictureSplitMinDetailWidth = 360.dp
+
+/** 作品详情信息栏的离散化网格参数，未跨越列数或边距阈值时保持结构相等以避免冗余重组。 */
+internal data class PictureDetailLayoutMetrics(
+    val margin: Dp,
+    val cardGap: Dp,
+    val userSpanCount: Int,
+    val relatedSpanCount: Int,
+) {
+    fun relatedRowCount(itemCount: Int): Int {
+        val safeSpan = relatedSpanCount.coerceAtLeast(1)
+        return (itemCount + safeSpan - 1) / safeSpan
+    }
+}
+
+internal fun computePictureDetailLayoutMetrics(
+    paneWidth: Dp,
+    relatedGridCells: GridCells,
+    density: Density,
+    narrowMargin: Dp,
+): PictureDetailLayoutMetrics {
+    val safeWidth = paneWidth.coerceAtLeast(0.dp)
+    val margin = if (safeWidth >= 600.dp) 24.dp else narrowMargin
+    val cardGap = IllustGridSpacing.cardGap(safeWidth)
+    val userSpanCount = calculateArtworkAuthorColumnCount(
+        paneWidth = safeWidth,
+        edgePadding = margin,
+        density = density,
+    ).coerceAtLeast(1)
+    val relatedSpanCount = with(relatedGridCells) {
+        with(density) {
+            calculateCrossAxisCellSizes(
+                availableSize = (safeWidth - margin * 2).roundToPx().coerceAtLeast(0),
+                spacing = cardGap.roundToPx(),
+            ).size.coerceAtLeast(1)
+        }
+    }
+    return PictureDetailLayoutMetrics(
+        margin = margin,
+        cardGap = cardGap,
+        userSpanCount = userSpanCount,
+        relatedSpanCount = relatedSpanCount,
+    )
+}
+
+@Composable
+private fun rememberPictureDetailLayoutMetrics(
+    paneInfo: PaneLayoutInfo,
+    relatedGridCells: GridCells,
+    narrowMargin: Dp,
+): State<PictureDetailLayoutMetrics> {
+    val density = LocalDensity.current
+    return remember(paneInfo, relatedGridCells, density, narrowMargin) {
+        derivedStateOf {
+            computePictureDetailLayoutMetrics(
+                paneWidth = paneInfo.size.width,
+                relatedGridCells = relatedGridCells,
+                density = density,
+                narrowMargin = narrowMargin,
+            )
+        }
+    }
+}
+
+/** 单栏作品详情列表，按当前窗格宽度惰性计算作者作品与相关作品列数。 */
+@Composable
+private fun PictureSinglePaneContent(
+    listState: LazyListState,
+    relatedGridCells: GridCells,
+    relatedItemCount: Int,
+    toolbar: @Composable () -> Unit,
+    imageItems: LazyListScope.() -> Unit,
+    detailItems: LazyListScope.(
+        margin: Dp,
+        cardGap: Dp,
+        userSpanCount: Int,
+        relatedSpanCount: Int,
+        relatedRowCount: Int,
+    ) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val metrics by rememberPictureDetailLayoutMetrics(
+        paneInfo = currentPaneLayoutInfo(),
+        relatedGridCells = relatedGridCells,
+        narrowMargin = 12.dp,
+    )
+    ArtworkDetailList(
+        state = listState,
+        toolbar = toolbar,
+        modifier = modifier,
+    ) {
+        imageItems()
+        detailItems(
+            metrics.margin,
+            metrics.cardGap,
+            metrics.userSpanCount,
+            metrics.relatedSpanCount,
+            metrics.relatedRowCount(relatedItemCount),
+        )
+    }
+}
+
 /** 宽屏双栏作品详情布局：左栏展示原图列表与悬浮顶栏，右栏展示作品信息与相关推荐。 */
 @Composable
-private fun PictureTwoPaneContent(
+internal fun PictureTwoPaneContent(
     illust: Illust,
     pictureSplitState: SplitPaneState,
     lazyListState: LazyListState,
@@ -1290,71 +1400,112 @@ private fun PictureTwoPaneContent(
     ) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val outerPaneInfo = currentPaneLayoutInfo()
     val density = LocalDensity.current
+    val leftPaneInfo = remember(outerPaneInfo, density, pictureSplitState) {
+        outerPaneInfo.splitChild(
+            pane = PaneRole.Source,
+            density = density,
+            minSourceWidth = PictureSplitMinSourceWidth,
+            minDetailWidth = PictureSplitMinDetailWidth,
+            fractionProvider = { pictureSplitState.fraction },
+        )
+    }
+    val rightPaneInfo = remember(outerPaneInfo, density, pictureSplitState) {
+        outerPaneInfo.splitChild(
+            pane = PaneRole.Detail,
+            density = density,
+            minSourceWidth = PictureSplitMinSourceWidth,
+            minDetailWidth = PictureSplitMinDetailWidth,
+            fractionProvider = { pictureSplitState.fraction },
+        )
+    }
+    val expectedWidth = outerPaneInfo.size.width
+        .takeIf { it.isSpecified && it.value.isFinite() && it > 0.dp }
+        ?: Dp.Unspecified
+
     ResizableSplitLayout(
         state = pictureSplitState,
-        minSourceWidth = 320.dp,
-        minDetailWidth = 360.dp,
+        minSourceWidth = PictureSplitMinSourceWidth,
+        minDetailWidth = PictureSplitMinDetailWidth,
         modifier = modifier,
+        expectedWidth = expectedWidth,
         source = {
-            // 左栏：图片列表与悬浮顶栏
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = innerBottomPadding + 16.dp),
-                    content = imageItems,
-                )
-                CapturedAnimatedVisibility(
-                    visible = showPreviewControls,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    PictureTopBar(
-                        illust = illust,
-                        currPageState = currPageState,
-                        isBarVisible = isBarVisible,
-                        isBlocked = isAnyBlocked,
-                        onBack = onBack,
-                        popBackToHomeScreen = popBackToHomeScreen,
-                        onMore = onMore,
+            CompositionLocalProvider(LocalPaneLayoutInfo provides leftPaneInfo) {
+                // 左栏：图片列表与悬浮顶栏
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = innerBottomPadding + 16.dp),
+                        content = imageItems,
                     )
+                    CapturedAnimatedVisibility(
+                        visible = showPreviewControls,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        PictureTopBar(
+                            illust = illust,
+                            currPageState = currPageState,
+                            isBarVisible = isBarVisible,
+                            isBlocked = isAnyBlocked,
+                            onBack = onBack,
+                            popBackToHomeScreen = popBackToHomeScreen,
+                            onMore = onMore,
+                        )
+                    }
                 }
             }
         },
         detail = {
-            // 右栏：作品详情与相关作品
-            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val rightPaneWidth = maxWidth
-                val rightMargin = 16.dp
-                val rightCardGap = IllustGridSpacing.cardGap(rightPaneWidth)
-                val rightRelatedSpanCount = with(relatedGridCells) {
-                    with(density) {
-                        calculateCrossAxisCellSizes(
-                            (rightPaneWidth - rightMargin * 2).roundToPx(),
-                            rightCardGap.roundToPx(),
-                        ).size
-                    }
-                }
-                val rightUserSpanCount = artworkAuthorColumnCount(rightPaneWidth, rightMargin)
-                val rightRelatedRowCount =
-                    if (relatedItemCount % rightRelatedSpanCount == 0) {
-                        relatedItemCount / rightRelatedSpanCount
-                    } else {
-                        relatedItemCount / rightRelatedSpanCount + 1
-                    }
-                ArtworkDetailList(state = rightListState, toolbar = toolbar) {
-                    detailItems(
-                        rightMargin,
-                        rightCardGap,
-                        rightUserSpanCount,
-                        rightRelatedSpanCount,
-                        rightRelatedRowCount,
-                    )
-                }
+            // 将右栏真实宽度与外层三栏活跃详情分支一并向下传播，拖拽分隔条时仅跨越列数阈值才触发右栏重组。
+            CompositionLocalProvider(LocalPaneLayoutInfo provides rightPaneInfo) {
+                PictureTwoPaneDetailColumn(
+                    rightListState = rightListState,
+                    relatedGridCells = relatedGridCells,
+                    relatedItemCount = relatedItemCount,
+                    toolbar = toolbar,
+                    detailItems = detailItems,
+                )
             }
         },
     )
+}
+
+@Composable
+private fun PictureTwoPaneDetailColumn(
+    rightListState: LazyListState,
+    relatedGridCells: GridCells,
+    relatedItemCount: Int,
+    toolbar: @Composable () -> Unit,
+    detailItems: LazyListScope.(
+        margin: Dp,
+        cardGap: Dp,
+        userSpanCount: Int,
+        relatedSpanCount: Int,
+        relatedRowCount: Int,
+    ) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val metrics by rememberPictureDetailLayoutMetrics(
+        paneInfo = currentPaneLayoutInfo(),
+        relatedGridCells = relatedGridCells,
+        narrowMargin = 16.dp,
+    )
+    ArtworkDetailList(
+        state = rightListState,
+        toolbar = toolbar,
+        modifier = modifier,
+    ) {
+        detailItems(
+            metrics.margin,
+            metrics.cardGap,
+            metrics.userSpanCount,
+            metrics.relatedSpanCount,
+            metrics.relatedRowCount(relatedItemCount),
+        )
+    }
 }
 
 /** 作品详情页通用底部弹窗集合（更多菜单、分批下载选择器、高级收藏编辑）。 */
