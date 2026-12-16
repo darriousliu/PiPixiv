@@ -67,6 +67,7 @@ import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -262,9 +263,14 @@ fun FollowingScreenBody(
     lazyListState: LazyListState = rememberLazyListState(),
     lazyGridState: LazyGridState = rememberLazyGridState(),
     showIllusts: Boolean = true,
+    selectedUserId: Long? = null,
 ) {
     val pullRefreshState = rememberPullToRefreshState()
-    val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+    val paneInfo = currentPaneLayoutInfo()
+    val isWidthAtLeastMedium = paneInfo.sizeClass.isWidthAtLeastMedium
+    // 双栏模式下，右侧详情分支根路由为某位画师主页时，高亮左栏对应画师卡片。
+    val activeUserId = selectedUserId
+        ?: (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
 
     val isRefreshing = followingUsers.loadState.refresh is LoadState.Loading
     ContentPullToRefreshBox(
@@ -306,7 +312,8 @@ fun FollowingScreenBody(
                             navToUserProfile(userPreview.user.id)
                         },
                         sharedElementGroup = "$sharedElementGroup:$index:${userPreview.user.id}",
-                        showIllusts = showIllusts
+                        selected = activeUserId == userPreview.user.id,
+                        showIllusts = showIllusts,
                     )
                 }
                 if (
@@ -355,7 +362,8 @@ fun FollowingScreenBody(
                             navToUserProfile(userPreview.user.id)
                         },
                         sharedElementGroup = "$sharedElementGroup:$index:${userPreview.user.id}",
-                        showIllusts = showIllusts
+                        selected = activeUserId == userPreview.user.id,
+                        showIllusts = showIllusts,
                     )
                 }
                 if (
@@ -381,9 +389,11 @@ fun FollowingScreenBody(
             loadStates = followingUsers.loadState,
             itemCount = followingUsers.itemCount,
             onRetry = followingUsers::retry,
-            modifier = Modifier.fillMaxSize().padding(
-                bottom = if (followingUsers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (followingUsers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+                ),
             emptyMessage = stringResource(RStrings.community_empty_users),
         )
     }
@@ -402,6 +412,7 @@ fun FollowingUserCard(
     navToUserProfile: () -> Unit,
     sharedElementGroup: String,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     showIllusts: Boolean = true,
     isUpdatingFollow: Boolean = FollowState.isUpdating(userId),
 ) {
@@ -419,6 +430,7 @@ fun FollowingUserCard(
             }
         },
         modifier = modifier,
+        selected = selected,
         isUpdatingFollow = isUpdatingFollow,
         thumbnailCount = preview.size,
     ) { index, thumbnailModifier ->

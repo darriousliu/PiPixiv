@@ -15,11 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -50,12 +52,17 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import coil3.compose.AsyncImage
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.theme.workCardColors
 import com.mrl.pixiv.common.compose.theme.workCardInset
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
-import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
+import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.data.manga.MangaSeriesDetail
 import com.mrl.pixiv.common.data.manga.MangaWatchlistEntry
@@ -76,6 +83,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 private val MangaListBottomPadding = 24.dp
+private val MangaGridMinCellWidth = 320.dp
+private val MangaGridMaxCellWidth = 460.dp
 
 @Composable
 fun MangaWatchlistScreen(
@@ -104,17 +113,17 @@ fun MangaWatchlistScreen(
 fun MangaWatchlistContent(
     watchlist: LazyPagingItems<MangaWatchlistEntry>,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
     navigationManager: NavigationManager = currentNavigationManager(),
     bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaWatchlistList(
         watchlist = watchlist,
-        bottomContentPadding = bottomContentPadding,
-        modifier = modifier,
-        listState = listState,
         onSeriesClick = navigationManager::navigateToMangaSeriesScreen,
         onLatestClick = navigationManager::navigateToSinglePictureScreen,
+        modifier = modifier,
+        gridState = gridState,
+        bottomContentPadding = bottomContentPadding,
     )
 }
 
@@ -124,7 +133,7 @@ fun MangaWatchlistList(
     onSeriesClick: (Long) -> Unit,
     onLatestClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
     bottomContentPadding: Dp = MangaListBottomPadding,
 ) {
     MangaPagedListContent(
@@ -132,7 +141,7 @@ fun MangaWatchlistList(
         items = watchlist,
         bottomContentPadding = bottomContentPadding,
         modifier = modifier,
-        listState = listState,
+        gridState = gridState,
     ) { entry ->
         MangaWatchlistCard(
             entry = entry,
@@ -215,75 +224,110 @@ private fun <T : Any> MangaPagedListContent(
     items: LazyPagingItems<T>,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
-    listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
     content: @Composable (T) -> Unit,
 ) {
     val isRefreshing = items.loadState.refresh is LoadState.Loading
     ContentPullToRefreshBox(
-        scrollableState = listState,
+        scrollableState = gridState,
         modifier = modifier.fillMaxSize(),
         isRefreshing = isRefreshing,
         hasContent = items.itemCount > 0,
         onRefresh = items::refresh,
     ) {
-        MangaListColumn(state = listState, bottomContentPadding = bottomContentPadding) {
-            if (items.itemCount == 0) {
-                item(key = "refresh_state") {
-                    PagingContentState(
-                        loadStates = items.loadState,
-                        itemCount = items.itemCount,
-                        onRetry = items::retry,
-                        modifier = Modifier.fillParentMaxHeight(),
-                        emptyMessage = emptyText,
-                    )
+        Box(modifier = Modifier.fillMaxSize()) {
+            MangaListGrid(
+                bottomContentPadding = bottomContentPadding,
+                state = gridState,
+            ) {
+                if (items.itemCount > 0 && items.loadState.refresh is LoadState.Error) {
+                    item(key = "refresh_error", span = { GridItemSpan(maxLineSpan) }) {
+                        PagingContentState(items.loadState, items.itemCount, items::retry)
+                    }
                 }
-            } else if (items.loadState.refresh is LoadState.Error) {
-                item(key = "refresh_error") {
-                    PagingContentState(items.loadState, items.itemCount, items::retry)
+                // 屏蔽条目没有稳定的服务端 ID，统一按分页索引排布。
+                items(count = items.itemCount) { index ->
+                    items[index]?.let { content(it) }
+                }
+                if (items.itemCount > 0 &&
+                    items.loadState.refresh is LoadState.NotLoading &&
+                    items.loadState.append !is LoadState.NotLoading
+                ) {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                        PagingAppendState(
+                            items.loadState,
+                            items.itemCount,
+                            items::retry,
+                        )
+                    }
                 }
             }
-            // Masked entries have no stable server ID, so use the paging position.
-            items(count = items.itemCount) { index -> items[index]?.let { content(it) } }
-            if (items.itemCount > 0 &&
-                items.loadState.refresh is LoadState.NotLoading &&
-                items.loadState.append !is LoadState.NotLoading
-            ) {
-                item(key = "append_state") {
-                    PagingAppendState(
-                        items.loadState,
-                        items.itemCount,
-                        items::retry
-                    )
-                }
+            if (items.itemCount == 0) {
+                PagingContentState(
+                    loadStates = items.loadState,
+                    itemCount = items.itemCount,
+                    onRetry = items::retry,
+                    modifier = Modifier.padding(bottom = effectiveBottomBaseline()),
+                    emptyMessage = emptyText,
+                )
             }
         }
     }
 }
 
-/** A comfortable reading width shared by full-screen lists, embedded lists and previews. */
+/**
+ * 漫画列表自适应列计算：
+ * - 窄窗格（< 600dp）保持单列铺满可用宽度；
+ * - 宽窗格（>= 600dp）按最小 320dp 自适应多列，单卡最宽 460dp 并水平居中分配余量。
+ */
+private data class MangaAdaptiveGridCells(
+    val allowMultipleColumns: Boolean,
+) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        if (!allowMultipleColumns) {
+            return listOf(availableSize.coerceAtLeast(0))
+        }
+        val maxWidth = MangaGridMaxCellWidth.roundToPx()
+        return with(GridCells.Adaptive(MangaGridMinCellWidth)) {
+            calculateCrossAxisCellSizes(availableSize, spacing)
+        }.map { it.coerceAtMost(maxWidth) }
+    }
+}
+
+/** 漫画追更与作者漫画系列共用的窗格自适应网格容器。 */
 @Composable
-internal fun MangaListColumn(
+internal fun MangaListGrid(
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
-    state: LazyListState = rememberLazyListState(),
-    content: LazyListScope.() -> Unit,
+    state: LazyGridState = rememberLazyGridState(),
+    content: LazyGridScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = state,
-                contentPadding = PaddingValues(
-                    start = CardListSpacing.edgePadding(),
-                    top = 4.dp,
-                    end = CardListSpacing.edgePadding(),
-                    bottom = bottomContentPadding,
-                ),
-                verticalArrangement = CardListSpacing.itemArrangement(),
-                content = content,
-            )
-            VerticalScrollbar(state = state, modifier = Modifier.align(Alignment.CenterEnd))
-        }
+    val paneInfo = currentPaneLayoutInfo()
+    val allowMultipleColumns = paneInfo.sizeClass.isWidthAtLeastMedium
+    val gap = IllustGridSpacing.cardGap(paneInfo)
+    val edgePadding = CardListSpacing.edgePadding()
+    val columns = remember(allowMultipleColumns) {
+        MangaAdaptiveGridCells(allowMultipleColumns = allowMultipleColumns)
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            columns = columns,
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            contentPadding = PaddingValues(
+                start = edgePadding,
+                top = 8.dp,
+                end = edgePadding,
+                bottom = bottomContentPadding,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(gap),
+            content = content,
+        )
+        VerticalScrollbar(
+            state = state,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
 
@@ -341,7 +385,7 @@ internal fun MangaWatchlistCard(
                                         date
                                     )
                                 },
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.tabularNumbers,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

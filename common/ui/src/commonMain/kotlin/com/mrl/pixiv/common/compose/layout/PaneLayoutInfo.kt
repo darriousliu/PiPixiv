@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.computeWindowSizeClass
+import com.mrl.pixiv.common.router.Destination
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -35,26 +36,30 @@ enum class PaneRole {
  *
  * 采用惰性尺寸读取与 [derivedStateOf] 断点缓存：
  * - 拖拽分隔条改变像素宽度时，仅读取 [sizeClass] 的页面在未跨越响应式断点前保持零重组；
- * - 直接读取 [size] 的页面按需订阅尺寸状态，始终获得精确的窗格宽高。
+ * - 直接读取 [size] 的页面按需订阅尺寸状态，始终获得精确的窗格宽高；
+ * - 当当前窗格作为分栏左侧来源页且右侧处于分栏展示态时，惰性提供右侧活跃详情分支路由信息。
  */
 @Stable
 class PaneLayoutInfo internal constructor(
     private val sizeProvider: () -> DpSize,
     val role: PaneRole,
     val isSplit: Boolean,
+    private val activeDetailPayloadsProvider: () -> List<Any> = { emptyList() },
 ) {
     constructor(
         size: DpSize,
         @Suppress("UNUSED_PARAMETER") sizeClass: WindowSizeClass,
         role: PaneRole,
         isSplit: Boolean,
-    ) : this({ size }, role, isSplit)
+        activeDetailPayloads: List<Any> = emptyList(),
+    ) : this({ size }, role, isSplit, { activeDetailPayloads })
 
     constructor(
         size: DpSize,
         role: PaneRole,
         isSplit: Boolean,
-    ) : this({ size }, role, isSplit)
+        activeDetailPayloads: List<Any> = emptyList(),
+    ) : this({ size }, role, isSplit, { activeDetailPayloads })
 
     /** 当前窗格的精确可用尺寸。 */
     val size: DpSize
@@ -69,7 +74,34 @@ class PaneLayoutInfo internal constructor(
         )
     }
 
-    /** 派生新的窗格信息实例并保留底层惰性尺寸提供器，避免提前触发对连续像素尺寸的快照读取。 */
+    /**
+     * 当前窗格作为双栏左侧来源页时，右侧详情分支的原始路由载荷列表（按从根到顶顺序排列）。
+     * 未分栏、回退单栏或当前窗格不是来源页时返回空列表。
+     */
+    val activeDetailPayloads: List<Any> by derivedStateOf {
+        if (isSplit && role == PaneRole.Source) {
+            activeDetailPayloadsProvider()
+        } else {
+            emptyList()
+        }
+    }
+
+    /** 当前双栏右侧详情分支的业务路由列表（按从根到顶顺序排列）。 */
+    val activeDetailDestinations: List<Destination> by derivedStateOf {
+        activeDetailPayloads.filterIsInstance<Destination>()
+    }
+
+    /** 当前双栏右侧详情分支的根路由（右栏继续下钻子页时保持稳定，适合左侧导航项高亮）。 */
+    val activeDetailRoot: Destination? by derivedStateOf {
+        activeDetailDestinations.firstOrNull()
+    }
+
+    /** 当前双栏右侧详情分支的栈顶路由。 */
+    val activeDetailTop: Destination? by derivedStateOf {
+        activeDetailDestinations.lastOrNull()
+    }
+
+    /** 派生新的窗格信息实例并保留底层惰性尺寸与详情分支提供器，避免提前触发快照读取。 */
     fun copy(
         role: PaneRole = this.role,
         isSplit: Boolean = this.isSplit,
@@ -77,6 +109,7 @@ class PaneLayoutInfo internal constructor(
         sizeProvider = sizeProvider,
         role = role,
         isSplit = isSplit,
+        activeDetailPayloadsProvider = activeDetailPayloadsProvider,
     )
 
     /** 使用显式指定的固定尺寸派生新的窗格信息实例。 */
@@ -84,14 +117,24 @@ class PaneLayoutInfo internal constructor(
         size: DpSize,
         role: PaneRole = this.role,
         isSplit: Boolean = this.isSplit,
+        activeDetailPayloads: List<Any> = this.activeDetailPayloads,
     ): PaneLayoutInfo = PaneLayoutInfo(
         size = size,
         role = role,
         isSplit = isSplit,
+        activeDetailPayloads = activeDetailPayloads,
+    )
+
+    /** 基于当前窗格语义派生子内容区窗格信息（例如扣除主导航侧栏后），完整继承分栏角色与右侧详情分支。 */
+    fun withSizeProvider(sizeProvider: () -> DpSize): PaneLayoutInfo = PaneLayoutInfo(
+        sizeProvider = sizeProvider,
+        role = role,
+        isSplit = isSplit,
+        activeDetailPayloadsProvider = activeDetailPayloadsProvider,
     )
 
     override fun toString(): String =
-        "PaneLayoutInfo(size=$size, sizeClass=$sizeClass, role=$role, isSplit=$isSplit)"
+        "PaneLayoutInfo(size=$size, sizeClass=$sizeClass, role=$role, isSplit=$isSplit, activeDetailPayloads=$activeDetailPayloads)"
 }
 
 val LocalPaneLayoutInfo = compositionLocalOf<PaneLayoutInfo?> { null }
@@ -108,6 +151,7 @@ fun PaneHost(
     isSplit: Boolean,
     modifier: Modifier = Modifier,
     sizeProvider: (() -> DpSize)? = null,
+    activeDetailPayloads: List<Any> = emptyList(),
     content: @Composable () -> Unit,
 ) {
     // 不使用 BoxWithConstraints/SubcomposeLayout，避免在导航场景切换时把条目内容拆到独立子组合，
@@ -119,15 +163,22 @@ fun PaneHost(
             initialSizeProvider = sizeProvider,
             initialFallbackSize = fallbackSize,
             initialDensity = density,
+            initialActiveDetailPayloads = activeDetailPayloads,
         )
     }
     holder.update(
         nextSizeProvider = sizeProvider,
         nextFallbackSize = fallbackSize,
         nextDensity = density,
+        nextActiveDetailPayloads = activeDetailPayloads,
     )
     val info = remember(holder, role, isSplit) {
-        PaneLayoutInfo(sizeProvider = holder::resolveSize, role = role, isSplit = isSplit)
+        PaneLayoutInfo(
+            sizeProvider = holder::resolveSize,
+            role = role,
+            isSplit = isSplit,
+            activeDetailPayloadsProvider = holder::resolveActiveDetailPayloads,
+        )
     }
     val boxModifier = if (sizeProvider != null) {
         modifier.fillMaxSize()
@@ -193,22 +244,26 @@ private class PaneSizeHolder(
     initialSizeProvider: (() -> DpSize)?,
     initialFallbackSize: DpSize,
     initialDensity: Density,
+    initialActiveDetailPayloads: List<Any>,
 ) {
     // 使用原始后备字段做变更比对，避免在组合或布局回调中先读后写 MutableState 引发反向写入重组。
     private var rawSizeProvider: (() -> DpSize)? = initialSizeProvider
     private var rawFallbackSize: DpSize = initialFallbackSize
     private var rawMeasuredIntSize: IntSize? = null
     private var rawDensity: Density = initialDensity
+    private var rawActiveDetailPayloads: List<Any> = initialActiveDetailPayloads
 
     private var sizeProviderState by mutableStateOf(initialSizeProvider)
     private var fallbackSizeState by mutableStateOf(initialFallbackSize)
     private var measuredIntSizeState by mutableStateOf<IntSize?>(null)
     private var densityState by mutableStateOf(initialDensity)
+    private var activeDetailPayloadsState by mutableStateOf(initialActiveDetailPayloads)
 
     fun update(
         nextSizeProvider: (() -> DpSize)?,
         nextFallbackSize: DpSize,
         nextDensity: Density,
+        nextActiveDetailPayloads: List<Any>,
     ) {
         if (rawSizeProvider !== nextSizeProvider) {
             rawSizeProvider = nextSizeProvider
@@ -223,6 +278,10 @@ private class PaneSizeHolder(
                 rawDensity = nextDensity
                 densityState = nextDensity
             }
+        }
+        if (rawActiveDetailPayloads != nextActiveDetailPayloads) {
+            rawActiveDetailPayloads = nextActiveDetailPayloads
+            activeDetailPayloadsState = nextActiveDetailPayloads
         }
     }
 
@@ -242,4 +301,6 @@ private class PaneSizeHolder(
             fallbackSizeState
         }
     }
+
+    fun resolveActiveDetailPayloads(): List<Any> = activeDetailPayloadsState
 }

@@ -132,7 +132,7 @@ internal fun SearchPreviewContent(
     val pullRefreshState = rememberPullToRefreshState()
     val paneInfo = currentPaneLayoutInfo()
     val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
-    val cardGap = IllustGridSpacing.cardGap(paneInfo.size.width)
+    val cardGap = IllustGridSpacing.cardGap(paneInfo)
     val baseline = effectiveBottomBaseline()
 
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 SearchSkeleton。

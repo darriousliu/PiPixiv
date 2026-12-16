@@ -38,7 +38,7 @@ class LatestViewModel : ViewModel() {
     // Illust states
     val trendingLazyGirdState = LazyStaggeredGridState()
     val collectionLazyGirdState = LazyStaggeredGridState()
-    val watchlistMangaLazyListState = LazyListState()
+    val watchlistMangaGridState = LazyGridState()
     val followingLazyListState = LazyListState()
     val followingLazyGirdState = LazyGridState()
 

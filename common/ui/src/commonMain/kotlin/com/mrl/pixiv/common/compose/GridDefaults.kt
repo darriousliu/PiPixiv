@@ -74,8 +74,12 @@ object RecommendGridDefaults {
         spanCountPortrait: Int,
         spanCountLandscape: Int,
     ): StaggeredGridLayoutParams {
-        val isPortrait = paneInfo.size.height >= paneInfo.size.width
-        val spanCount = if (isPortrait) spanCountPortrait else spanCountLandscape
+        val spanCount = if (spanCountPortrait == spanCountLandscape) {
+            spanCountPortrait
+        } else {
+            val isPortrait = paneInfo.size.height >= paneInfo.size.width
+            if (isPortrait) spanCountPortrait else spanCountLandscape
+        }
         val cardGap = IllustGridSpacing.cardGap(paneInfo)
 
         return StaggeredGridLayoutParams(
@@ -104,8 +108,12 @@ object IllustGridDefaults {
         spanCountPortrait: Int,
         spanCountLandscape: Int,
     ): GridLayoutParams {
-        val isPortrait = paneInfo.size.height >= paneInfo.size.width
-        val spanCount = if (isPortrait) spanCountPortrait else spanCountLandscape
+        val spanCount = if (spanCountPortrait == spanCountLandscape) {
+            spanCountPortrait
+        } else {
+            val isPortrait = paneInfo.size.height >= paneInfo.size.width
+            if (isPortrait) spanCountPortrait else spanCountLandscape
+        }
 
         return GridLayoutParams(
             gridCells = when {

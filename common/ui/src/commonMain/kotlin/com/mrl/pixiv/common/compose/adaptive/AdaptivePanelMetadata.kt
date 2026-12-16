@@ -19,6 +19,8 @@ data class AdaptiveEntryMetadata(
     val paneSpec: PaneSpec = PaneSpec.Detail,
     /** 当前页面是否携带来自打开方页面的共享元素（手势快速返回时需保留收尾帧）。 */
     val hasSharedElementFromOpener: Boolean = false,
+    /** 当前条目承载的路由标识载荷（例如业务层的 Destination），供分栏来源页感知右侧详情分支。 */
+    val destination: Any? = null,
 )
 
 /** 在 [NavEntry.metadata] 中挂载通用自适应元数据的标准键。 */
