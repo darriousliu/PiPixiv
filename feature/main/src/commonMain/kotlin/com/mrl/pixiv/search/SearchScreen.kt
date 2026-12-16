@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -41,12 +44,14 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,13 +68,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
@@ -314,6 +322,14 @@ fun SearchScreen(
     )
 }
 
+internal val SearchWideMaxWidth = 700.dp
+internal val SearchWideHorizontalPadding = 64.dp
+private val SearchWideBackButtonStartPadding = 8.dp
+internal const val SEARCH_INPUT_PILL_TAG = "search_input_pill"
+internal const val SEARCH_FILTERS_COLUMN_TAG = "search_filters_column"
+internal const val SEARCH_HISTORY_ITEM_TAG_PREFIX = "search_history_item_"
+internal const val SEARCH_SUGGESTION_ITEM_TAG_PREFIX = "search_suggestion_item_"
+
 @Composable
 internal fun SearchScreenContent(
     searchTextState: TextFieldState,
@@ -332,7 +348,10 @@ internal fun SearchScreenContent(
     onSuggestionLongClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
+    val paneInfo = currentPaneLayoutInfo()
+    val isWide = paneInfo.sizeClass.isWidthAtLeastMedium
+    val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
+    val horizontalPadding = if (isWide) SearchWideHorizontalPadding else edgePadding
     val focusManager = LocalFocusManager.current
     val softwareKeyboardController = LocalSoftwareKeyboardController.current
     // 离开搜索页前先清除焦点并收起软键盘，避免退场过渡期间键盘与输入连接仍在活跃状态。
@@ -344,7 +363,7 @@ internal fun SearchScreenContent(
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     // 第一排选择搜索对象，第二排是 ID 搜索。
     val filters: @Composable () -> Unit = {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(modifier = Modifier.padding(vertical = 8.dp)) {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -382,7 +401,8 @@ internal fun SearchScreenContent(
             SearchScreenAppBar(
                 state = searchTextState,
                 focusRequester = focusRequester,
-                edgePadding = edgePadding,
+                isWide = isWide,
+                horizontalPadding = horizontalPadding,
                 onBack = {
                     clearSearchFocus()
                     onBack()
@@ -400,7 +420,8 @@ internal fun SearchScreenContent(
             showHistory = searchTextState.text.isEmpty(),
             history = history,
             suggestions = suggestions,
-            edgePadding = edgePadding,
+            isWide = isWide,
+            horizontalPadding = horizontalPadding,
             bottomContentPadding = innerPadding.calculateBottomPadding().fabContentBottomPadding(),
             onHistoryClick = { query ->
                 clearSearchFocus()
@@ -423,7 +444,8 @@ private fun SearchInputList(
     showHistory: Boolean,
     history: List<String>,
     suggestions: List<Tag>,
-    edgePadding: Dp,
+    isWide: Boolean,
+    horizontalPadding: Dp,
     bottomContentPadding: Dp,
     onHistoryClick: (String) -> Unit,
     onDeleteHistory: (String) -> Unit,
@@ -432,17 +454,33 @@ private fun SearchInputList(
     modifier: Modifier = Modifier,
 ) {
     val containerColor = MaterialTheme.colorScheme.groupContainer
+    // 宽屏与顶栏胶囊共用水平安全内距与 700dp 居中最大宽度，使顶栏与下方列表左右边缘精确对齐。
+    val axisModifier = if (isWide) {
+        Modifier.centeredColumnWidth(SearchWideMaxWidth)
+    } else {
+        Modifier.fillMaxWidth()
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = edgePadding, end = edgePadding, bottom = bottomContentPadding),
+        contentPadding = PaddingValues(
+            start = horizontalPadding,
+            end = horizontalPadding,
+            bottom = bottomContentPadding,
+        ),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         item(key = "section_header", contentType = "section_header") {
-            Column {
-                filters()
-                SectionHeader(
-                    text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
-                )
+            Box(modifier = axisModifier) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(SEARCH_FILTERS_COLUMN_TAG),
+                ) {
+                    filters()
+                    SectionHeader(
+                        text = stringResource(if (showHistory) RStrings.search_history else RStrings.find_for),
+                    )
+                }
             }
         }
         if (showHistory) {
@@ -451,22 +489,30 @@ private fun SearchInputList(
                 key = { _, query -> "history:$query" },
                 contentType = { _, _ -> "history" },
             ) { index, query ->
-                SegmentedListItem(
-                    onClick = rememberThrottleClick { onHistoryClick(query) },
-                    shapes = ListItemDefaults.segmentedShapes(index, history.size),
-                    modifier = Modifier.fillMaxWidth().animateItem(),
-                    trailingContent = {
-                        IconButton(
-                            onClick = rememberThrottleClick { onDeleteHistory(query) },
-                            modifier = Modifier.size(48.dp),
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.delete))
-                        }
-                    },
-                    colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+                Box(
+                    modifier = Modifier
+                        .animateItem()
+                        .then(axisModifier),
                 ) {
-                    Text(query)
+                    SegmentedListItem(
+                        onClick = rememberThrottleClick { onHistoryClick(query) },
+                        shapes = ListItemDefaults.segmentedShapes(index, history.size),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("$SEARCH_HISTORY_ITEM_TAG_PREFIX$index"),
+                        trailingContent = {
+                            IconButton(
+                                onClick = rememberThrottleClick { onDeleteHistory(query) },
+                                modifier = Modifier.size(48.dp),
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.delete))
+                            }
+                        },
+                        colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+                    ) {
+                        Text(query)
+                    }
                 }
             }
         } else {
@@ -475,19 +521,27 @@ private fun SearchInputList(
                 key = { _, word -> "suggestion:${word.name}" },
                 contentType = { _, _ -> "suggestion" },
             ) { index, word ->
-                SegmentedListItem(
-                    onClick = rememberThrottleClick { onSuggestionClick(word.name) },
-                    shapes = ListItemDefaults.segmentedShapes(index, suggestions.size),
-                    modifier = Modifier.fillMaxWidth().animateItem(),
-                    supportingContent = if (word.translatedName.isNotBlank()) {
-                        { Text(word.translatedName) }
-                    } else {
-                        null
-                    },
-                    onLongClick = { onSuggestionLongClick(word.name) },
-                    colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+                Box(
+                    modifier = Modifier
+                        .animateItem()
+                        .then(axisModifier),
                 ) {
-                    Text(word.name)
+                    SegmentedListItem(
+                        onClick = rememberThrottleClick { onSuggestionClick(word.name) },
+                        shapes = ListItemDefaults.segmentedShapes(index, suggestions.size),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("$SEARCH_SUGGESTION_ITEM_TAG_PREFIX$index"),
+                        supportingContent = if (word.translatedName.isNotBlank()) {
+                            { Text(word.translatedName) }
+                        } else {
+                            null
+                        },
+                        onLongClick = { onSuggestionLongClick(word.name) },
+                        colors = ListItemDefaults.segmentedColors(containerColor = containerColor),
+                    ) {
+                        Text(word.name)
+                    }
                 }
             }
         }
@@ -547,61 +601,133 @@ private fun PixivLinkSelectionDialog(
 private fun SearchScreenAppBar(
     state: TextFieldState,
     focusRequester: FocusRequester,
-    edgePadding: Dp,
+    isWide: Boolean,
+    horizontalPadding: Dp,
     onBack: () -> Unit,
     onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // 搜索页始终处于展开状态。
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
-    TopAppBar(
-        title = {},
-        actions = {
-            // 顶栏操作区自带 4dp 尾部留白。
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = edgePadding, end = edgePadding - 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    if (isWide) {
+        // 宽屏保留左上角返回按钮在常规左缘位置，搜索胶囊与下方列表共享左右安全内距与 700dp 居中上限。
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(pageContentWindowInsets())
+                    .height(TopAppBarDefaults.TopAppBarExpandedHeight),
             ) {
-                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
-                }
-                Surface(
-                    modifier = Modifier.weight(1f).height(56.dp),
-                    shape = SearchBarDefaults.inputFieldShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = SearchWideBackButtonStartPadding),
+                    shapes = IconButtonDefaults.shapes(),
                 ) {
-                    // 展开状态下，方向键“下”会把焦点移到下方的补全词与搜索历史。
-                    SearchBarDefaults.InputField(
-                        textFieldState = state,
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(RStrings.back),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.Center)
+                        .padding(horizontal = horizontalPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SearchInputPill(
+                        state = state,
                         searchBarState = searchBarState,
-                        onSearch = { onSearch() },
-                        modifier = Modifier.focusRequester(focusRequester),
-                        textStyle = MaterialTheme.typography.bodyLarge,
-                        placeholder = { Text(stringResource(RStrings.enter_keywords)) },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Rounded.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                        trailingIcon = if (shouldShowSearchInputClearIcon(state.text.toString())) {
-                            {
-                                IconButton(
-                                    onClick = { state.clearText() },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.clear))
-                                }
-                            }
-                        } else {
-                            null
-                        },
+                        focusRequester = focusRequester,
+                        onSearch = onSearch,
+                        modifier = Modifier
+                            .widthIn(max = SearchWideMaxWidth)
+                            .fillMaxWidth()
+                            .testTag(SEARCH_INPUT_PILL_TAG),
                     )
                 }
             }
-        },
-        contentPadding = PaddingValues(0.dp),
-    )
+        }
+    } else {
+        TopAppBar(
+            title = {},
+            modifier = modifier,
+            actions = {
+                // 顶栏操作区自带 4dp 尾部留白。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = horizontalPadding, end = horizontalPadding - 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
+                    }
+                    SearchInputPill(
+                        state = state,
+                        searchBarState = searchBarState,
+                        focusRequester = focusRequester,
+                        onSearch = onSearch,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag(SEARCH_INPUT_PILL_TAG),
+                    )
+                }
+            },
+            contentPadding = PaddingValues(0.dp),
+        )
+    }
+}
+
+@Composable
+private fun SearchInputPill(
+    state: TextFieldState,
+    searchBarState: SearchBarState,
+    focusRequester: FocusRequester,
+    onSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.height(56.dp),
+        shape = SearchBarDefaults.inputFieldShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        // 展开状态下，方向键“下”会把焦点移到下方的补全词与搜索历史。
+        SearchBarDefaults.InputField(
+            textFieldState = state,
+            searchBarState = searchBarState,
+            onSearch = { onSearch() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+            textStyle = MaterialTheme.typography.bodyLarge,
+            placeholder = { Text(stringResource(RStrings.enter_keywords)) },
+            leadingIcon = {
+                Icon(
+                    Icons.Rounded.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            trailingIcon = if (shouldShowSearchInputClearIcon(state.text.toString())) {
+                {
+                    IconButton(
+                        onClick = { state.clearText() },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(RStrings.clear))
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
 }
 
 internal fun shouldShowSearchInputClearIcon(input: String): Boolean = input.isNotEmpty()

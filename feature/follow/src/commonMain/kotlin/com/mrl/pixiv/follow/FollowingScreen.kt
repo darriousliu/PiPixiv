@@ -28,9 +28,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -268,6 +271,24 @@ fun FollowingScreenBody(
     val pullRefreshState = rememberPullToRefreshState()
     val paneInfo = currentPaneLayoutInfo()
     val isWidthAtLeastMedium = paneInfo.sizeClass.isWidthAtLeastMedium
+    // 跨 600dp 断点切换单列列表与多列网格时（例如点击画师进入分栏或拖拽分隔条），同步首可见项避免滚动位跳回顶部。
+    var previousIsWide by remember { mutableStateOf(isWidthAtLeastMedium) }
+    LaunchedEffect(isWidthAtLeastMedium) {
+        if (previousIsWide != isWidthAtLeastMedium) {
+            if (isWidthAtLeastMedium) {
+                lazyGridState.scrollToItem(
+                    index = lazyListState.firstVisibleItemIndex,
+                    scrollOffset = lazyListState.firstVisibleItemScrollOffset,
+                )
+            } else {
+                lazyListState.scrollToItem(
+                    index = lazyGridState.firstVisibleItemIndex,
+                    scrollOffset = lazyGridState.firstVisibleItemScrollOffset,
+                )
+            }
+            previousIsWide = isWidthAtLeastMedium
+        }
+    }
     // 双栏模式下，右侧详情分支根路由为某位画师主页时，高亮左栏对应画师卡片。
     val activeUserId = selectedUserId
         ?: (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
@@ -282,7 +303,7 @@ fun FollowingScreenBody(
         state = pullRefreshState,
     ) {
         if (isWidthAtLeastMedium) {
-            val layoutParams = IllustGridDefaults.userFollowingParameters()
+            val layoutParams = IllustGridDefaults.userFollowingParameters(paneInfo)
             LazyVerticalGrid(
                 columns = layoutParams.gridCells,
                 state = lazyGridState,

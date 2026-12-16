@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -96,9 +97,15 @@ fun NovelItem(
     showDetails: Boolean = true,
     showViewMore: Boolean = true,
     showSeriesTitle: Boolean = true,
-    readLaterAction: (@Composable () -> Unit)? = { NovelReadLaterButton(novel = novel) },
+    readLaterAction: (@Composable () -> Unit)? = {
+        if (LocalInspectionMode.current) {
+            NovelReadLaterButtonContent(isAdded = false, onClick = {})
+        } else {
+            NovelReadLaterButton(novel = novel)
+        }
+    },
 ) {
-    val isBlocked = BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
+    val isBlocked = if (LocalInspectionMode.current) false else BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
     val isBookmarked = novel.isBookmark
     var showMetadata by rememberSaveable(novel.id, isBlocked) { mutableStateOf(false) }
     var showBookmarkSheet by rememberSaveable(novel.id) { mutableStateOf(false) }
