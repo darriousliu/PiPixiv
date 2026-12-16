@@ -57,6 +57,7 @@ val Destination.paneSpec: PaneSpec
         Destination.Setting,
         Destination.BlockSettings,
         Destination.History,
+        Destination.Statistics,
         Destination.Reading,
         Destination.NovelReadLater,
         is Destination.Collection,

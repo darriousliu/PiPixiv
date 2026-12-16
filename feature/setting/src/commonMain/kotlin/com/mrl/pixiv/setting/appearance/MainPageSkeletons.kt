@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Download
@@ -369,7 +370,12 @@ internal fun ProfileSkeleton(navigationInset: Dp) {
                 Icons.Rounded.History,
                 Icons.Rounded.Download,
             )
-            ProfileMenu(Icons.Rounded.Notifications, Icons.Rounded.Settings, Icons.Rounded.Info)
+            ProfileMenu(
+                Icons.AutoMirrored.Rounded.TrendingUp,
+                Icons.Rounded.Notifications,
+                Icons.Rounded.Settings,
+                Icons.Rounded.Info,
+            )
         }
     }
 }

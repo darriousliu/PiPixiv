@@ -84,6 +84,7 @@ import com.mrl.pixiv.picture.PictureDeeplinkScreen
 import com.mrl.pixiv.profile.detail.ProfileDetailScreen
 import com.mrl.pixiv.profile.marker.NovelMarkersScreen
 import com.mrl.pixiv.profile.reading.ReadingScreen
+import com.mrl.pixiv.profile.statistics.StatisticsScreen
 import com.mrl.pixiv.report.ReportScreen
 import com.mrl.pixiv.search.SearchScreen
 import com.mrl.pixiv.search.result.SearchResultsScreen
@@ -333,6 +334,9 @@ private fun buildDestinationEntryProvider(
     // 浏览记录与个人收藏
     entry<Destination.History> {
         HistoryScreen()
+    }
+    entry<Destination.Statistics> {
+        StatisticsScreen()
     }
     entry<Destination.Reading> {
         ReadingScreen()

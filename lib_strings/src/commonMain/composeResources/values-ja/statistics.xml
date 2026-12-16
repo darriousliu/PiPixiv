@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">統計</string>
+    <string name="statistics_range_7d">過去7日間</string>
+    <string name="statistics_range_month">今月</string>
+    <string name="statistics_total_viewed_works">閲覧した作品総数</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="other">作品</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">うごイラ</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="other">%1$d日連続アクティブ</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="other">最長連続%1$d日</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="other">アクティブ%1$d日</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="other">%1$sページ</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="other">%1$s人のクリエイター</item>
+    </plurals>
+    <string name="statistics_section_trend">閲覧トレンド</string>
+    <string name="statistics_daily_average">日平均%1$s件</string>
+    <string name="statistics_monthly_average">月平均%1$s件</string>
+    <string name="statistics_peak_works">最高%1$s件</string>
+    <string name="statistics_date_month_day">%1$d月%2$d日</string>
+    <string name="statistics_date_year_month">%1$d年%2$d月</string>
+    <string name="statistics_axis_day">%1$d日</string>
+    <string name="statistics_axis_month">%1$d月</string>
+    <string name="statistics_axis_month_day">%1$s/%2$s</string>
+    <string name="statistics_axis_today">今日</string>
+    <string name="statistics_chart_semantics">閲覧トレンドグラフ、%1$s、%2$d作品</string>
+    <string name="statistics_section_top_creators">よく見るクリエイター</string>
+    <string name="statistics_section_top_tags">よく見るタグ</string>
+    <string name="statistics_tag_filter_illust_manga">イラスト・マンガ</string>
+    <plurals name="statistics_works_count">
+        <item quantity="other">%1$s作品</item>
+    </plurals>
+    <string name="statistics_pill_illust">イラスト %1$s</string>
+    <string name="statistics_pill_manga">マンガ %1$s</string>
+    <string name="statistics_pill_ugoira">うごイラ %1$s</string>
+    <string name="statistics_pill_novel">小説 %1$s</string>
+    <string name="statistics_empty_all_title">閲覧統計はまだありません</string>
+    <string name="statistics_empty_all_desc">イラスト・マンガ・小説を閲覧するとここに統計が表示されます</string>
+    <string name="statistics_empty_range_title">この期間の閲覧履歴はありません</string>
+    <string name="statistics_empty_tags_filter">このカテゴリによく見るタグはありません</string>
+</resources>

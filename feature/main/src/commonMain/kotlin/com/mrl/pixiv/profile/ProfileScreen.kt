@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
@@ -90,6 +91,7 @@ import com.mrl.pixiv.strings.new_version_available
 import com.mrl.pixiv.strings.profile_view_homepage
 import com.mrl.pixiv.strings.reading_title
 import com.mrl.pixiv.strings.setting
+import com.mrl.pixiv.strings.statistics_title
 import com.mrl.pixiv.strings.theme_dark
 import com.mrl.pixiv.strings.theme_light
 import com.mrl.pixiv.strings.theme_system
@@ -132,6 +134,7 @@ fun ProfileScreen(
         onReading = navigationManager::navigateToReadingScreen,
         onHistory = navigationManager::navigateToHistoryScreen,
         onDownloads = navigationManager::navigateToDownloadScreen,
+        onStatistics = navigationManager::navigateToStatisticsScreen,
         onNotifications = { navigationManager.navigateToNotifications() },
         onSettings = navigationManager::navigateToSettingScreen,
         onAbout = navigationManager::navigateToAboutScreen,
@@ -153,6 +156,7 @@ internal fun ProfileContent(
     onReading: () -> Unit,
     onHistory: () -> Unit,
     onDownloads: () -> Unit,
+    onStatistics: () -> Unit,
     onNotifications: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
@@ -186,6 +190,11 @@ internal fun ProfileContent(
                     )
                     ProfileMenuGroup(
                         listOf(
+                            ProfileMenuEntry(
+                                RStrings.statistics_title,
+                                Icons.AutoMirrored.Rounded.TrendingUp,
+                                onStatistics,
+                            ),
                             ProfileMenuEntry(
                                 RStrings.community_notifications,
                                 Icons.Rounded.Notifications,

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">आँकड़े</string>
+    <string name="statistics_range_7d">पिछले 7 दिन</string>
+    <string name="statistics_range_month">इस महीने</string>
+    <string name="statistics_total_viewed_works">कुल देखी गई कृतियाँ</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">कृति</item>
+        <item quantity="other">कृतियाँ</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">उगोइरा</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">लगातार %1$d दिन सक्रिय</item>
+        <item quantity="other">लगातार %1$d दिन सक्रिय</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">सबसे लंबा क्रम: %1$d दिन</item>
+        <item quantity="other">सबसे लंबा क्रम: %1$d दिन</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">%1$d सक्रिय दिन</item>
+        <item quantity="other">%1$d सक्रिय दिन</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s पृष्ठ</item>
+        <item quantity="other">%1$s पृष्ठ</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s रचनाकार</item>
+        <item quantity="other">%1$s रचनाकार</item>
+    </plurals>
+    <string name="statistics_section_trend">ब्राउज़िंग रुझान</string>
+    <string name="statistics_daily_average">औसत %1$s/दिन</string>
+    <string name="statistics_monthly_average">औसत %1$s/माह</string>
+    <string name="statistics_peak_works">अधिकतम %1$s</string>
+    <string name="statistics_date_month_day">%2$d/%1$d</string>
+    <string name="statistics_date_year_month">%2$d/%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">माह %1$d</string>
+    <string name="statistics_axis_month_day">%2$s/%1$s</string>
+    <string name="statistics_axis_today">आज</string>
+    <string name="statistics_chart_semantics">ब्राउज़िंग रुझान चार्ट, %1$s, %2$d कृतियाँ</string>
+    <string name="statistics_section_top_creators">अक्सर देखे गए रचनाकार</string>
+    <string name="statistics_section_top_tags">अक्सर देखे गए टैग</string>
+    <string name="statistics_tag_filter_illust_manga">चित्र और मांगा</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s कृति</item>
+        <item quantity="other">%1$s कृतियाँ</item>
+    </plurals>
+    <string name="statistics_pill_illust">चित्र %1$s</string>
+    <string name="statistics_pill_manga">मांगा %1$s</string>
+    <string name="statistics_pill_ugoira">उगोइरा %1$s</string>
+    <string name="statistics_pill_novel">उपन्यास %1$s</string>
+    <string name="statistics_empty_all_title">अभी कोई आँकड़े नहीं हैं</string>
+    <string name="statistics_empty_all_desc">यहाँ आँकड़े देखने के लिए चित्र, मांगा या उपन्यास ब्राउज़ करें</string>
+    <string name="statistics_empty_range_title">इस अवधि में कोई रिकॉर्ड नहीं</string>
+    <string name="statistics_empty_tags_filter">इस श्रेणी में कोई प्रमुख टैग नहीं</string>
+</resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">Estadísticas</string>
+    <string name="statistics_range_7d">Últimos 7 días</string>
+    <string name="statistics_range_month">Este mes</string>
+    <string name="statistics_total_viewed_works">Obras vistas</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">obra</item>
+        <item quantity="other">obras</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Ugoira</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">Racha de %1$d día</item>
+        <item quantity="other">Racha de %1$d días</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">Mejor racha: %1$d día</item>
+        <item quantity="other">Mejor racha: %1$d días</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">%1$d día activo</item>
+        <item quantity="other">%1$d días activos</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s página</item>
+        <item quantity="other">%1$s páginas</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s creador</item>
+        <item quantity="other">%1$s creadores</item>
+    </plurals>
+    <string name="statistics_section_trend">Tendencia de lectura</string>
+    <string name="statistics_daily_average">Prom. %1$s/día</string>
+    <string name="statistics_monthly_average">Prom. %1$s/mes</string>
+    <string name="statistics_peak_works">Máx. %1$s</string>
+    <string name="statistics_date_month_day">%2$d/%1$d</string>
+    <string name="statistics_date_year_month">%2$d/%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">M%1$d</string>
+    <string name="statistics_axis_month_day">%2$s/%1$s</string>
+    <string name="statistics_axis_today">Hoy</string>
+    <string name="statistics_chart_semantics">Gráfico de tendencia, %1$s, %2$d obras</string>
+    <string name="statistics_section_top_creators">Creadores frecuentes</string>
+    <string name="statistics_section_top_tags">Etiquetas frecuentes</string>
+    <string name="statistics_tag_filter_illust_manga">Ilust. y manga</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s obra</item>
+        <item quantity="other">%1$s obras</item>
+    </plurals>
+    <string name="statistics_pill_illust">Ilust. %1$s</string>
+    <string name="statistics_pill_manga">Manga %1$s</string>
+    <string name="statistics_pill_ugoira">Ugoira %1$s</string>
+    <string name="statistics_pill_novel">Novela %1$s</string>
+    <string name="statistics_empty_all_title">Aún no hay estadísticas</string>
+    <string name="statistics_empty_all_desc">Explora ilustraciones, mangas o novelas para ver tus estadísticas aquí</string>
+    <string name="statistics_empty_range_title">Sin registros en este periodo</string>
+    <string name="statistics_empty_tags_filter">No hay etiquetas frecuentes en esta categoría</string>
+</resources>
