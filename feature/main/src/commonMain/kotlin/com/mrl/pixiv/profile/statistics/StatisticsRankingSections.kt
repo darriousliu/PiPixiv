@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -527,12 +528,13 @@ private object OverviewLegendCellMeasurePolicy : MeasurePolicy {
     }
 }
 
-/** 常看画师分段列表区块（无进度条，点击直达画师主页）。 */
+/** 常看画师分段列表区块（无进度条，点击直达画师主页；双栏模式同步高亮右侧打开的画师）。 */
 @Composable
 internal fun StatisticsTopCreatorsSection(
     creators: List<CreatorStatItem>,
     onCreatorClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    selectedCreatorId: Long? = null,
 ) {
     if (creators.isEmpty()) return
 
@@ -549,15 +551,24 @@ internal fun StatisticsTopCreatorsSection(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             creators.forEachIndexed { index, creator ->
+                val isSelected = selectedCreatorId != null && creator.userId == selectedCreatorId
                 SegmentedListItem(
+                    selected = isSelected,
                     onClick = { onCreatorClick(creator.userId) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("$STATISTICS_CREATOR_ROW_TAG_PREFIX${creator.userId}"),
                     shapes = ListItemDefaults.segmentedShapes(
                         index = index,
                         count = creators.size,
                     ),
                     colors = ListItemDefaults.segmentedColors(
                         containerColor = colors.groupContainer,
+                        selectedContainerColor = colors.secondaryContainer,
+                        selectedContentColor = colors.onSecondaryContainer,
+                        selectedLeadingContentColor = colors.onSecondaryContainer,
+                        selectedSupportingContentColor = colors.onSecondaryContainer,
+                        selectedTrailingContentColor = colors.onSecondaryContainer,
                     ),
                     verticalAlignment = Alignment.CenterVertically,
                     leadingContent = {
@@ -565,6 +576,7 @@ internal fun StatisticsTopCreatorsSection(
                             avatarUrl = creator.avatarUrl,
                             creatorName = creator.name,
                             rank = index + 1,
+                            borderColor = if (isSelected) colors.secondaryContainer else colors.groupContainer,
                         )
                     },
                     supportingContent = {
@@ -573,6 +585,11 @@ internal fun StatisticsTopCreatorsSection(
                             mangaCount = creator.mangaCount,
                             ugoiraCount = creator.ugoiraCount,
                             novelCount = creator.novelCount,
+                            pillContainerColor = if (isSelected) {
+                                colors.surfaceContainerLow
+                            } else {
+                                colors.surfaceContainerHigh
+                            },
                         )
                     },
                     trailingContent = {
@@ -582,6 +599,7 @@ internal fun StatisticsTopCreatorsSection(
                                 creator.totalCount,
                                 formatGroupedNumber(creator.totalCount),
                             ),
+                            color = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant,
                         )
                     },
                 ) {
@@ -602,6 +620,7 @@ private fun CreatorAvatarWithRank(
     creatorName: String,
     rank: Int,
     modifier: Modifier = Modifier,
+    borderColor: Color = MaterialTheme.colorScheme.groupContainer,
 ) {
     val colors = MaterialTheme.colorScheme
     val isTopOne = rank == 1
@@ -622,7 +641,7 @@ private fun CreatorAvatarWithRank(
                 .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
                 .border(
                     width = 1.5.dp,
-                    color = colors.groupContainer,
+                    color = borderColor,
                     shape = CircleShape,
                 )
                 .background(badgeBg, CircleShape)
@@ -884,6 +903,7 @@ private fun WorkKindPillsRow(
     ugoiraCount: Int,
     novelCount: Int,
     modifier: Modifier = Modifier,
+    pillContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     IntrinsicWrapRow(
         modifier = modifier.padding(top = 4.dp),
@@ -896,6 +916,7 @@ private fun WorkKindPillsRow(
                     RStrings.statistics_pill_illust,
                     formatGroupedNumber(illustCount),
                 ),
+                containerColor = pillContainerColor,
                 tabular = true,
             )
         }
@@ -905,6 +926,7 @@ private fun WorkKindPillsRow(
                     RStrings.statistics_pill_manga,
                     formatGroupedNumber(mangaCount),
                 ),
+                containerColor = pillContainerColor,
                 tabular = true,
             )
         }
@@ -914,6 +936,7 @@ private fun WorkKindPillsRow(
                     RStrings.statistics_pill_ugoira,
                     formatGroupedNumber(ugoiraCount),
                 ),
+                containerColor = pillContainerColor,
                 tabular = true,
             )
         }
@@ -923,6 +946,7 @@ private fun WorkKindPillsRow(
                     RStrings.statistics_pill_novel,
                     formatGroupedNumber(novelCount),
                 ),
+                containerColor = pillContainerColor,
                 tabular = true,
             )
         }

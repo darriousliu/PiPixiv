@@ -28,6 +28,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -44,6 +45,7 @@ import com.mrl.pixiv.common.data.search.SearchType
 import com.mrl.pixiv.common.repository.StatisticsTagFilter
 import com.mrl.pixiv.common.repository.StatisticsTimeRange
 import com.mrl.pixiv.common.repository.TagStatItem
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -66,6 +68,9 @@ import kotlin.math.roundToInt
 private val MaxDashboardWidth = 1360.dp
 private val HeaderRangeControlWidth = 272.dp
 private val ScrollbarEdgePadding = 4.dp
+internal const val STATISTICS_TOP_BAR_RANGE_TAG = "statistics_top_bar_range"
+internal const val STATISTICS_INLINE_RANGE_TAG = "statistics_inline_range"
+internal const val STATISTICS_CREATOR_ROW_TAG_PREFIX = "statistics_creator_row_"
 
 /** 个人浏览统计页路由入口。 */
 @Composable
@@ -124,6 +129,7 @@ internal fun StatisticsContent(
 ) {
     val paneInfo = currentPaneLayoutInfo()
     val isWidePane = paneInfo.sizeClass.isWidthAtLeastMedium
+    val activeCreatorId = (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
     val hasAnyHistory = !state.isLoading && state.bundle.totalAllTimeWorks > 0
 
     Scaffold(
@@ -151,7 +157,8 @@ internal fun StatisticsContent(
                             onSelectRange = onSelectRange,
                             modifier = Modifier
                                 .padding(end = 12.dp)
-                                .width(HeaderRangeControlWidth),
+                                .width(HeaderRangeControlWidth)
+                                .testTag(STATISTICS_TOP_BAR_RANGE_TAG),
                         )
                     }
                 },
@@ -208,6 +215,7 @@ internal fun StatisticsContent(
                                 StatisticsRangeChoices(
                                     selectedRange = state.selectedRange,
                                     onSelectRange = onSelectRange,
+                                    modifier = Modifier.testTag(STATISTICS_INLINE_RANGE_TAG),
                                 )
                             }
                         }
@@ -231,6 +239,7 @@ internal fun StatisticsContent(
                                     onSelectTagFilter = onSelectTagFilter,
                                     onCreatorClick = onCreatorClick,
                                     onTagClick = onTagClick,
+                                    selectedCreatorId = activeCreatorId,
                                 )
                             }
                         }
@@ -282,6 +291,7 @@ private fun StatisticsAdaptiveFlexDashboard(
     onCreatorClick: (Long) -> Unit,
     onTagClick: (TagStatItem) -> Unit,
     modifier: Modifier = Modifier,
+    selectedCreatorId: Long? = null,
 ) {
     FlexBox(
         modifier = modifier.fillMaxWidth(),
@@ -316,6 +326,7 @@ private fun StatisticsAdaptiveFlexDashboard(
                     basis(adaptiveFlexBasis(flexBoxMainAxisMaxPx, 330.dp, 0.46f))
                     grow(1f)
                 },
+                selectedCreatorId = selectedCreatorId,
             )
         }
 

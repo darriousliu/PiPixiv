@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.data.setting.ReadingTab
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -104,6 +108,8 @@ internal fun ReadingContent(
             currentOnSelectTab(ReadingTab.entries[page])
         }
     }
+    val paneInfo = currentPaneLayoutInfo()
+    val bottomBaseline = effectiveBottomBaseline()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -119,13 +125,18 @@ internal fun ReadingContent(
                 },
             )
         },
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
-        val bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp
-        Column(Modifier.fillMaxSize().pageViewportPadding(paddingValues)) {
+        val bottomContentPadding = bottomBaseline + 24.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(paddingValues),
+        ) {
             PrimaryScrollableTabRow(
                 selectedTabIndex = pagerState.currentPage,
                 modifier = Modifier.fillMaxWidth(),
-                edgePadding = 16.dp,
+                edgePadding = IllustGridSpacing.edgePadding(paneInfo),
                 minTabWidth = 72.dp,
             ) {
                 ReadingTab.entries.forEach { tab ->

@@ -56,6 +56,7 @@ import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.theme.workCardColors
@@ -183,8 +184,10 @@ internal fun MangaListScaffold(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     titleVisible: Boolean = true,
+    floatingActionButton: @Composable () -> Unit = {},
     content: @Composable (viewportModifier: Modifier, bottomContentPadding: Dp) -> Unit,
 ) {
+    val bottomBaseline = effectiveBottomBaseline()
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -213,8 +216,13 @@ internal fun MangaListScaffold(
                 },
             )
         },
+        floatingActionButton = floatingActionButton,
+        contentWindowInsets = pageContentWindowInsets(),
     ) { padding ->
-        content(Modifier.pageViewportPadding(padding), padding.calculateBottomPadding() + MangaListBottomPadding)
+        content(
+            Modifier.pageViewportPadding(padding),
+            bottomBaseline + MangaListBottomPadding,
+        )
     }
 }
 

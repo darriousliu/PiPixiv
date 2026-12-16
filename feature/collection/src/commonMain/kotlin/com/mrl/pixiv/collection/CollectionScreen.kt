@@ -41,6 +41,7 @@ import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -175,7 +176,9 @@ fun CollectionScreen(
     ) { paddingValues ->
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier
+                .pageViewportPadding(paddingValues)
+                .fillMaxSize(),
         ) { page ->
             when (page) {
                 0 -> {
@@ -227,7 +230,7 @@ fun CollectionScreen(
                             itemCount = userBookmarksIllusts.itemCount,
                             onRetry = userBookmarksIllusts::retry,
                             modifier = Modifier.padding(
-                                bottom = if (userBookmarksIllusts.itemCount > 0) bottomContentPadding else 0.dp,
+                                bottom = if (userBookmarksIllusts.itemCount > 0) bottomContentPadding else bottomBaseline,
                             ),
                         )
                         VerticalScrollbar(
@@ -305,7 +308,7 @@ fun CollectionScreen(
                             itemCount = userBookmarksNovels.itemCount,
                             onRetry = userBookmarksNovels::retry,
                             modifier = Modifier.padding(
-                                bottom = if (userBookmarksNovels.itemCount > 0) bottomContentPadding else 0.dp,
+                                bottom = if (userBookmarksNovels.itemCount > 0) bottomContentPadding else bottomBaseline,
                             ),
                         )
                         VerticalScrollbar(

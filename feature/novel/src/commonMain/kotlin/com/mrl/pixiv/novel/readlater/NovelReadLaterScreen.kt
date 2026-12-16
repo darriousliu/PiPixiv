@@ -3,8 +3,11 @@ package com.mrl.pixiv.novel.readlater
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
@@ -27,8 +30,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.novel.NovelCard
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.data.Tag
@@ -64,6 +70,7 @@ fun NovelReadLaterScreen(
     repository: NovelReadLaterRepository = koinInject(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
+    val bottomBaseline = effectiveBottomBaseline()
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -82,10 +89,11 @@ fun NovelReadLaterScreen(
                 },
             )
         },
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         NovelReadLaterPage(
             modifier = Modifier.pageViewportPadding(paddingValues),
-            bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp,
+            bottomContentPadding = bottomBaseline + 24.dp,
             repository = repository,
             navigationManager = navigationManager,
         )
@@ -149,23 +157,30 @@ fun NovelReadLaterContent(
     onDelete: (NovelReadLaterItem) -> Unit,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
+    gridState: LazyGridState = rememberLazyGridState(),
     onResumeQueue: (() -> Unit)? = null,
 ) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         if (items.isEmpty()) {
             ContentEmptyState(
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(bottom = effectiveBottomBaseline()),
                 message = stringResource(RStrings.read_later_empty),
             )
         } else {
             NovelGrid(
-                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = CardListSpacing.edgePadding(),
                     top = 8.dp,
                     end = CardListSpacing.edgePadding(),
                     bottom = bottomContentPadding,
                 ),
+                modifier = Modifier.fillMaxSize(),
+                state = gridState,
             ) {
                 if (onResumeQueue != null) {
                     item(key = "read_later_queue_paused", span = { GridItemSpan(maxLineSpan) }) {
@@ -185,6 +200,10 @@ fun NovelReadLaterContent(
                     )
                 }
             }
+            VerticalScrollbar(
+                state = gridState,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }
