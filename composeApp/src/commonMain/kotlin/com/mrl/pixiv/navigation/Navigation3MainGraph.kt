@@ -7,6 +7,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.dokar.sonner.LocalToastContentColor
+import com.dokar.sonner.Toast
 import com.dokar.sonner.Toaster
 import com.dokar.sonner.ToasterState
 import com.dokar.sonner.rememberToasterState
@@ -183,28 +185,36 @@ fun Navigation3MainGraph(
     HandleDeeplink(navigationManager)
     LogScreen(navigationManager)
     EscBackHandler()
-    SharedTransitionLayout {
-        CompositionLocalProvider(
-            LocalSharedTransitionScope provides this,
-            LocalToaster provides toastState,
-        ) {
-            ToastMessage(toastState = toastState)
-            SessionExpiredPrompt(navigationManager)
-            // 导航栏属于主页面，其余页面铺满窗口；这里只提供各页面共用的背景底色。
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.onBackground,
-            ) {
-                AdaptivePanelHost(
-                    backStack = navigationManager.backStack,
-                    onBack = navigationManager::popBackStack,
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    entryMetadataOf = NavigationRecord::toAdaptiveEntryMetadata,
-                    modifier = modifier.fillMaxSize(),
-                    entryDecorators = entryDecorators,
-                    entryProvider = recordEntryProvider,
-                )
+    CompositionLocalProvider(
+        LocalToaster provides toastState,
+    ) {
+        Box(modifier = modifier.fillMaxSize()) {
+            SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                CompositionLocalProvider(
+                    LocalSharedTransitionScope provides this,
+                ) {
+                    // 导航栏属于主页面，其余页面铺满窗口；这里只提供各页面共用的背景底色。
+                    Surface(
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
+                    ) {
+                        AdaptivePanelHost(
+                            backStack = navigationManager.backStack,
+                            onBack = navigationManager::popBackStack,
+                            sharedTransitionScope = this@SharedTransitionLayout,
+                            entryMetadataOf = NavigationRecord::toAdaptiveEntryMetadata,
+                            modifier = Modifier.fillMaxSize(),
+                            entryDecorators = entryDecorators,
+                            entryProvider = recordEntryProvider,
+                        )
+                    }
+                }
             }
+            PlatformToastHost(
+                toastState = toastState,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+            SessionExpiredPrompt(navigationManager)
         }
     }
 }
@@ -531,8 +541,14 @@ private fun rememberHomeRecoveryNotice(
 }
 
 @Composable
-private fun ToastMessage(toastState: ToasterState) {
-    LaunchedEffect(Unit) {
+internal expect fun PlatformToastHost(
+    toastState: ToasterState,
+    modifier: Modifier = Modifier,
+)
+
+@Composable
+internal fun SonnerToastMessage(toastState: ToasterState) {
+    LaunchedEffect(toastState) {
         ToastUtil.toastFlow.collect {
             toastState.show(it)
         }
@@ -543,20 +559,23 @@ private fun ToastMessage(toastState: ToasterState) {
         richColors = true,
         alignment = Alignment.TopCenter,
         showCloseButton = true,
-        messageSlot = {
-            val contentColor = LocalToastContentColor.current
-            when (val message = it.message) {
-                is String -> BasicText(text = message, color = { contentColor })
-                is StringResource -> BasicText(
-                    text = stringResource(message),
-                    color = { contentColor }
-                )
-
-                is ToastMessage.Compose -> message.content()
-                else -> BasicText(text = it.message.toString(), color = { contentColor })
-            }
-        }
+        messageSlot = { ToastMessageContent(it) },
     )
+}
+
+@Composable
+internal fun ToastMessageContent(toast: Toast) {
+    val contentColor = LocalToastContentColor.current
+    when (val message = toast.message) {
+        is String -> BasicText(text = message, color = { contentColor })
+        is StringResource -> BasicText(
+            text = stringResource(message),
+            color = { contentColor }
+        )
+
+        is ToastMessage.Compose -> message.content()
+        else -> BasicText(text = toast.message.toString(), color = { contentColor })
+    }
 }
 
 @Composable
