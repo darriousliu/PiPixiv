@@ -6,14 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,14 +46,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.IllustGridSpacing
 import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.showUndoSnackbar
 import com.mrl.pixiv.common.datasource.local.entity.BlockTagEntity
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
@@ -79,6 +83,9 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+internal const val BLOCK_LIST_TOP_BAR_TAG = "block_list_top_bar"
+internal const val BLOCK_LIST_ITEM_TAG_PREFIX = "block_list_item_"
+
 @Composable
 fun BlockIllustScreen(modifier: Modifier = Modifier) {
     val blockedIllusts by BlockingRepositoryV2.blockIllustItemsFlow
@@ -92,7 +99,10 @@ fun BlockIllustScreen(modifier: Modifier = Modifier) {
         onBack = currentNavigationManager()::popBackStack,
         modifier = modifier,
     ) {
-        Text(it.title.ifBlank { it.illustId.toString() })
+        Text(
+            text = it.title.ifBlank { it.illustId.toString() },
+            style = if (it.title.isBlank()) LocalTextStyle.current.tabularNumbers else LocalTextStyle.current,
+        )
     }
 }
 
@@ -109,7 +119,10 @@ fun BlockNovelScreen(modifier: Modifier = Modifier) {
         onBack = currentNavigationManager()::popBackStack,
         modifier = modifier,
     ) {
-        Text(it.title.ifBlank { it.novelId.toString() })
+        Text(
+            text = it.title.ifBlank { it.novelId.toString() },
+            style = if (it.title.isBlank()) LocalTextStyle.current.tabularNumbers else LocalTextStyle.current,
+        )
     }
 }
 
@@ -126,7 +139,10 @@ fun BlockUserScreen(modifier: Modifier = Modifier) {
         onBack = currentNavigationManager()::popBackStack,
         modifier = modifier,
     ) {
-        Text(it.name.ifBlank { it.userId.toString() })
+        Text(
+            text = it.name.ifBlank { it.userId.toString() },
+            style = if (it.name.isBlank()) LocalTextStyle.current.tabularNumbers else LocalTextStyle.current,
+        )
     }
 }
 
@@ -251,6 +267,7 @@ internal fun AddBlockTagDialog(
 internal fun BlockTopAppBar(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
@@ -263,6 +280,7 @@ internal fun BlockTopAppBar(
                 ),
             )
         },
+        modifier = modifier,
         navigationIcon = {
             IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(RStrings.back))
@@ -290,70 +308,96 @@ internal fun <T> BlockListPage(
     val snackbarScope = rememberCoroutineScope()
     val removedMessage = stringResource(RStrings.block_removed)
     val undoLabel = stringResource(RStrings.undo)
-    val layoutDirection = LocalLayoutDirection.current
+    val listState = rememberLazyListState()
+    val horizontalPadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
 
     Scaffold(
         modifier = modifier,
-        topBar = { BlockTopAppBar(title, onBack, actions) },
+        topBar = {
+            BlockTopAppBar(
+                title = title,
+                onBack = onBack,
+                modifier = Modifier.testTag(BLOCK_LIST_TOP_BAR_TAG),
+                actions = actions,
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { innerPadding ->
         val bottomPadding = innerPadding.calculateBottomPadding()
         Box(
-            modifier = Modifier.fillMaxSize().padding(
-                top = innerPadding.calculateTopPadding(),
-                start = innerPadding.calculateStartPadding(layoutDirection),
-                end = innerPadding.calculateEndPadding(layoutDirection),
-            ),
-            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(innerPadding),
         ) {
             if (items == null) {
-                ContentLoadingState(Modifier.fillMaxSize().padding(bottom = bottomPadding))
+                ContentLoadingState(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = bottomPadding),
+                )
             } else {
                 LazyColumn(
-                    modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
+                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = bottomPadding + 16.dp,
+                        start = horizontalPadding,
+                        top = 8.dp,
+                        end = horizontalPadding,
+                        bottom = bottomPadding + 24.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     itemsIndexed(items = items, key = { _, item -> key(item) }) { index, item ->
                         val subtitle = supportingText?.invoke(item)
-                        SegmentedListItem(
-                            modifier = Modifier.fillMaxWidth().animateItem(
-                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                                fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            ),
-                            shapes = ListItemDefaults.segmentedShapes(index, items.size),
-                            colors = settingSegmentColors(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            supportingContent = subtitle?.let { { Text(it) } },
-                            trailingContent = {
-                                IconButton(
-                                    onClick = {
-                                        snackbarScope.coroutineContext.cancelChildren()
-                                        onRemove(item)
-                                        snackbarScope.launch {
-                                            snackbarHostState.showUndoSnackbar(removedMessage, undoLabel) {
-                                                onRestore(item)
-                                            }
-                                        }
-                                    },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(Icons.Rounded.Delete, stringResource(RStrings.unblock_item))
-                                }
-                            },
+                        // 宽屏将每条分段列表居中收束在 640dp 内，外层 LazyColumn 保持满宽以承接滚动手势与右缘滚动条。
+                        Box(
+                            modifier = Modifier
+                                .animateItem(
+                                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                )
+                                .centeredColumnWidth(SingleColumnWidths.Form),
                         ) {
-                            itemContent(item)
+                            SegmentedListItem(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("$BLOCK_LIST_ITEM_TAG_PREFIX$index"),
+                                shapes = ListItemDefaults.segmentedShapes(index, items.size),
+                                colors = settingSegmentColors(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                supportingContent = subtitle?.let { { Text(it) } },
+                                trailingContent = {
+                                    IconButton(
+                                        onClick = {
+                                            snackbarScope.coroutineContext.cancelChildren()
+                                            onRemove(item)
+                                            snackbarScope.launch {
+                                                snackbarHostState.showUndoSnackbar(removedMessage, undoLabel) {
+                                                    onRestore(item)
+                                                }
+                                            }
+                                        },
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(Icons.Rounded.Delete, stringResource(RStrings.unblock_item))
+                                    }
+                                },
+                            ) {
+                                itemContent(item)
+                            }
                         }
                     }
                 }
+                VerticalScrollbar(
+                    state = listState,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
                 if (items.isEmpty()) {
                     ContentEmptyState(
-                        modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = bottomPadding),
                         message = stringResource(RStrings.no_blocked_items),
                         action = emptyAction,
                     )

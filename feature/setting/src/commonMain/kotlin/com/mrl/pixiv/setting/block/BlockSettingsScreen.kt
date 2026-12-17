@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.unfilled.Cloud
 import androidx.compose.material.icons.rounded.unfilled.Person
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,9 +15,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.ui.ListTrailingMeta
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -38,16 +42,66 @@ import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+internal const val BLOCK_SETTINGS_ROW_TAG_PREFIX = "block_settings_row_"
+
+/** 屏蔽设置主页的全部二级入口，用于主从双栏左栏选中态匹配。 */
+internal enum class BlockSettingsEntry {
+    CloudMute,
+    Illust,
+    Novel,
+    User,
+    Tag,
+    Comment,
+}
+
+/** 根据双栏右侧活跃详情分支的根路由，判定屏蔽设置左栏应高亮的入口项。 */
+internal fun resolveSelectedBlockEntry(activeDetailRoot: Destination?): BlockSettingsEntry? =
+    when (activeDetailRoot) {
+        Destination.CloudMute -> BlockSettingsEntry.CloudMute
+        Destination.BlockIllust -> BlockSettingsEntry.Illust
+        Destination.BlockNovel -> BlockSettingsEntry.Novel
+        Destination.BlockUser -> BlockSettingsEntry.User
+        Destination.BlockTag -> BlockSettingsEntry.Tag
+        Destination.BlockComments -> BlockSettingsEntry.Comment
+        else -> null
+    }
+
 internal enum class BlockCategory(
     val title: StringResource,
     val icon: ImageVector,
+    val entry: BlockSettingsEntry,
     val navigate: (NavigationManager) -> Unit,
 ) {
-    Illust(RStrings.block_illust, Icons.Rounded.Image, NavigationManager::navigateToBlockIllust),
-    Novel(RStrings.block_novel, Icons.Rounded.Book, NavigationManager::navigateToBlockNovel),
-    User(RStrings.block_user, Icons.Rounded.Person, NavigationManager::navigateToBlockUser),
-    Tag(RStrings.block_tags, Icons.Rounded.Tag, NavigationManager::navigateToBlockTag),
-    Comment(RStrings.block_comments, Icons.AutoMirrored.Rounded.Comment, NavigationManager::navigateToBlockComments),
+    Illust(
+        RStrings.block_illust,
+        Icons.Rounded.Image,
+        BlockSettingsEntry.Illust,
+        NavigationManager::navigateToBlockIllust,
+    ),
+    Novel(
+        RStrings.block_novel,
+        Icons.Rounded.Book,
+        BlockSettingsEntry.Novel,
+        NavigationManager::navigateToBlockNovel,
+    ),
+    User(
+        RStrings.block_user,
+        Icons.Rounded.Person,
+        BlockSettingsEntry.User,
+        NavigationManager::navigateToBlockUser,
+    ),
+    Tag(
+        RStrings.block_tags,
+        Icons.Rounded.Tag,
+        BlockSettingsEntry.Tag,
+        NavigationManager::navigateToBlockTag,
+    ),
+    Comment(
+        RStrings.block_comments,
+        Icons.AutoMirrored.Rounded.Comment,
+        BlockSettingsEntry.Comment,
+        NavigationManager::navigateToBlockComments,
+    ),
 }
 
 @Composable
@@ -82,19 +136,22 @@ internal fun BlockSettingsContent(
     onOpenLocal: (BlockCategory) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedEntry: BlockSettingsEntry? = resolveSelectedBlockEntry(currentPaneLayoutInfo().activeDetailRoot),
 ) {
     Scaffold(
         modifier = modifier,
         topBar = { BlockTopAppBar(stringResource(RStrings.block_settings), onBack) },
     ) { innerPadding ->
-        SettingPageColumn(innerPadding) {
+        SettingPageColumn(innerPadding = innerPadding) {
             SettingGroup(title = stringResource(RStrings.block_pixiv_account)) {
                 item {
                     SettingRow(
                         title = stringResource(RStrings.cloud_mute_title),
                         icon = Icons.Rounded.Cloud,
+                        modifier = Modifier.testTag("$BLOCK_SETTINGS_ROW_TAG_PREFIX${BlockSettingsEntry.CloudMute.name}"),
                         onClick = onOpenCloud,
                         supportingContent = { Text(stringResource(RStrings.block_cloud_sync_description)) },
+                        selected = selectedEntry == BlockSettingsEntry.CloudMute,
                     )
                 }
             }
@@ -102,11 +159,25 @@ internal fun BlockSettingsContent(
                 BlockCategory.entries.forEach { category ->
                     item {
                         val count = counts[category]
+                        val isSelected = selectedEntry == category.entry
                         SettingRow(
                             title = stringResource(category.title),
                             icon = category.icon,
+                            modifier = Modifier.testTag("$BLOCK_SETTINGS_ROW_TAG_PREFIX${category.entry.name}"),
                             onClick = { onOpenLocal(category) },
-                            trailingContent = count?.let { { ListTrailingMeta(it.toString()) } },
+                            trailingContent = count?.let {
+                                {
+                                    ListTrailingMeta(
+                                        text = it.toString(),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                            },
+                            selected = isSelected,
                         )
                     }
                 }
