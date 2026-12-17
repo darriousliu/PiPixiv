@@ -58,6 +58,7 @@ import com.mrl.pixiv.common.compose.theme.baselineColorScheme
 import com.mrl.pixiv.common.compose.theme.platformDynamicColorScheme
 import com.mrl.pixiv.common.compose.theme.rememberAppColorSchemeState
 import com.mrl.pixiv.common.compose.theme.workCardColors
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.data.setting.AppPaletteStyle
 import com.mrl.pixiv.common.data.setting.AppearanceSettings
 import com.mrl.pixiv.common.data.setting.DESKTOP_UI_SCALE_DEFAULT
@@ -294,21 +295,36 @@ private fun AppearanceLayout(
                         picker(true, Modifier.width(sidePanelWidth).padding(top = 12.dp), onClosePicker)
                     } else {
                         Column(
-                            Modifier.width(sidePanelWidth).fillMaxHeight().verticalScroll(optionsScroll)
+                            modifier = Modifier
+                                .width(sidePanelWidth)
+                                .fillMaxHeight()
+                                .verticalScroll(optionsScroll)
                                 .padding(top = 12.dp, bottom = paneBottom),
                         ) {
                             options()
                         }
                     }
                 }
+                if (!pickerOpen) {
+                    VerticalScrollbar(
+                        state = optionsScroll,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(optionsScroll)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(optionsScroll)
                         .padding(start = 16.dp, end = 16.dp, bottom = navigationBottom + 24.dp),
                 ) {
                     preview(false, Modifier.fillMaxWidth().height(PreviewCardHeight))
                     options()
                 }
+                VerticalScrollbar(
+                    state = optionsScroll,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
                 if (pickerOpen) {
                     // 页面滚回顶部，让样机露在弹窗上方。
                     LaunchedEffect(Unit) { optionsScroll.animateScrollTo(0) }

@@ -1,16 +1,33 @@
 package com.mrl.pixiv.setting.novel
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,24 +43,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.NovelReaderThemeScope
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.novel.NovelReaderAppearanceControls
 import com.mrl.pixiv.common.data.setting.NovelReaderSettings
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.novel_reader_preview_chapter
 import com.mrl.pixiv.strings.novel_reader_preview_dialogue
@@ -55,6 +76,17 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 private const val PREVIEW_LINE_HEIGHT_RATIO = 1.75f
+
+internal const val NOVEL_READER_PREVIEW_CARD_TAG = "novel_reader_preview_card"
+internal const val NOVEL_READER_CONTROLS_TAG = "novel_reader_controls"
+
+/** 切换为「左粘性实时预览 + 右独立滚动控制区」双栏布局的最小窗格宽度。 */
+private val NovelReaderWideBreakpoint = 640.dp
+private val NovelReaderWideMaxWidth = 1040.dp
+private val NovelReaderWideSpacing = 20.dp
+private val NovelReaderPreviewMinWidth = 260.dp
+private val NovelReaderControlsMinWidth = 320.dp
+private val NovelReaderControlsMaxWidth = 440.dp
 
 /** 独立「小说阅读设置」页（G-32）：顶部实时排版预览窗 + 复用阅读外观控制面板，与阅读页双向实时同步。 */
 @Composable
@@ -115,27 +147,156 @@ internal fun NovelReaderSettingContent(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(Modifier.size(4.dp))
+                        Spacer(modifier = Modifier.size(4.dp))
                         Text(text = stringResource(RStrings.novel_reader_reset_defaults))
                     }
                 },
             )
         },
     ) { innerPadding ->
-        SettingPageColumn(innerPadding) {
+        val controlsScrollState = rememberScrollState()
+        val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(innerPadding),
+        ) {
+            if (maxWidth >= NovelReaderWideBreakpoint) {
+                NovelReaderWideLayout(
+                    availableWidth = maxWidth,
+                    settings = settings,
+                    appColorScheme = appColorScheme,
+                    controlsScrollState = controlsScrollState,
+                    bottomInsets = bottomInsets,
+                    onSettingsChange = onSettingsChange,
+                    onResetDefaults = onResetDefaults,
+                )
+            } else {
+                NovelReaderNarrowLayout(
+                    settings = settings,
+                    appColorScheme = appColorScheme,
+                    controlsScrollState = controlsScrollState,
+                    bottomInsets = bottomInsets,
+                    onSettingsChange = onSettingsChange,
+                    onResetDefaults = onResetDefaults,
+                )
+            }
+        }
+    }
+}
+
+/** 宽窗格（>= 640dp）：左侧粘性实时排版预览卡 + 右侧独立可纵向滚动的阅读控制区。 */
+@Composable
+private fun NovelReaderWideLayout(
+    availableWidth: Dp,
+    settings: NovelReaderSettings,
+    appColorScheme: ColorScheme,
+    controlsScrollState: ScrollState,
+    bottomInsets: WindowInsets,
+    onSettingsChange: (NovelReaderSettings) -> Unit,
+    onResetDefaults: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val previewScrollState = rememberScrollState()
+    val containerWidth = availableWidth.coerceAtMost(NovelReaderWideMaxWidth)
+    val rowWidth = (containerWidth - 32.dp - NovelReaderWideSpacing).coerceAtLeast(0.dp)
+    val maxControlsWidth = (rowWidth - NovelReaderPreviewMinWidth).coerceAtLeast(NovelReaderControlsMinWidth)
+    val controlsWidth = (rowWidth * 0.5f)
+        .coerceIn(NovelReaderControlsMinWidth, NovelReaderControlsMaxWidth)
+        .coerceAtMost(maxControlsWidth)
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = NovelReaderWideMaxWidth)
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(NovelReaderWideSpacing),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .verticalScroll(previewScrollState)
+                    .windowInsetsPadding(bottomInsets)
+                    .padding(top = 8.dp, bottom = 24.dp),
+            ) {
+                NovelReaderLivePreviewCard(
+                    settings = settings,
+                    modifier = Modifier.testTag(NOVEL_READER_PREVIEW_CARD_TAG),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .width(controlsWidth)
+                    .fillMaxHeight()
+                    .verticalScroll(controlsScrollState)
+                    .windowInsetsPadding(bottomInsets)
+                    .padding(top = 8.dp, bottom = 24.dp),
+            ) {
+                NovelReaderAppearanceControls(
+                    settings = settings,
+                    onSettingsChange = onSettingsChange,
+                    onResetDefaults = onResetDefaults,
+                    modifier = Modifier.testTag(NOVEL_READER_CONTROLS_TAG),
+                    itemContainerColor = MaterialTheme.colorScheme.groupContainer,
+                    showHeader = false,
+                    appColorScheme = appColorScheme,
+                )
+            }
+        }
+        VerticalScrollbar(
+            state = controlsScrollState,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
+    }
+}
+
+/** 窄窗格（< 640dp）：单列纵向滚动，顶部为实时预览卡，下方为阅读控制区。 */
+@Composable
+private fun NovelReaderNarrowLayout(
+    settings: NovelReaderSettings,
+    appColorScheme: ColorScheme,
+    controlsScrollState: ScrollState,
+    bottomInsets: WindowInsets,
+    onSettingsChange: (NovelReaderSettings) -> Unit,
+    onResetDefaults: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = SingleColumnWidths.Form)
+                .fillMaxSize()
+                .verticalScroll(controlsScrollState)
+                .windowInsetsPadding(bottomInsets)
+                .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             NovelReaderLivePreviewCard(
                 settings = settings,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.testTag(NOVEL_READER_PREVIEW_CARD_TAG),
             )
             NovelReaderAppearanceControls(
                 settings = settings,
                 onSettingsChange = onSettingsChange,
                 onResetDefaults = onResetDefaults,
+                modifier = Modifier.testTag(NOVEL_READER_CONTROLS_TAG),
                 itemContainerColor = MaterialTheme.colorScheme.groupContainer,
                 showHeader = false,
                 appColorScheme = appColorScheme,
             )
         }
+        VerticalScrollbar(
+            state = controlsScrollState,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
 

@@ -160,12 +160,17 @@ internal fun <T> SettingChoiceGroupRow(
     }
 }
 
-/** 分段设置卡片的配色：容器统一为 surfaceContainer，禁用态也保持卡片轮廓，仅弱化前景。 */
+/** 分段设置卡片的配色：容器统一为 surfaceContainer，双栏选中态使用 secondaryContainer / onSecondaryContainer，禁用态保持卡片轮廓仅弱化前景。 */
 @Composable
 internal fun settingSegmentColors(): ListItemColors =
     ListItemDefaults.segmentedColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        selectedTrailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     )
 
 /** 分段设置危险操作行的配色：容器保持 surfaceContainer，主文案与前置图标使用 error 警示色。 */

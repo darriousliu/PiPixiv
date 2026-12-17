@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.desktopTopAppBarScroll
 
 @Composable
@@ -35,7 +36,9 @@ internal fun SettingPageColumn(
 ) {
     val bottomInsets = WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     Box(
-        modifier = modifier.fillMaxSize().pageViewportPadding(innerPadding),
+        modifier = modifier
+            .fillMaxSize()
+            .pageViewportPadding(innerPadding),
         contentAlignment = Alignment.TopCenter,
     ) {
         val scrollState = rememberScrollState()
@@ -52,6 +55,10 @@ internal fun SettingPageColumn(
                 .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             content = content,
+        )
+        VerticalScrollbar(
+            state = scrollState,
+            modifier = Modifier.align(Alignment.CenterEnd),
         )
     }
 }

@@ -51,6 +51,7 @@ internal fun SettingRow(
     trailingContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     colors: ListItemColors = settingSegmentColors(),
+    selected: Boolean = false,
 ) {
     val headline: @Composable () -> Unit = { Text(title) }
     val leading: @Composable () -> Unit = { Icon(icon, contentDescription = null) }
@@ -58,6 +59,21 @@ internal fun SettingRow(
     if (onClick == null) {
         SegmentedListItem(
             modifier = modifier,
+            leadingContent = leading,
+            trailingContent = trailingContent,
+            supportingContent = supportingContent,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = shapes,
+            colors = colors,
+            content = headline,
+        )
+    } else if (selected) {
+        // 仅在选中态切换为 selectable 重载，避免给开关行或普通操作行叠加多余的选中语义。
+        SegmentedListItem(
+            selected = true,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
             leadingContent = leading,
             trailingContent = trailingContent,
             supportingContent = supportingContent,
