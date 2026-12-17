@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -61,10 +62,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Severity
 import com.mrl.pixiv.common.analytics.FLAVOR
-import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.PillFilterChip
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.logs.AppLogEntry
 import com.mrl.pixiv.common.logs.AppLogHeader
 import com.mrl.pixiv.common.logs.AppLogSnapshot
@@ -178,6 +181,10 @@ suspend fun exportAppLogs(entries: List<AppLogEntry>, share: Boolean = true) {
 
 private val migrationAvailableSpace = Regex(""""availableBytes":\d+""")
 
+internal const val APP_LOG_TOP_BAR_TAG = "app_log_top_bar"
+internal const val APP_LOG_ROW_TAG_PREFIX = "app_log_row_"
+internal val AppLogMaxWidth = 760.dp
+
 private enum class AppLogFilter(val label: StringResource, val minimum: Severity) {
     All(RStrings.all, Severity.Info),
     Warnings(RStrings.app_logs_warnings, Severity.Warn),
@@ -204,6 +211,7 @@ internal fun AppLogContent(
     val previous = remember(snapshot.previous, filter) {
         snapshot.previous.asReversed().filter { it.level >= filter.minimum }
     }
+    val listState = rememberLazyListState()
 
     Scaffold(
         modifier = modifier,
@@ -215,6 +223,7 @@ internal fun AppLogContent(
                     title = {
                         Text(stringResource(RStrings.app_logs), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
+                    modifier = Modifier.testTag(APP_LOG_TOP_BAR_TAG),
                     navigationIcon = {
                         IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(RStrings.back))
@@ -234,11 +243,13 @@ internal fun AppLogContent(
         },
     ) { innerPadding ->
         Box(
-            modifier = Modifier.fillMaxSize().pageViewportPadding(innerPadding),
-            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(innerPadding),
         ) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     top = 8.dp,
@@ -248,36 +259,46 @@ internal fun AppLogContent(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 item(key = "privacy", contentType = "notice") {
-                    Text(
-                        text = stringResource(RStrings.app_logs_local_notice),
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Box(modifier = Modifier.centeredColumnWidth(AppLogMaxWidth)) {
+                        Text(
+                            text = stringResource(RStrings.app_logs_local_notice),
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 item(key = "filters", contentType = "filters") {
-                    FlowRow(
-                        modifier = Modifier.selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        AppLogFilter.entries.forEach { option ->
-                            PillFilterChip(
-                                selected = filter == option,
-                                onClick = { filterName = option.name },
-                                label = stringResource(option.label),
-                            )
+                    Box(modifier = Modifier.centeredColumnWidth(AppLogMaxWidth)) {
+                        FlowRow(
+                            modifier = Modifier.selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AppLogFilter.entries.forEach { option ->
+                                PillFilterChip(
+                                    selected = filter == option,
+                                    onClick = { filterName = option.name },
+                                    label = stringResource(option.label),
+                                )
+                            }
                         }
                     }
                 }
                 if (current.isEmpty() && previous.isEmpty()) {
                     item(key = "empty", contentType = "empty") {
-                        ContentEmptyState(message = stringResource(RStrings.app_logs_empty))
+                        Box(modifier = Modifier.centeredColumnWidth(AppLogMaxWidth)) {
+                            ContentEmptyState(message = stringResource(RStrings.app_logs_empty))
+                        }
                     }
                 } else {
                     appLogGroup(current, "current", RStrings.app_logs_current, onCopyEntry)
                     appLogGroup(previous, "previous", RStrings.app_logs_previous, onCopyEntry)
                 }
             }
+            VerticalScrollbar(
+                state = listState,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 
@@ -376,17 +397,24 @@ private fun LazyListScope.appLogGroup(
     onCopyEntry: (AppLogEntry) -> Unit,
 ) {
     if (entries.isEmpty()) return
-    item(key = group, contentType = "group") { SettingSectionTitle(stringResource(title)) }
+    item(key = group, contentType = "group") {
+        Box(modifier = Modifier.centeredColumnWidth(AppLogMaxWidth)) {
+            SettingSectionTitle(stringResource(title))
+        }
+    }
     itemsIndexed(entries, key = { _, entry -> "$group-${entry.id}" }, contentType = { _, _ -> "entry" }) { index, entry ->
         var expanded by rememberSaveable { mutableStateOf(false) }
-        AppLogRow(
-            entry = entry,
-            expanded = expanded,
-            onToggle = { expanded = !expanded },
-            onCopy = { onCopyEntry(entry) },
-            index = index,
-            count = entries.size,
-        )
+        Box(modifier = Modifier.centeredColumnWidth(AppLogMaxWidth)) {
+            AppLogRow(
+                entry = entry,
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
+                onCopy = { onCopyEntry(entry) },
+                index = index,
+                count = entries.size,
+                modifier = Modifier.testTag("$APP_LOG_ROW_TAG_PREFIX$group-$index"),
+            )
+        }
     }
 }
 
@@ -398,6 +426,7 @@ private fun AppLogRow(
     onCopy: () -> Unit,
     index: Int,
     count: Int,
+    modifier: Modifier = Modifier,
 ) {
     val hasStackTrace = !entry.stackTrace.isNullOrEmpty()
     val levelColor = when (entry.level) {
@@ -412,9 +441,11 @@ private fun AppLogRow(
     }
     SegmentedListItem(
         onClick = { if (hasStackTrace) onToggle() },
-        modifier = Modifier.fillMaxWidth().semantics {
-            if (toggleLabel != null) onClick(label = toggleLabel, action = null)
-        },
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                if (toggleLabel != null) onClick(label = toggleLabel, action = null)
+            },
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = settingSegmentColors(),
         onLongClick = onCopy,
@@ -433,7 +464,7 @@ private fun AppLogRow(
                     Text(entry.level.name.take(1), style = MaterialTheme.typography.labelMedium, color = levelColor)
                     Text(
                         text = entry.timestamp.replace(displayTimestampFormat, "$1 $2 $3"),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelMedium.tabularNumbers,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(entry.tag, style = MaterialTheme.typography.labelMedium)
@@ -442,7 +473,9 @@ private fun AppLogRow(
                     Icon(
                         if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        modifier = Modifier.padding(start = 4.dp).size(20.dp),
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .size(20.dp),
                     )
                 }
             }
