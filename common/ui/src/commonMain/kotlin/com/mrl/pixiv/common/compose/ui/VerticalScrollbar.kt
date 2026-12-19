@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.DragInteraction
@@ -270,3 +271,12 @@ fun VerticalScrollbar(
     style: ScrollbarStyle = LocalScrollbarStyle.current,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) = VerticalScrollbar(rememberLazyStaggeredGridScrollbarState(state), modifier, reverseLayout, style, interactionSource)
+
+@Composable
+fun VerticalScrollbar(
+    state: ScrollState,
+    modifier: Modifier = Modifier,
+    reverseLayout: Boolean = false,
+    style: ScrollbarStyle = LocalScrollbarStyle.current,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+) = VerticalScrollbar(rememberScrollStateScrollbarState(state), modifier, reverseLayout, style, interactionSource)

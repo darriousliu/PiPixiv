@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,7 +52,13 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
+import com.mrl.pixiv.common.compose.ui.BackToTopButton
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -61,6 +69,7 @@ import com.mrl.pixiv.common.compose.ui.image.UserAvatar
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.Novel
+import com.mrl.pixiv.common.data.Restrict
 import com.mrl.pixiv.common.data.novel.NovelSeriesDetail
 import com.mrl.pixiv.common.repository.BlockingRepositoryV2
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
@@ -77,6 +86,15 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToInt
 
+private val defaultNovelSeriesBookmarkClick: (Novel, Boolean, Restrict, List<String>?) -> Unit =
+    { novel, isBookmarked, restrict, tags ->
+        if (isBookmarked) {
+            BookmarkState.deleteBookmarkNovel(novel.id)
+        } else {
+            BookmarkState.bookmarkNovel(novel.id, restrict, tags)
+        }
+    }
+
 @Composable
 fun NovelSeriesScreen(
     seriesId: Long,
@@ -86,10 +104,49 @@ fun NovelSeriesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val novels = viewModel.novels.collectAsLazyPagingItems()
-    val gridState = rememberLazyGridState()
+    NovelSeriesContent(
+        state = state,
+        novels = novels,
+        onBack = navigationManager::popBackStack,
+        onChapterClick = navigationManager::navigateToNovelDetailScreen,
+        onAuthorClick = navigationManager::navigateToProfileDetailScreen,
+        onToggleWatchlist = viewModel::toggleWatchlist,
+        modifier = modifier,
+    )
+}
+
+/** 小说系列页纯状态内容组件，供正式页面、单元测试与离线视觉审查复用。 */
+@Composable
+internal fun NovelSeriesContent(
+    state: NovelSeriesState,
+    novels: LazyPagingItems<Novel>,
+    onBack: () -> Unit,
+    onChapterClick: (Long) -> Unit,
+    onAuthorClick: (Long) -> Unit,
+    onToggleWatchlist: () -> Unit,
+    modifier: Modifier = Modifier,
+    gridState: LazyGridState = rememberLazyGridState(),
+    currentNovelId: Long? = null,
+    onBookmarkClick: (Novel, Boolean, Restrict, List<String>?) -> Unit = defaultNovelSeriesBookmarkClick,
+) {
+    val paneInfo = currentPaneLayoutInfo()
+    val useWideLayout = paneInfo.sizeClass.isWidthAtLeastExpanded
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = novels.loadState.refresh is LoadState.Loading
     val detail = state.detail
+    val lastRead = state.lastRead
+    val isLastReadBlocked = lastRead != null &&
+        !LocalInspectionMode.current &&
+        BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
+    val readingTarget = continueReadingTarget(
+        lastRead = lastRead,
+        hasDetail = detail != null,
+        hiddenNovelIds = state.hiddenNovelIds,
+        isLastReadBlocked = isLastReadBlocked,
+        currentNovelId = currentNovelId,
+    )
+    val bottomBaseline = effectiveBottomBaseline()
+    val chaptersBottomPadding = bottomBaseline.fabContentBottomPadding(fabCount = 1)
     var headerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var titleCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var titleBottomInItem by remember { mutableStateOf<Int?>(null) }
@@ -102,6 +159,7 @@ fun NovelSeriesScreen(
             titleBottomInItem = header.localPositionOf(title, Offset.Zero).y.roundToInt() + title.size.height
         }
     }
+
     val headerTitleVisible by remember(gridState) {
         derivedStateOf {
             val layoutInfo = gridState.layoutInfo
@@ -113,7 +171,11 @@ fun NovelSeriesScreen(
             )
         }
     }
-    val showTitle = shouldShowSeriesTopBarTitle(detail != null, headerTitleVisible)
+    val showTitle = shouldShowSeriesTopBarTitle(
+        hasDetail = detail != null,
+        headerTitleVisible = headerTitleVisible,
+        isWideLayout = useWideLayout,
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -136,7 +198,7 @@ fun NovelSeriesScreen(
                 },
                 navigationIcon = {
                     IconButton(
-                        onClick = navigationManager::popBackStack,
+                        onClick = onBack,
                         shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
@@ -147,41 +209,99 @@ fun NovelSeriesScreen(
                 },
             )
         },
-    ) { paddingValues ->
-        ContentPullToRefreshBox(
-            scrollableState = gridState,
-            isRefreshing = isRefreshing,
-            hasContent = novels.itemCount > 0,
-            onRefresh = novels::refresh,
-            state = pullRefreshState,
-            modifier = Modifier
-                .fillMaxSize()
-                .pageViewportPadding(paddingValues),
-        ) {
-            NovelSeriesList(
-                state = state,
-                novels = novels,
-                gridState = gridState,
-                contentPadding = PaddingValues(
-                    start = CardListSpacing.edgePadding(),
-                    top = 8.dp,
-                    end = CardListSpacing.edgePadding(),
-                    bottom = paddingValues.calculateBottomPadding() + 24.dp,
-                ),
-                onChapterClick = navigationManager::navigateToNovelDetailScreen,
-                onAuthorClick = navigationManager::navigateToProfileDetailScreen,
-                onToggleWatchlist = viewModel::toggleWatchlist,
-                modifier = Modifier.fillMaxSize(),
-                overlayStateBottomPadding = paddingValues.calculateBottomPadding(),
-                headerModifier = Modifier.onPlaced {
-                    headerCoordinates = it
-                    updateTitleBottom()
-                },
-                titleModifier = Modifier.onPlaced {
-                    titleCoordinates = it
-                    updateTitleBottom()
-                },
+        floatingActionButton = {
+            BackToTopButton(
+                visibility = gridState.canScrollBackward,
+                onBackToTop = { gridState.scrollToItem(0) },
+                modifier = Modifier.padding(bottom = bottomBaseline),
+                onRefresh = novels::refresh,
             )
+        },
+        contentWindowInsets = pageContentWindowInsets(),
+    ) { paddingValues ->
+        val viewportModifier = Modifier
+            .fillMaxSize()
+            .pageViewportPadding(paddingValues)
+        when {
+            useWideLayout && detail != null -> {
+                NovelSeriesWideBody(
+                    state = state,
+                    detail = detail,
+                    readingTarget = readingTarget,
+                    novels = novels,
+                    gridState = gridState,
+                    pullRefreshState = pullRefreshState,
+                    sidebarBottomPadding = bottomBaseline + 24.dp,
+                    chaptersBottomPadding = chaptersBottomPadding,
+                    onChapterClick = onChapterClick,
+                    onAuthorClick = onAuthorClick,
+                    onToggleWatchlist = onToggleWatchlist,
+                    onRefresh = novels::refresh,
+                    onBookmarkClick = onBookmarkClick,
+                    modifier = viewportModifier,
+                    currentNovelId = currentNovelId,
+                )
+            }
+
+            useWideLayout -> {
+                ContentPullToRefreshBox(
+                    scrollableState = gridState,
+                    isRefreshing = isRefreshing,
+                    hasContent = novels.itemCount > 0,
+                    onRefresh = novels::refresh,
+                    state = pullRefreshState,
+                    modifier = viewportModifier,
+                ) {
+                    PagingContentState(
+                        loadStates = novels.loadState,
+                        itemCount = novels.itemCount,
+                        onRetry = novels::retry,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = bottomBaseline),
+                    )
+                }
+            }
+
+            else -> {
+                ContentPullToRefreshBox(
+                    scrollableState = gridState,
+                    isRefreshing = isRefreshing,
+                    hasContent = novels.itemCount > 0,
+                    onRefresh = novels::refresh,
+                    state = pullRefreshState,
+                    modifier = viewportModifier,
+                ) {
+                    NovelSeriesList(
+                        state = state,
+                        novels = novels,
+                        gridState = gridState,
+                        contentPadding = PaddingValues(
+                            start = CardListSpacing.edgePadding(),
+                            top = 8.dp,
+                            end = CardListSpacing.edgePadding(),
+                            bottom = chaptersBottomPadding,
+                        ),
+                        onChapterClick = onChapterClick,
+                        onAuthorClick = onAuthorClick,
+                        onToggleWatchlist = onToggleWatchlist,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag(NOVEL_SERIES_NARROW_LIST_TAG),
+                        currentNovelId = currentNovelId,
+                        overlayStateBottomPadding = if (novels.itemCount > 0) chaptersBottomPadding else bottomBaseline,
+                        headerModifier = Modifier.onPlaced {
+                            headerCoordinates = it
+                            updateTitleBottom()
+                        },
+                        titleModifier = Modifier.onPlaced {
+                            titleCoordinates = it
+                            updateTitleBottom()
+                        },
+                        onBookmarkClick = onBookmarkClick,
+                    )
+                }
+            }
         }
     }
 }
@@ -208,10 +328,13 @@ internal fun NovelSeriesList(
     overlayStateBottomPadding: Dp = 0.dp,
     headerModifier: Modifier = Modifier,
     titleModifier: Modifier = Modifier,
+    onBookmarkClick: (Novel, Boolean, Restrict, List<String>?) -> Unit = defaultNovelSeriesBookmarkClick,
 ) {
     val detail = state.detail
     val lastRead = state.lastRead
-    val isLastReadBlocked = lastRead != null && BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
+    val isLastReadBlocked = lastRead != null &&
+        !LocalInspectionMode.current &&
+        BlockingRepositoryV2.collectNovelBlockAsState(lastRead.novelId)
     val readingTarget = continueReadingTarget(
         lastRead = lastRead,
         hasDetail = detail != null,
@@ -246,9 +369,9 @@ internal fun NovelSeriesList(
             null
         }
         NovelGrid(
+            contentPadding = contentPadding,
             modifier = if (inlineContentState) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
             state = gridState,
-            contentPadding = contentPadding,
         ) {
             // 首帧保留头部槽位，避免数据到达时改变列表的滚动锚点。
             item(key = SERIES_HEADER_KEY, span = { GridItemSpan(maxLineSpan) }) {
@@ -280,7 +403,9 @@ internal fun NovelSeriesList(
                         loadStates = novels.loadState,
                         itemCount = novels.itemCount,
                         onRetry = novels::retry,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 240.dp),
                         emptyMessage = emptyMessage,
                     )
                 }
@@ -291,33 +416,13 @@ internal fun NovelSeriesList(
                 key = novels.itemKey { it.id },
             ) { index ->
                 val novel = novels[index] ?: return@items
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    when (novelSeriesChapterMark(novel.id, currentNovelId, lastRead?.novelId)) {
-                        NovelSeriesChapterMark.Current -> RStrings.novel_series_current_chapter
-                        NovelSeriesChapterMark.LastRead -> RStrings.novel_series_last_read
-                        null -> null
-                    }?.let { mark ->
-                        Text(
-                            stringResource(mark),
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    NovelItem(
-                        novel = novel,
-                        showSeriesTitle = false,
-                        onNovelClick = onChapterClick,
-                        // 系列内的卡片不显示系列名，用不到系列链接。
-                        onSeriesClick = {},
-                        onBookmarkClick = { isBookmarked, restrict, tags ->
-                            if (isBookmarked) {
-                                BookmarkState.deleteBookmarkNovel(novel.id)
-                            } else {
-                                BookmarkState.bookmarkNovel(novel.id, restrict, tags)
-                            }
-                        },
-                    )
-                }
+                NovelSeriesChapterItem(
+                    novel = novel,
+                    currentNovelId = currentNovelId,
+                    lastReadNovelId = lastRead?.novelId,
+                    onChapterClick = onChapterClick,
+                    onBookmarkClick = onBookmarkClick,
+                )
             }
 
             if (
@@ -326,7 +431,11 @@ internal fun NovelSeriesList(
                 novels.loadState.append !is LoadState.NotLoading
             ) {
                 item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                    PagingAppendState(novels.loadState, novels.itemCount, novels::retry)
+                    PagingAppendState(
+                        loadStates = novels.loadState,
+                        itemCount = novels.itemCount,
+                        onRetry = novels::retry,
+                    )
                 }
             }
         }
@@ -335,7 +444,9 @@ internal fun NovelSeriesList(
                 loadStates = novels.loadState,
                 itemCount = novels.itemCount,
                 onRetry = novels::retry,
-                modifier = Modifier.fillMaxSize().padding(bottom = overlayStateBottomPadding),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = overlayStateBottomPadding),
                 emptyMessage = emptyMessage,
             )
         }
@@ -349,8 +460,46 @@ internal fun NovelSeriesList(
     }
 }
 
+/** 章节条目容器：在章节卡正上方外部展示主色「当前章节 / 上次阅读」标记。 */
 @Composable
-private fun NovelSeriesHeader(
+internal fun NovelSeriesChapterItem(
+    novel: Novel,
+    currentNovelId: Long?,
+    lastReadNovelId: Long?,
+    onChapterClick: (Long) -> Unit,
+    onBookmarkClick: (Novel, Boolean, Restrict, List<String>?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        when (novelSeriesChapterMark(novel.id, currentNovelId, lastReadNovelId)) {
+            NovelSeriesChapterMark.Current -> RStrings.novel_series_current_chapter
+            NovelSeriesChapterMark.LastRead -> RStrings.novel_series_last_read
+            null -> null
+        }?.let { mark ->
+            Text(
+                text = stringResource(mark),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        NovelItem(
+            novel = novel,
+            onNovelClick = onChapterClick,
+            // 系列内的卡片不显示系列名，用不到系列链接。
+            onSeriesClick = {},
+            onBookmarkClick = { isBookmarked, restrict, tags ->
+                onBookmarkClick(novel, isBookmarked, restrict, tags)
+            },
+            showSeriesTitle = false,
+        )
+    }
+}
+
+@Composable
+internal fun NovelSeriesHeader(
     detail: NovelSeriesDetail,
     isUpdatingWatchlist: Boolean,
     onAuthorClick: (Long) -> Unit,
@@ -361,8 +510,8 @@ private fun NovelSeriesHeader(
     InfoGroup(modifier = modifier) {
         Text(
             text = detail.title,
-            style = MaterialTheme.typography.headlineSmall,
             modifier = titleModifier,
+            style = MaterialTheme.typography.headlineSmall,
         )
         if (detail.caption.isNotBlank()) {
             Text(

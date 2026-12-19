@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -200,15 +201,23 @@ internal fun HistorySettingContent(
             title = { Text(stringResource(RStrings.clear_local_history)) },
             text = { Text(stringResource(RStrings.clear_local_history_desc)) },
             confirmButton = {
-                TextButton(onClick = rememberThrottleClick(onClick = {
-                    confirmingClear = false
-                    onClearLocalHistory()
-                })) {
+                TextButton(
+                    onClick = rememberThrottleClick(onClick = {
+                        confirmingClear = false
+                        onClearLocalHistory()
+                    }),
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(stringResource(RStrings.clear))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmingClear = false }) {
+                TextButton(
+                    onClick = { confirmingClear = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(stringResource(RStrings.cancel))
                 }
             },

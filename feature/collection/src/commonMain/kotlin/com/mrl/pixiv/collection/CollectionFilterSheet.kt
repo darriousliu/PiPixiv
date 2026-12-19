@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -29,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -179,11 +181,14 @@ internal fun CollectionFilterSheetContent(
                 OutlinedTextField(
                     draft.bookmarkTag,
                     { onDraftChange(draft.copy(bookmarkTag = it.take(100))) },
-                    modifier = Modifier.fillMaxWidth().testTag("collection-bookmark-tag"),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("collection-bookmark-tag"),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    leadingIcon = { Icon(Icons.Rounded.Tag, null, Modifier.size(20.dp)) },
-                    label = { Text(stringResource(RStrings.bookmark_tags)) })
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    leadingIcon = { Icon(Icons.Rounded.Tag, null, modifier = Modifier.size(20.dp)) },
+                    label = { Text(stringResource(RStrings.bookmark_tags)) },
+                )
                 if (isOwner && state.sync == CollectionSyncState.READY && draft.bookmarkTag.isNotBlank()) {
                     CollectionTagSuggestions(
                         state.bookmarkTags,
@@ -234,9 +239,10 @@ internal fun CollectionFilterSheetContent(
                             { onDraftChange(draft.copy(workTag = it.take(100))) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
-                            shape = MaterialTheme.shapes.medium,
-                            leadingIcon = { Icon(Icons.Rounded.Tag, null, Modifier.size(20.dp)) },
-                            label = { Text(stringResource(RStrings.discovery_work_tag)) })
+                            shape = OutlinedTextFieldDefaults.roundedShape,
+                            leadingIcon = { Icon(Icons.Rounded.Tag, null, modifier = Modifier.size(20.dp)) },
+                            label = { Text(stringResource(RStrings.discovery_work_tag)) },
+                        )
                         CollectionTagSuggestions(
                             state.workTags,
                             state.optionsLoading,
@@ -311,12 +317,17 @@ internal fun CollectionFilterSheetContent(
         ) {
             TextButton(
                 onClick = onReset,
-                modifier = Modifier.testTag("collection-filter-reset")
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.testTag("collection-filter-reset"),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) { Text(stringResource(RStrings.discovery_clear_filters)) }
             Button(
                 onClick = onApply,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("collection-filter-apply"),
                 enabled = canApplyCollectionDraft(state),
-                modifier = Modifier.weight(1f).testTag("collection-filter-apply")
             ) { Text(stringResource(RStrings.apply)) }
         }
     }
@@ -413,7 +424,12 @@ private fun CollectionTagSuggestions(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }, enabled = !loading && options.tags.isNotEmpty()) {
+        TextButton(
+            onClick = { expanded = true },
+            shapes = ButtonDefaults.shapes(),
+            enabled = !loading && options.tags.isNotEmpty(),
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
+        ) {
             Text(stringResource(RStrings.discovery_tag_suggestions))
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -511,7 +527,12 @@ private fun CollectionFilterNotice(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+            TextButton(
+                onClick = onRetry,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.align(Alignment.End),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(RStrings.discovery_retry))
             }
         }

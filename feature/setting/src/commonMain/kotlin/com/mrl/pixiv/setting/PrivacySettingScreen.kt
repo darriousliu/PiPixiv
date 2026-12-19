@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded._18UpRating
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -110,6 +111,8 @@ internal fun PrivacySettingContent(
                         onR18EnabledChange(true)
                         showR18Warning = false
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.confirm))
                 }
@@ -117,7 +120,11 @@ internal fun PrivacySettingContent(
             title = { Text(text = stringResource(RStrings.tips)) },
             text = { Text(text = remember(tipText) { htmlToAnnotatedString(tipText) }) },
             dismissButton = {
-                TextButton(onClick = { showR18Warning = false }) {
+                TextButton(
+                    onClick = { showR18Warning = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             },

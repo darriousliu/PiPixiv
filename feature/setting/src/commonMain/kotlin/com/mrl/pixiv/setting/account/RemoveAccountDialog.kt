@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,14 +82,20 @@ internal fun RemoveAccountDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest,
+                shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.focusRequester(cancelFocusRequester),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(RStrings.cancel))
             }
             LaunchedEffect(Unit) { cancelFocusRequester.requestFocus() }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(deleteLocalData) }) {
+            TextButton(
+                onClick = { onConfirm(deleteLocalData) },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(confirmLabel, color = MaterialTheme.colorScheme.error)
             }
         },

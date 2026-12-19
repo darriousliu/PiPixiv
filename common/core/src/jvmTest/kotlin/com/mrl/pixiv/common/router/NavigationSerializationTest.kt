@@ -107,6 +107,7 @@ class NavigationSerializationTest {
             Destination.AiTranslationData,
             Destination.NovelReaderSetting,
             Destination.History,
+            Destination.Statistics,
             Destination.Reading,
             Destination.NovelReadLater,
             Destination.Collection(4, true),

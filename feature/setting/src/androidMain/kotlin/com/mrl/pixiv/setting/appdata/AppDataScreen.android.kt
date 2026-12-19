@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -126,13 +127,19 @@ actual fun MigrationCard(
                         } else {
                             permissionLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
                         }
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showMigrationConfirmDialog = false }) {
+                TextButton(
+                    onClick = { showMigrationConfirmDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             }

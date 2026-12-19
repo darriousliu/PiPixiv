@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,15 +44,23 @@ internal fun UpdateReleaseDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                uriHandler.openUri(asset?.downloadUrl ?: Constants.GITHUB_RELEASE_URL)
-            }) {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    uriHandler.openUri(asset?.downloadUrl ?: Constants.GITHUB_RELEASE_URL)
+                },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(text = stringResource(RStrings.download))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(text = stringResource(RStrings.cancel))
             }
         },

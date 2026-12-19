@@ -13,12 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
-import com.mrl.pixiv.common.util.isIOS
 import com.mrl.pixiv.setting.SettingViewModel
 import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
@@ -65,6 +66,7 @@ internal fun NetworkSettingContent(
     onBack: () -> Unit,
     supportsEch: Boolean,
     modifier: Modifier = Modifier,
+    isDiagnosticSelected: Boolean = currentPaneLayoutInfo().activeDetailRoot == Destination.NetworkDiagnostic,
 ) {
     Scaffold(
         modifier = modifier,
@@ -91,6 +93,7 @@ internal fun NetworkSettingContent(
                         title = stringResource(RStrings.network_diagnostic_title),
                         icon = Icons.Rounded.NetworkCheck,
                         onClick = onOpenDiagnostic,
+                        selected = isDiagnosticSelected,
                     )
                 }
             }

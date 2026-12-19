@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">Статистика</string>
+    <string name="statistics_range_7d">За 7 дней</string>
+    <string name="statistics_range_month">За месяц</string>
+    <string name="statistics_total_viewed_works">Просмотрено работ</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">работа</item>
+        <item quantity="few">работы</item>
+        <item quantity="many">работ</item>
+        <item quantity="other">работы</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Угоира</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">%1$d день подряд</item>
+        <item quantity="few">%1$d дня подряд</item>
+        <item quantity="many">%1$d дней подряд</item>
+        <item quantity="other">%1$d дня подряд</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">Рекорд: %1$d день</item>
+        <item quantity="few">Рекорд: %1$d дня</item>
+        <item quantity="many">Рекорд: %1$d дней</item>
+        <item quantity="other">Рекорд: %1$d дня</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">Активно: %1$d день</item>
+        <item quantity="few">Активно: %1$d дня</item>
+        <item quantity="many">Активно: %1$d дней</item>
+        <item quantity="other">Активно: %1$d дня</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s стр.</item>
+        <item quantity="few">%1$s стр.</item>
+        <item quantity="many">%1$s стр.</item>
+        <item quantity="other">%1$s стр.</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s автор</item>
+        <item quantity="few">%1$s автора</item>
+        <item quantity="many">%1$s авторов</item>
+        <item quantity="other">%1$s автора</item>
+    </plurals>
+    <string name="statistics_section_trend">Динамика просмотров</string>
+    <string name="statistics_daily_average">В ср. %1$s/дн.</string>
+    <string name="statistics_monthly_average">В ср. %1$s/мес.</string>
+    <string name="statistics_peak_works">Макс. %1$s</string>
+    <string name="statistics_date_month_day">%2$d.%1$d</string>
+    <string name="statistics_date_year_month">%2$d.%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">%1$d мес.</string>
+    <string name="statistics_axis_month_day">%2$s.%1$s</string>
+    <string name="statistics_axis_today">Сег.</string>
+    <string name="statistics_chart_semantics">График просмотров, %1$s, %2$d работ</string>
+    <string name="statistics_section_top_creators">Часто просматриваемые авторы</string>
+    <string name="statistics_section_top_tags">Часто просматриваемые теги</string>
+    <string name="statistics_tag_filter_illust_manga">Иллюст. и манга</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s работа</item>
+        <item quantity="few">%1$s работы</item>
+        <item quantity="many">%1$s работ</item>
+        <item quantity="other">%1$s работы</item>
+    </plurals>
+    <string name="statistics_pill_illust">Иллюст. %1$s</string>
+    <string name="statistics_pill_manga">Манга %1$s</string>
+    <string name="statistics_pill_ugoira">Угоира %1$s</string>
+    <string name="statistics_pill_novel">Новелла %1$s</string>
+    <string name="statistics_empty_all_title">Статистики пока нет</string>
+    <string name="statistics_empty_all_desc">Просматривайте иллюстрации, мангу или новеллы, чтобы здесь появилась статистика</string>
+    <string name="statistics_empty_range_title">Нет просмотров за выбранный период</string>
+    <string name="statistics_empty_tags_filter">Нет частых тегов в этой категории</string>
+</resources>

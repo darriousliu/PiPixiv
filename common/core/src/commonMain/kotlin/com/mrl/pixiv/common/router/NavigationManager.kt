@@ -267,6 +267,10 @@ class NavigationManager(
         navigate(destination = Destination.History)
     }
 
+    fun navigateToStatisticsScreen() {
+        navigate(destination = Destination.Statistics)
+    }
+
     fun navigateToReadingScreen() {
         navigate(destination = Destination.Reading)
     }

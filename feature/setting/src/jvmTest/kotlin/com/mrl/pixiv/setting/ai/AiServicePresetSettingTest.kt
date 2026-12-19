@@ -28,6 +28,7 @@ import com.mrl.pixiv.common.ai.discovery.DiscoveredAiGateway
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
 import com.mrl.pixiv.common.data.setting.AiProvider
 import com.mrl.pixiv.common.data.setting.AiTranslationConfig
+import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -187,6 +188,7 @@ class AiServicePresetSettingTest {
                     )
                 )
                 var mangaSettings by mutableStateOf(MangaTranslationSettings())
+                var openedBrowsingSettings = 0
                 setContent {
                     MaterialExpressiveTheme {
                         AiTranslationSettingContent(
@@ -198,8 +200,10 @@ class AiServicePresetSettingTest {
                             fetchModels = { emptyList() },
                             onOpenTranslationData = {},
                             mangaSettings = mangaSettings,
+                            previewImageQuality = PreviewImageQuality.HIGH,
                             isLocalOcrAvailable = true,
                             onMangaSettingsChange = { mangaSettings = it },
+                            onOpenBrowsingSettings = { openedBrowsingSettings++ },
                             isDesktop = false,
                         )
                     }
@@ -211,6 +215,17 @@ class AiServicePresetSettingTest {
                 onNodeWithText("小说翻译").performScrollTo().assertExists()
                 onNodeWithText("漫画翻译").performScrollTo().assertExists()
                 onNodeWithText("数据与用量").performScrollTo().assertExists()
+
+                // 详情页使用原图翻译默认开启，关闭后展开「预览图片质量」跳转项并直达浏览设置。
+                assertTrue(mangaSettings.detailUseOriginalImage)
+                onNodeWithText("详情页使用原图翻译").performScrollTo().assertExists()
+                onNodeWithText("前往浏览设置调整画质").assertDoesNotExist()
+                onNodeWithText("详情页使用原图翻译").performClick()
+                waitForIdle()
+                assertFalse(mangaSettings.detailUseOriginalImage)
+                onNodeWithText("前往浏览设置调整画质").performScrollTo().assertExists().performClick()
+                waitForIdle()
+                assertEquals(1, openedBrowsingSettings)
 
                 // 在线服务 API Key 弹窗不展示「允许空 API Key」。
                 onNodeWithText("API Key").performScrollTo().performClick()

@@ -39,6 +39,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -152,7 +153,12 @@ internal fun CustomColorPicker(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        TextButton(onClick = onUseFidelity, modifier = Modifier.widthIn(max = 160.dp)) {
+                        TextButton(
+                            onClick = onUseFidelity,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.widthIn(max = 160.dp),
+                            contentPadding = ButtonDefaults.TextButtonContentPadding,
+                        ) {
                             Text(stringResource(RStrings.custom_color_use_fidelity), textAlign = TextAlign.Center)
                         }
                     }
@@ -174,12 +180,14 @@ internal fun CustomColorPicker(
             ) {
                 TextButton(
                     onClick = onCancel,
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = compactButtonPadding ?: ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(stringResource(RStrings.cancel))
                 }
                 Button(
                     onClick = { hexField.text.toString().parseColorHex()?.let(onApply) },
+                    shapes = ButtonDefaults.shapes(),
                     enabled = hexField.text.toString().parseColorHex() != null,
                     contentPadding = compactButtonPadding ?: ButtonDefaults.ContentPadding,
                 ) {
@@ -247,7 +255,9 @@ private fun ColorInputs(
             var hexFocused by remember { mutableStateOf(false) }
             OutlinedTextField(
                 state = hexField,
-                modifier = Modifier.fillMaxWidth().onFocusChanged { hexFocused = it.isFocused },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { hexFocused = it.isFocused },
                 label = { Text(stringResource(RStrings.custom_color_hex)) },
                 isError = hexField.text.toString().showsColorHexError(hexFocused),
                 lineLimits = TextFieldLineLimits.SingleLine,
@@ -256,6 +266,7 @@ private fun ColorInputs(
                     imeAction = ImeAction.Done,
                 ),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                shape = OutlinedTextFieldDefaults.roundedShape,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
             )
         }

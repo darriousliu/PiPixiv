@@ -9,13 +9,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -148,7 +152,9 @@ internal fun DesktopUiScaleDialog(
                     )
                     TextButton(
                         onClick = { draftScale = DESKTOP_UI_SCALE_DEFAULT },
+                        shapes = ButtonDefaults.shapes(),
                         enabled = abs(draftScale - DESKTOP_UI_SCALE_DEFAULT) > PRESET_MATCH_EPSILON,
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
@@ -217,6 +223,21 @@ internal fun DesktopUiScaleDialog(
                                     style = MaterialTheme.typography.labelLarge.tabularNumbers,
                                 )
                             },
+                            shapes = FilterChipDefaults.shapes(
+                                shape = CircleShape,
+                                selectedShape = CircleShape,
+                            ),
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                         )
                     }
                 }
@@ -229,12 +250,20 @@ internal fun DesktopUiScaleDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(draftScale) }) {
+            TextButton(
+                onClick = { onConfirm(draftScale) },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(RStrings.apply))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(
+                onClick = onDismissRequest,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(RStrings.cancel))
             }
         },

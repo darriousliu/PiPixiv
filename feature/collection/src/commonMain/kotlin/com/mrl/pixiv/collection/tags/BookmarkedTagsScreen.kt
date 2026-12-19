@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
@@ -29,13 +31,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
+import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.data.search.toSearchType
@@ -48,6 +55,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.bookmark_tags
+import com.mrl.pixiv.strings.delete
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -76,6 +84,8 @@ fun BookmarkedTagsScreen(
     )
 }
 
+internal const val BOOKMARKED_TAG_ITEM_TAG_PREFIX = "bookmarked_tag_item_"
+
 @Composable
 internal fun BookmarkedTagsContent(
     tags: List<Tag>,
@@ -84,7 +94,10 @@ internal fun BookmarkedTagsContent(
     onRemoveTag: (Tag) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val edgePadding = IllustGridSpacing.edgePadding(currentPaneLayoutInfo())
+    val paneInfo = currentPaneLayoutInfo()
+    val isWide = paneInfo.sizeClass.isWidthAtLeastMedium
+    val edgePadding = IllustGridSpacing.edgePadding(paneInfo)
+    val listState = rememberLazyListState()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -105,57 +118,95 @@ internal fun BookmarkedTagsContent(
             )
         }
     ) { innerPadding ->
-        if (tags.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentAlignment = Alignment.Center,
-            ) {
-                ContentEmptyState()
-            }
-        }
-        LazyColumn(
+        val bottomPadding = innerPadding.calculateBottomPadding()
+        Box(
             modifier = Modifier
                 .pageViewportPadding(innerPadding)
                 .fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = edgePadding,
-                top = 8.dp,
-                end = edgePadding,
-                bottom = innerPadding.calculateBottomPadding() + 16.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            itemsIndexed(items = tags, key = { _, tag -> tag.name }) { index, tag ->
-                val state = rememberSwipeToDismissBoxState { it / 3 }
-                val itemShapes = ListItemDefaults.segmentedShapes(index, tags.size)
-                SwipeToDismissBox(
-                    state = state,
+            if (tags.isEmpty()) {
+                Box(
                     modifier = Modifier
-                        .animateItem()
-                        .clip(itemShapes.shape),
-                    backgroundContent = {
-                        BookmarkedTagDismissBackground(
-                            dismissDirection = state.dismissDirection,
-                            shape = itemShapes.shape,
-                        )
-                    },
-                    onDismiss = {
-                        onRemoveTag(tag)
-                    }
+                        .fillMaxSize()
+                        .padding(bottom = bottomPadding),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    SegmentedListItem(
-                        onClick = { onTagClick(tag) },
-                        shapes = itemShapes,
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.groupContainer,
-                        ),
-                        content = { Text(text = tag.name) },
-                        supportingContent = if (tag.translatedName.isNotEmpty()) {
-                            { Text(text = tag.translatedName) }
-                        } else null,
-                    )
+                    ContentEmptyState()
                 }
             }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(
+                    start = edgePadding,
+                    top = 8.dp,
+                    end = edgePadding,
+                    bottom = bottomPadding + 16.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                itemsIndexed(items = tags, key = { _, tag -> tag.name }) { index, tag ->
+                    val state = rememberSwipeToDismissBoxState { it / 3 }
+                    val itemShapes = ListItemDefaults.segmentedShapes(index, tags.size)
+                    // 宽屏将每条分段列表居中收束在 640dp 内，外层 LazyColumn 保持满宽以承接滚动条与手势。
+                    Box(
+                        modifier = Modifier
+                            .animateItem()
+                            .centeredColumnWidth(SingleColumnWidths.Form),
+                    ) {
+                        SwipeToDismissBox(
+                            state = state,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(itemShapes.shape)
+                                .testTag("$BOOKMARKED_TAG_ITEM_TAG_PREFIX$index"),
+                            backgroundContent = {
+                                BookmarkedTagDismissBackground(
+                                    dismissDirection = state.dismissDirection,
+                                    shape = itemShapes.shape,
+                                )
+                            },
+                            onDismiss = {
+                                onRemoveTag(tag)
+                            },
+                        ) {
+                            SegmentedListItem(
+                                onClick = { onTagClick(tag) },
+                                shapes = itemShapes,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ListItemDefaults.segmentedColors(
+                                    containerColor = MaterialTheme.colorScheme.groupContainer,
+                                ),
+                                trailingContent = if (isWide) {
+                                    {
+                                        IconButton(
+                                            onClick = { onRemoveTag(tag) },
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Delete,
+                                                contentDescription = stringResource(RStrings.delete),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                                content = { Text(text = tag.name) },
+                                supportingContent = if (tag.translatedName.isNotEmpty()) {
+                                    { Text(text = tag.translatedName) }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            VerticalScrollbar(
+                state = listState,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }

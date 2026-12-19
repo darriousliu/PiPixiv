@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -154,11 +155,19 @@ internal fun NovelTranslationStatus(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (isContentFiltered && onSwitchModelRetranslate != null) {
-                    TextButton(onClick = onSwitchModelRetranslate) {
+                    TextButton(
+                        onClick = onSwitchModelRetranslate,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    ) {
                         Text(text = stringResource(RStrings.novel_refusal_switch_model_retranslate))
                     }
                 } else {
-                    TextButton(onClick = onResume) {
+                    TextButton(
+                        onClick = onResume,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    ) {
                         Text(text = stringResource(RStrings.ai_translation_resume))
                     }
                 }

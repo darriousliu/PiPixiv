@@ -1,5 +1,6 @@
 package com.mrl.pixiv.picture
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,21 +24,27 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
+import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.FollowButton
@@ -48,6 +55,8 @@ import com.mrl.pixiv.common.compose.ui.rememberPixivLinkHandler
 import com.mrl.pixiv.common.data.Illust
 import com.mrl.pixiv.common.data.Tag
 import com.mrl.pixiv.common.data.User
+import com.mrl.pixiv.common.router.CommentType
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.convertUtcStringToLocalDateTime
 import com.mrl.pixiv.strings.liked
@@ -55,6 +64,36 @@ import com.mrl.pixiv.strings.viewed
 import org.jetbrains.compose.resources.stringResource
 
 private const val KEY_ILLUST_TITLE = "illust_title"
+internal const val PICTURE_AUTHOR_ROW_TAG = "picture_author_row"
+internal const val PICTURE_COMMENT_ENTRY_TAG = "picture_comment_entry"
+
+/** 三栏模式下作品详情左栏对应右侧活跃详情页的高亮目标。 */
+internal enum class PictureActiveDetail {
+    None,
+    Author,
+    Comments,
+}
+
+/** 根据当前窗格右侧活跃详情分支的根路由，判定作品详情页是否高亮作者行或「查看评论」行。 */
+internal fun resolvePictureActiveDetail(
+    paneInfo: PaneLayoutInfo,
+    illustId: Long,
+    authorId: Long,
+): PictureActiveDetail = when (val root = paneInfo.activeDetailRoot) {
+    is Destination.Comment -> if (root.id == illustId && root.type == CommentType.ILLUST) {
+        PictureActiveDetail.Comments
+    } else {
+        PictureActiveDetail.None
+    }
+
+    is Destination.ProfileDetail -> if (authorId > 0L && root.userId == authorId) {
+        PictureActiveDetail.Author
+    } else {
+        PictureActiveDetail.None
+    }
+
+    else -> PictureActiveDetail.None
+}
 
 internal fun LazyListScope.artworkInfoItems(
     illust: Illust,
@@ -163,12 +202,42 @@ internal fun ArtworkAuthorGroup(
     columns: Int,
     workCount: Int,
     modifier: Modifier = Modifier,
+    authorSelected: Boolean = false,
     author: @Composable () -> Unit,
     work: @Composable (Int, Modifier) -> Unit,
 ) {
     val segmentCount = if (workCount > 0) 2 else 1
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        InfoGroup(index = 0, count = segmentCount) {
+    val authorContainerColor by animateColorAsState(
+        targetValue = if (authorSelected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.groupContainer
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "picture_author_container",
+    )
+    val authorContentColor by animateColorAsState(
+        targetValue = if (authorSelected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "picture_author_content",
+    )
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        InfoGroup(
+            modifier = Modifier
+                .testTag(PICTURE_AUTHOR_ROW_TAG)
+                .semantics { selected = authorSelected },
+            index = 0,
+            count = segmentCount,
+            color = authorContainerColor,
+            contentColor = authorContentColor,
+        ) {
             author()
         }
         if (workCount > 0) {
@@ -193,8 +262,14 @@ internal fun ArtworkAuthor(
     onOpen: () -> Unit,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
+    val idColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -207,7 +282,7 @@ internal fun ArtworkAuthor(
             contentDescription = user.name,
             placeholderColor = avatarPlaceholderColor,
         )
-        SelectionContainer(Modifier.weight(1f)) {
+        SelectionContainer(modifier = Modifier.weight(1f)) {
             Column {
                 Text(
                     text = user.name,
@@ -218,7 +293,7 @@ internal fun ArtworkAuthor(
                 Text(
                     text = "ID: ${user.id}",
                     style = MaterialTheme.typography.labelMedium.tabularNumbers,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = idColor,
                 )
             }
         }
@@ -226,9 +301,11 @@ internal fun ArtworkAuthor(
     }
 }
 
-@Composable
-internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int {
-    val density = LocalDensity.current
+internal fun calculateArtworkAuthorColumnCount(
+    paneWidth: Dp,
+    edgePadding: Dp,
+    density: Density,
+): Int {
     val cells = IllustGridDefaults.userWorkCells()
     return with(cells) {
         with(density) {
@@ -237,6 +314,10 @@ internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int {
         }
     }
 }
+
+@Composable
+internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int =
+    calculateArtworkAuthorColumnCount(paneWidth, edgePadding, LocalDensity.current)
 
 @Composable
 internal fun ArtworkWorkRow(

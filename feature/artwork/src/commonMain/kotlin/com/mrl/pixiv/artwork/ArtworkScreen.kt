@@ -3,6 +3,7 @@ package com.mrl.pixiv.artwork
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -34,9 +36,13 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
+import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
@@ -66,7 +72,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Stable
-private enum class ArtworkPage(
+internal enum class ArtworkPage(
     val type: Type?,
     val title: org.jetbrains.compose.resources.StringResource,
 ) {
@@ -159,18 +165,14 @@ fun ArtworkScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
+                .pageViewportPadding(paddingValues)
+                .fillMaxSize(),
         ) {
-            PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                pages.forEachIndexed { index, page ->
-                    Tab(
-                        selected = pagerState.currentPage == index,
-                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        text = { Text(text = stringResource(page.title)) }
-                    )
-                }
-            }
+            ArtworkTabs(
+                selectedIndex = pagerState.currentPage,
+                pages = pages,
+                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            )
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -258,9 +260,11 @@ private fun UserIllustPage(
             loadStates = illusts.loadState,
             itemCount = illusts.itemCount,
             onRetry = illusts::retry,
-            modifier = Modifier.fillMaxSize().padding(
-                bottom = if (illusts.itemCount > 0) bottomContentPadding else 0.dp,
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (illusts.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+                ),
         )
         VerticalScrollbar(
             state = gridState,
@@ -331,9 +335,11 @@ private fun UserNovelPage(
             loadStates = novels.loadState,
             itemCount = novels.itemCount,
             onRetry = novels::retry,
-            modifier = Modifier.fillMaxSize().padding(
-                bottom = if (novels.itemCount > 0) bottomContentPadding else 0.dp,
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (novels.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+                ),
         )
         VerticalScrollbar(
             state = gridState,
@@ -342,14 +348,51 @@ private fun UserNovelPage(
     }
 }
 
+/** 作品集三栏 Tab：中宽屏（>= 600dp）切换左对齐自然宽度滚动 Tab 栏，窄屏保持等分全宽。 */
 @Composable
-private fun CollectionTopAppBar(
+internal fun ArtworkTabs(
+    selectedIndex: Int,
+    pages: List<ArtworkPage>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paneInfo = currentPaneLayoutInfo()
+    val tabs: @Composable () -> Unit = {
+        pages.forEachIndexed { index, page ->
+            Tab(
+                selected = selectedIndex == index,
+                onClick = { onSelect(index) },
+                text = { Text(text = stringResource(page.title)) },
+            )
+        }
+    }
+    if (paneInfo.sizeClass.isWidthAtLeastMedium) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = modifier.fillMaxWidth(),
+            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
+            minTabWidth = 48.dp,
+            tabs = tabs,
+        )
+    } else {
+        PrimaryTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = modifier.fillMaxWidth(),
+            tabs = tabs,
+        )
+    }
+}
+
+@Composable
+internal fun CollectionTopAppBar(
+    modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
 ) {
     TopAppBar(
         title = {
             Text(text = stringResource(RStrings.artworks))
         },
+        modifier = modifier,
         navigationIcon = {
             IconButton(
                 onClick = onBack,

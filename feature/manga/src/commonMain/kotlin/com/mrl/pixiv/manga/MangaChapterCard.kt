@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -53,8 +55,12 @@ internal fun MangaChapter(
     onClick: () -> Unit,
 ) {
     val bookmarked = illust.isBookmark
-    val blocked = BlockingRepositoryV2.collectIllustBlockAsState(illust.id) ||
+    val blocked = if (LocalInspectionMode.current) {
+        false
+    } else {
+        BlockingRepositoryV2.collectIllustBlockAsState(illust.id) ||
             BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
+    }
     var showBookmarkSheet by remember(illust.id) { mutableStateOf(false) }
     val onBookmark: (Restrict, List<String>?, Boolean) -> Unit = { restrict, tags, edit ->
         if (edit || !bookmarked) BookmarkState.bookmarkIllust(illust.id, restrict, tags)
@@ -143,7 +149,11 @@ internal fun MangaChapterCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!blocked) {
-                    IconButton(onClick = onBookmarkClick, onLongClick = onBookmarkLongClick) {
+                    IconButton(
+                        onClick = onBookmarkClick,
+                        shapes = IconButtonDefaults.shapes(),
+                        onLongClick = onBookmarkLongClick,
+                    ) {
                         BookmarkIcon(
                             isBookmarked = bookmarked,
                             isPrivate = privateBookmark,

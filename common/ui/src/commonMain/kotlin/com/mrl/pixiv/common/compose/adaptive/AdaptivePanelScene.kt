@@ -290,6 +290,15 @@ class AdaptivePanelSceneStrategy<T : Any>(
         } else {
             null
         }
+        val activeDetailPayloads = if (source != null) {
+            buildList(entries.size - sourceIndex - 1) {
+                for (index in sourceIndex + 1 until entries.size) {
+                    metadataOf(entries[index])?.destination?.let(::add)
+                }
+            }
+        } else {
+            emptyList()
+        }
         return AdaptivePanelScene(
             previousEntries = entries.subList(0, entries.lastIndex).toList(),
             source = source,
@@ -297,6 +306,7 @@ class AdaptivePanelSceneStrategy<T : Any>(
             sourceSpec = if (source != null) sourceMeta?.paneSpec else null,
             topSpec = topMeta?.paneSpec ?: PaneSpec.Detail,
             topHasSharedElementFromOpener = topMeta?.hasSharedElementFromOpener == true,
+            activeDetailPayloads = activeDetailPayloads,
             availableWidth = availableWidth,
             availableHeight = availableHeight,
             splitState = splitState,
@@ -332,6 +342,7 @@ data class AdaptivePanelScene<T : Any>(
     val sourceSpec: PaneSpec?,
     val topSpec: PaneSpec,
     val topHasSharedElementFromOpener: Boolean,
+    val activeDetailPayloads: List<Any> = emptyList(),
     val availableWidth: Dp,
     val availableHeight: Dp,
     val splitState: SplitPaneState,
@@ -442,6 +453,7 @@ data class AdaptivePanelScene<T : Any>(
                         role = PaneRole.Source,
                         isSplit = true,
                         sizeProvider = sourceSizeProvider,
+                        activeDetailPayloads = activeDetailPayloads,
                     ) {
                         source.Content()
                     }

@@ -5,12 +5,12 @@ package com.mrl.pixiv.setting.ai
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -49,11 +49,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.data.setting.AiProvider
@@ -150,6 +154,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToLong
 
+internal const val AI_DATA_METRIC_CARD_TAG_PREFIX = "ai_data_metric_card_"
+internal val AiTranslationDataMaxWidth = 820.dp
+private val LocalMetricCardGap = 8.dp
+private val LocalMetricTwoColumnMinWidth = 260.dp
+private val LocalMetricThreeColumnMinWidth = 660.dp
+
 @Composable
 fun AiTranslationDataScreen(
     modifier: Modifier = Modifier,
@@ -209,7 +219,10 @@ internal fun AiTranslationDataContent(
             )
         },
     ) { paddingValues ->
-        SettingPageColumn(paddingValues) {
+        SettingPageColumn(
+            innerPadding = paddingValues,
+            maxWidth = AiTranslationDataMaxWidth,
+        ) {
             LocalTranslationStorageSection(snapshot = snapshot)
 
             AiUsageSummarySection(usage = usage)
@@ -298,134 +311,154 @@ internal fun AiTranslationDataContent(
     }
 }
 
+private data class LocalDataMetricSpec(
+    val icon: ImageVector,
+    val label: String,
+    val value: String,
+    val detail: String,
+)
+
+/** 按容器可用主轴宽度与字号倍率决定本地翻译指标卡列数：窄窗格 2 列，宽窗格 3 列，极大字号极窄屏回退 1 列。 */
+private fun Density.localDataMetricColumns(maxWidthPx: Int): Int {
+    if (maxWidthPx == Constraints.Infinity || maxWidthPx <= 0) return 2
+    val effectiveWidth = maxWidthPx.toDp() / fontScale.coerceAtLeast(1f)
+    return when {
+        effectiveWidth >= LocalMetricThreeColumnMinWidth -> 3
+        effectiveWidth >= LocalMetricTwoColumnMinWidth -> 2
+        else -> 1
+    }
+}
+
+/** 计算每张指标卡的基础列宽，像素向下取整以防单行溢出提前换行。 */
+private fun Density.localDataMetricBasis(maxWidthPx: Int, columns: Int): Dp {
+    if (maxWidthPx == Constraints.Infinity || maxWidthPx <= 0) return 160.dp
+    val gapPx = LocalMetricCardGap.roundToPx()
+    return ((maxWidthPx - gapPx * (columns - 1)).coerceAtLeast(0) / columns).toDp()
+}
+
 @Composable
 private fun LocalTranslationStorageSection(
     snapshot: AiTranslationDataSnapshot,
 ) {
+    val translations = snapshot.translations
+    val translationDetail = when {
+        translations.translationCount == 0 ->
+            stringResource(RStrings.ai_translation_data_storage_entry_empty)
+
+        translations.languageCount > 1 -> stringResource(
+            RStrings.ai_data_cached_translations_detail_multilang,
+            translations.approxBytes.adaptiveFileSize1(),
+            translations.languageCount,
+            formatCompactCount(translations.totalChars),
+        )
+
+        else -> stringResource(
+            RStrings.ai_data_cached_translations_detail,
+            translations.approxBytes.adaptiveFileSize1(),
+            formatCompactCount(translations.totalChars),
+        )
+    }
+    val manga = snapshot.mangaTranslations
+    val mangaDetail = if (manga.pageCount > 0) {
+        stringResource(
+            RStrings.ai_data_manga_translations_detail,
+            manga.distinctIllustCount,
+            manga.approxBytes.adaptiveFileSize1(),
+        )
+    } else {
+        stringResource(RStrings.ai_data_manga_translations_empty)
+    }
+    val drafts = snapshot.drafts
+    val draftDetail = if (drafts.chunkCount > 0) {
+        stringResource(
+            RStrings.ai_data_drafts_detail,
+            drafts.chunkCount,
+            drafts.approxBytes.adaptiveFileSize1(),
+        )
+    } else {
+        stringResource(RStrings.ai_data_drafts_empty)
+    }
+    val bibles = snapshot.storyBibles
+    val bibleDetail = if (bibles.scopeCount > 0) {
+        stringResource(
+            RStrings.ai_data_story_bibles_detail,
+            bibles.termCount,
+            bibles.approxBytes.adaptiveFileSize1(),
+        )
+    } else {
+        stringResource(RStrings.ai_data_story_bibles_empty)
+    }
+    val readLater = snapshot.readLater
+    val readLaterDetail = if (readLater.totalCount > 0) {
+        stringResource(
+            RStrings.ai_data_read_later_detail,
+            readLater.pendingCount + readLater.runningCount,
+            readLater.readyCount,
+            readLater.failedCount,
+        )
+    } else {
+        stringResource(RStrings.ai_data_read_later_idle)
+    }
+    val metrics = listOf(
+        LocalDataMetricSpec(
+            icon = Icons.Rounded.Translate,
+            label = stringResource(RStrings.ai_data_cached_translations_label),
+            value = stringResource(RStrings.ai_data_cached_translations_value, translations.translationCount),
+            detail = translationDetail,
+        ),
+        LocalDataMetricSpec(
+            icon = Icons.Rounded.Collections,
+            label = stringResource(RStrings.ai_data_manga_translations_label),
+            value = stringResource(RStrings.ai_data_manga_translations_value, manga.pageCount),
+            detail = mangaDetail,
+        ),
+        LocalDataMetricSpec(
+            icon = Icons.Rounded.HistoryToggleOff,
+            label = stringResource(RStrings.ai_data_drafts_label),
+            value = stringResource(RStrings.ai_data_drafts_value, drafts.draftNovelCount),
+            detail = draftDetail,
+        ),
+        LocalDataMetricSpec(
+            icon = Icons.AutoMirrored.Rounded.MenuBook,
+            label = stringResource(RStrings.ai_data_story_bibles_label),
+            value = stringResource(RStrings.ai_data_story_bibles_value, bibles.scopeCount),
+            detail = bibleDetail,
+        ),
+        LocalDataMetricSpec(
+            icon = Icons.Rounded.WatchLater,
+            label = stringResource(RStrings.ai_data_read_later_label),
+            value = stringResource(RStrings.ai_data_read_later_value, readLater.totalCount),
+            detail = readLaterDetail,
+        ),
+    )
+
     Column(modifier = Modifier.fillMaxWidth()) {
         SettingSectionTitle(stringResource(RStrings.ai_data_local_section))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val translations = snapshot.translations
-                val translationDetail = when {
-                    translations.translationCount == 0 ->
-                        stringResource(RStrings.ai_translation_data_storage_entry_empty)
-
-                    translations.languageCount > 1 -> stringResource(
-                        RStrings.ai_data_cached_translations_detail_multilang,
-                        translations.approxBytes.adaptiveFileSize1(),
-                        translations.languageCount,
-                        formatCompactCount(translations.totalChars),
-                    )
-
-                    else -> stringResource(
-                        RStrings.ai_data_cached_translations_detail,
-                        translations.approxBytes.adaptiveFileSize1(),
-                        formatCompactCount(translations.totalChars),
-                    )
-                }
+        // 使用 FlexBox 依据容器宽度自动排布 1/2/3 列，并通过 grow(1f) 让末行自然均衡，避免单卡过度拉长或右侧留白空洞。
+        FlexBox(
+            modifier = Modifier.fillMaxWidth(),
+            config = {
+                wrap(FlexWrap.Wrap)
+                gap(LocalMetricCardGap)
+                alignItems(FlexAlignItems.Stretch)
+                maxItemsInEachLine(localDataMetricColumns(constraints.maxWidth))
+            },
+        ) {
+            metrics.forEachIndexed { index, metric ->
                 LocalDataMetricCard(
-                    icon = Icons.Rounded.Translate,
-                    label = stringResource(RStrings.ai_data_cached_translations_label),
-                    value = stringResource(
-                        RStrings.ai_data_cached_translations_value,
-                        translations.translationCount,
-                    ),
-                    detail = translationDetail,
+                    icon = metric.icon,
+                    label = metric.label,
+                    value = metric.value,
+                    detail = metric.detail,
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-
-                val manga = snapshot.mangaTranslations
-                val mangaDetail = if (manga.pageCount > 0) {
-                    stringResource(
-                        RStrings.ai_data_manga_translations_detail,
-                        manga.distinctIllustCount,
-                        manga.approxBytes.adaptiveFileSize1(),
-                    )
-                } else {
-                    stringResource(RStrings.ai_data_manga_translations_empty)
-                }
-                LocalDataMetricCard(
-                    icon = Icons.Rounded.Collections,
-                    label = stringResource(RStrings.ai_data_manga_translations_label),
-                    value = stringResource(RStrings.ai_data_manga_translations_value, manga.pageCount),
-                    detail = mangaDetail,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                        .flex {
+                            val columns = localDataMetricColumns(flexBoxMainAxisMaxPx)
+                            basis(localDataMetricBasis(flexBoxMainAxisMaxPx, columns))
+                            grow(1f)
+                        }
+                        .testTag("$AI_DATA_METRIC_CARD_TAG_PREFIX$index"),
                 )
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val drafts = snapshot.drafts
-                val draftDetail = if (drafts.chunkCount > 0) {
-                    stringResource(
-                        RStrings.ai_data_drafts_detail,
-                        drafts.chunkCount,
-                        drafts.approxBytes.adaptiveFileSize1(),
-                    )
-                } else {
-                    stringResource(RStrings.ai_data_drafts_empty)
-                }
-                LocalDataMetricCard(
-                    icon = Icons.Rounded.HistoryToggleOff,
-                    label = stringResource(RStrings.ai_data_drafts_label),
-                    value = stringResource(RStrings.ai_data_drafts_value, drafts.draftNovelCount),
-                    detail = draftDetail,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-
-                val bibles = snapshot.storyBibles
-                val bibleDetail = if (bibles.scopeCount > 0) {
-                    stringResource(
-                        RStrings.ai_data_story_bibles_detail,
-                        bibles.termCount,
-                        bibles.approxBytes.adaptiveFileSize1(),
-                    )
-                } else {
-                    stringResource(RStrings.ai_data_story_bibles_empty)
-                }
-                LocalDataMetricCard(
-                    icon = Icons.AutoMirrored.Rounded.MenuBook,
-                    label = stringResource(RStrings.ai_data_story_bibles_label),
-                    value = stringResource(RStrings.ai_data_story_bibles_value, bibles.scopeCount),
-                    detail = bibleDetail,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                )
-            }
-
-            val readLater = snapshot.readLater
-            val readLaterDetail = if (readLater.totalCount > 0) {
-                stringResource(
-                    RStrings.ai_data_read_later_detail,
-                    readLater.pendingCount + readLater.runningCount,
-                    readLater.readyCount,
-                    readLater.failedCount,
-                )
-            } else {
-                stringResource(RStrings.ai_data_read_later_idle)
-            }
-            LocalDataMetricCard(
-                icon = Icons.Rounded.WatchLater,
-                label = stringResource(RStrings.ai_data_read_later_label),
-                value = stringResource(RStrings.ai_data_read_later_value, readLater.totalCount),
-                detail = readLaterDetail,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -817,6 +850,7 @@ private fun AiTranslationDataConfirmDialog(
             if (isDestructive) {
                 Button(
                     onClick = onConfirm,
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
@@ -825,13 +859,21 @@ private fun AiTranslationDataConfirmDialog(
                     Text(confirmLabel)
                 }
             } else {
-                TextButton(onClick = onConfirm) {
+                TextButton(
+                    onClick = onConfirm,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(confirmLabel)
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(stringResource(RStrings.cancel))
             }
         },

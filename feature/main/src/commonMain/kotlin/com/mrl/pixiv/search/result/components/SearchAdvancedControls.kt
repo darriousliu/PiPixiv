@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -209,7 +211,12 @@ internal fun SearchAdvancedControls(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                    TextButton(
+                        onClick = onRetry,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.align(Alignment.End),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
+                    ) {
                         Text(stringResource(RStrings.discovery_retry))
                     }
                 }
@@ -245,23 +252,23 @@ private fun SearchRangeEditor(
             OutlinedTextField(
                 min,
                 { min = it.take(10) },
-                Modifier.weight(1f),
+                modifier = Modifier.weight(1f),
                 singleLine = true,
                 label = { Text(stringResource(RStrings.discovery_minimum)) },
                 isError = parsed == null,
-                shape = MaterialTheme.shapes.medium,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedTextField(
                 max,
                 { max = it.take(10) },
-                Modifier.weight(1f),
+                modifier = Modifier.weight(1f),
                 singleLine = true,
                 label = { Text(stringResource(RStrings.discovery_maximum)) },
                 isError = parsed == null,
-                shape = MaterialTheme.shapes.medium,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
         }
         if (parsed == null) Text(

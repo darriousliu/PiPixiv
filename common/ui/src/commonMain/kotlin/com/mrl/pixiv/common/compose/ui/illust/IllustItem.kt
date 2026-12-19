@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SheetValue
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -146,8 +148,9 @@ private fun IllustItem(
     shape: Shape,
     shouldShowTip: Boolean,
 ) {
-    val isIllustBlocked = BlockingRepositoryV2.collectIllustBlockAsState(illust.id)
-    val isUserBlocked = BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
+    val isInspectionMode = LocalInspectionMode.current
+    val isIllustBlocked = if (isInspectionMode) false else BlockingRepositoryV2.collectIllustBlockAsState(illust.id)
+    val isUserBlocked = if (isInspectionMode) false else BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
     val isBlocked = isIllustBlocked || isUserBlocked
     val imageUrl = illust.frameCoverUrl(square, showLabel)
     val cover = pictureCoverSource(illust, sharedElementSlot, imageUrl, !isBlocked)
@@ -328,8 +331,9 @@ private fun IllustBookmarkButton(
 ) {
     IconButton(
         onClick = onClick,
-        onLongClick = onLongClick,
+        shapes = IconButtonDefaults.shapes(),
         modifier = if (onImage) Modifier.size(48.dp) else Modifier,
+        onLongClick = onLongClick,
     ) {
         Box(
             modifier = Modifier.conditionally(onImage) {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -51,6 +52,7 @@ import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
+import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.image.LoadingImage
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -164,11 +166,15 @@ internal fun AccountManagementContent(
             contentAlignment = Alignment.TopCenter,
         ) {
             if (state.busy && state.accounts.isEmpty()) {
-                LoadingIndicator(Modifier.align(Alignment.Center))
+                LoadingIndicator(modifier = Modifier.align(Alignment.Center))
                 return@Box
             }
+            val listState = rememberLazyListState()
             LazyColumn(
-                modifier = Modifier.widthIn(max = SingleColumnWidths.Form).fillMaxSize(),
+                state = listState,
+                modifier = Modifier
+                    .widthIn(max = SingleColumnWidths.Form)
+                    .fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     top = 8.dp,
@@ -211,6 +217,10 @@ internal fun AccountManagementContent(
                     }
                 }
             }
+            VerticalScrollbar(
+                state = listState,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
     }
 }

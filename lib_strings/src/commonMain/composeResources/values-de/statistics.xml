@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">Statistik</string>
+    <string name="statistics_range_7d">Letzte 7 Tage</string>
+    <string name="statistics_range_month">Dieser Monat</string>
+    <string name="statistics_total_viewed_works">Angesehene Werke</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">Werk</item>
+        <item quantity="other">Werke</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Ugoira</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">%1$d Tag in Folge</item>
+        <item quantity="other">%1$d Tage in Folge</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">Rekordserie: %1$d Tag</item>
+        <item quantity="other">Rekordserie: %1$d Tage</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">%1$d aktiver Tag</item>
+        <item quantity="other">%1$d aktive Tage</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s Seite</item>
+        <item quantity="other">%1$s Seiten</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s Künstler</item>
+        <item quantity="other">%1$s Künstler</item>
+    </plurals>
+    <string name="statistics_section_trend">Verlauf</string>
+    <string name="statistics_daily_average">Ø %1$s/Tag</string>
+    <string name="statistics_monthly_average">Ø %1$s/Monat</string>
+    <string name="statistics_peak_works">Max. %1$s</string>
+    <string name="statistics_date_month_day">%2$d.%1$d.</string>
+    <string name="statistics_date_year_month">%2$d.%1$d</string>
+    <string name="statistics_axis_day">%1$d.</string>
+    <string name="statistics_axis_month">%1$d.</string>
+    <string name="statistics_axis_month_day">%2$s.%1$s.</string>
+    <string name="statistics_axis_today">Heute</string>
+    <string name="statistics_chart_semantics">Verlaufsdiagramm, %1$s, %2$d Werke</string>
+    <string name="statistics_section_top_creators">Meistgesehene Künstler</string>
+    <string name="statistics_section_top_tags">Meistgesehene Tags</string>
+    <string name="statistics_tag_filter_illust_manga">Illust. &amp; Manga</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s Werk</item>
+        <item quantity="other">%1$s Werke</item>
+    </plurals>
+    <string name="statistics_pill_illust">Illust. %1$s</string>
+    <string name="statistics_pill_manga">Manga %1$s</string>
+    <string name="statistics_pill_ugoira">Ugoira %1$s</string>
+    <string name="statistics_pill_novel">Roman %1$s</string>
+    <string name="statistics_empty_all_title">Noch keine Statistik vorhanden</string>
+    <string name="statistics_empty_all_desc">Nach dem Ansehen von Illustrationen, Manga oder Romanen erscheint hier deine Statistik</string>
+    <string name="statistics_empty_range_title">Keine Einträge in diesem Zeitraum</string>
+    <string name="statistics_empty_tags_filter">Keine häufigen Tags in dieser Kategorie</string>
+</resources>

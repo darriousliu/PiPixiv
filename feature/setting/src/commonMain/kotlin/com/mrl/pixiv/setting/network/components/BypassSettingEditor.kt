@@ -14,9 +14,11 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -251,6 +253,7 @@ private fun ProxyEditDialog(
                         Text(stringResource(RStrings.setting_prefs_proxy_host_invalid))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    shape = OutlinedTextFieldDefaults.roundedShape,
                 )
                 OutlinedTextField(
                     value = portText,
@@ -261,6 +264,7 @@ private fun ProxyEditDialog(
                     isError = portText.isNotBlank() && port == null,
                     supportingText = { Text(portHint) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = OutlinedTextFieldDefaults.roundedShape,
                 )
             }
         },
@@ -272,12 +276,18 @@ private fun ProxyEditDialog(
                         onConfirm(BypassSetting.Proxy(normalizedHost, port, proxyType))
                     }
                 },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(RStrings.confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(RStrings.cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.cancel)) }
         },
     )
 }

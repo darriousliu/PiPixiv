@@ -4,6 +4,8 @@ on:
     branches:
       - develop
       - 'feature/**'
+      - 'feat/**'
+      - 'fix/**'
   workflow_dispatch:
     inputs:
       name:

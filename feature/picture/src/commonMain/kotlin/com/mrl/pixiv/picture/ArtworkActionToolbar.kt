@@ -95,6 +95,7 @@ internal fun ArtworkActionToolbar(
                 // 翻译进行中仍允许打开翻译选项面板，便于查看批量进度或停止任务。
                 IconButton(
                     onClick = onTranslate,
+                    shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.semantics { contentDescription = translateLabel },
                     colors = if (hasTranslation) {
                         IconButtonDefaults.iconButtonColors(
@@ -117,13 +118,20 @@ internal fun ArtworkActionToolbar(
             Spacer(modifier = Modifier.width(8.dp))
         }
         ArtworkActionTooltip(downloadLabel) {
-            IconButton(onClick = onDownload, enabled = canDownload) {
+            IconButton(
+                onClick = onDownload,
+                shapes = IconButtonDefaults.shapes(),
+                enabled = canDownload,
+            ) {
                 Icon(Icons.Rounded.Download, contentDescription = downloadLabel)
             }
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         ArtworkActionTooltip(shareLabel) {
-            IconButton(onClick = onShare) {
+            IconButton(
+                onClick = onShare,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 Icon(Icons.Rounded.Share, contentDescription = shareLabel)
             }
         }

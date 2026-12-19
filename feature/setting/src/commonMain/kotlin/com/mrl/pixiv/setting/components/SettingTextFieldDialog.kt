@@ -11,8 +11,10 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,6 +99,7 @@ internal fun SettingTextFieldDialog(
                             supportingText = support,
                             isError = error != null,
                             keyboardOptions = keyboardOptions,
+                            shape = OutlinedTextFieldDefaults.roundedShape,
                         )
                     } else {
                         OutlinedTextField(
@@ -113,6 +116,7 @@ internal fun SettingTextFieldDialog(
                             } else {
                                 TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8)
                             },
+                            shape = OutlinedTextFieldDefaults.roundedShape,
                         )
                     }
                     if (presets.isNotEmpty()) {
@@ -148,14 +152,22 @@ internal fun SettingTextFieldDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val value = state.text.toString().trim()
-                error = validate(value)
-                if (error == null) onConfirm(value)
-            }) { Text(stringResource(RStrings.save)) }
+            TextButton(
+                onClick = {
+                    val value = state.text.toString().trim()
+                    error = validate(value)
+                    if (error == null) onConfirm(value)
+                },
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) { Text(stringResource(RStrings.cancel)) }
+            TextButton(
+                onClick = onDismissRequest,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text(stringResource(RStrings.cancel)) }
         },
     )
 }

@@ -38,6 +38,8 @@ kotlin {
             implementation(project(":common:icons"))
             implementation(libs.compose.jetbrains.compose.resources)
             implementation(libs.androidx.annotation)
+            // Destination 与 NavigationRecord 实现 NavKey，向上暴露 runtime 避免业务模块匹配路由时缺父类依赖。
+            api(libs.compose.androidx.navigation3.runtime)
             implementation(libs.bundles.compose.navigation3)
             implementation(libs.koin.compose)
             // Ktor

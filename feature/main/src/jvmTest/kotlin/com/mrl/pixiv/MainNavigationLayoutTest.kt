@@ -23,7 +23,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.PaneHost
+import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.PaneRole
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.MainPage
+import androidx.compose.ui.unit.DpSize
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
@@ -106,6 +113,55 @@ class MainNavigationLayoutTest {
         val root = onRoot().fetchSemanticsNode().boundsInRoot
         assertEquals(root, onNodeWithTag("content").fetchSemanticsNode().boundsInRoot, "内容延伸到浮动底栏下方")
         runOnIdle { assertTrue(baseline > 0.dp, "列表按浮动底栏高度留白") }
+    }
+
+    @Test
+    fun railPaneLayoutSubtractsRailWidthAndPreservesActiveDetail() = runDesktopComposeUiTest(
+        width = 640,
+        height = 800,
+        testTimeout = 30.seconds,
+    ) {
+        var contentPane: PaneLayoutInfo? = null
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme {
+                    PaneHost(
+                        role = PaneRole.Source,
+                        isSplit = true,
+                        sizeProvider = { DpSize(640.dp, 800.dp) },
+                        activeDetailPayloads = listOf(Destination.About, Destination.AppLog),
+                    ) {
+                        MainNavigationLayout(
+                            selectedPage = MainPage.Profile,
+                            hasNewVersion = false,
+                            layoutType = NavigationSuiteType.WideNavigationRailCollapsed,
+                            useLiquidGlassNavigation = false,
+                            onSelectPage = {},
+                        ) {
+                            contentPane = currentPaneLayoutInfo()
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("content"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        val contentBounds = onNodeWithTag("content").fetchSemanticsNode().boundsInRoot
+        runOnIdle {
+            val pane = requireNotNull(contentPane)
+            // 扣除侧栏后实际内容区宽应与实测内容宽度一致且 < 600dp（回退 Compact）。
+            assertEquals(contentBounds.width.dp, pane.size.width)
+            assertTrue(pane.size.width < 600.dp, "扣除侧栏后内容窗格应小于 600dp，实际为 ${pane.size.width}")
+            assertEquals(false, pane.sizeClass.isWidthAtLeastMedium)
+            assertEquals(PaneRole.Source, pane.role)
+            assertEquals(true, pane.isSplit)
+            assertEquals(Destination.About, pane.activeDetailRoot)
+            assertEquals(Destination.AppLog, pane.activeDetailTop)
+        }
     }
 
     private fun DesktopComposeUiTest.setMainNavigation(

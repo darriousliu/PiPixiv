@@ -33,7 +33,13 @@ import org.koin.core.qualifier.named
 /** 仅从已授权的本机媒体库读取下载记录对应的原图，不请求权限或从云端下载。 */
 internal expect suspend fun readDownloadedMangaUri(fileUri: String): ByteArray?
 
-/** 优先读取下载原图与磁盘缓存，只有明确允许联网时才回源。 */
+/**
+ * 优先读取下载原图与磁盘缓存，只有明确允许联网时才回源。
+ *
+ * @param imageUrl 作品原图地址，用于校验本地下载文件修订并优先读取原图缓存。
+ * @param fallbackCacheUrl 可选预览画质地址；非空时在原图未缓存的情况下优先读取其磁盘缓存，
+ *   并在需要联网回源时按该预览地址拉取（用于详情页关闭「使用原图翻译」时按浏览画质取图）。
+ */
 interface MangaPageImageLoader {
     suspend fun loadImageBytes(
         illustId: Long,
@@ -42,6 +48,37 @@ interface MangaPageImageLoader {
         fallbackCacheUrl: String? = null,
         allowNetwork: Boolean,
     ): ByteArray
+}
+
+/**
+ * 漫画单页图片字节解析管线：
+ * 1. 已下载到本地的原图文件；
+ * 2. 磁盘缓存中的原图地址；
+ * 3. 若传入了不同的 [fallbackCacheUrl]，读取其磁盘缓存；
+ * 4. 允许联网时回源下载（有 [fallbackCacheUrl] 时按预览画质地址拉取，否则拉取原图 [imageUrl]）。
+ */
+internal suspend fun resolveMangaPageImageBytes(
+    imageUrl: String,
+    fallbackCacheUrl: String?,
+    allowNetwork: Boolean,
+    readDownloaded: suspend () -> ByteArray?,
+    readDiskCache: (String) -> ByteArray?,
+    fetchFromNetwork: suspend (String) -> ByteArray,
+    missingCacheMessage: suspend () -> String,
+): ByteArray {
+    readDownloaded()?.let { return it }
+
+    readDiskCache(imageUrl)?.let { return it }
+    val previewUrl = fallbackCacheUrl?.takeIf { it.isNotBlank() && it != imageUrl }
+    if (previewUrl != null) {
+        readDiskCache(previewUrl)?.let { return it }
+    }
+
+    if (!allowNetwork) {
+        throw IllegalStateException(missingCacheMessage())
+    }
+    val networkUrl = previewUrl ?: imageUrl
+    return fetchFromNetwork(networkUrl)
 }
 
 @Single(binds = [MangaPageImageLoader::class])
@@ -57,28 +94,28 @@ class DefaultMangaPageImageLoader(
         fallbackCacheUrl: String?,
         allowNetwork: Boolean,
     ): ByteArray = withContext(Dispatchers.IO) {
-        // 1. 优先复用已下载到本地的原图文件，避免重复走网络。
-        readDownloadedFile(illustId, pageIndex, imageUrl)?.let { return@withContext it }
-
-        // 2. 尝试命中 Coil 磁盘缓存（优先原图 URL，其次当前预览图 URL）。
-        readCoilDiskCache(imageUrl)?.let { return@withContext it }
-        if (!fallbackCacheUrl.isNullOrBlank() && fallbackCacheUrl != imageUrl) {
-            readCoilDiskCache(fallbackCacheUrl)?.let { return@withContext it }
-        }
-
-        if (!allowNetwork) {
-            throw IllegalStateException(getString(RStrings.manga_error_page_not_cached))
-        }
-        // 3. 回退到带 Pixiv Referer 与代理/ECH 路由的 ImageClient 拉取。
-        imageHttpClient.withClient { client ->
-            val response = client.request {
-                url(imageUrl)
-            }
-            if (!response.status.isSuccess()) {
-                throw IllegalStateException("Failed to fetch manga page image (HTTP ${response.status.value}).")
-            }
-            response.bodyAsChannel().asSource().buffered().use { it.readByteArray() }
-        }
+        resolveMangaPageImageBytes(
+            imageUrl = imageUrl,
+            fallbackCacheUrl = fallbackCacheUrl,
+            allowNetwork = allowNetwork,
+            readDownloaded = { readDownloadedFile(illustId, pageIndex, imageUrl) },
+            readDiskCache = ::readCoilDiskCache,
+            fetchFromNetwork = { targetUrl ->
+                // 回退到带 Pixiv Referer 与代理/ECH 路由的 ImageClient 拉取。
+                imageHttpClient.withClient { client ->
+                    val response = client.request {
+                        url(targetUrl)
+                    }
+                    if (!response.status.isSuccess()) {
+                        throw IllegalStateException(
+                            "Failed to fetch manga page image (HTTP ${response.status.value})."
+                        )
+                    }
+                    response.bodyAsChannel().asSource().buffered().use { it.readByteArray() }
+                }
+            },
+            missingCacheMessage = { getString(RStrings.manga_error_page_not_cached) },
+        )
     }
 
     private suspend fun readDownloadedFile(illustId: Long, pageIndex: Int, imageUrl: String): ByteArray? {

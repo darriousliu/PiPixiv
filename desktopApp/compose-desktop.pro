@@ -40,6 +40,24 @@
     java.lang.AutoCloseable addGenericSigHandler(org.freedesktop.dbus.matchrules.DBusMatchRule, org.freedesktop.dbus.interfaces.DBusSigHandler);
     java.lang.AutoCloseable addSigHandler(org.freedesktop.dbus.matchrules.DBusMatchRule, org.freedesktop.dbus.interfaces.DBusSigHandler);
 }
+# dbus-java 通过 ServiceLoader 按全限定名加载传输提供者（如 NativeTransportProvider），
+# 在开启混淆与 -repackageclasses 时必须保留 SPI 接口名与实现类无参构造函数（PIPIXIV-4J）。
+-keep interface org.freedesktop.dbus.spi.transport.ITransportProvider { *; }
+-keep class * implements org.freedesktop.dbus.spi.transport.ITransportProvider {
+    public <init>();
+}
+# dbus-java 反射读取 Struct/Tuple（如 FileKit XDG 文件过滤器的 Pair）的 @Position 字段与构造函数，
+# 并通过 Class.forName 反射构造 DBusSignal 与 org.freedesktop.dbus.errors 异常类型。
+-keep class * extends org.freedesktop.dbus.Container {
+    <init>(...);
+    @org.freedesktop.dbus.annotations.Position <fields>;
+}
+-keep class * extends org.freedesktop.dbus.messages.DBusSignal {
+    <init>(...);
+}
+-keep class org.freedesktop.dbus.errors.** {
+    public <init>(...);
+}
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature
 
 # -printmapping mappings-desktop-currentOS.txt

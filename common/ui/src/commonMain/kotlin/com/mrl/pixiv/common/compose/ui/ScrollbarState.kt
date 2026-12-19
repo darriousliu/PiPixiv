@@ -1,5 +1,6 @@
 package com.mrl.pixiv.common.compose.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // ── 公共视觉类型 ───────────────────────────────────────────────────────────
 
@@ -406,6 +408,38 @@ class LazyStaggeredGridScrollbarState(
         get() = lazyStaggeredGridState.isScrollInProgress
 }
 
+/** 面向非懒加载纵向滚动容器（[ScrollState]）的滚动条状态实现。 */
+@Stable
+class ScrollStateScrollbarState(
+    val scrollState: ScrollState,
+) : ScrollbarState {
+
+    override val isScrollInProgress: Boolean
+        get() = scrollState.isScrollInProgress
+
+    override fun computeMetrics(): ScrollbarMetrics {
+        val maxValue = scrollState.maxValue
+        val viewportSize = scrollState.viewportSize
+        if (maxValue <= 0 || maxValue == Int.MAX_VALUE || viewportSize <= 0) {
+            return ScrollbarMetrics(0f, 1f)
+        }
+        val contentSize = viewportSize.toDouble() + maxValue.toDouble()
+        val thumbSizeFraction = (viewportSize.toDouble() / contentSize).toFloat()
+            .coerceIn(MIN_THUMB_SIZE_FRACTION, 1f)
+        if (thumbSizeFraction >= 1f) return ScrollbarMetrics(0f, 1f)
+        val thumbOffsetFraction = ((scrollState.value.toDouble() / maxValue.toDouble()) * (1.0 - thumbSizeFraction))
+            .toFloat()
+            .coerceIn(0f, 1f - thumbSizeFraction)
+        return ScrollbarMetrics(thumbOffsetFraction, thumbSizeFraction)
+    }
+
+    override suspend fun scrollToFraction(fraction: Float) {
+        val maxValue = scrollState.maxValue
+        if (maxValue <= 0 || maxValue == Int.MAX_VALUE) return
+        scrollState.scrollTo((fraction.coerceIn(0f, 1f) * maxValue).roundToInt())
+    }
+}
+
 // ── 工厂助手 ─────────────────────────────────────────────────────────────────
 
 @Composable
@@ -421,3 +455,9 @@ fun rememberLazyStaggeredGridScrollbarState(
     lazyStaggeredGridState: LazyStaggeredGridState,
 ): LazyStaggeredGridScrollbarState =
     remember(lazyStaggeredGridState) { LazyStaggeredGridScrollbarState(lazyStaggeredGridState) }
+
+@Composable
+fun rememberScrollStateScrollbarState(
+    scrollState: ScrollState,
+): ScrollStateScrollbarState =
+    remember(scrollState) { ScrollStateScrollbarState(scrollState) }

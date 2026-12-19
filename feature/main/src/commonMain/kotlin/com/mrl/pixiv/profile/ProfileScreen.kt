@@ -1,8 +1,13 @@
 package com.mrl.pixiv.profile
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlexAlignItems
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexDirection
+import androidx.compose.foundation.layout.FlexJustifyContent
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Download
@@ -52,14 +58,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
@@ -74,6 +82,7 @@ import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.VersionManager
 import com.mrl.pixiv.common.repository.requireUserInfoFlow
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -90,12 +99,41 @@ import com.mrl.pixiv.strings.new_version_available
 import com.mrl.pixiv.strings.profile_view_homepage
 import com.mrl.pixiv.strings.reading_title
 import com.mrl.pixiv.strings.setting
+import com.mrl.pixiv.strings.statistics_title
 import com.mrl.pixiv.strings.theme_dark
 import com.mrl.pixiv.strings.theme_light
 import com.mrl.pixiv.strings.theme_system
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+
+private val ProfileColumnMaxWidth = 420.dp
+private val ProfileSectionGap = 24.dp
+
+/** 双栏模式下「我的」页左侧对应右侧活跃详情的高亮目标。 */
+internal enum class ProfileActiveDetail {
+    None,
+    SelfProfile,
+    About,
+}
+
+/** 根据当前窗格右侧活跃详情分支的根路由，判定「我的」页是否应高亮个人资料卡或「关于」行。 */
+internal fun resolveProfileActiveDetail(
+    paneInfo: PaneLayoutInfo,
+    currentUserId: Long,
+): ProfileActiveDetail = when (val root = paneInfo.activeDetailRoot) {
+    is Destination.ProfileDetail -> if (currentUserId > 0L && root.userId == currentUserId) {
+        ProfileActiveDetail.SelfProfile
+    } else {
+        ProfileActiveDetail.None
+    }
+
+    Destination.About,
+    Destination.AppLog,
+    Destination.ComponentGallery -> ProfileActiveDetail.About
+
+    else -> ProfileActiveDetail.None
+}
 
 private val themeOptions = mapOf(
     SettingTheme.SYSTEM to RStrings.theme_system,
@@ -112,6 +150,7 @@ fun ProfileScreen(
     val userInfo by requireUserInfoFlow.collectAsStateWithLifecycle()
     val userPreference by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle()
     val hasNewVersion by VersionManager.hasNewVersion.collectAsStateWithLifecycle()
+    val activeDetail = resolveProfileActiveDetail(currentPaneLayoutInfo(), userInfo.user.id)
     LifecycleResumeEffect(Unit) {
         viewModel.dispatch(ProfileAction.GetUserInfo)
         onPauseOrDispose {}
@@ -132,12 +171,14 @@ fun ProfileScreen(
         onReading = navigationManager::navigateToReadingScreen,
         onHistory = navigationManager::navigateToHistoryScreen,
         onDownloads = navigationManager::navigateToDownloadScreen,
+        onStatistics = navigationManager::navigateToStatisticsScreen,
         onNotifications = { navigationManager.navigateToNotifications() },
         onSettings = navigationManager::navigateToSettingScreen,
         onAbout = navigationManager::navigateToAboutScreen,
         onChangeTheme = viewModel::changeAppTheme,
-        notificationBadge = { NotificationUnreadBadge() },
         modifier = modifier,
+        activeDetail = activeDetail,
+        notificationBadge = { NotificationUnreadBadge() },
     )
 }
 
@@ -153,11 +194,13 @@ internal fun ProfileContent(
     onReading: () -> Unit,
     onHistory: () -> Unit,
     onDownloads: () -> Unit,
+    onStatistics: () -> Unit,
     onNotifications: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
     onChangeTheme: (SettingTheme) -> Unit,
     modifier: Modifier = Modifier,
+    activeDetail: ProfileActiveDetail = resolveProfileActiveDetail(currentPaneLayoutInfo(), user.id),
     notificationBadge: @Composable () -> Unit = {},
 ) {
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 ProfileSkeleton。
@@ -170,7 +213,11 @@ internal fun ProfileContent(
             modifier = Modifier.padding(padding),
             identity = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ProfileIdentityCard(user, onProfile)
+                    ProfileIdentityCard(
+                        user = user,
+                        onProfile = onProfile,
+                        selected = activeDetail == ProfileActiveDetail.SelfProfile,
+                    )
                     ProfileConnections(onFollowing, onFollowers)
                 }
             },
@@ -187,6 +234,11 @@ internal fun ProfileContent(
                     ProfileMenuGroup(
                         listOf(
                             ProfileMenuEntry(
+                                RStrings.statistics_title,
+                                Icons.AutoMirrored.Rounded.TrendingUp,
+                                onStatistics,
+                            ),
+                            ProfileMenuEntry(
                                 RStrings.community_notifications,
                                 Icons.Rounded.Notifications,
                                 onNotifications,
@@ -197,6 +249,7 @@ internal fun ProfileContent(
                                 RStrings.about,
                                 Icons.Rounded.Info,
                                 onAbout,
+                                selected = activeDetail == ProfileActiveDetail.About,
                                 supportingText = if (hasNewVersion) RStrings.new_version_available else null,
                             ),
                         )
@@ -207,6 +260,11 @@ internal fun ProfileContent(
     }
 }
 
+/**
+ * 根据实际内容窗格宽度自适应切换单列与居中双列布局：
+ * - 内容区宽 >= 600dp 时，使用 FlexBox 排布等宽双列（每列上限 420dp，整体水平居中）；
+ * - 内容区宽 < 600dp 时（包括双栏左栏收窄），自动回退为单列纵向布局，避免挤压。
+ */
 @Composable
 private fun ProfileLayout(
     identity: @Composable () -> Unit,
@@ -220,36 +278,89 @@ private fun ProfileLayout(
         end = edgePadding,
         bottom = effectiveBottomBaseline() + 24.dp,
     )
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        if (wide) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
-            ) {
-                val paneModifier = Modifier.weight(1f, fill = false).widthIn(max = 420.dp)
-                Column(paneModifier) { identity() }
-                Column(paneModifier) { menus() }
+        FlexBox(
+            modifier = Modifier
+                .widthIn(max = if (wide) ProfileColumnMaxWidth * 2 + ProfileSectionGap else Dp.Unspecified)
+                .fillMaxWidth(),
+            config = {
+                direction(if (wide) FlexDirection.Row else FlexDirection.Column)
+                justifyContent(if (wide) FlexJustifyContent.Center else FlexJustifyContent.Start)
+                alignItems(if (wide) FlexAlignItems.Start else FlexAlignItems.Stretch)
+                gap(ProfileSectionGap)
+            },
+        ) {
+            val columnModifier = if (wide) {
+                Modifier
+                    .flex {
+                        basis(0.5f)
+                        grow(1f)
+                        shrink(1f)
+                    }
+                    .widthIn(max = ProfileColumnMaxWidth)
+            } else {
+                Modifier.fillMaxWidth()
             }
-        } else {
-            identity()
-            menus()
+            Column(modifier = columnModifier.testTag("profile_identity_column")) {
+                identity()
+            }
+            Column(modifier = columnModifier.testTag("profile_menus_column")) {
+                menus()
+            }
         }
     }
 }
 
 @Composable
-private fun ProfileIdentityCard(user: User, onProfile: () -> Unit) {
+private fun ProfileIdentityCard(
+    user: User,
+    onProfile: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "profile_identity_container",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "profile_identity_content",
+    )
+    val idColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Surface(
         onClick = rememberThrottleClick(onClick = onProfile),
+        modifier = modifier
+            .testTag("profile_identity_card")
+            .semantics { this.selected = selected },
         shape = MaterialTheme.shapes.extraLarge,
-        // 与设置分段卡片一致。
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        // 与设置分段卡片一致；双栏打开本人主页时切换为 M3 Expressive 选中容器角色。
+        color = containerColor,
+        contentColor = contentColor,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -272,7 +383,7 @@ private fun ProfileIdentityCard(user: User, onProfile: () -> Unit) {
                 Text(
                     text = "ID: ${user.id}",
                     style = MaterialTheme.typography.labelMedium.tabularNumbers,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = idColor,
                 )
                 Text(
                     text = stringResource(RStrings.profile_view_homepage),
@@ -288,6 +399,7 @@ private data class ProfileMenuEntry(
     val label: StringResource,
     val icon: ImageVector,
     val onClick: () -> Unit,
+    val selected: Boolean = false,
     val supportingText: StringResource? = null,
     val trailingContent: (@Composable () -> Unit)? = null,
 )
@@ -296,16 +408,31 @@ private data class ProfileMenuEntry(
 private fun ProfileMenuGroup(entries: List<ProfileMenuEntry>) {
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         entries.forEachIndexed { index, entry ->
+            val leadingTint = if (entry.selected) {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
             SegmentedListItem(
+                selected = entry.selected,
                 onClick = rememberThrottleClick(onClick = entry.onClick),
                 shapes = ListItemDefaults.segmentedShapes(index, entries.size),
-                // 与设置分段卡片一致。
+                // 与设置分段卡片一致；双栏选中行使用 secondaryContainer / onSecondaryContainer。
                 colors = ListItemDefaults.segmentedColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedSupportingContentColor = MaterialTheme.colorScheme.primary,
+                    selectedTrailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
-                modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
+                modifier = Modifier.fillMaxWidth(),
                 leadingContent = {
-                    Icon(entry.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        imageVector = entry.icon,
+                        contentDescription = null,
+                        tint = leadingTint,
+                    )
                 },
                 supportingContent = entry.supportingText?.let { text ->
                     { Text(stringResource(text), color = MaterialTheme.colorScheme.primary) }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -51,7 +52,10 @@ fun ContentCrashState(
                     description = message,
                     icon = Icons.Rounded.ErrorOutline,
                     action = {
-                        FilledTonalButton(onClick = onAction) {
+                        FilledTonalButton(
+                            onClick = onAction,
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(actionText, textAlign = TextAlign.Center)
                         }
                     },

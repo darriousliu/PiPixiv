@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">Statistiques</string>
+    <string name="statistics_range_7d">7 derniers jours</string>
+    <string name="statistics_range_month">Ce mois-ci</string>
+    <string name="statistics_total_viewed_works">Œuvres consultées</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">œuvre</item>
+        <item quantity="other">œuvres</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Ugoira</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">Série de %1$d jour</item>
+        <item quantity="other">Série de %1$d jours</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">Record : %1$d jour</item>
+        <item quantity="other">Record : %1$d jours</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">%1$d jour actif</item>
+        <item quantity="other">%1$d jours actifs</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">%1$s pages</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s créateur</item>
+        <item quantity="other">%1$s créateurs</item>
+    </plurals>
+    <string name="statistics_section_trend">Tendance de consultation</string>
+    <string name="statistics_daily_average">Moy. %1$s/j</string>
+    <string name="statistics_monthly_average">Moy. %1$s/mois</string>
+    <string name="statistics_peak_works">Max. %1$s</string>
+    <string name="statistics_date_month_day">%2$d/%1$d</string>
+    <string name="statistics_date_year_month">%2$d/%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">M%1$d</string>
+    <string name="statistics_axis_month_day">%2$s/%1$s</string>
+    <string name="statistics_axis_today">Auj.</string>
+    <string name="statistics_chart_semantics">Graphique de consultation, %1$s, %2$d œuvres</string>
+    <string name="statistics_section_top_creators">Créateurs favoris</string>
+    <string name="statistics_section_top_tags">Tags fréquents</string>
+    <string name="statistics_tag_filter_illust_manga">Illust. et manga</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s œuvre</item>
+        <item quantity="other">%1$s œuvres</item>
+    </plurals>
+    <string name="statistics_pill_illust">Illust. %1$s</string>
+    <string name="statistics_pill_manga">Manga %1$s</string>
+    <string name="statistics_pill_ugoira">Ugoira %1$s</string>
+    <string name="statistics_pill_novel">Roman %1$s</string>
+    <string name="statistics_empty_all_title">Aucune statistique disponible</string>
+    <string name="statistics_empty_all_desc">Consultez des illustrations, mangas ou romans pour générer vos statistiques ici</string>
+    <string name="statistics_empty_range_title">Aucune consultation sur cette période</string>
+    <string name="statistics_empty_tags_filter">Aucun tag fréquent dans cette catégorie</string>
+</resources>

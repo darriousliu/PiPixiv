@@ -123,7 +123,7 @@ internal fun Illust.previewImageUrl(
 internal class PictureMangaController(
     private val illust: Illust,
     private val currPageState: State<Int>,
-    private val previewImageQuality: PreviewImageQuality,
+    val previewImageQuality: PreviewImageQuality,
     val aiConfig: AiTranslationConfig,
     val mangaSettings: MangaTranslationSettings,
     val mangaTargetLanguage: String,
@@ -196,11 +196,16 @@ internal class PictureMangaController(
             showMangaOptionsSheet = true
             return
         }
+        val fallbackCacheUrl = if (mangaSettings.detailUseOriginalImage) {
+            null
+        } else {
+            illust.previewImageUrl(pageIndex, previewImageQuality)
+        }
         coordinator.translatePage(
             illustId = illust.id,
             pageIndex = pageIndex,
             imageUrl = imageUrl,
-            fallbackCacheUrl = illust.previewImageUrl(pageIndex, previewImageQuality),
+            fallbackCacheUrl = fallbackCacheUrl,
             targetLanguage = mangaTargetLanguage,
             config = aiConfig,
             readingDirection = mangaReadingDirection,
@@ -261,9 +266,13 @@ internal class PictureMangaController(
 
     fun confirmBatchTranslation(estimate: MangaBatchEstimate) {
         pendingMangaBatchEstimate = null
-        val fallbackUrls = (0 until illust.pageCount).mapNotNull { idx ->
-            illust.previewImageUrl(idx, previewImageQuality)?.let { idx to it }
-        }.toMap()
+        val fallbackUrls = if (mangaSettings.detailUseOriginalImage) {
+            emptyMap()
+        } else {
+            (0 until illust.pageCount).mapNotNull { idx ->
+                illust.previewImageUrl(idx, previewImageQuality)?.let { idx to it }
+            }.toMap()
+        }
         val started = mangaCoordinator?.startFullMangaTranslation(
             illustId = illust.id,
             title = illust.title,
@@ -540,6 +549,7 @@ internal fun PictureMangaDialogsHost(
     mangaController: PictureMangaController,
     isActivePage: () -> Boolean,
     onOpenAiSettings: () -> Unit,
+    onOpenBrowsingSettings: () -> Unit,
 ) {
     if (!mangaController.supportsMangaTranslation) return
 
@@ -668,6 +678,16 @@ internal fun PictureMangaDialogsHost(
                 onExportTranslatedPng = {
                     mangaController.showMangaOptionsSheet = false
                     mangaController.requestExportCurrentMangaPng()
+                },
+                previewImageQuality = mangaController.previewImageQuality,
+                onToggleDetailUseOriginalImage = { enabled ->
+                    SettingRepository.setMangaTranslationSettings(
+                        mangaSettings.copy(detailUseOriginalImage = enabled),
+                    )
+                },
+                onOpenBrowsingSettings = {
+                    mangaController.showMangaOptionsSheet = false
+                    onOpenBrowsingSettings()
                 },
             )
         }

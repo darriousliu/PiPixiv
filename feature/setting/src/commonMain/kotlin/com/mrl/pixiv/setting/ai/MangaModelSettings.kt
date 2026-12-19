@@ -267,6 +267,8 @@ internal fun MangaModelSettings(
                         inspectingId = null
                         onDelete(spec.id)
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(
                         text = stringResource(RStrings.local_models_action_delete),
@@ -275,7 +277,11 @@ internal fun MangaModelSettings(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
+                TextButton(
+                    onClick = { pendingDelete = null },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(stringResource(RStrings.local_models_action_cancel))
                 }
             },

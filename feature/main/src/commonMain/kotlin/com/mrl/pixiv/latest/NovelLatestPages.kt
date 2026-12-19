@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -353,7 +354,9 @@ private fun NovelWatchlistItem(
                 series.latestContentId?.takeIf { it > 0L }?.let { novelId ->
                     TextButton(
                         onClick = { onLatestNovelClick(novelId) },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.align(Alignment.End),
+                        contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Text(text = stringResource(RStrings.switch_to_latest))
                     }

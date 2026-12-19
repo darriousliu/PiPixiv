@@ -39,5 +39,9 @@ kotlin {
         jvmMain.dependencies {
             implementation(libs.filekit.core)
         }
+        jvmTest.dependencies {
+            implementation(libs.compose.jetbrains.ui.test)
+            implementation(libs.kotlinx.coroutines.swing)
+        }
     }
 }

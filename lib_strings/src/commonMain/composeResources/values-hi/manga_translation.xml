@@ -37,4 +37,8 @@
         <item quantity="one">%1$d पृष्ठ</item>
         <item quantity="other">%1$d पृष्ठ</item>
     </plurals>
+    <string name="manga_detail_use_original_title">विवरण पृष्ठ पर मूल छवि से अनुवाद करें</string>
+    <string name="manga_detail_use_original_desc_on">चालू होने पर: विवरण पृष्ठ पर हमेशा मूल छवि से अनुवाद करता है जिससे टेक्स्ट पहचान अधिक सटीक होती है, पर डेटा अधिक खर्च हो सकता है</string>
+    <string name="manga_detail_use_original_desc_off">बंद होने पर: विवरण पृष्ठ पर %1$s में चुनी गई गुणवत्ता वाली छवि से अनुवाद करता है</string>
+    <string name="manga_detail_preview_quality_entry_desc">गुणवत्ता बदलने के लिए ब्राउज़िंग सेटिंग खोलें</string>
 </resources>

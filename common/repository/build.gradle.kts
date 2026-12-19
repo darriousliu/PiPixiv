@@ -52,6 +52,7 @@ kotlin {
             implementation(libs.filekit.core)
             implementation(libs.okio)
             implementation(libs.kotlinx.atomicfu)
+            implementation(libs.kotlinx.datetime)
         }
 
         commonTest.dependencies {

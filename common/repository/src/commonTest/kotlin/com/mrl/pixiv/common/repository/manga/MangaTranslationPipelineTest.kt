@@ -1613,6 +1613,111 @@ class MangaTranslationPipelineTest {
         reenteredCollector.cancel()
     }
 
+    @Test
+    fun resolveMangaPageImageBytesFollowsOriginalAndFallbackPreviewPriority() = runTest {
+        val originalUrl = "https://i.pximg.net/img-original/img/2026/05/03/11/00/00/808_p0.png"
+        val previewUrl = "https://i.pximg.net/c/540x540_70/img-master/img/2026/05/03/11/00/00/808_p0_master1200.jpg"
+        val downloadedBytes = byteArrayOf(1)
+        val cachedOriginalBytes = byteArrayOf(2)
+        val cachedPreviewBytes = byteArrayOf(3)
+        val fetchedOriginalBytes = byteArrayOf(4)
+        val fetchedPreviewBytes = byteArrayOf(5)
+        val fetchedUrls = mutableListOf<String>()
+
+        suspend fun fetch(url: String): ByteArray {
+            fetchedUrls += url
+            return if (url == previewUrl) fetchedPreviewBytes else fetchedOriginalBytes
+        }
+
+        // 1. 本地已下载原图优先级最高，即使传入了预览图回退地址也不走缓存或网络。
+        assertTrue(
+            downloadedBytes.contentEquals(
+                resolveMangaPageImageBytes(
+                    imageUrl = originalUrl,
+                    fallbackCacheUrl = previewUrl,
+                    allowNetwork = true,
+                    readDownloaded = { downloadedBytes },
+                    readDiskCache = { cachedPreviewBytes },
+                    fetchFromNetwork = ::fetch,
+                    missingCacheMessage = { "missing" },
+                )
+            )
+        )
+
+        // 2. 原图磁盘缓存优先于预览图缓存，零流量复用更高清原图。
+        assertTrue(
+            cachedOriginalBytes.contentEquals(
+                resolveMangaPageImageBytes(
+                    imageUrl = originalUrl,
+                    fallbackCacheUrl = previewUrl,
+                    allowNetwork = true,
+                    readDownloaded = { null },
+                    readDiskCache = { url -> if (url == originalUrl) cachedOriginalBytes else cachedPreviewBytes },
+                    fetchFromNetwork = ::fetch,
+                    missingCacheMessage = { "missing" },
+                )
+            )
+        )
+
+        // 3. 原图未缓存且关闭详情页原图开关时，优先命中预览图磁盘缓存。
+        assertTrue(
+            cachedPreviewBytes.contentEquals(
+                resolveMangaPageImageBytes(
+                    imageUrl = originalUrl,
+                    fallbackCacheUrl = previewUrl,
+                    allowNetwork = true,
+                    readDownloaded = { null },
+                    readDiskCache = { url -> if (url == previewUrl) cachedPreviewBytes else null },
+                    fetchFromNetwork = ::fetch,
+                    missingCacheMessage = { "missing" },
+                )
+            )
+        )
+        assertTrue(fetchedUrls.isEmpty())
+
+        // 4. 全部未缓存时：传入预览回退地址则联网按预览画质拉取；未传则联网拉取原图。
+        assertTrue(
+            fetchedPreviewBytes.contentEquals(
+                resolveMangaPageImageBytes(
+                    imageUrl = originalUrl,
+                    fallbackCacheUrl = previewUrl,
+                    allowNetwork = true,
+                    readDownloaded = { null },
+                    readDiskCache = { null },
+                    fetchFromNetwork = ::fetch,
+                    missingCacheMessage = { "missing" },
+                )
+            )
+        )
+        assertTrue(
+            fetchedOriginalBytes.contentEquals(
+                resolveMangaPageImageBytes(
+                    imageUrl = originalUrl,
+                    fallbackCacheUrl = null,
+                    allowNetwork = true,
+                    readDownloaded = { null },
+                    readDiskCache = { null },
+                    fetchFromNetwork = ::fetch,
+                    missingCacheMessage = { "missing" },
+                )
+            )
+        )
+        assertEquals(listOf(previewUrl, originalUrl), fetchedUrls)
+
+        // 5. 禁止联网且未命中任何本地缓存时抛错。
+        assertFailsWith<IllegalStateException> {
+            resolveMangaPageImageBytes(
+                imageUrl = originalUrl,
+                fallbackCacheUrl = previewUrl,
+                allowNetwork = false,
+                readDownloaded = { null },
+                readDiskCache = { null },
+                fetchFromNetwork = ::fetch,
+                missingCacheMessage = { "missing" },
+            )
+        }
+    }
+
     private fun fakeClient(
         provider: AiProvider,
         handler: suspend (AiTextRequest) -> AiTextResponse,

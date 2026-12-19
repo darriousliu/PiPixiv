@@ -36,4 +36,8 @@
     <plurals name="manga_prefetch_count_value">
         <item quantity="other">%1$d 頁</item>
     </plurals>
+    <string name="manga_detail_use_original_title">詳情頁使用原圖翻譯</string>
+    <string name="manga_detail_use_original_desc_on">開啟時：詳情頁始終使用原圖翻譯，文字辨識更準確，但可能消耗更多流量</string>
+    <string name="manga_detail_use_original_desc_off">關閉時：詳情頁依 %1$s 所選品質翻譯</string>
+    <string name="manga_detail_preview_quality_entry_desc">前往瀏覽設定調整品質</string>
 </resources>

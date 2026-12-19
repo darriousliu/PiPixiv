@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -187,12 +188,16 @@ internal fun fitBelowMenuLimit(above: Int, below: Int, minBelow: Int): Int =
 
 /** 单行显示只读计数或文件大小等元信息。 */
 @Composable
-fun ListTrailingMeta(text: String, modifier: Modifier = Modifier) {
+fun ListTrailingMeta(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     Text(
         text = text,
         modifier = modifier.padding(start = 8.dp),
         style = MaterialTheme.typography.bodyMedium.tabularNumbers,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         maxLines = 1,
     )
 }

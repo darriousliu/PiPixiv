@@ -121,6 +121,9 @@ sealed class Destination : NavKey {
     data object History : Destination()
 
     @Serializable
+    data object Statistics : Destination()
+
+    @Serializable
     data object Reading : Destination()
 
     @Serializable

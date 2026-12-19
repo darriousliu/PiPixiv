@@ -28,9 +28,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
@@ -161,6 +163,7 @@ internal fun ArtworkDownloadPagePickerContent(
             ) {
                 IconButton(
                     onClick = if (allSelected) onClearSelection else onSelectAll,
+                    shapes = IconButtonDefaults.shapes(),
                     enabled = pages.isNotEmpty(),
                 ) {
                     Icon(
@@ -249,6 +252,7 @@ internal fun ArtworkDownloadPagePickerContent(
                 val downloadAll: @Composable (Modifier) -> Unit = { buttonModifier ->
                     FilledTonalButton(
                         onClick = { onDownload(allIndices) },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = buttonModifier,
                         enabled = allIndices.isNotEmpty(),
                     ) {
@@ -258,6 +262,7 @@ internal fun ArtworkDownloadPagePickerContent(
                 val downloadSelected: @Composable (Modifier) -> Unit = { buttonModifier ->
                     Button(
                         onClick = { onDownload(selectedIndices) },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = buttonModifier,
                         enabled = selectedIndices.isNotEmpty(),
                     ) {

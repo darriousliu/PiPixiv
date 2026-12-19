@@ -28,9 +28,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -67,6 +70,7 @@ import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.FollowState
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -262,9 +266,32 @@ fun FollowingScreenBody(
     lazyListState: LazyListState = rememberLazyListState(),
     lazyGridState: LazyGridState = rememberLazyGridState(),
     showIllusts: Boolean = true,
+    selectedUserId: Long? = null,
 ) {
     val pullRefreshState = rememberPullToRefreshState()
-    val isWidthAtLeastMedium = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
+    val paneInfo = currentPaneLayoutInfo()
+    val isWidthAtLeastMedium = paneInfo.sizeClass.isWidthAtLeastMedium
+    // 跨 600dp 断点切换单列列表与多列网格时（例如点击画师进入分栏或拖拽分隔条），同步首可见项避免滚动位跳回顶部。
+    var previousIsWide by remember { mutableStateOf(isWidthAtLeastMedium) }
+    LaunchedEffect(isWidthAtLeastMedium) {
+        if (previousIsWide != isWidthAtLeastMedium) {
+            if (isWidthAtLeastMedium) {
+                lazyGridState.scrollToItem(
+                    index = lazyListState.firstVisibleItemIndex,
+                    scrollOffset = lazyListState.firstVisibleItemScrollOffset,
+                )
+            } else {
+                lazyListState.scrollToItem(
+                    index = lazyGridState.firstVisibleItemIndex,
+                    scrollOffset = lazyGridState.firstVisibleItemScrollOffset,
+                )
+            }
+            previousIsWide = isWidthAtLeastMedium
+        }
+    }
+    // 双栏模式下，右侧详情分支根路由为某位画师主页时，高亮左栏对应画师卡片。
+    val activeUserId = selectedUserId
+        ?: (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
 
     val isRefreshing = followingUsers.loadState.refresh is LoadState.Loading
     ContentPullToRefreshBox(
@@ -276,7 +303,7 @@ fun FollowingScreenBody(
         state = pullRefreshState,
     ) {
         if (isWidthAtLeastMedium) {
-            val layoutParams = IllustGridDefaults.userFollowingParameters()
+            val layoutParams = IllustGridDefaults.userFollowingParameters(paneInfo)
             LazyVerticalGrid(
                 columns = layoutParams.gridCells,
                 state = lazyGridState,
@@ -306,7 +333,8 @@ fun FollowingScreenBody(
                             navToUserProfile(userPreview.user.id)
                         },
                         sharedElementGroup = "$sharedElementGroup:$index:${userPreview.user.id}",
-                        showIllusts = showIllusts
+                        selected = activeUserId == userPreview.user.id,
+                        showIllusts = showIllusts,
                     )
                 }
                 if (
@@ -355,7 +383,8 @@ fun FollowingScreenBody(
                             navToUserProfile(userPreview.user.id)
                         },
                         sharedElementGroup = "$sharedElementGroup:$index:${userPreview.user.id}",
-                        showIllusts = showIllusts
+                        selected = activeUserId == userPreview.user.id,
+                        showIllusts = showIllusts,
                     )
                 }
                 if (
@@ -381,9 +410,11 @@ fun FollowingScreenBody(
             loadStates = followingUsers.loadState,
             itemCount = followingUsers.itemCount,
             onRetry = followingUsers::retry,
-            modifier = Modifier.fillMaxSize().padding(
-                bottom = if (followingUsers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (followingUsers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+                ),
             emptyMessage = stringResource(RStrings.community_empty_users),
         )
     }
@@ -402,6 +433,7 @@ fun FollowingUserCard(
     navToUserProfile: () -> Unit,
     sharedElementGroup: String,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     showIllusts: Boolean = true,
     isUpdatingFollow: Boolean = FollowState.isUpdating(userId),
 ) {
@@ -419,6 +451,7 @@ fun FollowingUserCard(
             }
         },
         modifier = modifier,
+        selected = selected,
         isUpdatingFollow = isUpdatingFollow,
         thumbnailCount = preview.size,
     ) { index, thumbnailModifier ->

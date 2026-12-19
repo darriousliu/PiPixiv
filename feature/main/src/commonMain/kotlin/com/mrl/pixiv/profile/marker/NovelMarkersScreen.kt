@@ -23,6 +23,8 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
+import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
+import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
@@ -52,6 +54,7 @@ fun NovelMarkersScreen(
     viewModel: NovelMarkersViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
 ) {
+    val bottomBaseline = effectiveBottomBaseline()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -70,10 +73,11 @@ fun NovelMarkersScreen(
                 },
             )
         },
+        contentWindowInsets = pageContentWindowInsets(),
     ) { paddingValues ->
         NovelMarkersPage(
             modifier = Modifier.pageViewportPadding(paddingValues),
-            bottomContentPadding = paddingValues.calculateBottomPadding() + 24.dp,
+            bottomContentPadding = bottomBaseline + 24.dp,
             viewModel = viewModel,
             navigationManager = navigationManager,
         )
@@ -179,7 +183,9 @@ internal fun NovelMarkersContent(
             loadStates = markers.loadState,
             itemCount = markers.itemCount,
             onRetry = markers::retry,
-            modifier = Modifier.padding(bottom = bottomContentPadding),
+            modifier = Modifier.padding(
+                bottom = if (markers.itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+            ),
             emptyMessage = stringResource(RStrings.novel_markers_empty),
         )
         VerticalScrollbar(

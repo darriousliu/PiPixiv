@@ -36,4 +36,8 @@
     <plurals name="manga_prefetch_count_value">
         <item quantity="other">%1$dページ</item>
     </plurals>
+    <string name="manga_detail_use_original_title">詳細ページで元画像を使って翻訳</string>
+    <string name="manga_detail_use_original_desc_on">オン時：詳細ページでは常に元画像で翻訳するため文字認識の精度が高まりますが、通信量が増える場合があります</string>
+    <string name="manga_detail_use_original_desc_off">オフ時：詳細ページでは%1$sで選択した画質の画像を使って翻訳します</string>
+    <string name="manga_detail_preview_quality_entry_desc">閲覧設定を開いて画質を変更</string>
 </resources>

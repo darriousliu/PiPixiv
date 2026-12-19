@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -105,8 +106,15 @@ internal fun MigrationSplashContent(
                     icon = Icons.Rounded.Storage,
                     action = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            FilledTonalButton(onClick = onRetry) { Text(stringResource(RStrings.retry)) }
-                            TextButton(onClick = onExport) { Text(stringResource(RStrings.migration_export_logs)) }
+                            FilledTonalButton(
+                                onClick = onRetry,
+                                shapes = ButtonDefaults.shapes(),
+                            ) { Text(stringResource(RStrings.retry)) }
+                            TextButton(
+                                onClick = onExport,
+                                shapes = ButtonDefaults.shapes(),
+                                contentPadding = ButtonDefaults.TextButtonContentPadding,
+                            ) { Text(stringResource(RStrings.migration_export_logs)) }
                         }
                     },
                 )

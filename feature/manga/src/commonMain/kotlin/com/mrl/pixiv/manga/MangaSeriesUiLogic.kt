@@ -12,6 +12,9 @@ internal fun isMangaSeriesHeaderTitleVisible(
         (titleBottomInItem == null || headerItemOffset + titleBottomInItem > viewportStartOffset)
 }
 
-/** 详情已加载且头部标题离开视口时显示顶栏标题。 */
-internal fun shouldShowMangaSeriesTopBarTitle(hasDetail: Boolean, headerTitleVisible: Boolean): Boolean =
-    hasDetail && !headerTitleVisible
+/** 详情已加载、处于纵向流且头部标题离开视口时显示顶栏标题；宽屏双区左侧标题常驻，顶栏不重复显示。 */
+internal fun shouldShowMangaSeriesTopBarTitle(
+    hasDetail: Boolean,
+    headerTitleVisible: Boolean,
+    isWideLayout: Boolean = false,
+): Boolean = !isWideLayout && hasDetail && !headerTitleVisible

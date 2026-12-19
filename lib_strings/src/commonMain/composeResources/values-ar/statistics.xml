@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">الإحصائيات</string>
+    <string name="statistics_range_7d">آخر 7 أيام</string>
+    <string name="statistics_range_month">هذا الشهر</string>
+    <string name="statistics_total_viewed_works">إجمالي الأعمال المشاهدة</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="zero">عمل</item>
+        <item quantity="one">عمل</item>
+        <item quantity="two">عملان</item>
+        <item quantity="few">أعمال</item>
+        <item quantity="many">عملًا</item>
+        <item quantity="other">عمل</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">أوغويرا</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="zero">%1$d يوم متتالي</item>
+        <item quantity="one">يوم واحد (%1$d) متتالي</item>
+        <item quantity="two">يومان (%1$d) متتاليان</item>
+        <item quantity="few">%1$d أيام متتالية</item>
+        <item quantity="many">%1$d يومًا متتاليًا</item>
+        <item quantity="other">%1$d يوم متتالي</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="zero">أطول سلسلة: %1$d يوم</item>
+        <item quantity="one">أطول سلسلة: %1$d يوم</item>
+        <item quantity="two">أطول سلسلة: يومان (%1$d)</item>
+        <item quantity="few">أطول سلسلة: %1$d أيام</item>
+        <item quantity="many">أطول سلسلة: %1$d يومًا</item>
+        <item quantity="other">أطول سلسلة: %1$d يوم</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="zero">نشط %1$d يوم</item>
+        <item quantity="one">نشط %1$d يوم</item>
+        <item quantity="two">نشط يومان (%1$d)</item>
+        <item quantity="few">نشط %1$d أيام</item>
+        <item quantity="many">نشط %1$d يومًا</item>
+        <item quantity="other">نشط %1$d يوم</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="zero">%1$s صفحة</item>
+        <item quantity="one">%1$s صفحة</item>
+        <item quantity="two">%1$s صفحتان</item>
+        <item quantity="few">%1$s صفحات</item>
+        <item quantity="many">%1$s صفحة</item>
+        <item quantity="other">%1$s صفحة</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="zero">%1$s مبدع</item>
+        <item quantity="one">%1$s مبدع</item>
+        <item quantity="two">%1$s مبدعان</item>
+        <item quantity="few">%1$s مبدعين</item>
+        <item quantity="many">%1$s مبدعًا</item>
+        <item quantity="other">%1$s مبدع</item>
+    </plurals>
+    <string name="statistics_section_trend">اتجاه التصفح</string>
+    <string name="statistics_daily_average">معدل %1$s/يوم</string>
+    <string name="statistics_monthly_average">معدل %1$s/شهر</string>
+    <string name="statistics_peak_works">الأعلى %1$s</string>
+    <string name="statistics_date_month_day">%2$d/%1$d</string>
+    <string name="statistics_date_year_month">%2$d/%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">ش%1$d</string>
+    <string name="statistics_axis_month_day">%2$s/%1$s</string>
+    <string name="statistics_axis_today">اليوم</string>
+    <string name="statistics_chart_semantics">مخطط التصفح، %1$s، %2$d أعمال</string>
+    <string name="statistics_section_top_creators">أكثر المبدعين مشاهدة</string>
+    <string name="statistics_section_top_tags">أكثر الوسوم مشاهدة</string>
+    <string name="statistics_tag_filter_illust_manga">رسوم ومانغا</string>
+    <plurals name="statistics_works_count">
+        <item quantity="zero">%1$s عمل</item>
+        <item quantity="one">%1$s عمل</item>
+        <item quantity="two">%1$s عملان</item>
+        <item quantity="few">%1$s أعمال</item>
+        <item quantity="many">%1$s عملًا</item>
+        <item quantity="other">%1$s عمل</item>
+    </plurals>
+    <string name="statistics_pill_illust">رسوم %1$s</string>
+    <string name="statistics_pill_manga">مانغا %1$s</string>
+    <string name="statistics_pill_ugoira">أوغويرا %1$s</string>
+    <string name="statistics_pill_novel">رواية %1$s</string>
+    <string name="statistics_empty_all_title">لا توجد إحصائيات بعد</string>
+    <string name="statistics_empty_all_desc">تصفح الرسوم أو المانغا أو الروايات لعرض إحصائياتك هنا</string>
+    <string name="statistics_empty_range_title">لا توجد سجلات تصفح في هذه الفترة</string>
+    <string name="statistics_empty_tags_filter">لا توجد وسوم متكررة في هذه الفئة</string>
+</resources>

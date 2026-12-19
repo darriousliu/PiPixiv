@@ -110,6 +110,7 @@ val Destination.paneSpec: PaneSpec
         Destination.Setting,
         Destination.BlockSettings,
         Destination.History,
+        Destination.Statistics,
         Destination.Reading,
         Destination.NovelReadLater,
         is Destination.Collection,
@@ -122,9 +123,10 @@ val Destination.paneSpec: PaneSpec
         is Destination.MangaSeries,
         Destination.MangaWatchlist,
         is Destination.UserMangaSeries,
-        is Destination.Notifications,
         is Destination.CommunityUsers,
         Destination.Download -> sourcePaneSpec
+
+        is Destination.Notifications -> if (notificationId == null) sourcePaneSpec else detailPaneSpec
 
         is Destination.Picture,
         is Destination.PictureDeeplink -> picturePaneSpec
