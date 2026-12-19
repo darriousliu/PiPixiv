@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.snapshots.SnapshotMutableState
 
 /** 默认持久化到宿主 SavedState 的最大导航条目数量。 */
 internal const val DEFAULT_MAX_PERSISTED_SAVEABLE_ENTRIES = 8
@@ -131,13 +132,14 @@ internal fun trimSaveableHolderStates(
 /**
  * 保守估算状态对象写入 Android `Parcel` / `Bundle` 后的字节占用。
  *
- * 宁可略微高估也不低估，尤其对 `String`（UTF-16 编码）与 `Enum` / 未知 `Serializable`
- * 对象的 `ObjectOutputStream` 头部开销留足安全裕量。
+ * 宁可略微高估也不低估，尤其对 `String`（UTF-16 编码）、`SnapshotMutableState` 包装载荷以及
+ * `Enum` / 未知 `Serializable` 对象的序列化头部开销留足安全裕量。
  */
 internal fun estimateParcelBytes(value: Any?, depth: Int = 0): Int {
     if (value == null) return 4
     if (depth >= MAX_ESTIMATE_DEPTH) return 256
     return when (value) {
+        is SnapshotMutableState<*> -> 128 + estimateParcelBytes(value.value, depth + 1)
         is Boolean, is Byte, is Short, is Int, is Float, is Char -> 8
         is Long, is Double -> 12
         is String -> 12 + value.length * 2
