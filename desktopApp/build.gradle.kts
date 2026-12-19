@@ -1,5 +1,7 @@
 import com.mrl.pixiv.buildsrc.configureDesktopProguardBytecodeVerification
 import com.mrl.pixiv.buildsrc.configureDesktopSentryMapping
+import com.mrl.pixiv.buildsrc.configureDesktopServiceLoaderVerification
+import com.mrl.pixiv.buildsrc.generateServiceLoaderProguardRules
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
 import dev.nucleusframework.desktop.application.tasks.AbstractElectronBuilderPackageTask
 import dev.nucleusframework.desktop.application.tasks.AbstractGenerateAotCacheTask
@@ -431,6 +433,15 @@ if (findProperty("debug") != "true") {
             proguardTask = proguardReleaseJars,
             outputJar = proguardOutputJar,
         )
+        configureDesktopServiceLoaderVerification(
+            proguardTask = proguardReleaseJars,
+            outputJar = proguardOutputJar,
+            requiredServices = if (desktopOsName.startsWith("Linux")) {
+                setOf("org.freedesktop.dbus.spi.transport.ITransportProvider")
+            } else {
+                emptySet()
+            },
+        )
         configureDesktopSentryMapping(
             proguardTask = proguardReleaseJars,
             mappingFile = layout.buildDirectory.file("compose/binaries/main-release/proguard/mapping.txt"),
@@ -453,22 +464,21 @@ if (findProperty("debug") != "true") {
         }
 
         doFirst {
+            val runtimeJars = sourceSets["main"].runtimeClasspath
+                .filter { it.extension == "jar" }
             proguardFile.bufferedWriter().use { proguardFileWriter ->
-                sourceSets["main"].runtimeClasspath
-                    .filter { it.extension == "jar" }
-                    .forEach { jar ->
-                        val zip = zipTree(jar)
-                        zip.matching { include("META-INF/**/proguard/*.pro") }.forEach {
-                            proguardFileWriter.appendLine("########   ${jar.name} ${it.name}")
-                            proguardFileWriter.appendLine(it.readText())
-                        }
-                        zip.matching { include("META-INF/services/*") }.forEach {
-                            it.readLines().forEach { cls ->
-                                val rule = "-keep class $cls"
-                                proguardFileWriter.appendLine(rule)
-                            }
-                        }
+                runtimeJars.forEach { jar ->
+                    val zip = zipTree(jar)
+                    zip.matching { include("META-INF/**/proguard/*.pro") }.forEach {
+                        proguardFileWriter.appendLine("########   ${jar.name} ${it.name}")
+                        proguardFileWriter.appendLine(it.readText())
                     }
+                }
+                val serviceRules = generateServiceLoaderProguardRules(runtimeJars)
+                if (serviceRules.isNotEmpty()) {
+                    proguardFileWriter.appendLine("########   META-INF/services")
+                    proguardFileWriter.appendLine(serviceRules)
+                }
             }
         }
     }
