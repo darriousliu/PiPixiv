@@ -36,7 +36,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,8 +106,8 @@ fun NovelItem(
 ) {
     val isBlocked = if (LocalInspectionMode.current) false else BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
     val isBookmarked = novel.isBookmark
-    var showMetadata by rememberSaveable(novel.id, isBlocked) { mutableStateOf(false) }
-    var showBookmarkSheet by rememberSaveable(novel.id) { mutableStateOf(false) }
+    var showMetadata by remember(novel.id, isBlocked) { mutableStateOf(false) }
+    var showBookmarkSheet by remember(novel.id) { mutableStateOf(false) }
     val seriesId = validNovelSeriesId(novel.series.id)
     val publicationDate = remember(showDetails, novel.createDate) {
         if (showDetails && novel.createDate.isNotBlank()) {

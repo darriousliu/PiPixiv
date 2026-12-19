@@ -5,27 +5,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
-import kotlinx.serialization.json.Json
 import org.koin.compose.koinInject
 
-/** Provided by each NavEntry so events retain the identity of the page that produced them. */
+/** 由各个 NavEntry 提供，使页面事件始终保留发起该操作的导航条目身份。 */
 val LocalNavigationManager = staticCompositionLocalOf<NavigationManager?> { null }
 
 @Composable
 fun currentNavigationManager(): NavigationManager =
     LocalNavigationManager.current ?: koinInject()
 
-/** Registers live navigation state with the host without replacing the shared Koin instance. */
+/** 将实时导航状态注册到宿主 SavedState，同时保持共享的 Koin 单例不被替换。 */
 @Composable
 fun rememberNavigationState(navigationManager: NavigationManager): NavigationManager {
     val saver = remember(navigationManager) {
         Saver<NavigationManager, String>(
-            save = {
-                Json.encodeToString(NavigationStateSnapshot.serializer(), it.saveState())
-            },
+            save = { encodeNavigationStateForPersistence(it.saveState()) },
             restore = { saved ->
                 runCatching {
-                    val snapshot = Json.decodeFromString(NavigationStateSnapshot.serializer(), saved)
+                    val snapshot = decodeNavigationStateSnapshot(saved) ?: return@runCatching null
                     navigationManager.restoreState(snapshot)
                     navigationManager
                 }.getOrNull()

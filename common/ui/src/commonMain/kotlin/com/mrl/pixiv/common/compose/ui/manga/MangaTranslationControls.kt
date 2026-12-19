@@ -54,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -158,6 +159,18 @@ enum class MangaViewMode {
     LIST,
     ORIGINAL,
 }
+
+/** 以枚举名称字符串保存视图模式，避免 Android 回退到体积较大的 Java Serializable 序列化。 */
+val MangaViewModeSaver: Saver<MangaViewMode, String> = Saver(
+    save = { it.name },
+    restore = { name -> MangaViewMode.entries.firstOrNull { it.name == name } },
+)
+
+/** 以枚举名称字符串保存漫画阅读方向，避免 Android 回退到体积较大的 Java Serializable 序列化。 */
+val MangaReadingDirectionSaver: Saver<MangaReadingDirection, String> = Saver(
+    save = { it.name },
+    restore = { name -> MangaReadingDirection.entries.firstOrNull { it.name == name } },
+)
 
 /** 底部弹层内分段行的统一配色：相对 surfaceContainerLow 升两档至 sheetMenu，禁用态保留轮廓仅弱化前景。 */
 @Composable

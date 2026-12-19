@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,8 +136,8 @@ internal fun CommentItemContent(
     menuContainerColor: Color = MenuDefaults.groupStandardContainerColor,
     highlighted: Boolean = false,
 ) {
-    var showMenu by rememberSaveable { mutableStateOf(false) }
-    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var showMenu by remember(comment.id) { mutableStateOf(false) }
+    var showDeleteConfirm by remember(comment.id) { mutableStateOf(false) }
     val dateColor = if (highlighted) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {

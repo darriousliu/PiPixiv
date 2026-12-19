@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import com.mrl.pixiv.common.compose.ui.manga.MangaBatchConfirmDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaOverlayRenderCache
+import com.mrl.pixiv.common.compose.ui.manga.MangaReadingDirectionSaver
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
+import com.mrl.pixiv.common.compose.ui.manga.MangaViewModeSaver
 import com.mrl.pixiv.common.compose.ui.manga.rememberMangaOverlayRenderCache
 import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.Illust
@@ -335,8 +337,14 @@ internal fun rememberPictureMangaController(
     val batchTasksState = mangaCoordinator?.batchTasks?.collectAsState()
     val overlayRenderCache = rememberMangaOverlayRenderCache(illust.id)
     val loadedPageAspectRatios = remember(illust.id) { HashMap<Int, Float>() }
-    val mangaViewModeState = rememberSaveable(illust.id) { mutableStateOf(MangaViewMode.OVERLAY) }
-    val mangaReadingDirectionState = rememberSaveable(illust.id, illust.illustBookStyle) {
+    val mangaViewModeState = rememberSaveable(illust.id, stateSaver = MangaViewModeSaver) {
+        mutableStateOf(MangaViewMode.OVERLAY)
+    }
+    val mangaReadingDirectionState = rememberSaveable(
+        illust.id,
+        illust.illustBookStyle,
+        stateSaver = MangaReadingDirectionSaver,
+    ) {
         mutableStateOf(resolveInitialMangaReadingDirection(illust.illustBookStyle))
     }
     val mangaListPageIndexState = rememberSaveable(illust.id) { mutableStateOf<Int?>(null) }

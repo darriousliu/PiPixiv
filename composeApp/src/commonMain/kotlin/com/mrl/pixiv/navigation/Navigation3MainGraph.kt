@@ -149,7 +149,12 @@ fun Navigation3MainGraph(
     val destinationEntryProvider = remember(navigationManager, recoverySnackbarState) {
         buildDestinationEntryProvider(navigationManager, recoverySnackbarState)
     }
-    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavigationRecord>()
+    val saveableStateHolder = rememberBoundedSaveableStateHolder(
+        activeKeysProvider = { navigationManager.backStack.map(NavigationRecord::entryId) },
+    )
+    val saveableDecorator = rememberSaveableStateHolderNavEntryDecorator<NavigationRecord>(
+        saveableStateHolder = saveableStateHolder,
+    )
     val viewModelDecorator = rememberViewModelStoreNavEntryDecorator<NavigationRecord>()
     val pictureCacheDecorator = rememberPictureCacheDecorator(navigationManager)
     val entryDecorators = remember(saveableDecorator, viewModelDecorator, pictureCacheDecorator) {

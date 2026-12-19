@@ -26,7 +26,12 @@ class AdaptiveBackStackEngine<D : Any, R : AdaptiveNavEntryRecord<D>>(
     @PublishedApi internal val specOf: (D) -> PaneSpec,
     @PublishedApi internal val createRecord: (entryId: String, destination: D, ownerEntryId: String?) -> R,
     @PublishedApi internal val generateId: () -> String = { Uuid.random().toHexString() },
+    private val maxHistorySize: Int = Int.MAX_VALUE,
 ) {
+    init {
+        require(maxHistorySize >= 3) { "导航栈最大深度至少需要 3 条记录（根页面与当前主从上下文）" }
+    }
+
     /**
      * 查找给定作用域条目（[scopedEntryId]）在当前活跃栈顶上下文中的记录下标。
      * 若条目已不在当前栈顶主从上下文（例如已被替换或被上层全宽页面覆盖），返回 `-1` 以忽略过期回调。
@@ -97,7 +102,7 @@ class AdaptiveBackStackEngine<D : Any, R : AdaptiveNavEntryRecord<D>>(
             next.add(records[i])
         }
         next.add(createRecord(entryId, destination, ownerEntryId))
-        return next
+        return trimHistory(next)
     }
 
     /**
@@ -126,7 +131,49 @@ class AdaptiveBackStackEngine<D : Any, R : AdaptiveNavEntryRecord<D>>(
         val next = ArrayList<R>(records.size + 1)
         next.addAll(records)
         next.add(createRecord(generateId(), source.destination, null))
-        return next
+        return trimHistory(next)
+    }
+
+    /**
+     * 在保持主从归属合法性的前提下将历史记录裁剪至不超过 [maxSize] 条。
+     *
+     * 始终保留根页面（索引 0）、当前栈顶页面以及栈顶所属的来源栏页面，
+     * 优先淘汰最早被压在底部的非根历史记录，并在淘汰来源栏时一并移除其附属详情分支。
+     */
+    fun trimHistory(records: List<R>, maxSize: Int = maxHistorySize): List<R> {
+        if (records.size <= maxSize || maxSize < 2 || records.size <= 2) return records
+        val mutable = ArrayList(records)
+        val topId = mutable.last().entryId
+        val topOwnerId = mutable.last().ownerEntryId
+        while (mutable.size > maxSize) {
+            val candidate = mutable[1]
+            if (candidate.entryId == topId) break
+            when {
+                // 索引 1 为当前活跃栈顶的所属来源栏，保留该来源栏并淘汰其最早的中间详情条目。
+                candidate.entryId == topOwnerId -> {
+                    if (mutable.size <= 3) break
+                    mutable.removeAt(2)
+                }
+
+                // 归属于根页面的最早详情条目可直接移除，剩余同属详情仍合法挂载于根页面。
+                candidate.ownerEntryId != null -> {
+                    mutable.removeAt(1)
+                }
+
+                // 独立的旧来源栏/全宽页面：将其自身及紧随其后的整条附属详情分支一并移除。
+                else -> {
+                    var endExclusive = 2
+                    while (
+                        endExclusive < mutable.lastIndex &&
+                        mutable[endExclusive].ownerEntryId == candidate.entryId
+                    ) {
+                        endExclusive++
+                    }
+                    mutable.subList(1, endExclusive).clear()
+                }
+            }
+        }
+        return mutable
     }
 
     /** 关闭指定来源栏位于当前栈顶的详情分支；若上方已存在其他全宽访问则保持原栈不变。 */
