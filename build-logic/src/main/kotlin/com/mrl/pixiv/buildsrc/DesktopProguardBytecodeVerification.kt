@@ -63,7 +63,7 @@ fun Project.configureDesktopProguardBytecodeVerification(
     }
 }
 
-private fun Project.resolveVerificationJavaLauncher(): Provider<JavaLauncher>? {
+internal fun Project.resolveVerificationJavaLauncher(): Provider<JavaLauncher>? {
     val toolchainService = extensions.findByType(JavaToolchainService::class.java) ?: return null
     val javaToolchain = extensions.findByType(JavaPluginExtension::class.java)?.toolchain
     return toolchainService.launcherFor {

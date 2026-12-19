@@ -6,6 +6,7 @@ import org.gradle.api.Task
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.jvm.toolchain.JavaLauncher
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
@@ -84,26 +85,34 @@ fun Project.configureDesktopServiceLoaderVerification(
     proguardTask: TaskProvider<out Task>,
     outputJar: Provider<RegularFile>,
     requiredServices: Set<String> = emptySet(),
+    javaLauncher: Provider<JavaLauncher>? = resolveVerificationJavaLauncher(),
 ) {
     val sortedRequired = requiredServices.toSortedSet().toList()
+    val targetJavaVersion: Any = javaLauncher?.map { it.metadata.languageVersion.asInt() }
+        ?: Runtime.version().feature()
     proguardTask.configure {
         inputs.property("desktopServiceLoaderVerificationVersion", SERVICE_LOADER_VERIFICATION_VERSION)
         inputs.property("desktopServiceLoaderRequiredServices", sortedRequired)
-        doLast(VerifyDesktopServiceLoaderJar(outputJar, ArrayList(sortedRequired)))
+        inputs.property("desktopServiceLoaderVerificationJavaVersion", targetJavaVersion)
+        doLast(VerifyDesktopServiceLoaderJar(outputJar, ArrayList(sortedRequired), javaLauncher))
     }
 }
 
 private class VerifyDesktopServiceLoaderJar(
     private val outputJar: Provider<RegularFile>,
     private val requiredServices: ArrayList<String>,
+    private val javaLauncher: Provider<JavaLauncher>?,
 ) : Action<Task>, Serializable {
     override fun execute(task: Task) {
+        val expectedJavaVersion = javaLauncher?.get()?.metadata?.languageVersion?.asInt()
+            ?: Runtime.version().feature()
         val result = verifyDesktopServiceLoaderJar(
             outputJar = outputJar.get().asFile,
             requiredServices = requiredServices.toSet(),
+            targetJavaFeatureVersion = expectedJavaVersion,
         )
         task.logger.lifecycle(
-            "Desktop ProGuard ServiceLoader verification passed: " +
+            "Desktop ProGuard ServiceLoader verification (JDK $expectedJavaVersion) passed: " +
                 "${result.checkedServices} service(s), ${result.checkedProviders} provider(s) verified",
         )
     }
