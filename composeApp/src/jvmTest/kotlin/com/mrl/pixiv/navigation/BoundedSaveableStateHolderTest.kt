@@ -142,24 +142,105 @@ class BoundedSaveableStateHolderTest {
             recomposerJob.join()
         }
     }
+
+    @Test
+    fun boundedHolderEnforcesByteBudgetForMutableStatePayloads() = runBlocking(Dispatchers.Unconfined) {
+        val largePayload = "a".repeat(3_000)
+        assertTrue(estimateParcelBytes(mutableStateOf(largePayload)) > 6_000)
+
+        val clock = ImmediateFrameClock()
+        val parentRegistry = SaveableStateRegistry(restoredValues = null, canBeSaved = { true })
+        var activeStack by mutableStateOf(listOf("root"))
+        val observedValues = mutableMapOf<String, String>()
+        val payloadByKey = mapOf(
+            "root" to "root-small",
+            "oversized-history" to largePayload,
+            "top-small" to "top-small",
+            "oversized-top" to largePayload,
+        )
+
+        val recomposer = Recomposer(coroutineContext + clock)
+        val recomposerJob = launch(context = clock, start = CoroutineStart.UNDISPATCHED) {
+            recomposer.runRecomposeAndApplyChanges()
+        }
+        val composition = Composition(NoOpApplier(), recomposer)
+        try {
+            composition.setContent(
+                boundedNavigationHostContent(
+                    parentRegistry = parentRegistry,
+                    activeStackProvider = { activeStack },
+                    currentKeyProvider = { activeStack.last() },
+                    valueProvider = { key -> payloadByKey.getValue(key) },
+                    observedValues = observedValues,
+                    maxPersistedEntries = 8,
+                    maxPersistedBytes = 2 * 1024,
+                )
+            )
+            yield()
+
+            activeStack = listOf("root", "oversized-history")
+            Snapshot.sendApplyNotifications()
+            yield()
+
+            activeStack = listOf("root", "oversized-history", "top-small")
+            Snapshot.sendApplyNotifications()
+            yield()
+
+            // 历史页中通过 rememberSaveable { mutableStateOf(...) } 保存的超预算载荷应被字节预算过滤，
+            // 同时不影响小型栈顶与根页面的持久化。
+            val persistedWithOversizedHistory = parentRegistry.performSave()
+            @Suppress("UNCHECKED_CAST")
+            val historyTrimmedMap = persistedWithOversizedHistory.values
+                .flatten()
+                .filterIsInstance<Map<Any, Map<String, List<Any?>>>>()
+                .single()
+            assertEquals(setOf<Any>("top-small", "root"), historyTrimmedMap.keys)
+
+            // 即使栈顶自身保存了超预算的 MutableState，也不能绕过字节上限，而应跳过该条并保留可装入的条目。
+            activeStack = listOf("root", "oversized-history", "top-small", "oversized-top")
+            Snapshot.sendApplyNotifications()
+            yield()
+
+            val persistedWithOversizedTop = parentRegistry.performSave()
+            @Suppress("UNCHECKED_CAST")
+            val topTrimmedMap = persistedWithOversizedTop.values
+                .flatten()
+                .filterIsInstance<Map<Any, Map<String, List<Any?>>>>()
+                .single()
+            assertEquals(setOf<Any>("root", "top-small"), topTrimmedMap.keys)
+
+            // 进程存活期间内存中仍保留超预算页面的实时状态。
+            activeStack = listOf("root", "oversized-history")
+            Snapshot.sendApplyNotifications()
+            yield()
+            assertEquals(largePayload, observedValues["oversized-history"])
+        } finally {
+            composition.dispose()
+            recomposer.cancel()
+            recomposerJob.join()
+        }
+    }
 }
 
 private fun boundedNavigationHostContent(
     parentRegistry: SaveableStateRegistry,
     activeStackProvider: () -> List<String>,
     currentKeyProvider: () -> String,
-    valuePrefix: String,
+    valuePrefix: String = "state",
+    valueProvider: (String) -> String = { key -> "$valuePrefix-$key" },
     observedValues: MutableMap<String, String>,
+    maxPersistedEntries: Int = 3,
+    maxPersistedBytes: Int = 64 * 1024,
 ): @Composable () -> Unit = {
     CompositionLocalProvider(LocalSaveableStateRegistry provides parentRegistry) {
         val holder = rememberBoundedSaveableStateHolder(
             activeKeysProvider = activeStackProvider,
-            maxPersistedEntries = 3,
-            maxPersistedBytes = 64 * 1024,
+            maxPersistedEntries = maxPersistedEntries,
+            maxPersistedBytes = maxPersistedBytes,
         )
         val currentKey = currentKeyProvider()
         holder.SaveableStateProvider(currentKey) {
-            val savedText by rememberSaveable { mutableStateOf("$valuePrefix-$currentKey") }
+            val savedText by rememberSaveable { mutableStateOf(valueProvider(currentKey)) }
             observedValues[currentKey] = savedText
         }
     }
