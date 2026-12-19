@@ -19,7 +19,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +55,7 @@ internal fun MangaChapter(
     val bookmarked = illust.isBookmark
     val blocked = BlockingRepositoryV2.collectIllustBlockAsState(illust.id) ||
             BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
-    var showBookmarkSheet by rememberSaveable { mutableStateOf(false) }
+    var showBookmarkSheet by remember(illust.id) { mutableStateOf(false) }
     val onBookmark: (Restrict, List<String>?, Boolean) -> Unit = { restrict, tags, edit ->
         if (edit || !bookmarked) BookmarkState.bookmarkIllust(illust.id, restrict, tags)
         else BookmarkState.deleteBookmarkIllust(illust.id)

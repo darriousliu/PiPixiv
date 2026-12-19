@@ -14,8 +14,8 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +51,7 @@ fun TagItem(
     longClickActions: Boolean = true,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    var showCollectionDialog by rememberSaveable { mutableStateOf(false) }
+    var showCollectionDialog by remember(tag.name) { mutableStateOf(false) }
     val shape = MaterialTheme.shapes.small
     Box(
         modifier = modifier

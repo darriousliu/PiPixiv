@@ -24,14 +24,67 @@ data class NavigationStateSnapshot(
     val currentMainPage: MainPage,
 )
 
+/** 导航快照持久化编码上限（按 UTF-16 字符数计，约 64 KB Parcel 空间）。 */
+internal const val MAX_PERSISTED_NAVIGATION_CHARS = 32 * 1024
+
+/**
+ * 将导航状态快照编码为用于 `SavedState` 持久化的 JSON 字符串，并在超限时渐进收缩：
+ * 1. 常规体积直接无损编码；
+ * 2. 超限时先移除仅用于实时共享元素转场的 `Destination.Picture.cover` 缩略图信息；
+ * 3. 若仍超限，按主从拓扑安全规则从最早非根记录开始裁剪；
+ * 4. 极端场景（如单条预览携带大量图片 URL）则从栈顶回退至可安全落盘的最长合法前缀（至少保留根页面）。
+ */
+internal fun encodeNavigationStateForPersistence(
+    snapshot: NavigationStateSnapshot,
+    maxEncodedChars: Int = MAX_PERSISTED_NAVIGATION_CHARS,
+): String {
+    val direct = Json.encodeToString(NavigationStateSnapshot.serializer(), snapshot)
+    if (direct.length <= maxEncodedChars || snapshot.records.isEmpty()) return direct
+
+    var records = snapshot.records.map { record ->
+        val picture = record.destination as? Destination.Picture
+        if (picture?.cover != null) {
+            record.copy(destination = picture.copy(cover = null))
+        } else {
+            record
+        }
+    }
+    var encoded = Json.encodeToString(
+        NavigationStateSnapshot.serializer(),
+        snapshot.copy(records = records),
+    )
+    if (encoded.length <= maxEncodedChars) return encoded
+
+    while (encoded.length > maxEncodedChars && records.size > 2) {
+        val trimmed = navigationStackEngine.trimHistory(records, records.size - 1)
+        if (trimmed.size == records.size) break
+        records = trimmed
+        encoded = Json.encodeToString(
+            NavigationStateSnapshot.serializer(),
+            snapshot.copy(records = records),
+        )
+    }
+    if (encoded.length <= maxEncodedChars) return encoded
+
+    while (encoded.length > maxEncodedChars && records.size > 1) {
+        records = records.dropLast(1)
+        encoded = Json.encodeToString(
+            NavigationStateSnapshot.serializer(),
+            snapshot.copy(records = records),
+        )
+    }
+    return encoded
+}
+
+internal fun decodeNavigationStateSnapshot(saved: String): NavigationStateSnapshot? =
+    runCatching {
+        Json.decodeFromString(NavigationStateSnapshot.serializer(), saved)
+    }.getOrNull()
+
 /** 仅持久化路由参数与主从关系；作品页的内存图片列表缓存不在此处序列化。 */
 val NavigationStateSnapshotSaver = Saver<NavigationStateSnapshot, String>(
-    save = { Json.encodeToString(NavigationStateSnapshot.serializer(), it) },
-    restore = {
-        runCatching {
-            Json.decodeFromString(NavigationStateSnapshot.serializer(), it)
-        }.getOrNull()
-    },
+    save = { encodeNavigationStateForPersistence(it) },
+    restore = ::decodeNavigationStateSnapshot,
 )
 
 /** 兼容业务层旧名称的类型别名，实际实现由解耦后的通用 [PaneSpec] 提供。 */
