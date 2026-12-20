@@ -7,30 +7,49 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A9F01D010000000000000001 /* MMKV in Frameworks */ = {isa = PBXBuildFile; productRef = C9F01D010000000000000001 /* MMKV */; };
-		A9F01D010000000000000002 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = C9F01D010000000000000002 /* ZIPFoundation */; };
-		A9F01D010000000000000003 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = C9F01D010000000000000003 /* Sentry */; };
+		A9F01D010000000000000001 = {
+			isa = PBXBuildFile;
+			productRef = C9F01D010000000000000001;
+		};
+		A9F01D010000000000000002 = {
+			isa = PBXBuildFile;
+			productRef = C9F01D010000000000000002;
+		};
+		A9F01D010000000000000003 = {
+			isa = PBXBuildFile;
+			productRef = C9F01D010000000000000003;
+		};
+		D95F680C7D936B87C12AD487 = {
+			isa = PBXBuildFile;
+			productRef = 9201932226F17739F880F790;
+		};
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		1AC48DF89C56FF002CE5A60C /* PiPixiv.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PiPixiv.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1AC48DF89C56FF002CE5A60C = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = PiPixiv.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		1B890274F54DA38651D5F002 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		1B890274F54DA38651D5F002 = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 534376758C41CE97B3B3FE54 /* PiPixiv */;
+			target = 534376758C41CE97B3B3FE54;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		3F4C35825AB99DE17A5B0D16 /* iosApp */ = {
+		3F4C35825AB99DE17A5B0D16 = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				1B890274F54DA38651D5F002 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+				1B890274F54DA38651D5F002,
 			);
 			explicitFileTypes = {
 			};
@@ -39,7 +58,7 @@
 			path = iosApp;
 			sourceTree = "<group>";
 		};
-		ED62C2B061C4347F8C06C2D7 /* Configuration */ = {
+		ED62C2B061C4347F8C06C2D7 = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
 			};
@@ -51,13 +70,14 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A77EDA681E5C6E56DBEFFB68 /* Frameworks */ = {
+		A77EDA681E5C6E56DBEFFB68 = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A9F01D010000000000000001 /* MMKV in Frameworks */,
-				A9F01D010000000000000002 /* ZIPFoundation in Frameworks */,
-				A9F01D010000000000000003 /* Sentry in Frameworks */,
+				A9F01D010000000000000001,
+				A9F01D010000000000000002,
+				A9F01D010000000000000003,
+				D95F680C7D936B87C12AD487,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -67,16 +87,16 @@
 		13FB1504F13FA0729B060EA4 = {
 			isa = PBXGroup;
 			children = (
-				ED62C2B061C4347F8C06C2D7 /* Configuration */,
-				3F4C35825AB99DE17A5B0D16 /* iosApp */,
-				82B5335CC846DD695CF9A3C7 /* Products */,
+				ED62C2B061C4347F8C06C2D7,
+				3F4C35825AB99DE17A5B0D16,
+				82B5335CC846DD695CF9A3C7,
 			);
 			sourceTree = "<group>";
 		};
-		82B5335CC846DD695CF9A3C7 /* Products */ = {
+		82B5335CC846DD695CF9A3C7 = {
 			isa = PBXGroup;
 			children = (
-				1AC48DF89C56FF002CE5A60C /* PiPixiv.app */,
+				1AC48DF89C56FF002CE5A60C,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,37 +104,38 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		534376758C41CE97B3B3FE54 /* PiPixiv */ = {
+		534376758C41CE97B3B3FE54 = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = B318C7DF8D91F57AAC6D575B /* Build configuration list for PBXNativeTarget "PiPixiv" */;
+			buildConfigurationList = B318C7DF8D91F57AAC6D575B;
 			buildPhases = (
-				00263CD53D7D91F22EB07F6C /* Embed Swift Export */,
-				ACB848C9BFCA9510147D6DBD /* Sources */,
-				A77EDA681E5C6E56DBEFFB68 /* Frameworks */,
-				24F94AA9C94BB9A21AE42529 /* Resources */,
-				C0962F912F161D1800594D9A /* Upload DSYM */,
+				00263CD53D7D91F22EB07F6C,
+				ACB848C9BFCA9510147D6DBD,
+				A77EDA681E5C6E56DBEFFB68,
+				24F94AA9C94BB9A21AE42529,
+				C0962F912F161D1800594D9A,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				3F4C35825AB99DE17A5B0D16 /* iosApp */,
+				3F4C35825AB99DE17A5B0D16,
 			);
 			name = PiPixiv;
 			packageProductDependencies = (
-				C9F01D010000000000000001 /* MMKV */,
-				C9F01D010000000000000002 /* ZIPFoundation */,
-				C9F01D010000000000000003 /* Sentry */,
+				C9F01D010000000000000001,
+				C9F01D010000000000000002,
+				C9F01D010000000000000003,
+				9201932226F17739F880F790,
 			);
 			productName = PiPixiv;
-			productReference = 1AC48DF89C56FF002CE5A60C /* PiPixiv.app */;
+			productReference = 1AC48DF89C56FF002CE5A60C;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		4A5E5E1D683F7C51CAF044AC /* Project object */ = {
+		4A5E5E1D683F7C51CAF044AC = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
@@ -126,7 +147,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 043B81CDAC2B66B475FB041E /* Build configuration list for PBXProject "PiPixiv" */;
+			buildConfigurationList = 043B81CDAC2B66B475FB041E;
 			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -148,22 +169,23 @@
 			mainGroup = 13FB1504F13FA0729B060EA4;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B9F01D010000000000000001 /* XCRemoteSwiftPackageReference "MMKV" */,
-				B9F01D010000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
-				B9F01D010000000000000003 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+				B9F01D010000000000000001,
+				B9F01D010000000000000002,
+				B9F01D010000000000000003,
+				CECE7A9B3D74CEB1A178EA5D,
 			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 82B5335CC846DD695CF9A3C7 /* Products */;
+			productRefGroup = 82B5335CC846DD695CF9A3C7;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				534376758C41CE97B3B3FE54 /* PiPixiv */,
+				534376758C41CE97B3B3FE54,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		24F94AA9C94BB9A21AE42529 /* Resources */ = {
+		24F94AA9C94BB9A21AE42529 = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -173,7 +195,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		00263CD53D7D91F22EB07F6C /* Embed Swift Export */ = {
+		00263CD53D7D91F22EB07F6C = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -192,7 +214,7 @@
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\nexport JAVA_TOOL_OPTIONS=\"${JAVA_TOOL_OPTIONS:-} -Dide.propagate.context=false\"\nkotlin_debug=false\nif [ \"$CONFIGURATION\" = \"Debug\" ]; then\n  kotlin_debug=true\nfi\ncd \"$SRCROOT/..\"\n./gradlew --no-daemon -Dide.propagate.context=false \"-Pdebug=$kotlin_debug\" :iosExport:embedSwiftExportForXcode -i\n";
 		};
-		C0962F912F161D1800594D9A /* Upload DSYM */ = {
+		C0962F912F161D1800594D9A = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -214,7 +236,7 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		ACB848C9BFCA9510147D6DBD /* Sources */ = {
+		ACB848C9BFCA9510147D6DBD = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -224,7 +246,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		519592D01D29DC3818146A6B /* Release */ = {
+		519592D01D29DC3818146A6B = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
@@ -255,9 +277,9 @@
 			};
 			name = Release;
 		};
-		588F09B6E8545708A2796C17 /* Release */ = {
+		588F09B6E8545708A2796C17 = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = ED62C2B061C4347F8C06C2D7 /* Configuration */;
+			baseConfigurationReferenceAnchor = ED62C2B061C4347F8C06C2D7;
 			baseConfigurationReferenceRelativePath = Config.xcconfig;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -314,9 +336,9 @@
 			};
 			name = Release;
 		};
-		AFBDDD4D5601F8B741B172F4 /* Debug */ = {
+		AFBDDD4D5601F8B741B172F4 = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReferenceAnchor = ED62C2B061C4347F8C06C2D7 /* Configuration */;
+			baseConfigurationReferenceAnchor = ED62C2B061C4347F8C06C2D7;
 			baseConfigurationReferenceRelativePath = Config.xcconfig;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -380,7 +402,7 @@
 			};
 			name = Debug;
 		};
-		C510B83DF99DF05F94B59688 /* Debug */ = {
+		C510B83DF99DF05F94B59688 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
@@ -414,28 +436,35 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		043B81CDAC2B66B475FB041E /* Build configuration list for PBXProject "PiPixiv" */ = {
+		043B81CDAC2B66B475FB041E = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				AFBDDD4D5601F8B741B172F4 /* Debug */,
-				588F09B6E8545708A2796C17 /* Release */,
+				AFBDDD4D5601F8B741B172F4,
+				588F09B6E8545708A2796C17,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		B318C7DF8D91F57AAC6D575B /* Build configuration list for PBXNativeTarget "PiPixiv" */ = {
+		B318C7DF8D91F57AAC6D575B = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				C510B83DF99DF05F94B59688 /* Debug */,
-				519592D01D29DC3818146A6B /* Release */,
+				C510B83DF99DF05F94B59688,
+				519592D01D29DC3818146A6B,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		CECE7A9B3D74CEB1A178EA5D = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = KotlinMultiplatformLinkedPackage;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
-		B9F01D010000000000000001 /* XCRemoteSwiftPackageReference "MMKV" */ = {
+		B9F01D010000000000000001 = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Tencent/MMKV.git";
 			requirement = {
@@ -443,7 +472,7 @@
 				version = 2.5.0;
 			};
 		};
-		B9F01D010000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+		B9F01D010000000000000002 = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
 			requirement = {
@@ -451,7 +480,7 @@
 				minimumVersion = 0.9.0;
 			};
 		};
-		B9F01D010000000000000003 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+		B9F01D010000000000000003 = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
 			requirement = {
@@ -462,22 +491,26 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		C9F01D010000000000000001 /* MMKV */ = {
+		9201932226F17739F880F790 = {
 			isa = XCSwiftPackageProductDependency;
-			package = B9F01D010000000000000001 /* XCRemoteSwiftPackageReference "MMKV" */;
+			productName = KotlinMultiplatformLinkedPackage;
+		};
+		C9F01D010000000000000001 = {
+			isa = XCSwiftPackageProductDependency;
+			package = B9F01D010000000000000001;
 			productName = MMKV;
 		};
-		C9F01D010000000000000002 /* ZIPFoundation */ = {
+		C9F01D010000000000000002 = {
 			isa = XCSwiftPackageProductDependency;
-			package = B9F01D010000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			package = B9F01D010000000000000002;
 			productName = ZIPFoundation;
 		};
-		C9F01D010000000000000003 /* Sentry */ = {
+		C9F01D010000000000000003 = {
 			isa = XCSwiftPackageProductDependency;
-			package = B9F01D010000000000000003 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			package = B9F01D010000000000000003;
 			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 4A5E5E1D683F7C51CAF044AC /* Project object */;
+	rootObject = 4A5E5E1D683F7C51CAF044AC;
 }

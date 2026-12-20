@@ -56,6 +56,34 @@ kotlin {
 // 生成后再生效：任务执行时它总是已经存在，拷贝结果不变。
 // 这些任务在本脚本的 afterEvaluate 之后才注册，所以放在 projectsEvaluated（仍早于任务图就绪）。
 val exportTasks = tasks
+val syntheticPackagesDir = rootProject.layout.buildDirectory.dir("kotlin/swiftSyntheticPackages")
+
+// Tencent/MMKV 2.5.0 的 Package.swift 仅声明了 z/c++ 链接项而遗漏 UIKit；
+// Kotlin 2.5 Swift Export 会把上游 SwiftPM 依赖打成独立动态库 KotlinMultiplatformLinkedPackageDylib，
+// 导致链接 MMKV.o 时缺少 UIApplication 等 UIKit 符号。此处幂等补齐 iOS 平台的 UIKit 链接声明。
+fun patchSyntheticDylibUiKitLinkerSetting(baseDir: File) {
+    if (!baseDir.isDirectory) return
+    baseDir.listFiles()?.forEach { bucketDir ->
+        val manifest = bucketDir.resolve("subpackages/KotlinMultiplatformLinkedPackageDylib/Package.swift")
+        if (!manifest.isFile) return@forEach
+        val original = manifest.readText()
+        if ("linkedFramework(\"UIKit\"" in original) return@forEach
+        val targetBlockSuffix = "\n      ]\n    )\n  ]\n)"
+        if (targetBlockSuffix !in original) return@forEach
+        val patched = original.replace(
+            targetBlockSuffix,
+            "\n      ],\n      linkerSettings: [\n        .linkedFramework(\"UIKit\", .when(platforms: [.iOS]))\n      ]\n    )\n  ]\n)",
+        )
+        val wasReadOnly = !manifest.canWrite()
+        if (wasReadOnly) manifest.setWritable(true)
+        try {
+            manifest.writeText(patched)
+        } finally {
+            if (wasReadOnly) manifest.setReadOnly()
+        }
+    }
+}
+
 gradle.projectsEvaluated {
     exportTasks.names.filter { it.startsWith("copy") && it.endsWith("SPMIntermediates") }.forEach { taskName ->
         exportTasks.named(taskName).configure {
@@ -67,4 +95,22 @@ gradle.projectsEvaluated {
             }
         }
     }
+    exportTasks.names
+        .filter { it == "generateSyntheticLinkageSwiftPMImportProjectForCinteropsAndLdDump" }
+        .forEach { taskName ->
+            exportTasks.named(taskName).configure {
+                doLast {
+                    patchSyntheticDylibUiKitLinkerSetting(syntheticPackagesDir.get().asFile)
+                }
+            }
+        }
+    exportTasks.names
+        .filter { it.endsWith("BuildSPMPackage") }
+        .forEach { taskName ->
+            exportTasks.named(taskName).configure {
+                doFirst {
+                    patchSyntheticDylibUiKitLinkerSetting(syntheticPackagesDir.get().asFile)
+                }
+            }
+        }
 }
