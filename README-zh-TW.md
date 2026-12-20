@@ -132,7 +132,7 @@
 
 ## 下載
 
-目前的原始碼版本為 **2.9.1**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
+目前的原始碼版本為 **2.9.2**。各平台的安裝檔可在 [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) 下載。
 
 | 平台 | 系統需求 | 安裝檔 |
 | --- | --- | --- |
