@@ -21,11 +21,11 @@
       "tintColor": "#1689DD",
       "category": "entertainment",
       "beta": false,
-      "version": "2.9.1",
-      "versionDate": "2026-12-15T02:51:51Z",
-      "versionDescription": "🐛 问题修复与体验优化\n\n• 修复桌面端进入作品详情页时可能崩溃的问题。\n• 修复批量下载及动图保存时可能触发内存溢出（OOM）崩溃循环与取消残留问题。\n• 优化 iOS 26+ 漫画竖排识别与本地 OCR 状态判断，iOS 18 及以下改用双专用识别模型；统一漫画翻译模式命名为「文字翻译 / 识图翻译」。\n• 移除图片预览页滑动关闭手势，避免浏览缩放时误触退出。\n\n────────\n\n🐛 Bug Fixes & Improvements\n\n• Fixed a crash when opening artwork details on desktop.\n• Fixed batch download and Ugoira saving OOM crash loops and incomplete files after cancellation.\n• Improved vertical manga text recognition on iOS 26+ and local OCR status detection, switched iOS 18 and earlier to dedicated Core ML models, and renamed manga translation modes to Text / Image translation.\n• Removed swipe-to-dismiss on image preview to prevent accidental exits while panning or zooming.",
-      "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.1/PiPixiv-v2.9.1-ios.ipa",
-      "size": 24234251,
+      "version": "2.9.2",
+      "versionDate": "2026-12-20T07:38:24Z",
+      "versionDescription": "✨ 新功能\n\n• 📊 个人浏览统计。 在「我的」页新增浏览统计，按近 7 天、当月、全部展示浏览概览、趋势曲线及常看画师和标签。\n• 🖼️ 漫画详情页原图翻译开关。 新增「详情页使用原图翻译」选项，关闭时跟随浏览画质设置。\n• 🖥️ 宽屏与多栏布局适配。 优化平板和桌面端各主要页面的宽屏布局、双栏选中高亮与表单滚动条。\n\n🐛 问题修复与体验优化\n\n• 修复 Android 端 Toast 退出时触摸或滚动页面可能崩溃的问题。\n• 修复深层页面导航后后台切回或重建时可能触发 TransactionTooLargeException 崩溃的问题。\n• 修复 Linux 桌面端打开文件选择器时可能崩溃的问题。\n• 统一补齐 Material 3 Expressive 组件按压形变与加载指示器样式，优化桌面端缺少系统 WebView 时的登录提示。\n\n🔧 依赖与构建\n\n• 升级 MMKV 2.5.0、mmkv-kotlin 1.6.0、Ktor 3.6.3、Nucleus 3.0.9 等多项依赖。\n\n────────\n\n✨ New Features\n\n• 📊 Browsing statistics. Added a Statistics page under Profile showing browsing overview, trend curves, top creators, and top tags across Last 7 days, This month, and All time.\n• 🖼️ Original-image manga translation option. Added an option to translate with original images on detail pages, or follow the browsing quality setting when turned off.\n• 🖥️ Wide-screen & multi-pane layouts. Adapted major screens for tablets and desktops with multi-pane selection highlights and form scrollbars.\n\n🐛 Bug Fixes & Improvements\n\n• Fixed an Android crash when touching or scrolling a page as a toast dismisses.\n• Fixed a TransactionTooLargeException crash after deep navigation.\n• Fixed a Linux desktop crash when opening the file picker.\n• Unified Material 3 Expressive press-morphing shapes and loading indicators, and improved the desktop missing-WebView sign-in notice.\n\n🔧 Dependencies & Build\n\n• Upgraded MMKV 2.5.0, mmkv-kotlin 1.6.0, Ktor 3.6.3, Nucleus 3.0.9, and other dependencies.",
+      "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.2/PiPixiv-v2.9.2-ios.ipa",
+      "size": 24707986,
       "screenshotURLs": [
         "https://raw.githubusercontent.com/darriousliu/PiPixiv/master/web/assets/screenshots/en/ranking.jpg",
         "https://raw.githubusercontent.com/darriousliu/PiPixiv/master/web/assets/screenshots/en/detail.jpg",
@@ -71,6 +71,16 @@
         }
       },
       "versions": [
+        {
+          "version": "2.9.2",
+          "buildVersion": "20902",
+          "date": "2026-12-20T07:38:24Z",
+          "localizedDescription": "✨ 新功能\n\n• 📊 个人浏览统计。 在「我的」页新增浏览统计，按近 7 天、当月、全部展示浏览概览、趋势曲线及常看画师和标签。\n• 🖼️ 漫画详情页原图翻译开关。 新增「详情页使用原图翻译」选项，关闭时跟随浏览画质设置。\n• 🖥️ 宽屏与多栏布局适配。 优化平板和桌面端各主要页面的宽屏布局、双栏选中高亮与表单滚动条。\n\n🐛 问题修复与体验优化\n\n• 修复 Android 端 Toast 退出时触摸或滚动页面可能崩溃的问题。\n• 修复深层页面导航后后台切回或重建时可能触发 TransactionTooLargeException 崩溃的问题。\n• 修复 Linux 桌面端打开文件选择器时可能崩溃的问题。\n• 统一补齐 Material 3 Expressive 组件按压形变与加载指示器样式，优化桌面端缺少系统 WebView 时的登录提示。\n\n🔧 依赖与构建\n\n• 升级 MMKV 2.5.0、mmkv-kotlin 1.6.0、Ktor 3.6.3、Nucleus 3.0.9 等多项依赖。\n\n────────\n\n✨ New Features\n\n• 📊 Browsing statistics. Added a Statistics page under Profile showing browsing overview, trend curves, top creators, and top tags across Last 7 days, This month, and All time.\n• 🖼️ Original-image manga translation option. Added an option to translate with original images on detail pages, or follow the browsing quality setting when turned off.\n• 🖥️ Wide-screen & multi-pane layouts. Adapted major screens for tablets and desktops with multi-pane selection highlights and form scrollbars.\n\n🐛 Bug Fixes & Improvements\n\n• Fixed an Android crash when touching or scrolling a page as a toast dismisses.\n• Fixed a TransactionTooLargeException crash after deep navigation.\n• Fixed a Linux desktop crash when opening the file picker.\n• Unified Material 3 Expressive press-morphing shapes and loading indicators, and improved the desktop missing-WebView sign-in notice.\n\n🔧 Dependencies & Build\n\n• Upgraded MMKV 2.5.0, mmkv-kotlin 1.6.0, Ktor 3.6.3, Nucleus 3.0.9, and other dependencies.",
+          "downloadURL": "https://github.com/darriousliu/PiPixiv/releases/download/v2.9.2/PiPixiv-v2.9.2-ios.ipa",
+          "size": 24707986,
+          "minOSVersion": "18.0",
+          "sha256": "e7e3b9ffa9cbc3d8db324f3334fb3e46cb838ba99f6a4e201aeb634e34dcced7"
+        },
         {
           "version": "2.9.1",
           "buildVersion": "20901",
