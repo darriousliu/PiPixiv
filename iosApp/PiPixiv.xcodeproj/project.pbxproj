@@ -440,7 +440,7 @@
 			repositoryURL = "https://github.com/Tencent/MMKV.git";
 			requirement = {
 				kind = exactVersion;
-				version = 2.4.3;
+				version = 2.5.0;
 			};
 		};
 		B9F01D010000000000000002 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
