@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +70,11 @@ fun rememberPixivLinkHandler(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingExternalUrl = null }) {
+                TextButton(
+                    onClick = { pendingExternalUrl = null },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             },
@@ -83,6 +88,8 @@ fun rememberPixivLinkHandler(
                         } catch (_: Exception) {
                         }
                     },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.external_link_open))
                 }

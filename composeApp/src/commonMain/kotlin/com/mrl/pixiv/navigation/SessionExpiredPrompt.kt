@@ -1,6 +1,7 @@
 package com.mrl.pixiv.navigation
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,7 +75,9 @@ internal fun SessionExpiredPrompt(navigationManager: NavigationManager) {
                         }
                     }
                 },
+                shapes = ButtonDefaults.shapes(),
                 enabled = !leaving,
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
             ) {
                 Text(stringResource(RStrings.session_expired_relogin))
             }

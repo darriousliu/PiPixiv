@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -50,19 +51,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.mrl.pixiv.MainPageScrollableTabRow
 import com.mrl.pixiv.common.analytics.trackTab
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.RecommendGridDefaults
 import com.mrl.pixiv.common.compose.layout.AdaptiveVerticalStaggeredGrid
 import com.mrl.pixiv.common.compose.layout.PageFabBottomSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
 import com.mrl.pixiv.common.compose.listener.keyboardScrollerController
@@ -87,13 +93,16 @@ import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.paged.PageControls
 import com.mrl.pixiv.common.paged.PagedIllustGrid
 import com.mrl.pixiv.common.paged.PagedNovelList
-import com.mrl.pixiv.common.paged.PagedUserList
+import com.mrl.pixiv.common.paged.PagedUserGrid
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.feed.FeedCapability
+import com.mrl.pixiv.common.repository.feed.PagedFeedState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.isBookmark
 import com.mrl.pixiv.common.repository.viewmodel.follow.isFollowing
+import com.mrl.pixiv.common.router.Destination
+import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
@@ -113,6 +122,12 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+
+internal val SearchIdIllustMaxWidth = 220.dp
+internal val SearchIdCardMaxWidth = 440.dp
+internal const val SEARCH_ID_ILLUST_TAG_PREFIX = "search_id_illust_"
+internal const val SEARCH_ID_NOVEL_TAG_PREFIX = "search_id_novel_"
+internal const val SEARCH_ID_USER_TAG_PREFIX = "search_id_user_"
 
 internal enum class SearchResultContentLayout {
     SQUARE_ILLUST,
@@ -184,7 +199,7 @@ fun SearchResultsScreen(
         SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> originalAspectRatioIllustGridState
     }
     val novelsGridState = rememberLazyGridState()
-    val usersListState = rememberLazyListState()
+    val usersGridState = rememberLazyGridState()
     val idResultListState = rememberLazyListState()
     if (!usePagedSearchResults) {
         LaunchedEffect(viewModel) {
@@ -241,8 +256,8 @@ fun SearchResultsScreen(
                 }
             }
 
-            SearchResultsPage.Users -> keyboardScrollerController(usersListState) {
-                usersListState.layoutInfo.viewportSize.height.toFloat()
+            SearchResultsPage.Users -> keyboardScrollerController(usersGridState) {
+                usersGridState.layoutInfo.viewportSize.height.toFloat()
             }
         }
     }
@@ -297,25 +312,11 @@ fun SearchResultsScreen(
                     showFilterAction = !isIdSearch && page == SearchResultsPage.IllustsOrNovel
                 )
                 if (pages.size > 1) {
-                    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                        Tab(
-                            selected = pagerState.currentPage == 0,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                            text = {
-                                Text(
-                                    text = when (searchMode) {
-                                        AppViewMode.ILLUST -> stringResource(RStrings.illusts)
-                                        AppViewMode.NOVEL -> stringResource(RStrings.novels)
-                                    }
-                                )
-                            }
-                        )
-                        Tab(
-                            selected = pagerState.currentPage == 1,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                            text = { Text(text = stringResource(RStrings.users)) }
-                        )
-                    }
+                    SearchResultTabs(
+                        selectedIndex = pagerState.currentPage,
+                        searchMode = searchMode,
+                        onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                    )
                 }
             }
         },
@@ -359,7 +360,7 @@ fun SearchResultsScreen(
                     }
                 }
 
-                SearchResultsPage.Users -> usersListState
+                SearchResultsPage.Users -> usersGridState
             }
             BackToTopButton(
                 visibility = scrollState.canScrollBackward,
@@ -387,71 +388,15 @@ fun SearchResultsScreen(
                 onRefresh = { viewModel.refreshManualPage(page) },
                 state = pullRefreshState,
             ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    state = idResultListState,
-                    contentPadding = PaddingValues(
-                        start = CardListSpacing.edgePadding(),
-                        top = 10.dp,
-                        end = CardListSpacing.edgePadding(),
-                        bottom = bottomContentPadding,
-                    ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    items(activeManualResults.items) { item ->
-                        // 与小说卡片的最大宽度一致。
-                        val itemModifier = Modifier.widthIn(max = 440.dp)
-                        when (item) {
-                            is Illust -> {
-                                val isBookmarked = item.isBookmark
-                                RectangleIllustItem(
-                                    illust = item,
-                                    isBookmarked = isBookmarked,
-                                    onBookmarkClick = { restrict, tags, isEdit ->
-                                        if (isEdit || !isBookmarked) {
-                                            BookmarkState.bookmarkIllust(item.id, restrict, tags)
-                                        } else {
-                                            BookmarkState.deleteBookmarkIllust(item.id)
-                                        }
-                                    },
-                                    navToPictureScreen = { cover ->
-                                        navigationManager.navigateToPictureScreen(listOf(item), 0, cover)
-                                    },
-                                    sharedElementSlot = "search-id:${item.id}",
-                                    modifier = itemModifier,
-                                )
-                            }
-
-                            is Novel -> NovelItem(
-                                novel = item,
-                                onNovelClick = navigationManager::navigateToNovelDetailScreen,
-                                onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                onBookmarkClick = { isBookmarked, restrict, tags ->
-                                    if (isBookmarked) {
-                                        BookmarkState.deleteBookmarkNovel(item.id)
-                                    } else {
-                                        BookmarkState.bookmarkNovel(item.id, restrict, tags)
-                                    }
-                                },
-                                modifier = itemModifier,
-                            )
-
-                            is UserPreview -> FollowingUserCard(
-                                illusts = item.illusts.toImmutableList(),
-                                userName = item.user.name,
-                                userId = item.user.id,
-                                userAvatar = item.user.profileImageUrls.medium,
-                                isFollowed = item.user.isFollowing,
-                                navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                navToUserProfile = {
-                                    navigationManager.navigateToProfileDetailScreen(item.user.id)
-                                },
-                                sharedElementGroup = "search-id-user:${item.user.id}",
-                                modifier = itemModifier,
-                            )
-                        }
-                    }
-                }
+                SearchIdResultList(
+                    items = activeManualResults.items,
+                    listState = idResultListState,
+                    bottomContentPadding = bottomContentPadding,
+                    navToPictureScreen = navigationManager::navigateToPictureScreen,
+                    onNovelClick = navigationManager::navigateToNovelDetailScreen,
+                    onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                    navToUserProfile = navigationManager::navigateToProfileDetailScreen,
+                )
                 ManualSearchResultsStatus(
                     state = activeManualResults,
                     onRetry = { viewModel.refreshManualPage(page) },
@@ -839,7 +784,7 @@ fun SearchResultsScreen(
                             eventId = manualUserResults.scrollToTopEventId,
                             lastConsumedEventId = lastConsumedUserScrollEventId,
                             onEventConsumed = { lastConsumedUserScrollEventId = it },
-                            onScrollToTop = { usersListState.scrollToItem(0) },
+                            onScrollToTop = { usersGridState.scrollToItem(0) },
                         )
                     }
                     if (userSearchResults != null) {
@@ -851,7 +796,7 @@ fun SearchResultsScreen(
                     val isUserRefreshing = manualUserResults?.isLoading
                         ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
                     ContentPullToRefreshBox(
-                        scrollableState = usersListState,
+                        scrollableState = usersGridState,
                         hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
                         ?: 0) > 0,
                         isRefreshing = isUserRefreshing,
@@ -864,71 +809,18 @@ fun SearchResultsScreen(
                         },
                         state = userPullRefreshState,
                     ) {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            state = usersListState,
-                            contentPadding = PaddingValues(
-                                start = CardListSpacing.edgePadding(),
-                                top = 10.dp,
-                                end = CardListSpacing.edgePadding(),
-                                bottom = bottomContentPadding,
-                            ),
-                            verticalArrangement = CardListSpacing.itemArrangement(),
-                        ) {
-                            if (manualUserResults != null) {
-                                PagedUserList(
-                                    state = manualUserResults,
-                                    navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                    navToUserProfile = navigationManager::navigateToProfileDetailScreen,
-                                    showIllusts = searchMode == AppViewMode.ILLUST,
-                                )
-                            } else if (userSearchResults != null) {
-                                items(
-                                    count = userSearchResults.itemCount,
-                                    key = userSearchResults.itemIndexKey { index, item ->
-                                        "${index}_${item.user.id}"
-                                    }
-                                ) { index ->
-                                    val userPreview = userSearchResults[index] ?: return@items
-                                    FollowingUserCard(
-                                        illusts = when (searchMode) {
-                                            AppViewMode.ILLUST -> userPreview.illusts.toImmutableList()
-                                            AppViewMode.NOVEL -> persistentListOf()
-                                        },
-                                        userName = userPreview.user.name,
-                                        userId = userPreview.user.id,
-                                        userAvatar = userPreview.user.profileImageUrls.medium,
-                                        isFollowed = userPreview.user.isFollowing,
-                                        navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                        navToUserProfile = {
-                                            navigationManager.navigateToProfileDetailScreen(
-                                                userPreview.user.id
-                                            )
-                                        },
-                                        sharedElementGroup = "search-user:$index:${userPreview.user.id}",
-                                    )
-                                }
-                            }
-
-                            if (userSearchResults != null) {
-                                if (
-                                    userSearchResults.itemCount > 0 &&
-                                    userSearchResults.loadState.refresh is LoadState.NotLoading &&
-                                    userSearchResults.loadState.append !is LoadState.NotLoading
-                                ) {
-                                    item(key = "append_state") {
-                                        PagingAppendState(
-                                            loadStates = userSearchResults.loadState,
-                                            itemCount = userSearchResults.itemCount,
-                                            onRetry = userSearchResults::retry,
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        SearchUsersResultGrid(
+                            gridState = usersGridState,
+                            searchMode = searchMode,
+                            bottomContentPadding = bottomContentPadding,
+                            manualUserResults = manualUserResults,
+                            userSearchResults = userSearchResults,
+                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            navToUserProfile = navigationManager::navigateToProfileDetailScreen,
+                        )
                         VerticalScrollbar(
-                            state = usersListState,
-                            modifier = Modifier.align(Alignment.CenterEnd)
+                            state = usersGridState,
+                            modifier = Modifier.align(Alignment.CenterEnd),
                         )
                         if (manualUserResults != null) {
                             ManualSearchResultsStatus(
@@ -1034,6 +926,220 @@ private fun ScrollToTopOnPageChange(
 }
 
 @Composable
+internal fun SearchResultTabs(
+    selectedIndex: Int,
+    searchMode: AppViewMode,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tabs: @Composable () -> Unit = {
+        Tab(
+            selected = selectedIndex == 0,
+            onClick = { onSelect(0) },
+            text = {
+                Text(
+                    text = when (searchMode) {
+                        AppViewMode.ILLUST -> stringResource(RStrings.illusts)
+                        AppViewMode.NOVEL -> stringResource(RStrings.novels)
+                    },
+                )
+            },
+        )
+        Tab(
+            selected = selectedIndex == 1,
+            onClick = { onSelect(1) },
+            text = { Text(text = stringResource(RStrings.users)) },
+        )
+    }
+    if (currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium) {
+        MainPageScrollableTabRow(selectedIndex = selectedIndex, tabs = tabs)
+    } else {
+        PrimaryTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = modifier.fillMaxWidth(),
+            tabs = tabs,
+        )
+    }
+}
+
+/** ID 搜索结果列表：按插画（220dp）与小说/画师（440dp）区分最大卡片宽度，并同步接入双栏画师高亮态。 */
+@Composable
+internal fun SearchIdResultList(
+    items: List<Any>,
+    listState: LazyListState,
+    bottomContentPadding: Dp,
+    navToPictureScreen: NavigateToHorizontalPictureScreen,
+    onNovelClick: (Long) -> Unit,
+    onSeriesClick: (Long) -> Unit,
+    navToUserProfile: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedUserId: Long? = null,
+) {
+    val paneInfo = currentPaneLayoutInfo()
+    val activeUserId = selectedUserId
+        ?: (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = PaddingValues(
+            start = CardListSpacing.edgePadding(),
+            top = 10.dp,
+            end = CardListSpacing.edgePadding(),
+            bottom = bottomContentPadding,
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        items(items) { item ->
+            when (item) {
+                is Illust -> {
+                    val isBookmarked = item.isBookmark
+                    RectangleIllustItem(
+                        illust = item,
+                        isBookmarked = isBookmarked,
+                        onBookmarkClick = { restrict, tags, isEdit ->
+                            if (isEdit || !isBookmarked) {
+                                BookmarkState.bookmarkIllust(item.id, restrict, tags)
+                            } else {
+                                BookmarkState.deleteBookmarkIllust(item.id)
+                            }
+                        },
+                        navToPictureScreen = { cover ->
+                            navToPictureScreen(listOf(item), 0, cover)
+                        },
+                        sharedElementSlot = "search-id:${item.id}",
+                        modifier = Modifier
+                            .widthIn(max = SearchIdIllustMaxWidth)
+                            .fillMaxWidth()
+                            .testTag("$SEARCH_ID_ILLUST_TAG_PREFIX${item.id}"),
+                    )
+                }
+
+                is Novel -> NovelItem(
+                    novel = item,
+                    onNovelClick = onNovelClick,
+                    onSeriesClick = onSeriesClick,
+                    onBookmarkClick = { isBookmarked, restrict, tags ->
+                        if (isBookmarked) {
+                            BookmarkState.deleteBookmarkNovel(item.id)
+                        } else {
+                            BookmarkState.bookmarkNovel(item.id, restrict, tags)
+                        }
+                    },
+                    modifier = Modifier
+                        .widthIn(max = SearchIdCardMaxWidth)
+                        .fillMaxWidth()
+                        .testTag("$SEARCH_ID_NOVEL_TAG_PREFIX${item.id}"),
+                )
+
+                is UserPreview -> FollowingUserCard(
+                    illusts = item.illusts.toImmutableList(),
+                    userName = item.user.name,
+                    userId = item.user.id,
+                    userAvatar = item.user.profileImageUrls.medium,
+                    isFollowed = item.user.isFollowing,
+                    navToPictureScreen = navToPictureScreen,
+                    navToUserProfile = {
+                        navToUserProfile(item.user.id)
+                    },
+                    sharedElementGroup = "search-id-user:${item.user.id}",
+                    modifier = Modifier
+                        .widthIn(max = SearchIdCardMaxWidth)
+                        .fillMaxWidth()
+                        .testTag("$SEARCH_ID_USER_TAG_PREFIX${item.user.id}"),
+                    selected = activeUserId == item.user.id,
+                )
+            }
+        }
+    }
+}
+
+/** 搜索结果用户网格：同时覆盖手动分页与无限滚动两种模式，按当前窗格自适应 1～3 列并高亮双栏打开的画师。 */
+@Composable
+internal fun SearchUsersResultGrid(
+    gridState: LazyGridState,
+    searchMode: AppViewMode,
+    bottomContentPadding: Dp,
+    manualUserResults: PagedFeedState<UserPreview>?,
+    userSearchResults: LazyPagingItems<UserPreview>?,
+    navToPictureScreen: NavigateToHorizontalPictureScreen,
+    navToUserProfile: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedUserId: Long? = null,
+) {
+    val paneInfo = currentPaneLayoutInfo()
+    val layoutParams = IllustGridDefaults.userFollowingParameters(paneInfo)
+    val activeUserId = selectedUserId
+        ?: (paneInfo.activeDetailRoot as? Destination.ProfileDetail)?.userId
+    LazyVerticalGrid(
+        columns = layoutParams.gridCells,
+        modifier = modifier.fillMaxSize(),
+        state = gridState,
+        contentPadding = PaddingValues(
+            start = layoutParams.edgePadding,
+            top = 10.dp,
+            end = layoutParams.edgePadding,
+            bottom = bottomContentPadding,
+        ),
+        horizontalArrangement = layoutParams.horizontalArrangement,
+        verticalArrangement = layoutParams.verticalArrangement,
+    ) {
+        if (manualUserResults != null) {
+            PagedUserGrid(
+                state = manualUserResults,
+                navToPictureScreen = navToPictureScreen,
+                navToUserProfile = navToUserProfile,
+                showIllusts = searchMode == AppViewMode.ILLUST,
+                selectedUserId = activeUserId,
+            )
+        } else if (userSearchResults != null) {
+            items(
+                count = userSearchResults.itemCount,
+                key = userSearchResults.itemIndexKey { index, item ->
+                    "${index}_${item.user.id}"
+                },
+            ) { index ->
+                val userPreview = userSearchResults[index] ?: return@items
+                FollowingUserCard(
+                    illusts = when (searchMode) {
+                        AppViewMode.ILLUST -> userPreview.illusts.toImmutableList()
+                        AppViewMode.NOVEL -> persistentListOf()
+                    },
+                    userName = userPreview.user.name,
+                    userId = userPreview.user.id,
+                    userAvatar = userPreview.user.profileImageUrls.medium,
+                    isFollowed = userPreview.user.isFollowing,
+                    navToPictureScreen = navToPictureScreen,
+                    navToUserProfile = {
+                        navToUserProfile(userPreview.user.id)
+                    },
+                    sharedElementGroup = "search-user:$index:${userPreview.user.id}",
+                    selected = activeUserId == userPreview.user.id,
+                )
+            }
+        }
+
+        if (userSearchResults != null) {
+            if (
+                userSearchResults.itemCount > 0 &&
+                userSearchResults.loadState.refresh is LoadState.NotLoading &&
+                userSearchResults.loadState.append !is LoadState.NotLoading
+            ) {
+                item(
+                    key = "append_state",
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    PagingAppendState(
+                        loadStates = userSearchResults.loadState,
+                        itemCount = userSearchResults.itemCount,
+                        onRetry = userSearchResults::retry,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun PopularPreviewNotice(
     onSwitchToLatest: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1045,7 +1151,9 @@ internal fun PopularPreviewNotice(
         )
         TextButton(
             onClick = onSwitchToLatest,
+            shapes = ButtonDefaults.shapes(),
             modifier = Modifier.align(Alignment.End),
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
         ) {
             Text(text = stringResource(RStrings.switch_to_latest))
         }

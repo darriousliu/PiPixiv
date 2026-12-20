@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -19,13 +20,14 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -53,9 +55,13 @@ internal fun MangaChapter(
     onClick: () -> Unit,
 ) {
     val bookmarked = illust.isBookmark
-    val blocked = BlockingRepositoryV2.collectIllustBlockAsState(illust.id) ||
+    val blocked = if (LocalInspectionMode.current) {
+        false
+    } else {
+        BlockingRepositoryV2.collectIllustBlockAsState(illust.id) ||
             BlockingRepositoryV2.collectUserBlockAsState(illust.user.id)
-    var showBookmarkSheet by rememberSaveable { mutableStateOf(false) }
+    }
+    var showBookmarkSheet by remember(illust.id) { mutableStateOf(false) }
     val onBookmark: (Restrict, List<String>?, Boolean) -> Unit = { restrict, tags, edit ->
         if (edit || !bookmarked) BookmarkState.bookmarkIllust(illust.id, restrict, tags)
         else BookmarkState.deleteBookmarkIllust(illust.id)
@@ -143,7 +149,11 @@ internal fun MangaChapterCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!blocked) {
-                    IconButton(onClick = onBookmarkClick, onLongClick = onBookmarkLongClick) {
+                    IconButton(
+                        onClick = onBookmarkClick,
+                        shapes = IconButtonDefaults.shapes(),
+                        onLongClick = onBookmarkLongClick,
+                    ) {
                         BookmarkIcon(
                             isBookmarked = bookmarked,
                             isPrivate = privateBookmark,

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -151,6 +152,7 @@ internal fun NovelJumpBackPill(
                 )
                 IconButton(
                     onClick = onDismiss,
+                    shapes = IconButtonDefaults.shapes(),
                     modifier = Modifier.size(36.dp),
                 ) {
                     Icon(

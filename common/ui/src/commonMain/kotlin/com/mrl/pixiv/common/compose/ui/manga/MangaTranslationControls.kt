@@ -54,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,17 +68,23 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.sheetMenu
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.manga.MangaTranslationSettings
+import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.repository.manga.MangaBatchEstimate
 import com.mrl.pixiv.common.repository.manga.MangaBatchTaskState
 import com.mrl.pixiv.common.repository.manga.MangaTranslationErrorKind
@@ -86,12 +93,17 @@ import com.mrl.pixiv.strings.ai_translation_config_required
 import com.mrl.pixiv.strings.ai_translation_error_content_filtered
 import com.mrl.pixiv.strings.ai_translation_error_output_truncated
 import com.mrl.pixiv.strings.ai_translation_failed
+import com.mrl.pixiv.strings.browsing_setting
 import com.mrl.pixiv.strings.cancel
 import com.mrl.pixiv.strings.manga_batch_confirm_body_online
 import com.mrl.pixiv.strings.manga_batch_confirm_start
 import com.mrl.pixiv.strings.manga_batch_confirm_title
 import com.mrl.pixiv.strings.manga_batch_progress_label
 import com.mrl.pixiv.strings.manga_batch_stop
+import com.mrl.pixiv.strings.manga_detail_preview_quality_entry_desc
+import com.mrl.pixiv.strings.manga_detail_use_original_desc_off
+import com.mrl.pixiv.strings.manga_detail_use_original_desc_on
+import com.mrl.pixiv.strings.manga_detail_use_original_title
 import com.mrl.pixiv.strings.manga_direction_ltr
 import com.mrl.pixiv.strings.manga_direction_rtl
 import com.mrl.pixiv.strings.manga_error_local_ocr_unavailable
@@ -132,6 +144,11 @@ import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.manga_view_mode_section_title
 import com.mrl.pixiv.strings.manga_view_original
 import com.mrl.pixiv.strings.manga_view_overlay
+import com.mrl.pixiv.strings.preview_image_quality
+import com.mrl.pixiv.strings.preview_image_quality_high
+import com.mrl.pixiv.strings.preview_image_quality_medium
+import com.mrl.pixiv.strings.preview_image_quality_original
+import com.mrl.pixiv.strings.setting
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -142,6 +159,18 @@ enum class MangaViewMode {
     LIST,
     ORIGINAL,
 }
+
+/** 以枚举名称字符串保存视图模式，避免 Android 回退到体积较大的 Java Serializable 序列化。 */
+val MangaViewModeSaver: Saver<MangaViewMode, String> = Saver(
+    save = { it.name },
+    restore = { name -> MangaViewMode.entries.firstOrNull { it.name == name } },
+)
+
+/** 以枚举名称字符串保存漫画阅读方向，避免 Android 回退到体积较大的 Java Serializable 序列化。 */
+val MangaReadingDirectionSaver: Saver<MangaReadingDirection, String> = Saver(
+    save = { it.name },
+    restore = { name -> MangaReadingDirection.entries.firstOrNull { it.name == name } },
+)
 
 /** 底部弹层内分段行的统一配色：相对 surfaceContainerLow 升两档至 sheetMenu，禁用态保留轮廓仅弱化前景。 */
 @Composable
@@ -250,6 +279,9 @@ fun MangaTranslationOptionsContent(
     canExportTranslatedPng: Boolean = false,
     isExportingPng: Boolean = false,
     onExportTranslatedPng: (() -> Unit)? = null,
+    previewImageQuality: PreviewImageQuality? = null,
+    onToggleDetailUseOriginalImage: ((Boolean) -> Unit)? = null,
+    onOpenBrowsingSettings: (() -> Unit)? = null,
 ) {
     val selectedMode = settings.availableMode(isLocalOcrAvailable)
     val itemColors = mangaSheetSegmentColors()
@@ -431,6 +463,41 @@ fun MangaTranslationOptionsContent(
                         selected = readingDirection,
                         onSelect = onSelectReadingDirection,
                     )
+                }
+            }
+
+            // 详情页翻译画质开关（仅详情页传入回调时展示，原图预览页固定使用原图不展示）
+            if (onToggleDetailUseOriginalImage != null && selectedMode != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                    val showQualityEntry = !settings.detailUseOriginalImage &&
+                        previewImageQuality != null &&
+                        onOpenBrowsingSettings != null
+                    val segmentCount = if (showQualityEntry) 2 else 1
+                    MangaSheetSwitchItem(
+                        index = 0,
+                        count = segmentCount,
+                        title = stringResource(RStrings.manga_detail_use_original_title),
+                        subtitle = mangaDetailUseOriginalDescription(settings.detailUseOriginalImage),
+                        checked = settings.detailUseOriginalImage,
+                        colors = itemColors,
+                        onCheckedChange = onToggleDetailUseOriginalImage,
+                    )
+                    if (showQualityEntry) {
+                        SegmentedListItem(
+                            onClick = onOpenBrowsingSettings,
+                            shapes = ListItemDefaults.segmentedShapes(1, segmentCount),
+                            colors = itemColors,
+                            verticalAlignment = Alignment.CenterVertically,
+                            content = { Text(text = stringResource(RStrings.preview_image_quality)) },
+                            supportingContent = {
+                                Text(text = stringResource(RStrings.manga_detail_preview_quality_entry_desc))
+                            },
+                            trailingContent = {
+                                ListTrailingValue(text = previewImageQualityLabel(previewImageQuality))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
 
@@ -635,6 +702,27 @@ private fun MangaSheetSwitchItem(
     colors: ListItemColors,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    MangaSheetSwitchItem(
+        index = index,
+        count = count,
+        title = title,
+        subtitle = AnnotatedString(subtitle),
+        checked = checked,
+        colors = colors,
+        onCheckedChange = onCheckedChange,
+    )
+}
+
+@Composable
+private fun MangaSheetSwitchItem(
+    index: Int,
+    count: Int,
+    title: String,
+    subtitle: AnnotatedString,
+    checked: Boolean,
+    colors: ListItemColors,
+    onCheckedChange: (Boolean) -> Unit,
+) {
     SegmentedListItem(
         onClick = { onCheckedChange(!checked) },
         shapes = ListItemDefaults.segmentedShapes(index, count),
@@ -655,6 +743,51 @@ private fun MangaSheetSwitchItem(
                 toggleableState = ToggleableState(checked)
             },
     )
+}
+
+private const val DETAIL_QUALITY_PATH_SENTINEL = "\uE000"
+
+/** 返回预览图片质量枚举对应的本地化文案。 */
+@Composable
+fun previewImageQualityLabel(quality: PreviewImageQuality): String = when (quality) {
+    PreviewImageQuality.MEDIUM -> stringResource(RStrings.preview_image_quality_medium)
+    PreviewImageQuality.HIGH -> stringResource(RStrings.preview_image_quality_high)
+    PreviewImageQuality.ORIGINAL -> stringResource(RStrings.preview_image_quality_original)
+}
+
+/** 生成「详情页使用原图翻译」开关的两态说明文本，关闭态将「设置 > 浏览 > 预览图片质量」路径加粗。 */
+@Composable
+fun mangaDetailUseOriginalDescription(useOriginalImage: Boolean): AnnotatedString {
+    if (useOriginalImage) {
+        return AnnotatedString(stringResource(RStrings.manga_detail_use_original_desc_on))
+    }
+    val path = "${stringResource(RStrings.setting)} > " +
+        "${stringResource(RStrings.browsing_setting)} > " +
+        stringResource(RStrings.preview_image_quality)
+    val template = stringResource(RStrings.manga_detail_use_original_desc_off, DETAIL_QUALITY_PATH_SENTINEL)
+    return buildBoldPlaceholderAnnotatedString(
+        templateWithSentinel = template,
+        sentinel = DETAIL_QUALITY_PATH_SENTINEL,
+        boldText = path,
+    )
+}
+
+/** 将模板中的占位哨兵替换为加粗文本，适配多语言占位符任意语序。 */
+internal fun buildBoldPlaceholderAnnotatedString(
+    templateWithSentinel: String,
+    sentinel: String,
+    boldText: String,
+): AnnotatedString = buildAnnotatedString {
+    val index = templateWithSentinel.indexOf(sentinel)
+    if (index < 0) {
+        append(templateWithSentinel)
+    } else {
+        append(templateWithSentinel.substring(0, index))
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+            append(boldText)
+        }
+        append(templateWithSentinel.substring(index + sentinel.length))
+    }
 }
 
 /** 预译页数调节卡：不可点击的纯平分段容器，内含对称步进按钮与离散滑块，避免点击嵌套。 */
@@ -966,7 +1099,11 @@ fun MangaBatchConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(text = stringResource(RStrings.cancel))
             }
         },
@@ -1107,7 +1244,11 @@ fun MangaLongStripDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) {
                 Text(text = stringResource(RStrings.cancel))
             }
         },

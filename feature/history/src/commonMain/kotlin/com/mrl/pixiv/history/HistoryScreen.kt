@@ -30,12 +30,14 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.HistoryToggleOff
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -53,6 +55,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -64,8 +69,11 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
+import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
@@ -87,6 +95,7 @@ import com.mrl.pixiv.common.data.Novel
 import com.mrl.pixiv.common.kts.itemIndexKey
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.viewmodel.bookmark.BookmarkState
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
@@ -106,7 +115,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-private enum class HistorySource {
+internal const val HISTORY_SETTINGS_BUTTON_TAG = "history_settings_button"
+
+internal enum class HistorySource {
     Local,
     Cloud,
 }
@@ -161,27 +172,15 @@ fun HistoryScreen(
             Column {
                 HistoryAppBar(
                     searchState = searchState,
-                    onBack ={ navigationManager.popBackStack() },
                     onSettings = navigationManager::navigateToHistorySettingScreen,
+                    isSettingsActive = currentPaneLayoutInfo().activeDetailRoot == Destination.HistorySetting,
+                    onBack = { navigationManager.popBackStack() },
                 )
-                PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
-                    sources.forEachIndexed { index, source ->
-                        Tab(
-                            selected = selectedTabIndex == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                            text = {
-                                Text(
-                                    text = stringResource(
-                                        when (source) {
-                                            HistorySource.Local -> RStrings.local_history
-                                            HistorySource.Cloud -> RStrings.cloud_history
-                                        }
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
+                HistorySourceTabs(
+                    sources = sources,
+                    selectedIndex = selectedTabIndex,
+                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                )
             }
         },
         floatingActionButton = {
@@ -515,9 +514,11 @@ private fun HistoryPageOverlay(
             loadStates = loadStates,
             itemCount = itemCount,
             onRetry = onRetry,
-            modifier = Modifier.fillMaxSize().padding(
-                bottom = if (itemCount > 0) bottomContentPadding else 0.dp,
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    bottom = if (itemCount > 0) bottomContentPadding else effectiveBottomBaseline(),
+                ),
             emptyMessage = stringResource(RStrings.no_history_records),
         )
     }
@@ -536,9 +537,9 @@ private fun DisabledHistoryShortcut(
             description = stringResource(RStrings.history_disabled_empty_desc),
             icon = Icons.Rounded.HistoryToggleOff,
             action = {
-                Button(
+                FilledTonalButton(
                     onClick = onOpenHistorySettings,
-                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(RStrings.enable_history_now))
                 }
@@ -547,17 +548,65 @@ private fun DisabledHistoryShortcut(
     }
 }
 
+/** 历史记录来源 Tab：包含多个来源且窗格宽 >= 600dp 时切换左对齐自然宽度滚动 Tab 栏。 */
+@Composable
+internal fun HistorySourceTabs(
+    sources: List<HistorySource>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val paneInfo = currentPaneLayoutInfo()
+    val tabs: @Composable () -> Unit = {
+        sources.forEachIndexed { index, source ->
+            Tab(
+                selected = selectedIndex == index,
+                onClick = { onSelect(index) },
+                text = {
+                    Text(
+                        text = stringResource(
+                            when (source) {
+                                HistorySource.Local -> RStrings.local_history
+                                HistorySource.Cloud -> RStrings.cloud_history
+                            }
+                        )
+                    )
+                },
+            )
+        }
+    }
+    if (sources.size > 1 && paneInfo.sizeClass.isWidthAtLeastMedium) {
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = modifier.fillMaxWidth(),
+            edgePadding = IllustGridSpacing.edgePadding(paneInfo),
+            minTabWidth = 48.dp,
+            tabs = tabs,
+        )
+    } else {
+        PrimaryTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = modifier.fillMaxWidth(),
+            tabs = tabs,
+        )
+    }
+}
+
 @Composable
 internal fun HistoryAppBar(
     searchState: TextFieldState,
     onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSettingsActive: Boolean = currentPaneLayoutInfo().activeDetailRoot == Destination.HistorySetting,
     onBack: () -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     TopAppBar(
         title = {
             Surface(
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
@@ -618,12 +667,34 @@ internal fun HistoryAppBar(
                 )
             }
         },
+        modifier = modifier,
         actions = {
-            IconButton(onClick = onSettings, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    Icons.Rounded.Settings,
-                    contentDescription = stringResource(RStrings.history_setting)
-                )
+            if (isSettingsActive) {
+                FilledTonalIconButton(
+                    onClick = onSettings,
+                    modifier = Modifier
+                        .testTag(HISTORY_SETTINGS_BUTTON_TAG)
+                        .semantics { selected = true },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(RStrings.history_setting),
+                    )
+                }
+            } else {
+                IconButton(
+                    onClick = onSettings,
+                    modifier = Modifier
+                        .testTag(HISTORY_SETTINGS_BUTTON_TAG)
+                        .semantics { selected = false },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = stringResource(RStrings.history_setting),
+                    )
+                }
             }
         },
         navigationIcon = {
@@ -636,6 +707,6 @@ internal fun HistoryAppBar(
                     contentDescription = stringResource(RStrings.back),
                 )
             }
-        }
+        },
     )
 }

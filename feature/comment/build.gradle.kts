@@ -24,6 +24,17 @@ kotlin {
             implementation(project.dependencies.platform(libs.coil3.bom))
             implementation(libs.bundles.coil3)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.compose.navigationevent.compose)
+        }
+
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+        }
+
+        jvmTest.dependencies {
+            implementation(libs.compose.jetbrains.ui.test)
+            implementation(libs.kotlinx.coroutines.swing)
         }
     }
 }

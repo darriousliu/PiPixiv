@@ -445,7 +445,16 @@ private fun HeadingSamples() {
     GallerySection(4, "标题层级", "设置类页面与内容页的小节标题分开用。")
     SettingSectionTitle("设置页分组标题")
     GalleryCaption("labelLarge · primary，只用于设置及其子页面")
-    SectionHeader("内容页区块标题", action = { TextButton(onClick = {}) { Text("查看全部") } })
+    SectionHeader(
+        "内容页区块标题",
+        action = {
+            TextButton(
+                onClick = {},
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonDefaults.TextButtonContentPadding,
+            ) { Text("查看全部") }
+        },
+    )
     GalleryCaption("titleMedium 强调，用于作品详情、搜索、个人主页等内容页")
 }
 
@@ -752,7 +761,10 @@ private fun WorkCardSample(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { bookmarked = !bookmarked }) {
+            IconButton(
+                onClick = { bookmarked = !bookmarked },
+                shapes = IconButtonDefaults.shapes(),
+            ) {
                 BookmarkIcon(isBookmarked = bookmarked, isPrivate = false, iconSize = 20.dp)
             }
         }
@@ -854,8 +866,20 @@ private fun PopupSamples() {
             onDismissRequest = { showDialog = false },
             title = { Text("清除缓存") },
             text = { Text("将删除已缓存的图片，不影响收藏与下载。") },
-            confirmButton = { TextButton(onClick = { showDialog = false }) { Text("清除") } },
-            dismissButton = { TextButton(onClick = { showDialog = false }) { Text("取消") } },
+            confirmButton = {
+                TextButton(
+                    onClick = { showDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text("清除") }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDialog = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text("取消") }
+            },
         )
     }
     if (showChoiceSheet) {

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CollectionsBookmark
 import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
@@ -144,13 +145,19 @@ internal fun SearchResultAppBar(
                             onSearchDateRangeChanged(null)
                         }
                         showDateRangePicker = false
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
                 ) {
                     Text(text = stringResource(RStrings.confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDateRangePicker = false }) {
+                TextButton(
+                    onClick = { showDateRangePicker = false },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(text = stringResource(RStrings.cancel))
                 }
             }

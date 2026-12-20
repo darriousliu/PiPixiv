@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,13 +36,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -95,12 +96,18 @@ fun NovelItem(
     showDetails: Boolean = true,
     showViewMore: Boolean = true,
     showSeriesTitle: Boolean = true,
-    readLaterAction: (@Composable () -> Unit)? = { NovelReadLaterButton(novel = novel) },
+    readLaterAction: (@Composable () -> Unit)? = {
+        if (LocalInspectionMode.current) {
+            NovelReadLaterButtonContent(isAdded = false, onClick = {})
+        } else {
+            NovelReadLaterButton(novel = novel)
+        }
+    },
 ) {
-    val isBlocked = BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
+    val isBlocked = if (LocalInspectionMode.current) false else BlockingRepositoryV2.collectNovelBlockAsState(novel.id)
     val isBookmarked = novel.isBookmark
-    var showMetadata by rememberSaveable(novel.id, isBlocked) { mutableStateOf(false) }
-    var showBookmarkSheet by rememberSaveable(novel.id) { mutableStateOf(false) }
+    var showMetadata by remember(novel.id, isBlocked) { mutableStateOf(false) }
+    var showBookmarkSheet by remember(novel.id) { mutableStateOf(false) }
     val seriesId = validNovelSeriesId(novel.series.id)
     val publicationDate = remember(showDetails, novel.createDate) {
         if (showDetails && novel.createDate.isNotBlank()) {
@@ -214,6 +221,7 @@ fun NovelCard(
                     if (onViewMoreClick != null) {
                         TextButton(
                             onClick = onViewMoreClick,
+                            shapes = ButtonDefaults.shapes(),
                             contentPadding = PaddingValues(horizontal = 8.dp),
                         ) {
                             Text(
@@ -429,6 +437,7 @@ fun NovelBookmarkAction(
 fun NovelMarkerAction(pageLabel: String, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.heightIn(min = 48.dp),
         contentPadding = PaddingValues(horizontal = 8.dp),
     ) {

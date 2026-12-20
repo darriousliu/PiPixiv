@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class NavigationSerializationTest {
     private val saverScope = SaverScope { true }
@@ -106,6 +107,7 @@ class NavigationSerializationTest {
             Destination.AiTranslationData,
             Destination.NovelReaderSetting,
             Destination.History,
+            Destination.Statistics,
             Destination.Reading,
             Destination.NovelReadLater,
             Destination.Collection(4, true),
@@ -163,6 +165,102 @@ class NavigationSerializationTest {
         assertEquals(Destination.Search(), restored.currentDestination)
         assertEquals("main", restored.backStack.last().ownerEntryId)
         assertEquals(MainPage.Profile, restored.currentMainPage)
+    }
+
+    @Test
+    fun deepBackStackTrimsOldestEntriesWhileKeepingValidSplitTopology() {
+        val navigation = NavigationManager(Destination.Main)
+        val rootId = navigation.backStack.single().entryId
+        // 模拟 PIPIXIV-1H 长时间链式浏览：Picture -> ProfileDetail -> UserArtwork -> Picture。
+        repeat(50) { round ->
+            val cover = PictureCoverSource(
+                key = PictureImageKey(navigation.backStack.last().entryId, "grid:$round", 1000L + round),
+                thumbnailUrl = "https://i.pximg.net/c/600x1200_90/img-master/${100000 + round}_p0.jpg",
+            )
+            navigation.navigate(Destination.Picture(index = 0, cacheKey = "pic-$round", cover = cover))
+            navigation.navigateToProfileDetailScreen(2000L + round)
+            navigation.navigateToUserIllustScreen(2000L + round)
+        }
+        assertTrue(navigation.backStack.size in (MAX_BACK_STACK_SIZE - 3)..MAX_BACK_STACK_SIZE)
+        assertEquals(rootId, navigation.backStack.first().entryId)
+        assertEquals(Destination.UserArtwork(2049L), navigation.currentDestination)
+        val restored = NavigationManager()
+        restored.restoreState(navigation.saveState())
+        assertEquals(navigation.backStack, restored.backStack)
+
+        // 同一来源栏内部持续深入右侧详情分支时，裁剪后仍须保留该来源栏及其最新详情归属。
+        val splitNavigation = NavigationManager(Destination.Main)
+        splitNavigation.navigateToFollowingScreen(1L)
+        val owner = splitNavigation.backStack.last()
+        var currentEntryId = owner.entryId
+        repeat(MAX_BACK_STACK_SIZE + 10) { idx ->
+            splitNavigation.forEntry(currentEntryId).navigateToProfileDetailScreen(100L + idx)
+            currentEntryId = splitNavigation.backStack.last().entryId
+        }
+        assertEquals(MAX_BACK_STACK_SIZE, splitNavigation.backStack.size)
+        assertEquals(Destination.Main, splitNavigation.backStack.first().destination)
+        assertEquals(owner.entryId, splitNavigation.backStack[1].entryId)
+        assertEquals(owner.entryId, splitNavigation.backStack.last().ownerEntryId)
+        assertEquals(Destination.ProfileDetail(100L + MAX_BACK_STACK_SIZE + 9), splitNavigation.currentDestination)
+        val restoredSplit = NavigationManager()
+        restoredSplit.restoreState(splitNavigation.saveState())
+        assertEquals(splitNavigation.backStack, restoredSplit.backStack)
+    }
+
+    @Test
+    fun oversizedNavigationSnapshotCompactsWithinPersistenceBudgetAndRemainsRestorable() {
+        val records = buildList {
+            add(NavigationRecord("root", Destination.Main))
+            repeat(20) { idx ->
+                val picId = "pic-$idx"
+                add(
+                    NavigationRecord(
+                        entryId = picId,
+                        destination = Destination.Picture(
+                            index = idx,
+                            cacheKey = picId,
+                            cover = PictureCoverSource(
+                                key = PictureImageKey("root", "grid:$idx", idx.toLong()),
+                                thumbnailUrl = "https://i.pximg.net/c/600x1200_90/img-master/img/2026/12/19/09/00/00/${100000 + idx}_p0_master1200.jpg",
+                            ),
+                        ),
+                    )
+                )
+                add(
+                    NavigationRecord(
+                        entryId = "comment-$idx",
+                        destination = Destination.Comment(idx.toLong(), CommentType.ILLUST),
+                        ownerEntryId = picId,
+                    )
+                )
+            }
+        }
+        val snapshot = NavigationStateSnapshot(records, MainPage.Ranking)
+        val budget = 1_500
+        val compactJson = encodeNavigationStateForPersistence(snapshot, maxEncodedChars = budget)
+        assertEquals(true, compactJson.length <= budget)
+        val compactSnapshot = assertNotNull(decodeNavigationStateSnapshot(compactJson))
+        val restoredCompact = NavigationManager()
+        restoredCompact.restoreState(compactSnapshot)
+        assertEquals("root", restoredCompact.backStack.first().entryId)
+        assertEquals(records.last().entryId, restoredCompact.backStack.last().entryId)
+        assertEquals(records.last().ownerEntryId, restoredCompact.backStack.last().ownerEntryId)
+        assertEquals(MainPage.Ranking, restoredCompact.currentMainPage)
+
+        // 单条超大预览路由超过持久化上限时，自动回退至可安全落盘的合法前缀而非抛异常。
+        val navigation = NavigationManager(Destination.Main)
+        navigation.navigateToProfileDetailScreen(42L)
+        val hugeUrls = (0 until 600).map {
+            "https://i.pximg.net/img-original/img/2026/12/19/09/40/00/123456789_p${it}_master1200.jpg"
+        }
+        navigation.navigateToImagePreviewScreen(hugeUrls, initialIndex = 0)
+        val saved = with(NavigationStateSnapshotSaver) {
+            assertNotNull(saverScope.save(navigation.saveState()))
+        }
+        assertEquals(true, saved.length <= MAX_PERSISTED_NAVIGATION_CHARS)
+        val restoredHuge = NavigationManager()
+        restoredHuge.restoreState(assertNotNull(NavigationStateSnapshotSaver.restore(saved)))
+        assertEquals(Destination.Main, restoredHuge.backStack.first().destination)
     }
 
     private fun assertRoundTrip(destination: Destination) {

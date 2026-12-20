@@ -29,7 +29,10 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&style=flat-square&label=Kotlin&logo=kotlin&logoColor=A97BFF&labelColor=24292F&color=3B434E)](https://kotlinlang.org)
 [![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdarriousliu%2FPiPixiv%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&style=flat-square&label=Compose%20Multiplatform&logo=jetpackcompose&logoColor=4285F4&labelColor=24292F&color=3B434E)](https://www.jetbrains.com/compose-multiplatform/)
 
-<img width="100%" alt="タブレット、ノートパソコン、スマートフォンで動作する PiPixiv" src="docs/preview.png" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/preview-dark.png" />
+  <img width="100%" alt="iPhone、デスクトップ（Windows / macOS / Linux）、Android スマートフォンとタブレットで動作する PiPixiv" src="docs/preview-light.png" />
+</picture>
 
 </div>
 
@@ -129,7 +132,7 @@ Compose Multiplatform で開発したオープンソースの非公式 pixiv ク
 
 ## ダウンロード
 
-現在のソースコードのバージョンは **2.9.1** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
+現在のソースコードのバージョンは **2.9.2** です。各プラットフォームの配布ファイルは [GitHub Releases](https://github.com/darriousliu/PiPixiv/releases/latest) からダウンロードできます。
 
 | プラットフォーム | 動作環境 | 配布形式 |
 | --- | --- | --- |

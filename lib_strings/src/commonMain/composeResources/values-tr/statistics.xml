@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">İstatistikler</string>
+    <string name="statistics_range_7d">Son 7 gün</string>
+    <string name="statistics_range_month">Bu ay</string>
+    <string name="statistics_total_viewed_works">Görüntülenen eserler</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">eser</item>
+        <item quantity="other">eser</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Ugoira</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">%1$d günlük seri</item>
+        <item quantity="other">%1$d günlük seri</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">En uzun seri: %1$d gün</item>
+        <item quantity="other">En uzun seri: %1$d gün</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">%1$d aktif gün</item>
+        <item quantity="other">%1$d aktif gün</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s sayfa</item>
+        <item quantity="other">%1$s sayfa</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s sanatçı</item>
+        <item quantity="other">%1$s sanatçı</item>
+    </plurals>
+    <string name="statistics_section_trend">Gezinme eğilimi</string>
+    <string name="statistics_daily_average">Ort. %1$s/gün</string>
+    <string name="statistics_monthly_average">Ort. %1$s/ay</string>
+    <string name="statistics_peak_works">En yüksek %1$s</string>
+    <string name="statistics_date_month_day">%2$d.%1$d</string>
+    <string name="statistics_date_year_month">%2$d.%1$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">%1$d. ay</string>
+    <string name="statistics_axis_month_day">%2$s.%1$s</string>
+    <string name="statistics_axis_today">Bugün</string>
+    <string name="statistics_chart_semantics">Gezinme eğilimi grafiği, %1$s, %2$d eser</string>
+    <string name="statistics_section_top_creators">Sık bakılan sanatçılar</string>
+    <string name="statistics_section_top_tags">Sık bakılan etiketler</string>
+    <string name="statistics_tag_filter_illust_manga">İllüst. ve manga</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s eser</item>
+        <item quantity="other">%1$s eser</item>
+    </plurals>
+    <string name="statistics_pill_illust">İllüst. %1$s</string>
+    <string name="statistics_pill_manga">Manga %1$s</string>
+    <string name="statistics_pill_ugoira">Ugoira %1$s</string>
+    <string name="statistics_pill_novel">Roman %1$s</string>
+    <string name="statistics_empty_all_title">Henüz istatistik yok</string>
+    <string name="statistics_empty_all_desc">İstatistiklerinizi burada görmek için illüstrasyon, manga veya romanlara göz atın</string>
+    <string name="statistics_empty_range_title">Bu dönemde kayıt bulunmuyor</string>
+    <string name="statistics_empty_tags_filter">Bu kategoride sık bakılan etiket yok</string>
+</resources>

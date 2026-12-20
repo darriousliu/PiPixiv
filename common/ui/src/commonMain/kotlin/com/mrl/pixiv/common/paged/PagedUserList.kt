@@ -1,6 +1,7 @@
 package com.mrl.pixiv.common.paged
 
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -23,6 +24,7 @@ fun LazyListScope.PagedUserList(
     navToPictureScreen: NavigateToHorizontalPictureScreen,
     navToUserProfile: (Long) -> Unit,
     showIllusts: Boolean = true,
+    selectedUserId: Long? = null,
 ) {
     items(
         count = state.items.size,
@@ -35,6 +37,32 @@ fun LazyListScope.PagedUserList(
             navToPictureScreen = navToPictureScreen,
             navToUserProfile = { navToUserProfile(userPreview.user.id) },
             isUpdatingFollow = FollowState.isUpdating(userPreview.user.id),
+            selected = selectedUserId == userPreview.user.id,
+            showIllusts = showIllusts,
+        )
+    }
+}
+
+/** 网格形态的手动分页用户列表，支持按窗格列数排布并在双栏模式下高亮当前打开的画师卡片。 */
+fun LazyGridScope.PagedUserGrid(
+    state: PagedFeedState<UserPreview>,
+    navToPictureScreen: NavigateToHorizontalPictureScreen,
+    navToUserProfile: (Long) -> Unit,
+    showIllusts: Boolean = true,
+    selectedUserId: Long? = null,
+) {
+    items(
+        count = state.items.size,
+        key = { index -> "${index}_${state.items[index].user.id}" },
+    ) { index ->
+        val userPreview = state.items[index]
+        PagedUserItem(
+            userPreview = userPreview,
+            rowIndex = index,
+            navToPictureScreen = navToPictureScreen,
+            navToUserProfile = { navToUserProfile(userPreview.user.id) },
+            isUpdatingFollow = FollowState.isUpdating(userPreview.user.id),
+            selected = selectedUserId == userPreview.user.id,
             showIllusts = showIllusts,
         )
     }
@@ -48,6 +76,7 @@ private fun PagedUserItem(
     navToUserProfile: () -> Unit,
     isUpdatingFollow: Boolean,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
     showIllusts: Boolean = true,
 ) {
     val illusts = userPreview.illusts.toImmutableList()
@@ -67,6 +96,7 @@ private fun PagedUserItem(
             }
         },
         modifier = modifier,
+        selected = selected,
         isUpdatingFollow = isUpdatingFollow,
         thumbnailCount = preview.size,
     ) { index, thumbnailModifier ->

@@ -3,6 +3,7 @@ package com.mrl.pixiv.login.oauth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +32,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
 import com.mrl.pixiv.common.compose.layout.centeredColumnWidth
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.layout.pageViewportPadding
 import com.mrl.pixiv.common.router.NavigationManager
@@ -96,102 +101,227 @@ internal fun CredentialLoginForm(
     val credential = rememberTextFieldState()
     var credentialVisible by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val isWide = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
     val bottomInsets =
         WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
-    Scaffold(modifier = modifier, contentWindowInsets = pageContentWindowInsets()) { innerPadding ->
-        Column(
+    val submitCredential = {
+        if (!loading && credential.text.isNotEmpty()) {
+            focusManager.clearFocus()
+            onSubmit(credential.text.toString())
+        }
+    }
+
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(RStrings.back),
+                        )
+                    }
+                },
+            )
+        },
+        contentWindowInsets = pageContentWindowInsets(),
+    ) { innerPadding ->
+        if (isWide) {
+            WideCredentialLoginBody(
+                innerPadding = innerPadding,
+                bottomInsets = bottomInsets,
+                credential = credential,
+                credentialVisible = credentialVisible,
+                onToggleVisibility = { credentialVisible = !credentialVisible },
+                label = label,
+                loading = loading,
+                onSubmit = submitCredential,
+                supportingText = supportingText,
+            )
+        } else {
+            CompactCredentialLoginBody(
+                innerPadding = innerPadding,
+                bottomInsets = bottomInsets,
+                credential = credential,
+                credentialVisible = credentialVisible,
+                onToggleVisibility = { credentialVisible = !credentialVisible },
+                label = label,
+                loading = loading,
+                onSubmit = submitCredential,
+                supportingText = supportingText,
+            )
+        }
+    }
+}
+
+/** 窄屏（< 600dp）凭据表单：输入框置顶可滚，提交按钮贴底并跟随输入法抬升。 */
+@Composable
+private fun CompactCredentialLoginBody(
+    innerPadding: PaddingValues,
+    bottomInsets: WindowInsets,
+    credential: TextFieldState,
+    credentialVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+    label: StringResource,
+    loading: Boolean,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingText: StringResource? = null,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .pageViewportPadding(innerPadding),
+    ) {
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .pageViewportPadding(innerPadding),
+                .fillMaxWidth()
+                .weight(1f),
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                        .centeredColumnWidth(SingleColumnWidths.Form)
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    TopAppBar(
-                        title = {},
-                        windowInsets = WindowInsets(0),
-                        navigationIcon = {
-                            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.ArrowBack,
-                                    stringResource(RStrings.back)
-                                )
-                            }
-                        },
+                    CredentialInputFields(
+                        credential = credential,
+                        credentialVisible = credentialVisible,
+                        onToggleVisibility = onToggleVisibility,
+                        label = label,
+                        supportingText = supportingText,
                     )
-                    Column(
-                        modifier = Modifier
-                            .centeredColumnWidth(SingleColumnWidths.Form)
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        SecureTextField(
-                            state = credential,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    contentType = ContentType.Password
-                                },
-                            label = { Text(stringResource(label)) },
-                            trailingIcon = {
-                                IconButton(
-                                    onClick = { credentialVisible = !credentialVisible },
-                                    shapes = IconButtonDefaults.shapes(),
-                                ) {
-                                    Icon(
-                                        imageVector = if (credentialVisible) {
-                                            Icons.Rounded.VisibilityOff
-                                        } else {
-                                            Icons.Rounded.Visibility
-                                        },
-                                        contentDescription = stringResource(
-                                            if (credentialVisible) {
-                                                RStrings.hide_content
-                                            } else {
-                                                RStrings.show_content
-                                            }
-                                        ),
-                                    )
-                                }
-                            },
-                            textObfuscationMode = if (credentialVisible) {
-                                TextObfuscationMode.Visible
-                            } else {
-                                TextObfuscationMode.System
-                            },
-                        )
-                        if (supportingText != null) {
-                            Text(
-                                text = htmlToAnnotatedString(stringResource(supportingText)),
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
-                        }
-                    }
                 }
-                if (loading) LoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
-            Button(
-                onClick = {
-                    if (!loading && credential.text.isNotEmpty()) {
-                        focusManager.clearFocus()
-                        onSubmit(credential.text.toString())
-                    }
-                },
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier
-                    .centeredColumnWidth(SingleColumnWidths.Form)
-                    .windowInsetsPadding(bottomInsets)
-                    .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 16.dp),
-            ) {
-                Text(stringResource(RStrings.sign_in))
+            if (loading) {
+                LoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
         }
+        Button(
+            onClick = onSubmit,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier
+                .centeredColumnWidth(SingleColumnWidths.Form)
+                .windowInsetsPadding(bottomInsets)
+                .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 16.dp),
+        ) {
+            Text(text = stringResource(RStrings.sign_in))
+        }
+    }
+}
+
+/** 宽屏（>= 600dp）凭据表单：沿用 Form 最大宽度居中收束，提交按钮紧随输入区自然排布。 */
+@Composable
+private fun WideCredentialLoginBody(
+    innerPadding: PaddingValues,
+    bottomInsets: WindowInsets,
+    credential: TextFieldState,
+    credentialVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+    label: StringResource,
+    loading: Boolean,
+    onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
+    supportingText: StringResource? = null,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .pageViewportPadding(innerPadding),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .windowInsetsPadding(bottomInsets),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                modifier = Modifier
+                    .centeredColumnWidth(SingleColumnWidths.Form)
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CredentialInputFields(
+                    credential = credential,
+                    credentialVisible = credentialVisible,
+                    onToggleVisibility = onToggleVisibility,
+                    label = label,
+                    supportingText = supportingText,
+                )
+                Button(
+                    onClick = onSubmit,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                ) {
+                    Text(text = stringResource(RStrings.sign_in))
+                }
+            }
+        }
+        if (loading) {
+            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+        }
+    }
+}
+
+/** 凭据输入字段与可选说明文本。 */
+@Composable
+private fun CredentialInputFields(
+    credential: TextFieldState,
+    credentialVisible: Boolean,
+    onToggleVisibility: () -> Unit,
+    label: StringResource,
+    supportingText: StringResource? = null,
+) {
+    SecureTextField(
+        state = credential,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentType = ContentType.Password
+            },
+        label = { Text(text = stringResource(label)) },
+        trailingIcon = {
+            IconButton(
+                onClick = onToggleVisibility,
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Icon(
+                    imageVector = if (credentialVisible) {
+                        Icons.Rounded.VisibilityOff
+                    } else {
+                        Icons.Rounded.Visibility
+                    },
+                    contentDescription = stringResource(
+                        if (credentialVisible) {
+                            RStrings.hide_content
+                        } else {
+                            RStrings.show_content
+                        }
+                    ),
+                )
+            }
+        },
+        textObfuscationMode = if (credentialVisible) {
+            TextObfuscationMode.Visible
+        } else {
+            TextObfuscationMode.System
+        },
+        shape = TextFieldDefaults.roundedShape,
+    )
+    if (supportingText != null) {
+        Text(
+            text = htmlToAnnotatedString(stringResource(supportingText)),
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
     }
 }

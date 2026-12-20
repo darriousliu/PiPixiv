@@ -37,4 +37,8 @@
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>
     </plurals>
+    <string name="manga_detail_use_original_title">Use original image on detail page</string>
+    <string name="manga_detail_use_original_desc_on">When on: always translates using the original image on the detail page for more accurate text recognition, though it may use more data</string>
+    <string name="manga_detail_use_original_desc_off">When off: translates on the detail page using the quality selected in %1$s</string>
+    <string name="manga_detail_preview_quality_entry_desc">Open Browsing settings to adjust quality</string>
 </resources>

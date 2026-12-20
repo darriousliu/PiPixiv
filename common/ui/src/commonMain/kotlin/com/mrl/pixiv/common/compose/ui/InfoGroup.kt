@@ -14,9 +14,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.groupContainer
@@ -51,6 +54,7 @@ fun InfoGroup(
     index: Int = 0,
     count: Int = 1,
     color: Color = MaterialTheme.colorScheme.groupContainer,
+    contentColor: Color = contentColorFor(color),
     contentPadding: PaddingValues = PaddingValues(InfoGroupDefaults.ContentPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -68,6 +72,7 @@ fun InfoGroup(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             color = color,
+            contentColor = contentColor,
             content = body,
         )
     } else {
@@ -75,6 +80,7 @@ fun InfoGroup(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             color = color,
+            contentColor = contentColor,
             content = body,
         )
     }
@@ -89,22 +95,47 @@ fun CommentEntryGroup(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.groupContainer,
+    selected: Boolean = false,
 ) {
+    val iconTint = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val metaColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     SegmentedListItem(
+        selected = selected,
         onClick = throttleClick(onClick = onClick),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { this.selected = selected },
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(
             containerColor = color,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTrailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         leadingContent = {
             Icon(
-                Icons.AutoMirrored.Rounded.Comment,
+                imageVector = Icons.AutoMirrored.Rounded.Comment,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = iconTint,
             )
         },
-        trailingContent = count?.let { commentCount -> { ListTrailingMeta(commentCount.toString()) } },
+        trailingContent = count?.let { commentCount ->
+            {
+                ListTrailingMeta(
+                    text = commentCount.toString(),
+                    color = metaColor,
+                )
+            }
+        },
     ) {
         Text(stringResource(RStrings.view_comments))
     }

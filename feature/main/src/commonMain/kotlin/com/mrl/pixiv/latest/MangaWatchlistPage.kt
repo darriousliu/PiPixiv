@@ -20,10 +20,10 @@ fun MangaWatchlistPage(
     viewModel: LatestViewModel = koinViewModel(),
 ) {
     val watchlist = viewModel.mangaWatchlist.collectAsLazyPagingItems()
-    val listState = viewModel.watchlistMangaLazyListState
-    val controller = remember(listState) {
-        keyboardScrollerController(listState) {
-            listState.layoutInfo.viewportSize.height.toFloat()
+    val gridState = viewModel.watchlistMangaGridState
+    val controller = remember(gridState) {
+        keyboardScrollerController(gridState) {
+            gridState.layoutInfo.viewportSize.height.toFloat()
         }
     }
 
@@ -37,8 +37,8 @@ fun MangaWatchlistPage(
 
     MangaWatchlistContent(
         watchlist = watchlist,
-        bottomContentPadding = bottomContentPadding,
-        listState = listState,
         modifier = modifier,
+        gridState = gridState,
+        bottomContentPadding = bottomContentPadding,
     )
 }

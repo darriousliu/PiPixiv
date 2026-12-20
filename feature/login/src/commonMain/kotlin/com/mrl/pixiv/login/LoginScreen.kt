@@ -47,6 +47,8 @@ import com.mrl.pixiv.strings.login_other_methods
 import com.mrl.pixiv.strings.login_page_load_failed
 import com.mrl.pixiv.strings.login_page_load_failed_ech
 import com.mrl.pixiv.strings.login_webview_failed
+import com.mrl.pixiv.strings.webview_runtime_required
+import com.mrl.pixiv.strings.webview_runtime_required_linux
 import dev.nucleusframework.webview.request.RequestInterceptor
 import dev.nucleusframework.webview.request.WebRequest
 import dev.nucleusframework.webview.request.WebRequestInterceptResult
@@ -173,7 +175,7 @@ fun LoginScreen(
                 bypassSetting = bypassSetting,
                 onError = { error ->
                     if (failure == null) {
-                        failure = LoginPageFailure.WebViewUnavailable
+                        failure = error.toLoginPageFailure()
                         reportLoginWebViewFailure(error)
                     }
                 },
@@ -190,10 +192,16 @@ fun LoginScreen(
 }
 
 internal enum class LoginPageFailure {
-    /** The WebView could not be created or stopped working. */
+    /** Windows 平台缺少 WebView2 运行时。 */
+    WindowsWebViewRuntimeUnavailable,
+
+    /** Linux 平台缺少 WebKitGTK 4.1 运行库。 */
+    LinuxWebViewRuntimeUnavailable,
+
+    /** WebView 无法创建或运行中断。 */
     WebViewUnavailable,
 
-    /** The WebView works, but the login page could not be reached. */
+    /** WebView 正常，但登录页面无法访问。 */
     PageLoadFailed,
 }
 
@@ -230,6 +238,8 @@ internal fun LoginWebViewError(
     ContentCrashState(
         message = stringResource(
             when (failure) {
+                LoginPageFailure.WindowsWebViewRuntimeUnavailable -> RStrings.webview_runtime_required
+                LoginPageFailure.LinuxWebViewRuntimeUnavailable -> RStrings.webview_runtime_required_linux
                 LoginPageFailure.WebViewUnavailable -> RStrings.login_webview_failed
                 LoginPageFailure.PageLoadFailed -> if (usingEch) {
                     RStrings.login_page_load_failed_ech

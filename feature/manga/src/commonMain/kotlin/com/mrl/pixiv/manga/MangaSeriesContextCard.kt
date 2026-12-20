@@ -11,9 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -118,6 +119,7 @@ internal fun MangaSeriesContextContent(
             }
             TextButton(
                 onClick = onSeriesClick,
+                shapes = ButtonDefaults.shapes(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(stringResource(RStrings.reading_manga_view_directory))
@@ -126,38 +128,52 @@ internal fun MangaSeriesContextContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(
                         onClick = { previousId?.let(onEpisodeClick) },
-                        enabled = previousId != null,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
+                        enabled = previousId != null,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, Modifier.size(18.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Text(
-                            stringResource(RStrings.reading_manga_previous),
-                            Modifier.padding(start = 6.dp)
+                            text = stringResource(RStrings.reading_manga_previous),
+                            modifier = Modifier.padding(start = 6.dp),
                         )
                     }
                     FilledTonalButton(
                         onClick = { nextId?.let(onEpisodeClick) },
-                        enabled = nextId != null,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f),
+                        enabled = nextId != null,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     ) {
                         Text(
-                            stringResource(RStrings.reading_manga_next),
-                            Modifier.padding(end = 6.dp)
+                            text = stringResource(RStrings.reading_manga_next),
+                            modifier = Modifier.padding(end = 6.dp),
                         )
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
             }
-            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (loading) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
             error?.let {
                 Text(
                     stringResource(RStrings.load_failed, it),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                TextButton(onClick = onRetry) { Text(stringResource(RStrings.retry)) }
+                TextButton(
+                    onClick = onRetry,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) { Text(stringResource(RStrings.retry)) }
             }
         }
     }

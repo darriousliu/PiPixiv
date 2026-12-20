@@ -44,6 +44,7 @@ internal fun NavigationRecord.toAdaptiveEntryMetadata(): AdaptiveEntryMetadata =
         ownerEntryId = ownerEntryId,
         paneSpec = destination.paneSpec,
         hasSharedElementFromOpener = destination.sharedImageFromOpener != null,
+        destination = destination,
     )
 
 /** 构建同时携带业务访问记录与通用自适应拓扑描述的条目元数据。 */

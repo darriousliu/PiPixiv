@@ -42,7 +42,10 @@ class AccountPreferenceSplitTest {
             historyViewMode = AppViewMode.NOVEL,
             readingTab = ReadingTab.MANGA_WATCHLIST,
             aiTranslationConfig = AiTranslationConfig(apiKey = "fixture-key"),
-            mangaTranslationSettings = MangaTranslationSettings(prefetchEnabled = true),
+            mangaTranslationSettings = MangaTranslationSettings(
+                prefetchEnabled = true,
+                detailUseOriginalImage = false,
+            ),
             browsingSettings = BrowsingSettings(previewImageQuality = PreviewImageQuality.HIGH),
             searchSettings = SearchSettings(searchResultDisplayMode = SearchResultDisplayMode.PAGED),
             historySettings = HistorySettings(maxEntries = 300),
@@ -79,5 +82,6 @@ class AccountPreferenceSplitTest {
         assertEquals(0.90f, stepDownDesktopUiScale(1.0f))
         assertEquals(1.10f, stepDownDesktopUiScale(1.15f))
         assertEquals(DESKTOP_UI_SCALE_MIN, stepDownDesktopUiScale(DESKTOP_UI_SCALE_MIN))
+        assertTrue(json.decodeFromString<UserPreference>("{}").mangaTranslationSettings.detailUseOriginalImage)
     }
 }

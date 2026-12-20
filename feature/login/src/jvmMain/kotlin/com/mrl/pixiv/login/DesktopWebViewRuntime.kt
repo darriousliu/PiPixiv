@@ -186,6 +186,22 @@ internal actual fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean {
     return false
 }
 
+/** 按目标桌面平台区分运行时缺失失败类型，确保 Windows 与 Linux 展示各自的安装指引。 */
+internal fun resolveDesktopLoginPageFailure(
+    targetPlatform: Platform,
+    error: Throwable,
+): LoginPageFailure {
+    if (!error.isExpectedWebViewRuntimeFailure()) return LoginPageFailure.WebViewUnavailable
+    return when (targetPlatform) {
+        Platform.Desktop.Windows -> LoginPageFailure.WindowsWebViewRuntimeUnavailable
+        Platform.Desktop.Linux -> LoginPageFailure.LinuxWebViewRuntimeUnavailable
+        else -> LoginPageFailure.WebViewUnavailable
+    }
+}
+
+internal actual fun Throwable.toLoginPageFailure(): LoginPageFailure =
+    resolveDesktopLoginPageFailure(platform, this)
+
 private fun Throwable.isSingleExpectedWebViewRuntimeFailure(): Boolean {
     if (this is WebViewRuntimeUnavailableException) return true
     val msg = message.orEmpty()

@@ -165,8 +165,9 @@ internal fun ReportContent(
                     }
                     Button(
                         onClick = onSubmit,
-                        enabled = state.canEdit && state.selectedTopicId != null && reportContent.text.isNotBlank(),
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = state.canEdit && state.selectedTopicId != null && reportContent.text.isNotBlank(),
                     ) {
                         if (state.submission == ReportSubmission.Submitting) {
                             LoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))

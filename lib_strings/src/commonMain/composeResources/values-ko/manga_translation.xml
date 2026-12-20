@@ -36,4 +36,8 @@
     <plurals name="manga_prefetch_count_value">
         <item quantity="other">%1$d페이지</item>
     </plurals>
+    <string name="manga_detail_use_original_title">상세 페이지에서 원본 이미지로 번역</string>
+    <string name="manga_detail_use_original_desc_on">켜짐: 상세 페이지에서 항상 원본 이미지로 번역해 문자 인식 정확도가 높아지지만, 데이터 사용량이 늘어날 수 있습니다</string>
+    <string name="manga_detail_use_original_desc_off">꺼짐: 상세 페이지에서 %1$s에서 선택한 화질의 이미지로 번역합니다</string>
+    <string name="manga_detail_preview_quality_entry_desc">탐색 설정에서 화질 조정</string>
 </resources>

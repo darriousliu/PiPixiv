@@ -4,6 +4,7 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,9 @@ import com.mrl.pixiv.common.adaptive.PaneSpec
 import com.mrl.pixiv.common.compose.layout.PaneInputScope
 import com.mrl.pixiv.common.compose.layout.PaneRole
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
+import com.mrl.pixiv.common.router.Destination
+import com.mrl.pixiv.common.router.NavigationRecord
+import com.mrl.pixiv.common.router.paneSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.swing.Swing
@@ -152,6 +156,120 @@ class AdaptivePanelDecouplingTest {
             waitForIdle()
             assertNotEquals(SampleRoute.SecondDetail.argb, captureToImage().toAwtImage().getRGB(960, 400))
             assertEquals(SampleRoute.FirstDetail.argb, captureToImage().toAwtImage().getRGB(960, 400))
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun activeDetailDestinationsTrackRootDrillDownAndClearOnSinglePane() {
+        Dispatchers.setMain(Dispatchers.Swing)
+        try {
+            runDesktopComposeUiTest(width = 1280, height = 800, testTimeout = 30.seconds) {
+                val engine = AdaptiveBackStackEngine<Destination, NavigationRecord>(
+                    specOf = Destination::paneSpec,
+                    createRecord = ::NavigationRecord,
+                )
+                val stackState = mutableStateOf(listOf(engine.newRootRecord(Destination.Main)))
+                val hostWidth = mutableStateOf(1280.dp)
+                val observedByEntry = mutableMapOf<String, List<Destination>>()
+                val observedRootByEntry = mutableMapOf<String, Destination?>()
+                val observedTopByEntry = mutableMapOf<String, Destination?>()
+
+                setContent {
+                    MaterialTheme {
+                        SharedTransitionLayout(
+                            modifier = Modifier
+                                .width(hostWidth.value)
+                                .fillMaxSize(),
+                        ) {
+                            AdaptivePanelHost(
+                                backStack = stackState.value,
+                                onBack = {
+                                    stackState.value = engine.pop(stackState.value, scopedEntryId = null)
+                                },
+                                sharedTransitionScope = this,
+                                entryMetadataOf = { record ->
+                                    AdaptiveEntryMetadata(
+                                        entryId = record.entryId,
+                                        ownerEntryId = record.ownerEntryId,
+                                        paneSpec = record.destination.paneSpec,
+                                        destination = record.destination,
+                                    )
+                                },
+                                enableQuickBack = false,
+                            ) { record, inputState ->
+                                val entryMeta = AdaptiveEntryMetadata(
+                                    entryId = record.entryId,
+                                    ownerEntryId = record.ownerEntryId,
+                                    paneSpec = record.destination.paneSpec,
+                                    destination = record.destination,
+                                )
+                                NavEntry(
+                                    key = record,
+                                    contentKey = record.entryId,
+                                    metadata = metadata { put(AdaptiveEntryMetadataKey, entryMeta) },
+                                ) {
+                                    val pane = currentPaneLayoutInfo()
+                                    observedByEntry[record.entryId] = pane.activeDetailDestinations
+                                    observedRootByEntry[record.entryId] = pane.activeDetailRoot
+                                    observedTopByEntry[record.entryId] = pane.activeDetailTop
+                                    PaneInputScope(record.entryId, inputState) {
+                                        Box(modifier = Modifier.fillMaxSize())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                waitForIdle()
+                val mainId = stackState.value.single().entryId
+                // 单页态：未分栏时为空列表。
+                assertEquals(emptyList(), observedByEntry[mainId])
+                assertEquals(null, observedRootByEntry[mainId])
+
+                // 双栏：Main -> About，左栏感知右侧根与顶均为 About，右栏自身为空。
+                runOnIdle {
+                    stackState.value = engine.push(stackState.value, mainId) { Destination.About }
+                }
+                waitForIdle()
+                val aboutId = stackState.value.last().entryId
+                assertEquals(listOf(Destination.About), observedByEntry[mainId])
+                assertEquals(Destination.About, observedRootByEntry[mainId])
+                assertEquals(Destination.About, observedTopByEntry[mainId])
+                assertEquals(emptyList(), observedByEntry[aboutId])
+
+                // 二级下钻：Main -> About -> AppLog，左栏根路由仍稳定为 About，栈顶变为 AppLog。
+                runOnIdle {
+                    stackState.value = engine.push(stackState.value, aboutId) { Destination.AppLog }
+                }
+                waitForIdle()
+                val appLogId = stackState.value.last().entryId
+                assertEquals(listOf(Destination.About, Destination.AppLog), observedByEntry[mainId])
+                assertEquals(Destination.About, observedRootByEntry[mainId])
+                assertEquals(Destination.AppLog, observedTopByEntry[mainId])
+                assertEquals(emptyList(), observedByEntry[appLogId])
+
+                // 窗口缩窄至 700dp 回退单栏：单栏页面不再持有活跃右侧详情。
+                runOnIdle { hostWidth.value = 700.dp }
+                waitForIdle()
+                assertEquals(emptyList(), observedByEntry[appLogId])
+                assertEquals(null, observedRootByEntry[appLogId])
+
+                // 恢复宽屏后依次关闭右栏，退回单页 Main 时活跃详情自动清空。
+                runOnIdle { hostWidth.value = 1280.dp }
+                waitForIdle()
+                assertEquals(Destination.About, observedRootByEntry[mainId])
+
+                runOnIdle {
+                    stackState.value = engine.closeDetailBranch(stackState.value, mainId)
+                }
+                waitForIdle()
+                assertEquals(emptyList(), observedByEntry[mainId])
+                assertEquals(null, observedRootByEntry[mainId])
+                assertEquals(null, observedTopByEntry[mainId])
             }
         } finally {
             Dispatchers.resetMain()

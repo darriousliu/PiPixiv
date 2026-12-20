@@ -4,7 +4,7 @@ import co.touchlab.kermit.Severity
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.format
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.offsetIn
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -61,7 +61,7 @@ data class AppLogHeader(
 
 fun appLogTimestamp(): String {
     val instant = Clock.System.now()
-    val offset = TimeZone.currentSystemDefault().offsetAt(instant)
+    val offset = instant.offsetIn(TimeZone.currentSystemDefault())
     return DateTimeComponents.Formats.ISO_DATE_TIME_OFFSET.format { setDateTimeOffset(instant, offset) }
 }
 

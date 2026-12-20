@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">통계</string>
+    <string name="statistics_range_7d">최근 7일</string>
+    <string name="statistics_range_month">이번 달</string>
+    <string name="statistics_total_viewed_works">감상한 작품 총수</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="other">작품</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">움짤</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="other">%1$d일 연속 활동</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="other">최장 연속 %1$d일</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="other">활동 %1$d일</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="other">%1$s페이지</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="other">창작자 %1$s명</item>
+    </plurals>
+    <string name="statistics_section_trend">감상 추이</string>
+    <string name="statistics_daily_average">일평균 %1$s편</string>
+    <string name="statistics_monthly_average">월평균 %1$s편</string>
+    <string name="statistics_peak_works">최고 %1$s편</string>
+    <string name="statistics_date_month_day">%1$d월 %2$d일</string>
+    <string name="statistics_date_year_month">%1$d년 %2$d월</string>
+    <string name="statistics_axis_day">%1$d일</string>
+    <string name="statistics_axis_month">%1$d월</string>
+    <string name="statistics_axis_month_day">%1$s/%2$s</string>
+    <string name="statistics_axis_today">오늘</string>
+    <string name="statistics_chart_semantics">감상 추이 그래프, %1$s, %2$d작품</string>
+    <string name="statistics_section_top_creators">자주 본 작가</string>
+    <string name="statistics_section_top_tags">자주 본 태그</string>
+    <string name="statistics_tag_filter_illust_manga">일러스트·만화</string>
+    <plurals name="statistics_works_count">
+        <item quantity="other">%1$s작품</item>
+    </plurals>
+    <string name="statistics_pill_illust">일러스트 %1$s</string>
+    <string name="statistics_pill_manga">만화 %1$s</string>
+    <string name="statistics_pill_ugoira">움짤 %1$s</string>
+    <string name="statistics_pill_novel">소설 %1$s</string>
+    <string name="statistics_empty_all_title">아직 감상 통계가 없습니다</string>
+    <string name="statistics_empty_all_desc">일러스트, 만화 또는 소설을 감상하면 여기에 통계가 생성됩니다</string>
+    <string name="statistics_empty_range_title">해당 기간의 감상 기록이 없습니다</string>
+    <string name="statistics_empty_tags_filter">이 분류에 자주 본 태그가 없습니다</string>
+</resources>

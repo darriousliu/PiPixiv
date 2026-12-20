@@ -31,6 +31,9 @@ internal expect fun WebViewError.isLoginPageLoadFailure(): Boolean
 /** 判断 [this] 是否属于预期的系统 WebView 运行时缺失或不可用导致的降级错误。 */
 internal expect fun Throwable.isExpectedWebViewRuntimeFailure(): Boolean
 
+/** 根据 WebView 错误与当前平台解析对应的登录页失败类型。 */
+internal expect fun Throwable.toLoginPageFailure(): LoginPageFailure
+
 @Composable
 internal expect fun LoginWebView(
     state: WebViewState,

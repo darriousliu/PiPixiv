@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +80,11 @@ internal fun IllustWidgetLayout(
         SectionHeader(
             text = title,
             action = {
-                TextButton(onClick = throttleClick(onClick = onAllClick)) {
+                TextButton(
+                    onClick = throttleClick(onClick = onAllClick),
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(
                         text = endText,
                         style = LocalTextStyle.current.tabularNumbers,

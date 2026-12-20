@@ -8,6 +8,13 @@ import com.mrl.pixiv.common.datasource.local.entity.IllustHistoryEntity
 import com.mrl.pixiv.common.datasource.local.entity.NovelHistoryEntity
 import kotlinx.coroutines.flow.Flow
 
+/** 本地浏览历史表的轻量版本签名，用于判断统计摘要缓存是否需要重算。 */
+data class BrowsingHistorySignature(
+    val count: Int = 0,
+    val minViewedAtMillis: Long = 0L,
+    val maxViewedAtMillis: Long = 0L,
+)
+
 @Dao
 interface BrowsingHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -40,6 +47,18 @@ interface BrowsingHistoryDao {
 
     @Query("SELECT COUNT(*) FROM browsing_history_illust WHERE userId = :userId")
     fun observeIllustCount(userId: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT
+            COUNT(*) AS count,
+            COALESCE(MIN(viewedAtMillis), 0) AS minViewedAtMillis,
+            COALESCE(MAX(viewedAtMillis), 0) AS maxViewedAtMillis
+        FROM browsing_history_illust
+        WHERE userId = :userId
+        """
+    )
+    fun observeIllustSignature(userId: Long): Flow<BrowsingHistorySignature>
 
     @Query("DELETE FROM browsing_history_illust WHERE userId = :userId")
     suspend fun clearIllusts(userId: Long)
@@ -88,6 +107,18 @@ interface BrowsingHistoryDao {
 
     @Query("SELECT COUNT(*) FROM browsing_history_novel WHERE userId = :userId")
     fun observeNovelCount(userId: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT
+            COUNT(*) AS count,
+            COALESCE(MIN(viewedAtMillis), 0) AS minViewedAtMillis,
+            COALESCE(MAX(viewedAtMillis), 0) AS maxViewedAtMillis
+        FROM browsing_history_novel
+        WHERE userId = :userId
+        """
+    )
+    fun observeNovelSignature(userId: Long): Flow<BrowsingHistorySignature>
 
     @Query("DELETE FROM browsing_history_novel WHERE userId = :userId")
     suspend fun clearNovels(userId: Long)

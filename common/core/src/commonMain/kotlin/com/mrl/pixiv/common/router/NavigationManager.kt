@@ -18,9 +18,13 @@ typealias NavigateToHorizontalPictureScreen = (
     cover: PictureCoverSource?,
 ) -> Unit
 
-private val navigationStackEngine = AdaptiveBackStackEngine<Destination, NavigationRecord>(
+/** 返回栈最大深度，避免长时间链式浏览无限堆积页面状态与内存缓存。 */
+internal const val MAX_BACK_STACK_SIZE = 32
+
+internal val navigationStackEngine = AdaptiveBackStackEngine<Destination, NavigationRecord>(
     specOf = Destination::paneSpec,
     createRecord = ::NavigationRecord,
+    maxHistorySize = MAX_BACK_STACK_SIZE,
 )
 
 @Single
@@ -72,7 +76,7 @@ class NavigationManager(
     fun restoreState(snapshot: NavigationStateSnapshot) {
         navigationStackEngine.validateRestoredRecords(snapshot.records)
         val store = requireStore()
-        store.records = snapshot.records.toList()
+        store.records = navigationStackEngine.trimHistory(snapshot.records).toList()
         store.currentMainPage = snapshot.currentMainPage
     }
 
@@ -261,6 +265,10 @@ class NavigationManager(
 
     fun navigateToHistoryScreen() {
         navigate(destination = Destination.History)
+    }
+
+    fun navigateToStatisticsScreen() {
+        navigate(destination = Destination.Statistics)
     }
 
     fun navigateToReadingScreen() {

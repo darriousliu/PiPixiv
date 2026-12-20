@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -65,7 +66,11 @@ fun NovelReadLaterButtonContent(
         },
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
     )
-    IconButton(modifier = modifier, onClick = onClick) {
+    IconButton(
+        onClick = onClick,
+        shapes = IconButtonDefaults.shapes(),
+        modifier = modifier,
+    ) {
         Icon(
             imageVector = if (isAdded) Icons.Rounded.WatchLater else Icons.Rounded.WatchLaterUnfilled,
             contentDescription = stringResource(

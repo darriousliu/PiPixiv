@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -68,10 +69,12 @@ import com.mrl.pixiv.common.compose.ui.manga.MangaBatchConfirmDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaBatchProgressBanner
 import com.mrl.pixiv.common.compose.ui.manga.MangaLongStripDialog
 import com.mrl.pixiv.common.compose.ui.manga.MangaOverlayRenderCache
+import com.mrl.pixiv.common.compose.ui.manga.MangaReadingDirectionSaver
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationListContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOptionsContent
 import com.mrl.pixiv.common.compose.ui.manga.MangaTranslationOverlay
 import com.mrl.pixiv.common.compose.ui.manga.MangaViewMode
+import com.mrl.pixiv.common.compose.ui.manga.MangaViewModeSaver
 import com.mrl.pixiv.common.compose.ui.manga.findTappedMangaBlockId
 import com.mrl.pixiv.common.compose.ui.manga.rememberMangaOverlayRenderCache
 import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
@@ -211,7 +214,7 @@ private fun PlainImagePreviewContent(
                     onError = { loadState = ImageLoadState.Failed },
                 )
                 when (loadState) {
-                    ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                    ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
                     ImageLoadState.Failed -> Icon(
                         imageVector = Icons.Rounded.ErrorOutline,
                         contentDescription = null,
@@ -290,8 +293,14 @@ private fun ArtworkMangaImagePreview(
         computedStateOf { allPageStatesState.value[currentPageKey] ?: MangaPageTranslationState.Idle }
     }
 
-    var viewMode by rememberSaveable(previewContext.illustId) { mutableStateOf(MangaViewMode.OVERLAY) }
-    var readingDirection by rememberSaveable(previewContext.illustId, previewContext.illustBookStyle) {
+    var viewMode by rememberSaveable(previewContext.illustId, stateSaver = MangaViewModeSaver) {
+        mutableStateOf(MangaViewMode.OVERLAY)
+    }
+    var readingDirection by rememberSaveable(
+        previewContext.illustId,
+        previewContext.illustBookStyle,
+        stateSaver = MangaReadingDirectionSaver,
+    ) {
         mutableStateOf(resolveInitialMangaReadingDirection(previewContext.illustBookStyle))
     }
     var showListPanel by rememberSaveable(previewContext.illustId) { mutableStateOf(false) }
@@ -1042,7 +1051,7 @@ private fun MangaPreviewPageItem(
         }
 
         when (loadState) {
-            ImageLoadState.Loading -> LoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             ImageLoadState.Failed -> Icon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,

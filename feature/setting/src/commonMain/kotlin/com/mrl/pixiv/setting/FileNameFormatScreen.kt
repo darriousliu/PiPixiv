@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -169,7 +170,11 @@ internal fun FileNameFormatContent(
                 previewFormat.replace($$"%1$s", "$fileName.jpg")
             },
             extraContent = { setText ->
-                TextButton(onClick = { setText(UserPreference.DEFAULT_FILE_NAME_FORMAT) }) {
+                TextButton(
+                    onClick = { setText(UserPreference.DEFAULT_FILE_NAME_FORMAT) },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonDefaults.TextButtonContentPadding,
+                ) {
                     Text(stringResource(RStrings.file_name_format_reset))
                 }
             },

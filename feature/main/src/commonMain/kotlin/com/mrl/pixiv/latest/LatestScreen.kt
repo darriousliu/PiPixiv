@@ -93,7 +93,7 @@ fun LatestScreen(
 
         LatestPage.NovelNew -> viewModel.newNovelGridState
         LatestPage.NovelWatchlist -> viewModel.watchlistNovelGridState
-        LatestPage.MangaWatchlist -> viewModel.watchlistMangaLazyListState
+        LatestPage.MangaWatchlist -> viewModel.watchlistMangaGridState
     }
 
     LaunchedEffect(lifecycleOwner, pagerState, pages) {

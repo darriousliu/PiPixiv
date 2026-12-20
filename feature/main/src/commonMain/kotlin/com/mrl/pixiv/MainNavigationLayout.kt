@@ -25,6 +25,10 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -32,11 +36,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.layout.LocalMainNavigationBottomInset
+import com.mrl.pixiv.common.compose.layout.LocalPaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.router.MainPage
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isImeVisible
@@ -87,9 +99,30 @@ internal fun MainNavigationLayout(
         rememberGraphicsLayer()
     } else null
     val backdrop = contentLayer?.let { layer -> rememberLayerBackdrop { drawLayer(layer) } }
+    val explicitParentPane = LocalPaneLayoutInfo.current
+    val parentPane = explicitParentPane ?: currentPaneLayoutInfo()
+    val density = LocalDensity.current
+    val contentPaneHolder = remember {
+        MainContentPaneSizeHolder(
+            initialParentPane = parentPane,
+            initialHasExplicitParentPane = explicitParentPane != null,
+            initialDensity = density,
+            initialScaffoldType = scaffoldType,
+        )
+    }
+    contentPaneHolder.update(
+        nextParentPane = parentPane,
+        nextHasExplicitParentPane = explicitParentPane != null,
+        nextDensity = density,
+        nextScaffoldType = scaffoldType,
+    )
+    // 扣除左侧导航栏或固定底栏占位，向五大主页面提供实际内容窗格尺寸并完整继承分栏角色与右栏详情栈。
+    val contentPaneInfo = remember(parentPane, contentPaneHolder) {
+        parentPane.withSizeProvider(contentPaneHolder::resolveSize)
+    }
     // 在底栏与侧栏之间切换时保留子页面状态。
     NavigationSuiteScaffold(
-        modifier = modifier,
+        modifier = modifier.onSizeChanged(contentPaneHolder::updateHostSize),
         layoutType = scaffoldType,
         navigationSuiteItems = {
             mainNavigationItems.forEach { [page, title] ->
@@ -133,7 +166,9 @@ internal fun MainNavigationLayout(
                             hasNewVersion = hasNewVersion,
                             backdrop = backdrop,
                             onSelectPage = onSelectPage,
-                            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                            modifier = Modifier
+                                .widthIn(max = 480.dp)
+                                .fillMaxWidth(),
                         )
                     }
                 }
@@ -144,29 +179,151 @@ internal fun MainNavigationLayout(
                 scaffoldType.isBottomNavigation -> 0.dp
                 else -> Dp.Unspecified
             }
-            CompositionLocalProvider(LocalMainNavigationBottomInset provides baseline) {
+            CompositionLocalProvider(
+                LocalMainNavigationBottomInset provides baseline,
+                LocalPaneLayoutInfo provides contentPaneInfo,
+            ) {
                 Box(
-                    Modifier.fillMaxSize().then(
-                        if (backdrop != null) {
-                            val recordingBackground = MaterialTheme.colorScheme.background.copy(alpha = 1f)
-                            Modifier.layerBackdrop(backdrop)
-                                .drawWithContent {
-                                    // Share one recording between the screen and glass sampling.
-                                    // The Scaffold's background is outside this source, so record
-                                    // an opaque base even when a page has no content to draw yet.
-                                    contentLayer.record {
-                                        drawRect(recordingBackground)
-                                        this@drawWithContent.drawContent()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .onSizeChanged(contentPaneHolder::updateContentSize)
+                        .then(
+                            if (backdrop != null) {
+                                val recordingBackground = MaterialTheme.colorScheme.background.copy(alpha = 1f)
+                                Modifier
+                                    .layerBackdrop(backdrop)
+                                    .drawWithContent {
+                                        // Share one recording between the screen and glass sampling.
+                                        // The Scaffold's background is outside this source, so record
+                                        // an opaque base even when a page has no content to draw yet.
+                                        contentLayer.record {
+                                            drawRect(recordingBackground)
+                                            this@drawWithContent.drawContent()
+                                        }
+                                        drawLayer(contentLayer)
                                     }
-                                    drawLayer(contentLayer)
-                                }
-                                .graphicsLayer()
-                        } else Modifier
-                    )
+                                    .graphicsLayer()
+                            } else Modifier
+                        )
                 ) {
                     content()
                 }
             }
+        }
+    }
+}
+
+private fun NavigationSuiteType.estimatedHorizontalChromeWidth(): Dp = when (this) {
+    NavigationSuiteType.WideNavigationRailCollapsed -> 96.dp
+    NavigationSuiteType.NavigationRail -> 80.dp
+    NavigationSuiteType.WideNavigationRailExpanded -> 220.dp
+    NavigationSuiteType.NavigationDrawer -> 240.dp
+    else -> 0.dp
+}
+
+private class MainContentPaneSizeHolder(
+    initialParentPane: PaneLayoutInfo,
+    initialHasExplicitParentPane: Boolean,
+    initialDensity: Density,
+    initialScaffoldType: NavigationSuiteType,
+) {
+    // 使用原始字段做变更比对，避免在组合或布局回调中发生先读后写引发反向写入重组。
+    private var rawParentPane: PaneLayoutInfo = initialParentPane
+    private var rawHasExplicitParentPane: Boolean = initialHasExplicitParentPane
+    private var rawDensity: Density = initialDensity
+    private var rawScaffoldType: NavigationSuiteType = initialScaffoldType
+    private var rawHostSize: IntSize? = null
+    private var rawContentSize: IntSize? = null
+    private var rawChromeWidthPx: Int? = null
+    private var rawChromeHeightPx: Int? = null
+
+    private var parentPaneState by mutableStateOf(initialParentPane)
+    private var hasExplicitParentPaneState by mutableStateOf(initialHasExplicitParentPane)
+    private var densityState by mutableStateOf(initialDensity)
+    private var estimatedChromeWidthState by mutableStateOf(initialScaffoldType.estimatedHorizontalChromeWidth())
+    private var measuredContentSizeState by mutableStateOf<IntSize?>(null)
+    private var measuredChromeWidthPxState by mutableStateOf<Int?>(null)
+    private var measuredChromeHeightPxState by mutableStateOf<Int?>(null)
+
+    fun update(
+        nextParentPane: PaneLayoutInfo,
+        nextHasExplicitParentPane: Boolean,
+        nextDensity: Density,
+        nextScaffoldType: NavigationSuiteType,
+    ) {
+        if (rawParentPane !== nextParentPane) {
+            rawParentPane = nextParentPane
+            parentPaneState = nextParentPane
+        }
+        if (rawHasExplicitParentPane != nextHasExplicitParentPane) {
+            rawHasExplicitParentPane = nextHasExplicitParentPane
+            hasExplicitParentPaneState = nextHasExplicitParentPane
+        }
+        if (rawDensity != nextDensity) {
+            rawDensity = nextDensity
+            densityState = nextDensity
+        }
+        if (rawScaffoldType != nextScaffoldType) {
+            rawScaffoldType = nextScaffoldType
+            estimatedChromeWidthState = nextScaffoldType.estimatedHorizontalChromeWidth()
+            rawChromeWidthPx = null
+            rawChromeHeightPx = null
+            measuredChromeWidthPxState = null
+            measuredChromeHeightPxState = null
+        }
+    }
+
+    fun updateHostSize(size: IntSize) {
+        if (size.width > 0 && size.height > 0 && rawHostSize != size) {
+            rawHostSize = size
+            recomputeChrome()
+        }
+    }
+
+    fun updateContentSize(size: IntSize) {
+        if (size.width > 0 && size.height > 0 && rawContentSize != size) {
+            rawContentSize = size
+            measuredContentSizeState = size
+            recomputeChrome()
+        }
+    }
+
+    private fun recomputeChrome() {
+        val host = rawHostSize ?: return
+        val content = rawContentSize ?: return
+        val chromeWidth = (host.width - content.width).coerceAtLeast(0)
+        val chromeHeight = (host.height - content.height).coerceAtLeast(0)
+        if (rawChromeWidthPx != chromeWidth) {
+            rawChromeWidthPx = chromeWidth
+            measuredChromeWidthPxState = chromeWidth
+        }
+        if (rawChromeHeightPx != chromeHeight) {
+            rawChromeHeightPx = chromeHeight
+            measuredChromeHeightPxState = chromeHeight
+        }
+    }
+
+    fun resolveSize(): DpSize {
+        val density = densityState
+        val parentSize = parentPaneState.size
+        if (hasExplicitParentPaneState) {
+            val chromeWidthDp = measuredChromeWidthPxState?.let { with(density) { it.toDp() } }
+                ?: estimatedChromeWidthState
+            val chromeHeightDp = measuredChromeHeightPxState?.let { with(density) { it.toDp() } }
+                ?: 0.dp
+            return DpSize(
+                width = (parentSize.width - chromeWidthDp).coerceAtLeast(0.dp),
+                height = (parentSize.height - chromeHeightDp).coerceAtLeast(0.dp),
+            )
+        }
+        val measured = measuredContentSizeState
+        return if (measured != null) {
+            with(density) { DpSize(measured.width.toDp(), measured.height.toDp()) }
+        } else {
+            DpSize(
+                width = (parentSize.width - estimatedChromeWidthState).coerceAtLeast(0.dp),
+                height = parentSize.height,
+            )
         }
     }
 }

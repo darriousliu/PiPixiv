@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">Statistics</string>
+    <string name="statistics_range_7d">Last 7 days</string>
+    <string name="statistics_range_month">This month</string>
+    <string name="statistics_total_viewed_works">Works viewed</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="one">work</item>
+        <item quantity="other">works</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">Ugoira</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="one">Best streak: %1$d day</item>
+        <item quantity="other">Best streak: %1$d days</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="one">Active %1$d day</item>
+        <item quantity="other">Active %1$d days</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="one">%1$s page</item>
+        <item quantity="other">%1$s pages</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="one">%1$s creator</item>
+        <item quantity="other">%1$s creators</item>
+    </plurals>
+    <string name="statistics_section_trend">Browsing trend</string>
+    <string name="statistics_daily_average">Avg %1$s/day</string>
+    <string name="statistics_monthly_average">Avg %1$s/mo</string>
+    <string name="statistics_peak_works">Peak %1$s</string>
+    <string name="statistics_date_month_day">%1$d/%2$d</string>
+    <string name="statistics_date_year_month">%1$d-%2$d</string>
+    <string name="statistics_axis_day">%1$d</string>
+    <string name="statistics_axis_month">M%1$d</string>
+    <string name="statistics_axis_month_day">%1$s/%2$s</string>
+    <string name="statistics_axis_today">Today</string>
+    <string name="statistics_chart_semantics">Browsing trend chart, %1$s, %2$d works</string>
+    <string name="statistics_section_top_creators">Top creators</string>
+    <string name="statistics_section_top_tags">Top tags</string>
+    <string name="statistics_tag_filter_illust_manga">Illust &amp; Manga</string>
+    <plurals name="statistics_works_count">
+        <item quantity="one">%1$s work</item>
+        <item quantity="other">%1$s works</item>
+    </plurals>
+    <string name="statistics_pill_illust">Illust %1$s</string>
+    <string name="statistics_pill_manga">Manga %1$s</string>
+    <string name="statistics_pill_ugoira">Ugoira %1$s</string>
+    <string name="statistics_pill_novel">Novel %1$s</string>
+    <string name="statistics_empty_all_title">No browsing statistics yet</string>
+    <string name="statistics_empty_all_desc">Browse illustrations, manga, or novels to build your statistics here</string>
+    <string name="statistics_empty_range_title">No browsing records in this period</string>
+    <string name="statistics_empty_tags_filter">No top tags in this category</string>
+</resources>

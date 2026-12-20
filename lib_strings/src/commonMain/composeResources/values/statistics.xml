@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="statistics_title">统计</string>
+    <string name="statistics_range_7d">近 7 天</string>
+    <string name="statistics_range_month">当月</string>
+    <string name="statistics_total_viewed_works">浏览作品总数</string>
+    <plurals name="statistics_works_unit">
+        <item quantity="other">件作品</item>
+    </plurals>
+    <string name="statistics_kind_ugoira">动图</string>
+    <plurals name="statistics_current_streak">
+        <item quantity="other">连续活跃 %1$d 天</item>
+    </plurals>
+    <plurals name="statistics_longest_streak">
+        <item quantity="other">最长连续 %1$d 天</item>
+    </plurals>
+    <plurals name="statistics_active_days">
+        <item quantity="other">活跃 %1$d 天</item>
+    </plurals>
+    <plurals name="statistics_total_pages">
+        <item quantity="other">%1$s 页</item>
+    </plurals>
+    <plurals name="statistics_unique_creators">
+        <item quantity="other">%1$s 位创作者</item>
+    </plurals>
+    <string name="statistics_section_trend">浏览趋势</string>
+    <string name="statistics_daily_average">日均 %1$s 件</string>
+    <string name="statistics_monthly_average">月均 %1$s 件</string>
+    <string name="statistics_peak_works">最高 %1$s 件</string>
+    <string name="statistics_date_month_day">%1$d 月 %2$d 日</string>
+    <string name="statistics_date_year_month">%1$d 年 %2$d 月</string>
+    <string name="statistics_axis_day">%1$d 日</string>
+    <string name="statistics_axis_month">%1$d 月</string>
+    <string name="statistics_axis_month_day">%1$s/%2$s</string>
+    <string name="statistics_axis_today">今日</string>
+    <string name="statistics_chart_semantics">浏览趋势图，%1$s，%2$d 件作品</string>
+    <string name="statistics_section_top_creators">常看画师</string>
+    <string name="statistics_section_top_tags">常看标签</string>
+    <string name="statistics_tag_filter_illust_manga">插画与漫画</string>
+    <plurals name="statistics_works_count">
+        <item quantity="other">%1$s 件作品</item>
+    </plurals>
+    <string name="statistics_pill_illust">插画 %1$s</string>
+    <string name="statistics_pill_manga">漫画 %1$s</string>
+    <string name="statistics_pill_ugoira">动图 %1$s</string>
+    <string name="statistics_pill_novel">小说 %1$s</string>
+    <string name="statistics_empty_all_title">暂无浏览统计</string>
+    <string name="statistics_empty_all_desc">浏览插画、漫画或小说后将在此生成统计</string>
+    <string name="statistics_empty_range_title">该时间段暂无浏览记录</string>
+    <string name="statistics_empty_tags_filter">该分类下暂无常看标签</string>
+</resources>

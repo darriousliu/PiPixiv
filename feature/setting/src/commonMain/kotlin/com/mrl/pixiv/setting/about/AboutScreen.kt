@@ -44,9 +44,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.data.Constants
 import com.mrl.pixiv.common.repository.VersionManager
+import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.AppUtil
@@ -137,6 +139,7 @@ internal fun AboutContent(
     onShare: () -> Unit,
     onCheckUpdate: () -> Unit,
     modifier: Modifier = Modifier,
+    activeDetailRoot: Destination? = currentPaneLayoutInfo().activeDetailRoot,
 ) {
     Scaffold(
         modifier = modifier,
@@ -249,6 +252,7 @@ internal fun AboutContent(
                         icon = Icons.AutoMirrored.Rounded.List,
                         onClick = rememberThrottleClick(onClick = onOpenAppLogs),
                         supportingContent = { Text(stringResource(RStrings.app_logs_feedback_hint)) },
+                        selected = activeDetailRoot == Destination.AppLog,
                     )
                 }
             }
@@ -287,6 +291,7 @@ internal fun AboutContent(
                             icon = Icons.Rounded.ViewModule,
                             onClick = rememberThrottleClick(onClick = onOpenComponentGallery),
                             supportingContent = { Text("调试用：公共组件与状态的样式样张") },
+                            selected = activeDetailRoot == Destination.ComponentGallery,
                         )
                     }
                 }
