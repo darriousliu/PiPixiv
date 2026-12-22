@@ -47,18 +47,23 @@
     public <init>();
 }
 # dbus-java 反射读取 Struct/Tuple（如 FileKit XDG 文件过滤器的 Pair）的 @Position 字段与构造函数，
-# 并通过 Class.forName 反射构造 DBusSignal 与 org.freedesktop.dbus.errors 异常类型。
+# 并通过 Class.forName、注解反射与 getEnclosingClass()/getSimpleName() 构造和匹配 DBusSignal 及 org.freedesktop.dbus.errors 异常类型。
+-keep class org.freedesktop.dbus.annotations.** { *; }
 -keep class * extends org.freedesktop.dbus.Container {
     <init>(...);
     @org.freedesktop.dbus.annotations.Position <fields>;
 }
 -keep class * extends org.freedesktop.dbus.messages.DBusSignal {
     <init>(...);
+    public <fields>;
 }
 -keep class org.freedesktop.dbus.errors.** {
     public <init>(...);
 }
--keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature
+# DBusConnection.connectImpl() 通过 DBusMatchRuleBuilder.withType(DBus.NameAcquired.class) 调用
+# getEnclosingClass() 与 getSimpleName()；缺少 InnerClasses/EnclosingMethod 会抛出 DBusException，
+# 导致 FileKit 误判 XDG Portal 不可用并回退到不支持 Wayland 父窗口的 AWT 对话框（PIPIXIV-4K）。
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature,InnerClasses,EnclosingMethod
 
 # -printmapping mappings-desktop-currentOS.txt
 
