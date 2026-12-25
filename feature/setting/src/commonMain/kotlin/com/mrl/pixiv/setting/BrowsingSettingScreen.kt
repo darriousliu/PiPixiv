@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
+import com.mrl.pixiv.common.data.setting.PictureDetailLayout
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -51,6 +52,10 @@ import com.mrl.pixiv.strings.max_novel_tag_length
 import com.mrl.pixiv.strings.max_novel_tag_length_desc
 import com.mrl.pixiv.strings.max_novel_tag_segments
 import com.mrl.pixiv.strings.max_novel_tag_segments_desc
+import com.mrl.pixiv.strings.picture_detail_layout
+import com.mrl.pixiv.strings.picture_detail_layout_desc
+import com.mrl.pixiv.strings.picture_detail_layout_three_pane
+import com.mrl.pixiv.strings.picture_detail_layout_two_pane
 import com.mrl.pixiv.strings.preview_image_quality
 import com.mrl.pixiv.strings.preview_image_quality_high
 import com.mrl.pixiv.strings.preview_image_quality_medium
@@ -152,6 +157,19 @@ internal fun BrowsingSettingContent(
                 }
             }
             SettingGroup(title = stringResource(RStrings.settings_section_image_preview)) {
+                item {
+                    SettingChoiceGroupRow(
+                        title = stringResource(RStrings.picture_detail_layout),
+                        icon = Icons.Rounded.ViewModule,
+                        selected = browsingSettings.pictureDetailLayout,
+                        options = PictureDetailLayout.entries,
+                        onSelect = { layout ->
+                            onBrowsingSettingsChange(browsingSettings.copy(pictureDetailLayout = layout))
+                        },
+                        label = { it.label() },
+                        description = stringResource(RStrings.picture_detail_layout_desc),
+                    )
+                }
                 item {
                     SettingChoiceGroupRow(
                         title = stringResource(RStrings.preview_image_quality),
@@ -292,6 +310,12 @@ private fun SearchResultIllustLayout.label(): String = when (this) {
 
     SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO ->
         stringResource(RStrings.search_result_illust_layout_original_aspect_ratio)
+}
+
+@Composable
+private fun PictureDetailLayout.label(): String = when (this) {
+    PictureDetailLayout.TWO_PANE -> stringResource(RStrings.picture_detail_layout_two_pane)
+    PictureDetailLayout.THREE_PANE -> stringResource(RStrings.picture_detail_layout_three_pane)
 }
 
 @Composable

@@ -110,6 +110,7 @@ fun SquareIllustItem(
     shouldShowTip: Boolean = false,
     shape: Shape = MaterialTheme.shapes.medium,
     showLabel: Boolean = false,
+    showBookmark: Boolean = true,
 ) {
     IllustItem(
         illust = illust,
@@ -120,6 +121,7 @@ fun SquareIllustItem(
         modifier = modifier,
         square = true,
         showLabel = showLabel,
+        showBookmark = showBookmark,
         rank = null,
         shape = shape,
         shouldShowTip = shouldShowTip,
@@ -146,6 +148,7 @@ fun RectangleIllustItem(
         modifier = modifier,
         square = false,
         showLabel = true,
+        showBookmark = true,
         rank = rank,
         shape = MaterialTheme.shapes.medium,
         shouldShowTip = shouldShowTip,
@@ -162,6 +165,7 @@ private fun IllustItem(
     modifier: Modifier,
     square: Boolean,
     showLabel: Boolean,
+    showBookmark: Boolean,
     rank: Int?,
     shape: Shape,
     shouldShowTip: Boolean,
@@ -195,6 +199,7 @@ private fun IllustItem(
         onBookmarkLongClick = { showBottomSheet = true },
         modifier = modifier,
         showLabel = showLabel,
+        showBookmark = showBookmark,
         rank = rank,
         shape = shape,
         sharedImage = cover?.key,
@@ -248,6 +253,7 @@ internal fun IllustFrame(
     onBookmarkLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     showLabel: Boolean = !square,
+    showBookmark: Boolean = true,
     rank: Int? = null,
     shape: Shape = MaterialTheme.shapes.medium,
     sharedImage: PictureImageKey? = null,
@@ -288,7 +294,12 @@ internal fun IllustFrame(
         Modifier
     }
     val cardInteractionModifier = when {
-        !supportsSelection -> Modifier.throttleClick(onClick = onOpen)
+        !supportsSelection -> if (!showLabel && !showBookmark && !isBlocked) {
+            // 隐藏角标收藏按钮时（如三栏紧凑作者缩略图），整图点击打开作品、长按弹出收藏编辑面板防误触。
+            Modifier.throttleClick(onClick = onOpen, onLongClick = onBookmarkLongClick)
+        } else {
+            Modifier.throttleClick(onClick = onOpen)
+        }
         isSelectionActive -> Modifier
             .then(modifierCapture)
             .semantics {
@@ -341,7 +352,7 @@ internal fun IllustFrame(
             modifier = coverModifier,
             reserveSelectionBadgeSpace = isSelectionActive && !isBlocked,
         ) {
-            if (!showLabel) {
+            if (!showLabel && showBookmark) {
                 // 保持封面角标槽位节点常驻，避免屏蔽状态切换或网格复用时从封面 Box 动态卸载直接子节点。
                 Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                     if (!isBlocked && !isSelectionActive) bookmarkButton()
@@ -370,7 +381,7 @@ internal fun IllustFrame(
             Column(modifier = cardInteractionModifier) {
                 cover(Modifier)
                 IllustLabel(illust = illust, rank = rank) {
-                    if (!isBlocked && !isSelectionActive) bookmarkButton()
+                    if (!isBlocked && showBookmark && !isSelectionActive) bookmarkButton()
                 }
             }
         }
@@ -598,8 +609,9 @@ private fun BookmarkTooltipBox(
     content: @Composable () -> Unit,
 ) {
     // 仅在真正需要展示首次引导提示时挂载 TooltipBox，避免网格中所有卡片都创建 Tooltip 状态与锚点节点。
-    val needsTooltip = remember(shouldShowTip) {
-        shouldShowTip && !SettingRepository.userPreferenceFlow.value.hasShowBookmarkTip
+    val isInspectionMode = LocalInspectionMode.current
+    val needsTooltip = remember(shouldShowTip, isInspectionMode) {
+        shouldShowTip && !isInspectionMode && !SettingRepository.userPreferenceFlow.value.hasShowBookmarkTip
     }
     if (!needsTooltip) {
         if (modifier === Modifier) {

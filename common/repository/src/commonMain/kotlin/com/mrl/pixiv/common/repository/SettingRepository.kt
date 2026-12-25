@@ -240,14 +240,38 @@ object SettingRepository : MMKVApp, AccountScoped {
     }
 
     fun setBrowsingSettings(settings: BrowsingSettings) {
+        val normalized = settings.normalized()
         val previous = userPreference.value.browsingSettings
         update {
-            it.copy(browsingSettings = settings)
+            it.copy(browsingSettings = normalized)
         }
         NovelFilterSettingsChanges.notifyIfChanged(
             previous = previous,
-            current = settings,
+            current = normalized,
         )
+    }
+
+    /** 原子更新作品详情三栏的左右分栏比例；数值未变化时跳过写入。 */
+    fun setPictureThreePaneSplit(leftFraction: Float, rightFraction: Float) {
+        val (normalizedLeft, normalizedRight) = BrowsingSettings.normalizePictureThreePaneSplit(
+            leftFraction = leftFraction,
+            rightFraction = rightFraction,
+        )
+        val current = userPreference.value.browsingSettings
+        if (
+            current.pictureThreePaneLeftFraction == normalizedLeft &&
+            current.pictureThreePaneRightFraction == normalizedRight
+        ) {
+            return
+        }
+        update {
+            it.copy(
+                browsingSettings = it.browsingSettings.copy(
+                    pictureThreePaneLeftFraction = normalizedLeft,
+                    pictureThreePaneRightFraction = normalizedRight,
+                ),
+            )
+        }
     }
 
     fun setSearchSettings(settings: SearchSettings) = update {

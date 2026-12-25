@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">調整左右分欄寬度</string>
     <string name="split_pane_reset">重設分欄比例</string>
     <string name="split_pane_close">關閉側欄</string>
+    <string name="split_pane_resize_left_handle">調整左欄與中欄寬度</string>
+    <string name="split_pane_resize_right_handle">調整中欄與右欄寬度</string>
 </resources>
