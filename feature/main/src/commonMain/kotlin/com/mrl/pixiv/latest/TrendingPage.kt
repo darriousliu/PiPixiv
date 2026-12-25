@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -25,7 +26,10 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
@@ -45,6 +49,8 @@ fun TrendingPage(
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
+    batchController: IllustBatchSelectionController? = null,
+    isBatchActive: Boolean = false,
 ) {
     val navigationManager = currentNavigationManager()
     val appViewMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
@@ -56,7 +62,9 @@ fun TrendingPage(
                 bottomContentPadding = bottomContentPadding,
                 modifier = modifier,
                 viewModel = viewModel,
-                navigationManager = navigationManager
+                navigationManager = navigationManager,
+                batchController = batchController,
+                isBatchActive = isBatchActive,
             )
         }
 
@@ -79,6 +87,8 @@ private fun TrendingIllustPage(
     modifier: Modifier = Modifier,
     viewModel: LatestViewModel = koinViewModel(),
     navigationManager: NavigationManager = currentNavigationManager(),
+    batchController: IllustBatchSelectionController? = null,
+    isBatchActive: Boolean = false,
 ) {
     val pullRefreshState = rememberPullToRefreshState()
     val illustsFollowing = viewModel.illustsFollowing.collectAsLazyPagingItems()
@@ -94,8 +104,18 @@ private fun TrendingIllustPage(
 
     KeyEventListener(controller)
 
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = "latest-trending",
+        active = isBatchActive,
+    ) {
+        illustsFollowing.itemSnapshotList.items
+    }
+
+    val latestBatchActive by rememberUpdatedState(isBatchActive)
     LaunchedEffect(Unit) {
         refreshFlow.collect {
+            if (latestBatchActive) batchController?.exit()
             illustsFollowing.refresh()
         }
     }
@@ -104,6 +124,7 @@ private fun TrendingIllustPage(
         LatestFilterRow(
             selected = trendingFilter,
             onSelect = { restrict ->
+                if (isBatchActive) batchController?.exit()
                 viewModel.updateRestrict(restrict)
                 illustsFollowing.refresh()
             },
@@ -113,56 +134,61 @@ private fun TrendingIllustPage(
             scrollableState = lazyGridState,
             hasContent = illustsFollowing.itemCount > 0,
             isRefreshing = isRefreshing,
-            onRefresh = { illustsFollowing.refresh() },
+            onRefresh = {
+                if (isBatchActive) batchController?.exit()
+                illustsFollowing.refresh()
+            },
             modifier = Modifier.fillMaxSize(),
             state = pullRefreshState,
         ) {
-            AdaptiveVerticalStaggeredGrid(
-                columns = layoutParams.gridCells,
-                modifier = Modifier.fillMaxSize(),
-                state = lazyGridState,
-                contentPadding = latestArtworkGridPadding(layoutParams.edgePadding, bottomContentPadding),
-                verticalItemSpacing = layoutParams.verticalArrangement.spacing,
-                horizontalArrangement = layoutParams.horizontalArrangement,
-            ) {
-                items(
-                    count = illustsFollowing.itemCount,
-                    key = illustsFollowing.itemIndexKey { index, item -> "${index}_${item.id}" }
-                ) { index ->
-                    val illust = illustsFollowing[index] ?: return@items
-                    val isBookmarked = illust.isBookmark
-                    RectangleIllustItem(
-                        illust = illust,
-                        isBookmarked = isBookmarked,
-                        navToPictureScreen = { cover ->
-                            navigationManager.navigateToPictureScreen(
-                                illustsFollowing.itemSnapshotList.items,
-                                index,
-                                cover,
-                            )
-                        },
-                        onBookmarkClick = { restrict, tags, isEdit ->
-                            if (isEdit || !isBookmarked) {
-                                BookmarkState.bookmarkIllust(illust.id, restrict, tags)
-                            } else {
-                                BookmarkState.deleteBookmarkIllust(illust.id)
-                            }
-                        },
-                        sharedElementSlot = "latest-trending:$index",
-                    )
-                }
-
-                if (
-                    illustsFollowing.itemCount > 0 &&
-                    illustsFollowing.loadState.refresh is LoadState.NotLoading &&
-                    illustsFollowing.loadState.append !is LoadState.NotLoading
+            ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+                AdaptiveVerticalStaggeredGrid(
+                    columns = layoutParams.gridCells,
+                    modifier = Modifier.fillMaxSize(),
+                    state = lazyGridState,
+                    contentPadding = latestArtworkGridPadding(layoutParams.edgePadding, bottomContentPadding),
+                    verticalItemSpacing = layoutParams.verticalArrangement.spacing,
+                    horizontalArrangement = layoutParams.horizontalArrangement,
                 ) {
-                    item(key = "append_state", span = StaggeredGridItemSpan.FullLine) {
-                        PagingAppendState(
-                            loadStates = illustsFollowing.loadState,
-                            itemCount = illustsFollowing.itemCount,
-                            onRetry = illustsFollowing::retry,
+                    items(
+                        count = illustsFollowing.itemCount,
+                        key = illustsFollowing.itemIndexKey { index, item -> "${index}_${item.id}" }
+                    ) { index ->
+                        val illust = illustsFollowing[index] ?: return@items
+                        val isBookmarked = illust.isBookmark
+                        RectangleIllustItem(
+                            illust = illust,
+                            isBookmarked = isBookmarked,
+                            navToPictureScreen = { cover ->
+                                navigationManager.navigateToPictureScreen(
+                                    illustsFollowing.itemSnapshotList.items,
+                                    index,
+                                    cover,
+                                )
+                            },
+                            onBookmarkClick = { restrict, tags, isEdit ->
+                                if (isEdit || !isBookmarked) {
+                                    BookmarkState.bookmarkIllust(illust.id, restrict, tags)
+                                } else {
+                                    BookmarkState.deleteBookmarkIllust(illust.id)
+                                }
+                            },
+                            sharedElementSlot = "latest-trending:$index",
                         )
+                    }
+
+                    if (
+                        illustsFollowing.itemCount > 0 &&
+                        illustsFollowing.loadState.refresh is LoadState.NotLoading &&
+                        illustsFollowing.loadState.append !is LoadState.NotLoading
+                    ) {
+                        item(key = "append_state", span = StaggeredGridItemSpan.FullLine) {
+                            PagingAppendState(
+                                loadStates = illustsFollowing.loadState,
+                                itemCount = illustsFollowing.itemCount,
+                                onRetry = illustsFollowing::retry,
+                            )
+                        }
                     }
                 }
             }

@@ -129,6 +129,8 @@
     <string name="permission_rationale">需要存取權限以遷移舊數據</string>
     <string name="download_single_folder_by_user_title">單獨資料夾</string>
     <string name="download_single_folder_by_user_desc">為每個繪師創建單獨的資料夾儲存其作品</string>
+    <string name="download_max_concurrent_title">並行下載數量</string>
+    <string name="download_max_concurrent_desc">同時執行的最大下載任務數</string>
     <string name="span_count_portrait">作品展示欄數 (豎屏)</string>
     <string name="span_count_landscape">作品展示欄數 (橫屏)</string>
     <string name="span_count_adaptive">自適應</string>

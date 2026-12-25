@@ -20,6 +20,7 @@ import com.mrl.pixiv.common.data.setting.SearchSettings
 import com.mrl.pixiv.common.data.setting.SettingTheme
 import com.mrl.pixiv.common.data.setting.UserPreference
 import com.mrl.pixiv.common.data.setting.normalizeDesktopUiScale
+import com.mrl.pixiv.common.data.setting.normalizeMaxConcurrentDownloads
 import com.mrl.pixiv.common.data.setting.toAccountPreference
 import com.mrl.pixiv.common.data.setting.toDevicePreference
 import com.mrl.pixiv.common.data.setting.toUserPreference
@@ -109,6 +110,10 @@ object SettingRepository : MMKVApp, AccountScoped {
     private val userPreference = MutableStateFlow(devicePreference.toUserPreference(AccountPreference()))
     val userPreferenceFlow = userPreference.asStateFlow()
 
+    init {
+        syncDownloadConcurrency()
+    }
+
     override fun reload() = withAccountStorageLock {
         devicePreference = readDevicePreference(this, legacy)
         accountPreference.reload(AccountStore.activeUserId)
@@ -121,6 +126,11 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     private fun publish() {
         userPreference.value = devicePreference.toUserPreference(accountPreference.flow.value)
+        syncDownloadConcurrency()
+    }
+
+    private fun syncDownloadConcurrency() {
+        DownloadConcurrencyControl.syncMaxConcurrentDownloads(devicePreference.maxConcurrentDownloads)
     }
 
     private fun update(userId: Long = AccountStore.activeUserId, transform: (UserPreference) -> UserPreference) {
@@ -180,6 +190,10 @@ object SettingRepository : MMKVApp, AccountScoped {
 
     fun setDownloadSubFolderByUser(enable: Boolean) = update {
         it.copy(downloadSubFolderByUser = enable)
+    }
+
+    fun setMaxConcurrentDownloads(count: Int) = update {
+        it.copy(maxConcurrentDownloads = normalizeMaxConcurrentDownloads(count))
     }
 
     fun setSpanCountPortrait(count: Int) = update {
@@ -268,6 +282,7 @@ object SettingRepository : MMKVApp, AccountScoped {
             preference.copy(
                 appApiProxyHost = current.appApiProxyHost,
                 desktopUiScale = current.desktopUiScale,
+                maxConcurrentDownloads = normalizeMaxConcurrentDownloads(preference.maxConcurrentDownloads),
             )
         }
     }

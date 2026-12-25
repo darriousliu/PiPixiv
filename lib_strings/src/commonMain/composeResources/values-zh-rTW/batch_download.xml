@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">下載圖片需要相簿權限，請在系統設定中允許存取照片後重試。</string>
+    <string name="download_group_total_pages">共 %1$d 頁</string>
+    <string name="download_group_completed_progress">已完成 %1$d/%2$d</string>
+    <string name="download_group_failed_count">%1$d 頁失敗</string>
+    <string name="download_group_retry_failed">重試全部失敗頁</string>
+    <string name="download_group_view_work">查看作品</string>
+    <string name="download_group_delete">刪除整組</string>
+    <string name="download_group_delete_confirm_title">刪除整組下載記錄？</string>
+    <string name="download_group_delete_confirm_message">確定刪除該作品的全部 %1$d 條下載記錄？已儲存的本地檔案不會被刪除。</string>
+    <string name="download_group_expand">展開頁面</string>
+    <string name="download_group_collapse">收合頁面</string>
+    <string name="download_group_filter_all">全部頁</string>
+    <string name="download_group_filter_failed">僅看失敗頁 (%1$d)</string>
+    <string name="batch_select_enter">批次選取</string>
+    <string name="batch_select_exit">結束多選</string>
+    <string name="batch_select_work_count">已選 %1$d</string>
+    <string name="batch_select_image_count">%1$d 張</string>
+    <string name="batch_download_confirm_title">確認批次下載？</string>
+    <string name="batch_download_confirm_message">將把 %1$d 個作品、共 %2$d 項檔案加入下載佇列。</string>
+    <string name="batch_download_confirm_message_large">將把 %1$d 個作品、共 %2$d 項檔案加入下載佇列。數量較多，建議分批下載以免耗時過長。</string>
+    <string name="batch_download_skip_ugoira">略過動圖 (%1$d)</string>
+    <string name="batch_download_start">開始下載</string>
+    <string name="batch_download_enqueueing">正在加入下載佇列…</string>
+    <string name="batch_download_summary_enqueued">已新增 %1$d 項至下載佇列</string>
+    <string name="batch_download_summary_skipped">已略過 %1$d 項已下載</string>
+    <string name="batch_download_summary_failed">%1$d 項失敗</string>
+    <string name="batch_download_summary_none">所選作品均已下載</string>
+    <string name="batch_download_summary_join">%1$s，%2$s</string>
+</resources>

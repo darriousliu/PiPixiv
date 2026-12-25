@@ -15,7 +15,7 @@ import com.mrl.pixiv.common.network.ImageClient
 import com.mrl.pixiv.common.network.RoutedHttpClient
 import com.mrl.pixiv.common.network.networkSettings
 import com.mrl.pixiv.common.network.withNetworkPreference
-import com.mrl.pixiv.common.repository.DownloadConcurrencyLimiter
+import com.mrl.pixiv.common.repository.DownloadConcurrencyControl
 import com.mrl.pixiv.common.repository.DownloadProgressThrottle
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
@@ -68,23 +68,39 @@ class DownloadWorker(
         if (!DatabaseStartupGate.prepareInBackground()) return Result.retry()
 
         // 限制同时执行的 WorkManager 协程下载数量，避免批量任务或重启恢复时瞬间并发拉满堆内存触发 OOM。
+        DownloadConcurrencyControl.syncMaxConcurrentDownloads(
+            requireUserPreferenceValue.maxConcurrentDownloads,
+        )
         return concurrencyLimiter.withDownloadPermit {
             val initialEntity = downloadDao.getDownload(illustId, index) ?: return@withDownloadPermit Result.success()
             if (initialEntity.status == DownloadStatus.SUCCESS.value) {
                 return@withDownloadPermit Result.success()
             }
+            val started = downloadDao.updateActiveAttempt(
+                illustId = illustId,
+                index = index,
+                createTime = initialEntity.createTime,
+                status = DownloadStatus.RUNNING.value,
+                progress = 0f,
+            )
+            if (started == 0) {
+                return@withDownloadPermit Result.success()
+            }
             val entity = initialEntity.copy(status = DownloadStatus.RUNNING.value, progress = 0f)
-            downloadDao.update(entity)
 
             recordCrashOperation("DownloadStarted")
             try {
-                withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
+                val completed = withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
                     if (url.endsWith(".zip")) {
                         handleUgoira(entity, url, illustId, subFolder)
                     } else {
                         handleImage(entity, url, illustId, subFolder)
                     }
-                }.also { recordCrashOperation("DownloadSucceeded") }
+                }
+                if (completed) {
+                    recordCrashOperation("DownloadSucceeded")
+                }
+                Result.success()
             } catch (e: CancellationException) {
                 // WorkManager 因网络约束变化、10 分钟时间窗或系统回收暂停任务时，恢复为等待态并向上抛出取消异常以允许自动续传。
                 withContext(NonCancellable) {
@@ -120,7 +136,7 @@ class DownloadWorker(
         url: String,
         illustId: Long,
         subFolder: String?
-    ): Result {
+    ): Boolean {
         val zipFile = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}.zip")
         downloadToFile(url, entity, zipFile)
         val metadata = PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
@@ -169,7 +185,7 @@ class DownloadWorker(
 
             if (gifPair != null) {
                 val [fileUri, filePath] = gifPair
-                downloadDao.updateActiveAttempt(
+                val updated = downloadDao.updateActiveAttempt(
                     illustId = illustId,
                     index = entity.index,
                     createTime = entity.createTime,
@@ -178,7 +194,7 @@ class DownloadWorker(
                     filePath = filePath,
                     fileUri = fileUri,
                 )
-                return Result.success()
+                return updated > 0
             } else {
                 throw Exception("Save GIF failed")
             }
@@ -194,7 +210,7 @@ class DownloadWorker(
         url: String,
         illustId: Long,
         subFolder: String?
-    ): Result {
+    ): Boolean {
         val imageFile = withContext(Dispatchers.IO) {
             File.createTempFile(
                 "download_${illustId}_${entity.index}_",
@@ -209,7 +225,7 @@ class DownloadWorker(
             val imagePair = saveToAlbum(imageFile, fileName, mimeType, subFolder)
             if (imagePair != null) {
                 val [fileUri, filePath] = imagePair
-                downloadDao.updateActiveAttempt(
+                val updated = downloadDao.updateActiveAttempt(
                     illustId = illustId,
                     index = entity.index,
                     createTime = entity.createTime,
@@ -218,7 +234,7 @@ class DownloadWorker(
                     filePath = filePath,
                     fileUri = fileUri,
                 )
-                return Result.success()
+                return updated > 0
             } else {
                 throw Exception("Save failed")
             }
@@ -241,7 +257,13 @@ class DownloadWorker(
                             val progress = (bytesSentTotal.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
                             if (progressThrottle.shouldPublish(progress, currentTimeMillis())) {
                                 Logger.d(tag = "DownloadWorker") { "Downloading $bytesSentTotal/$contentLength: $progress" }
-                                downloadDao.updateProgress(entity.illustId, entity.index, progress)
+                                downloadDao.updateActiveAttempt(
+                                    illustId = entity.illustId,
+                                    index = entity.index,
+                                    createTime = entity.createTime,
+                                    status = DownloadStatus.RUNNING.value,
+                                    progress = progress,
+                                )
                             }
                         }
                     }
@@ -261,7 +283,13 @@ class DownloadWorker(
                     }
 
                     if (progressThrottle.shouldPublish(1f, currentTimeMillis())) {
-                        downloadDao.updateProgress(entity.illustId, entity.index, 1f)
+                        downloadDao.updateActiveAttempt(
+                            illustId = entity.illustId,
+                            index = entity.index,
+                            createTime = entity.createTime,
+                            status = DownloadStatus.RUNNING.value,
+                            progress = 1f,
+                        )
                     }
 
                     mimeType
@@ -272,6 +300,6 @@ class DownloadWorker(
     }
 
     private companion object {
-        val concurrencyLimiter = DownloadConcurrencyLimiter()
+        val concurrencyLimiter = DownloadConcurrencyControl.sharedLimiter
     }
 }

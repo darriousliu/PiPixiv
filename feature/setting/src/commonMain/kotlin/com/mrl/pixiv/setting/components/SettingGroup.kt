@@ -19,17 +19,30 @@ import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mrl.pixiv.common.compose.theme.groupContainer
+import com.mrl.pixiv.common.compose.theme.tabularNumbers
+import com.mrl.pixiv.common.compose.ui.ListTrailingValue
+import kotlin.math.roundToInt
 
 /** 设置行在分段列表中的位置，由 [SettingGroup] 提供。 */
 internal data class SettingSegment(val index: Int, val count: Int)
@@ -156,6 +169,95 @@ internal fun <T> SettingChoiceGroupRow(
                 label = label,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+        }
+    }
+}
+
+/**
+ * 分段卡片里的整数滑块项：上半是图标、标题、说明与当前值，下半是带刻度的离散滑块及范围端点标签。
+ *
+ * 外层使用不可点击的 [Surface] 避免与滑块手势冲突；拖动过程中仅更新本地显示值，
+ * 松手后再提交新值，防止滑动途中反复落盘或波动并发队列。
+ */
+@Composable
+internal fun SettingSliderRow(
+    title: String,
+    icon: ImageVector,
+    value: Int,
+    valueRange: IntRange,
+    onValueChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    valueLabel: (Int) -> String = Int::toString,
+    enabled: Boolean = true,
+) {
+    val minValue = valueRange.first
+    val maxValue = valueRange.last.coerceAtLeast(minValue)
+    val normalizedValue = value.coerceIn(minValue, maxValue)
+    var draggingValue by remember(minValue, maxValue) { mutableStateOf<Int?>(null) }
+    val displayedValue = draggingValue ?: normalizedValue
+    val steps = (maxValue - minValue - 1).coerceAtLeast(0)
+    val sliderState = remember(minValue, maxValue) {
+        SliderState(
+            value = displayedValue.toFloat(),
+            steps = steps,
+            trackRange = minValue.toFloat()..maxValue.toFloat(),
+        )
+    }
+    sliderState.value = displayedValue.toFloat()
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = settingSegmentShapes().shape,
+        color = MaterialTheme.colorScheme.groupContainer,
+    ) {
+        Column(modifier = Modifier.padding(bottom = 12.dp)) {
+            SegmentedListItem(
+                shapes = ListItemDefaults.segmentedShapes(0, 1),
+                colors = settingSegmentColors(),
+                leadingContent = { Icon(icon, contentDescription = null) },
+                supportingContent = supportingText?.let { text -> { Text(text = text) } },
+                trailingContent = { ListTrailingValue(text = valueLabel(displayedValue)) },
+                verticalAlignment = Alignment.CenterVertically,
+                content = { Text(text = title) },
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = minValue.toString(),
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    state = sliderState,
+                    onValueChange = { raw ->
+                        draggingValue = raw.roundToInt().coerceIn(minValue, maxValue)
+                    },
+                    onValueChangeFinished = {
+                        val target = draggingValue
+                        draggingValue = null
+                        if (target != null && target != normalizedValue) {
+                            onValueChange(target)
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { contentDescription = title },
+                    enabled = enabled,
+                )
+                Text(
+                    text = maxValue.toString(),
+                    modifier = Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

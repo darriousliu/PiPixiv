@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">Photo library permission is required to download images. Allow photo access in Settings and try again.</string>
+    <string name="download_group_total_pages">%1$d pages</string>
+    <string name="download_group_completed_progress">%1$d/%2$d done</string>
+    <string name="download_group_failed_count">%1$d failed</string>
+    <string name="download_group_retry_failed">Retry failed pages</string>
+    <string name="download_group_view_work">View artwork</string>
+    <string name="download_group_delete">Delete group</string>
+    <string name="download_group_delete_confirm_title">Delete all records for this artwork?</string>
+    <string name="download_group_delete_confirm_message">Delete all %1$d download records for this artwork? Saved local files will not be deleted.</string>
+    <string name="download_group_expand">Expand pages</string>
+    <string name="download_group_collapse">Collapse pages</string>
+    <string name="download_group_filter_all">All pages</string>
+    <string name="download_group_filter_failed">Failed only (%1$d)</string>
+    <string name="batch_select_enter">Multi-select</string>
+    <string name="batch_select_exit">Exit selection</string>
+    <string name="batch_select_work_count">%1$d selected</string>
+    <string name="batch_select_image_count">%1$d files</string>
+    <string name="batch_download_confirm_title">Download selected artworks?</string>
+    <string name="batch_download_confirm_message">Queue %2$d files from %1$d artworks for download.</string>
+    <string name="batch_download_confirm_message_large">Queue %2$d files from %1$d artworks for download. This is a large batch and may take a while.</string>
+    <string name="batch_download_skip_ugoira">Skip ugoira (%1$d)</string>
+    <string name="batch_download_start">Start download</string>
+    <string name="batch_download_enqueueing">Adding to download queue…</string>
+    <string name="batch_download_summary_enqueued">Added %1$d items to download queue</string>
+    <string name="batch_download_summary_skipped">skipped %1$d already downloaded</string>
+    <string name="batch_download_summary_failed">%1$d failed</string>
+    <string name="batch_download_summary_none">Selected artworks are already downloaded</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

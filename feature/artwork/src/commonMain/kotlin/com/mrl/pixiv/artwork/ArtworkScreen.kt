@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -50,6 +51,10 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
@@ -63,6 +68,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.artworks
 import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.batch_select_enter
 import com.mrl.pixiv.strings.illustrations
 import com.mrl.pixiv.strings.manga
 import com.mrl.pixiv.strings.novels
@@ -112,7 +118,7 @@ fun ArtworkScreen(
     val novelGridState = rememberLazyGridState()
     val mangaGridState = rememberLazyGridState()
     val bottomBaseline = effectiveBottomBaseline()
-    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = 1)
+    val settledPage = pages[pagerState.settledPage]
     val controller = remember(pagerState.currentPage) {
         when (pages[pagerState.currentPage]) {
             ArtworkPage.Illust -> keyboardScrollerController(illustGridState) {
@@ -131,76 +137,105 @@ fun ArtworkScreen(
 
     KeyEventListener(controller)
 
-    Scaffold(
+    IllustBatchSelectionHost(
+        scopeKey = Pair(userId, settledPage),
         modifier = modifier,
-        topBar = {
-            CollectionTopAppBar(onBack = navigationManager::popBackStack)
-        },
-        floatingActionButton = {
-            val canScrollBackward = when (pages[pagerState.currentPage]) {
-                ArtworkPage.Illust -> illustGridState.canScrollBackward
-                ArtworkPage.Novel -> novelGridState.canScrollBackward
-                ArtworkPage.Manga -> mangaGridState.canScrollBackward
-            }
-            BackToTopButton(
-                visibility = canScrollBackward,
-                modifier = Modifier.padding(bottom = bottomBaseline),
-                onBackToTop = {
-                    when (pages[pagerState.currentPage]) {
-                        ArtworkPage.Illust -> illustGridState.scrollToItem(0)
-                        ArtworkPage.Novel -> novelGridState.scrollToItem(0)
-                        ArtworkPage.Manga -> mangaGridState.scrollToItem(0)
+    ) { batchController, selectionActive, toolbarOverlayHeight, _ ->
+        val bottomContentPadding = if (selectionActive) {
+            bottomBaseline.fabContentBottomPadding(fabCount = 0, overlayHeight = toolbarOverlayHeight)
+        } else {
+            bottomBaseline.fabContentBottomPadding(fabCount = 1)
+        }
+
+        Scaffold(
+            topBar = {
+                CollectionTopAppBar(
+                    onBack = {
+                        if (selectionActive) {
+                            batchController.exit()
+                        } else {
+                            navigationManager.popBackStack()
+                        }
+                    },
+                    onEnterBatchSelect = if (pages[pagerState.currentPage] != ArtworkPage.Novel && !selectionActive) {
+                        { batchController.enter() }
+                    } else {
+                        null
+                    },
+                )
+            },
+            floatingActionButton = {
+                if (!selectionActive) {
+                    val canScrollBackward = when (pages[pagerState.currentPage]) {
+                        ArtworkPage.Illust -> illustGridState.canScrollBackward
+                        ArtworkPage.Novel -> novelGridState.canScrollBackward
+                        ArtworkPage.Manga -> mangaGridState.canScrollBackward
                     }
-                },
-                onRefresh = {
-                    when (pages[pagerState.currentPage]) {
-                        ArtworkPage.Illust -> userIllusts.refresh()
-                        ArtworkPage.Novel -> userNovels.refresh()
-                        ArtworkPage.Manga -> userMangas.refresh()
-                    }
+                    BackToTopButton(
+                        visibility = canScrollBackward,
+                        modifier = Modifier.padding(bottom = bottomBaseline),
+                        onBackToTop = {
+                            when (pages[pagerState.currentPage]) {
+                                ArtworkPage.Illust -> illustGridState.scrollToItem(0)
+                                ArtworkPage.Novel -> novelGridState.scrollToItem(0)
+                                ArtworkPage.Manga -> mangaGridState.scrollToItem(0)
+                            }
+                        },
+                        onRefresh = {
+                            when (pages[pagerState.currentPage]) {
+                                ArtworkPage.Illust -> userIllusts.refresh()
+                                ArtworkPage.Novel -> userNovels.refresh()
+                                ArtworkPage.Manga -> userMangas.refresh()
+                            }
+                        }
+                    )
                 }
-            )
-        },
-        contentWindowInsets = pageContentWindowInsets(),
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .pageViewportPadding(paddingValues)
-                .fillMaxSize(),
-        ) {
-            ArtworkTabs(
-                selectedIndex = pagerState.currentPage,
-                pages = pages,
-                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-            )
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize(),
-            ) { page ->
-                when (pages[page]) {
-                    ArtworkPage.Illust -> UserIllustPage(
-                        illusts = userIllusts,
-                        gridState = illustGridState,
-                        bottomContentPadding = bottomContentPadding,
-                        navToPictureScreen = navigationManager::navigateToPictureScreen,
-                        sharedElementGroup = "user-illusts",
-                    )
+            },
+            contentWindowInsets = pageContentWindowInsets(),
+        ) { paddingValues ->
+            Column(
+                modifier = Modifier
+                    .pageViewportPadding(paddingValues)
+                    .fillMaxSize(),
+            ) {
+                ArtworkTabs(
+                    selectedIndex = pagerState.currentPage,
+                    pages = pages,
+                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    when (pages[page]) {
+                        ArtworkPage.Illust -> UserIllustPage(
+                            illusts = userIllusts,
+                            gridState = illustGridState,
+                            bottomContentPadding = bottomContentPadding,
+                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            sharedElementGroup = "user-illusts",
+                            batchController = batchController,
+                            isBatchActive = settledPage == ArtworkPage.Illust,
+                        )
 
-                    ArtworkPage.Novel -> UserNovelPage(
-                        novels = userNovels,
-                        gridState = novelGridState,
-                        bottomContentPadding = bottomContentPadding,
-                        navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
-                        navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
-                    )
+                        ArtworkPage.Novel -> UserNovelPage(
+                            novels = userNovels,
+                            gridState = novelGridState,
+                            bottomContentPadding = bottomContentPadding,
+                            navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
+                            navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                        )
 
-                    ArtworkPage.Manga -> UserIllustPage(
-                        illusts = userMangas,
-                        gridState = mangaGridState,
-                        bottomContentPadding = bottomContentPadding,
-                        navToPictureScreen = navigationManager::navigateToPictureScreen,
-                        sharedElementGroup = "user-manga",
-                    )
+                        ArtworkPage.Manga -> UserIllustPage(
+                            illusts = userMangas,
+                            gridState = mangaGridState,
+                            bottomContentPadding = bottomContentPadding,
+                            navToPictureScreen = navigationManager::navigateToPictureScreen,
+                            sharedElementGroup = "user-manga",
+                            batchController = batchController,
+                            isBatchActive = settledPage == ArtworkPage.Manga,
+                        )
+                    }
                 }
             }
         }
@@ -214,45 +249,60 @@ private fun UserIllustPage(
     bottomContentPadding: Dp,
     navToPictureScreen: com.mrl.pixiv.common.router.NavigateToHorizontalPictureScreen,
     sharedElementGroup: String,
+    batchController: IllustBatchSelectionController,
+    isBatchActive: Boolean,
 ) {
     val layoutParams = IllustGridDefaults.relatedLayoutParameters()
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = illusts.loadState.refresh is LoadState.Loading
 
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = sharedElementGroup,
+        active = isBatchActive,
+    ) {
+        illusts.itemSnapshotList.items
+    }
+
     ContentPullToRefreshBox(
         scrollableState = gridState,
         isRefreshing = isRefreshing,
         hasContent = illusts.itemCount > 0,
-        onRefresh = illusts::refresh,
+        onRefresh = {
+            if (isBatchActive) batchController.exit()
+            illusts.refresh()
+        },
         state = pullRefreshState,
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyVerticalGrid(
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            columns = layoutParams.gridCells,
-            verticalArrangement = layoutParams.verticalArrangement,
-            horizontalArrangement = layoutParams.horizontalArrangement,
-            contentPadding = PaddingValues(
-                start = layoutParams.edgePadding,
-                top = 12.dp,
-                end = layoutParams.edgePadding,
-                bottom = bottomContentPadding,
-            ),
-        ) {
-            illustGrid(
-                illusts = illusts,
-                navToPictureScreen = navToPictureScreen,
-                sharedElementGroup = sharedElementGroup,
-                enableLoading = false,
-            )
-            if (
-                illusts.itemCount > 0 &&
-                illusts.loadState.refresh is LoadState.NotLoading &&
-                illusts.loadState.append !is LoadState.NotLoading
+        ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+            LazyVerticalGrid(
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                columns = layoutParams.gridCells,
+                verticalArrangement = layoutParams.verticalArrangement,
+                horizontalArrangement = layoutParams.horizontalArrangement,
+                contentPadding = PaddingValues(
+                    start = layoutParams.edgePadding,
+                    top = 12.dp,
+                    end = layoutParams.edgePadding,
+                    bottom = bottomContentPadding,
+                ),
             ) {
-                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                    PagingAppendState(illusts.loadState, illusts.itemCount, illusts::retry)
+                illustGrid(
+                    illusts = illusts,
+                    navToPictureScreen = navToPictureScreen,
+                    sharedElementGroup = sharedElementGroup,
+                    enableLoading = false,
+                )
+                if (
+                    illusts.itemCount > 0 &&
+                    illusts.loadState.refresh is LoadState.NotLoading &&
+                    illusts.loadState.append !is LoadState.NotLoading
+                ) {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                        PagingAppendState(illusts.loadState, illusts.itemCount, illusts::retry)
+                    }
                 }
             }
         }
@@ -387,6 +437,7 @@ internal fun ArtworkTabs(
 internal fun CollectionTopAppBar(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onEnterBatchSelect: (() -> Unit)? = null,
 ) {
     TopAppBar(
         title = {
@@ -402,6 +453,19 @@ internal fun CollectionTopAppBar(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = stringResource(RStrings.back),
                 )
+            }
+        },
+        actions = {
+            if (onEnterBatchSelect != null) {
+                IconButton(
+                    onClick = onEnterBatchSelect,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SelectAll,
+                        contentDescription = stringResource(RStrings.batch_select_enter),
+                    )
+                }
             }
         },
     )

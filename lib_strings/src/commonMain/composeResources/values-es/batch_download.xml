@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">Se necesita permiso de acceso a Fotos para descargar imágenes. Permítelo en Ajustes e inténtalo de nuevo.</string>
+    <string name="download_group_total_pages">%1$d páginas</string>
+    <string name="download_group_completed_progress">%1$d/%2$d listas</string>
+    <string name="download_group_failed_count">%1$d con error</string>
+    <string name="download_group_retry_failed">Reintentar páginas con error</string>
+    <string name="download_group_view_work">Ver obra</string>
+    <string name="download_group_delete">Eliminar grupo</string>
+    <string name="download_group_delete_confirm_title">¿Eliminar todos los registros de esta obra?</string>
+    <string name="download_group_delete_confirm_message">¿Eliminar los %1$d registros de descarga de esta obra? Los archivos guardados en el dispositivo no se eliminarán.</string>
+    <string name="download_group_expand">Expandir páginas</string>
+    <string name="download_group_collapse">Contraer páginas</string>
+    <string name="download_group_filter_all">Todas las páginas</string>
+    <string name="download_group_filter_failed">Solo errores (%1$d)</string>
+    <string name="batch_select_enter">Selección múltiple</string>
+    <string name="batch_select_exit">Salir de selección</string>
+    <string name="batch_select_work_count">%1$d selec.</string>
+    <string name="batch_select_image_count">%1$d archivos</string>
+    <string name="batch_download_confirm_title">¿Confirmar descarga por lotes?</string>
+    <string name="batch_download_confirm_message">Se añadirán %2$d archivos de %1$d obras a la cola de descarga.</string>
+    <string name="batch_download_confirm_message_large">Se añadirán %2$d archivos de %1$d obras a la cola de descarga. Son muchos archivos y podría tardar bastante.</string>
+    <string name="batch_download_skip_ugoira">Omitir ugoira (%1$d)</string>
+    <string name="batch_download_start">Iniciar descarga</string>
+    <string name="batch_download_enqueueing">Añadiendo a la cola de descarga…</string>
+    <string name="batch_download_summary_enqueued">Se añadieron %1$d elementos a la cola de descarga</string>
+    <string name="batch_download_summary_skipped">%1$d ya descargados omitidos</string>
+    <string name="batch_download_summary_failed">%1$d con error</string>
+    <string name="batch_download_summary_none">Las obras seleccionadas ya están descargadas</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

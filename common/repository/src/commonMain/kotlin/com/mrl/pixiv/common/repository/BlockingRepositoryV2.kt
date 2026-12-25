@@ -51,6 +51,13 @@ object BlockingRepositoryV2 : KoinComponent {
     private val blockTagExactValues = MutableStateFlow<Set<String>>(emptySet())
     private val blockTagRegexValues = MutableStateFlow<List<Regex>>(emptyList())
 
+    fun isIllustBlocked(illustId: Long): Boolean = illustId in blockIllustIds.value
+
+    fun isUserBlocked(userId: Long): Boolean = userId in blockUserIds.value
+
+    fun isIllustOrUserBlocked(illustId: Long, userId: Long): Boolean =
+        illustId in blockIllustIds.value || userId in blockUserIds.value
+
     val blockCommentsFlow = contentDao.observeComments().mapLatest { list ->
         list.map { json.decodeFromString<Comment>(it.commentJson) }
     }
