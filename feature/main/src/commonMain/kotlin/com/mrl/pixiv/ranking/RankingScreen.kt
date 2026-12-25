@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,6 +63,10 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
@@ -192,60 +197,77 @@ fun RankingScreen(
             if (!enabled && state.showR18) viewModel.toggleR18()
         }
     }
-    RankingScaffold(
-        appViewMode = appViewMode,
-        r18Enabled = r18Enabled,
-        showR18 = state.showR18,
-        availableModes = availableModes,
-        selectedIndex = pagerState.currentPage,
-        onSelectTab = { index -> scope.launch { pagerState.scrollToPage(index) } },
-        onToggleR18 = viewModel::toggleR18,
-        onSelectDate = { showDatePicker = true },
-        onModeChange = viewModel::switchViewMode,
-        modifier = modifier,
-        backToTop = {
-            val mode = availableModes.getOrNull(pagerState.currentPage)
-            if (mode != null) {
-                BackToTopButton(
-                    visibility = when (appViewMode) {
-                        AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).canScrollBackward
-                        AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).canScrollBackward
-                    },
-                    onBackToTop = {
-                        when (appViewMode) {
-                            AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).scrollToItem(0)
-                            AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).scrollToItem(0)
-                        }
-                    },
-                    onRefresh = { viewModel.refresh(mode) },
-                )
-            }
-        },
-    ) { paddingValues ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-        ) { page ->
-            val mode = availableModes.getOrNull(page) ?: return@HorizontalPager
+    val settledMode = availableModes.getOrNull(pagerState.settledPage)
+    val activeRankingDate = settledMode?.let { mode ->
+        when (appViewMode) {
+            AppViewMode.ILLUST -> viewModel.getIllustRankingDate(mode)
+            AppViewMode.NOVEL -> viewModel.getNovelRankingDate(mode)
+        }
+    }
 
-            when (appViewMode) {
-                AppViewMode.ILLUST -> {
-                    IllustMode(
-                        mode = mode,
-                        navigateToPictureScreen = navigationManager::navigateToPictureScreen,
-                        viewModel = viewModel,
+    IllustBatchSelectionHost(
+        scopeKey = listOf(navigationManager.currentMainPage, appViewMode, state.showR18, settledMode, activeRankingDate),
+        modifier = modifier,
+    ) { batchController, selectionActive, toolbarOverlayHeight, _ ->
+        RankingScaffold(
+            appViewMode = appViewMode,
+            r18Enabled = r18Enabled,
+            showR18 = state.showR18,
+            availableModes = availableModes,
+            selectedIndex = pagerState.currentPage,
+            onSelectTab = { index -> scope.launch { pagerState.scrollToPage(index) } },
+            onToggleR18 = viewModel::toggleR18,
+            onSelectDate = { showDatePicker = true },
+            onModeChange = viewModel::switchViewMode,
+            backToTop = {
+                val mode = availableModes.getOrNull(pagerState.currentPage)
+                if (mode != null) {
+                    BackToTopButton(
+                        visibility = when (appViewMode) {
+                            AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).canScrollBackward
+                            AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).canScrollBackward
+                        },
+                        onBackToTop = {
+                            when (appViewMode) {
+                                AppViewMode.ILLUST -> viewModel.getLazyStaggeredGridState(mode).scrollToItem(0)
+                                AppViewMode.NOVEL -> viewModel.getNovelGridState(mode).scrollToItem(0)
+                            }
+                        },
+                        onRefresh = { viewModel.refresh(mode) },
                     )
                 }
+            },
+            showFloatingActions = !selectionActive,
+        ) { paddingValues ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .padding(paddingValues)
+                    .fillMaxSize()
+            ) { page ->
+                val mode = availableModes.getOrNull(page) ?: return@HorizontalPager
 
-                AppViewMode.NOVEL -> {
-                    NovelMode(
-                        mode = mode,
-                        navigateToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
-                        navigateToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
-                        viewModel = viewModel,
-                    )
+                when (appViewMode) {
+                    AppViewMode.ILLUST -> {
+                        IllustMode(
+                            mode = mode,
+                            navigateToPictureScreen = navigationManager::navigateToPictureScreen,
+                            batchController = batchController,
+                            isBatchActive = mode == settledMode,
+                            selectionActive = selectionActive,
+                            toolbarOverlayHeight = toolbarOverlayHeight,
+                            viewModel = viewModel,
+                        )
+                    }
+
+                    AppViewMode.NOVEL -> {
+                        NovelMode(
+                            mode = mode,
+                            navigateToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
+                            navigateToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                            viewModel = viewModel,
+                        )
+                    }
                 }
             }
         }
@@ -295,6 +317,7 @@ internal fun RankingScaffold(
     onModeChange: (AppViewMode) -> Unit,
     backToTop: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    showFloatingActions: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 RankingSkeleton。
@@ -332,11 +355,13 @@ internal fun RankingScaffold(
             }
         },
         floatingActionButton = {
-            MainPageFloatingActions(
-                currentMode = appViewMode,
-                onModeChange = onModeChange,
-                backToTop = backToTop,
-            )
+            if (showFloatingActions) {
+                MainPageFloatingActions(
+                    currentMode = appViewMode,
+                    onModeChange = onModeChange,
+                    backToTop = backToTop,
+                )
+            }
         },
         contentWindowInsets = pageContentWindowInsets(),
         content = content,
@@ -347,13 +372,20 @@ internal fun RankingScaffold(
 private fun IllustMode(
     mode: RankingMode,
     navigateToPictureScreen: NavigateToHorizontalPictureScreen,
+    batchController: IllustBatchSelectionController,
+    isBatchActive: Boolean,
+    selectionActive: Boolean,
+    toolbarOverlayHeight: Dp,
     modifier: Modifier = Modifier,
     viewModel: RankingViewModel = koinViewModel(),
 ) {
     val lazyStaggeredGridState = viewModel.getLazyStaggeredGridState(mode)
     val rankingList = viewModel.getIllustRankingFlow(mode).collectAsLazyPagingItems()
     val pullRefreshState = rememberPullToRefreshState()
-    val onRefresh = rankingList::refresh
+    val onRefresh: () -> Unit = {
+        if (isBatchActive) batchController.exit()
+        rankingList.refresh()
+    }
     val isRefreshing = rankingList.loadState.refresh is LoadState.Loading
     val controller = remember {
         keyboardScrollerController(lazyStaggeredGridState) {
@@ -363,11 +395,21 @@ private fun IllustMode(
 
     KeyEventListener(controller)
 
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = "ranking:${mode.value}",
+        active = isBatchActive,
+    ) {
+        rankingList.itemSnapshotList.items
+    }
+
+    val latestBatchActive by rememberUpdatedState(isBatchActive)
     LaunchedEffect(mode) {
         viewModel.sideEffect.collect { sideEffect ->
             when (sideEffect) {
                 is RankingSideEffect.Refresh -> {
                     if (sideEffect.mode == mode) {
+                        if (latestBatchActive) batchController.exit()
                         rankingList.refresh()
                     }
                 }
@@ -376,7 +418,11 @@ private fun IllustMode(
     }
 
     val baseline = effectiveBottomBaseline()
-    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
+    val bottomContentPadding = if (selectionActive) {
+        baseline.fabContentBottomPadding(fabCount = 0, overlayHeight = toolbarOverlayHeight)
+    } else {
+        baseline.fabContentBottomPadding(fabCount = 2)
+    }
     ContentPullToRefreshBox(
         scrollableState = lazyStaggeredGridState,
         hasContent = rankingList.itemCount > 0,
@@ -386,37 +432,39 @@ private fun IllustMode(
         state = pullRefreshState,
     ) {
         val layoutParams = RecommendGridDefaults.coverLayoutParameters()
-        AdaptiveVerticalStaggeredGrid(
-            state = lazyStaggeredGridState,
-            contentPadding = PaddingValues(
-                start = layoutParams.edgePadding,
-                top = 12.dp,
-                end = layoutParams.edgePadding,
-                bottom = bottomContentPadding,
-            ),
-            columns = layoutParams.gridCells,
-            verticalItemSpacing = layoutParams.verticalArrangement.spacing,
-            horizontalArrangement = layoutParams.horizontalArrangement,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            illustGrid(
-                illusts = rankingList,
-                navToPictureScreen = navigateToPictureScreen,
-                sharedElementGroup = "ranking:${mode.value}",
-                showRank = true,
-            )
-
-            if (
-                rankingList.itemCount > 0 &&
-                rankingList.loadState.refresh is LoadState.NotLoading &&
-                rankingList.loadState.append !is LoadState.NotLoading
+        ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+            AdaptiveVerticalStaggeredGrid(
+                state = lazyStaggeredGridState,
+                contentPadding = PaddingValues(
+                    start = layoutParams.edgePadding,
+                    top = 12.dp,
+                    end = layoutParams.edgePadding,
+                    bottom = bottomContentPadding,
+                ),
+                columns = layoutParams.gridCells,
+                verticalItemSpacing = layoutParams.verticalArrangement.spacing,
+                horizontalArrangement = layoutParams.horizontalArrangement,
+                modifier = Modifier.fillMaxSize()
             ) {
-                item(key = "append_state", span = StaggeredGridItemSpan.FullLine) {
-                    PagingAppendState(
-                        loadStates = rankingList.loadState,
-                        itemCount = rankingList.itemCount,
-                        onRetry = rankingList::retry,
-                    )
+                illustGrid(
+                    illusts = rankingList,
+                    navToPictureScreen = navigateToPictureScreen,
+                    sharedElementGroup = "ranking:${mode.value}",
+                    showRank = true,
+                )
+
+                if (
+                    rankingList.itemCount > 0 &&
+                    rankingList.loadState.refresh is LoadState.NotLoading &&
+                    rankingList.loadState.append !is LoadState.NotLoading
+                ) {
+                    item(key = "append_state", span = StaggeredGridItemSpan.FullLine) {
+                        PagingAppendState(
+                            loadStates = rankingList.loadState,
+                            itemCount = rankingList.itemCount,
+                            onRetry = rankingList::retry,
+                        )
+                    }
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.mrl.pixiv.setting.download
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -46,8 +46,12 @@ import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +72,7 @@ import com.mrl.pixiv.common.compose.rememberThrottleClick
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.ui.ContentEmptyState
 import com.mrl.pixiv.common.compose.ui.ContentLoadingState
+import com.mrl.pixiv.common.compose.ui.MetaPill
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
@@ -77,6 +82,7 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.viewmodel.asState
 import com.mrl.pixiv.setting.components.settingSegmentColors
+import com.mrl.pixiv.strings.artwork_download_page
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.content_empty_downloads
 import com.mrl.pixiv.strings.delete
@@ -97,7 +103,14 @@ internal const val DOWNLOAD_FIXED_TAB_ROW_TAG = "download_fixed_tab_row"
 internal const val DOWNLOAD_SCROLLABLE_TAB_ROW_TAG = "download_scrollable_tab_row"
 internal const val DOWNLOAD_TAB_TAG_PREFIX = "download_tab_"
 internal const val DOWNLOAD_ITEM_TAG_PREFIX = "download_item_"
+internal const val DOWNLOAD_GROUP_PAGE_TAG_PREFIX = "download_group_page_"
 internal val DownloadListMaxWidth = 720.dp
+
+private const val GROUP_FILTER_MIN_PAGES = 7
+private const val CONTENT_TYPE_SINGLE = "single"
+private const val CONTENT_TYPE_GROUP_HEADER = "group_header"
+private const val CONTENT_TYPE_GROUP_FILTER = "group_filter"
+private const val CONTENT_TYPE_GROUP_PAGE = "group_page"
 
 @Composable
 fun DownloadScreen(
@@ -106,34 +119,39 @@ fun DownloadScreen(
     viewModel: DownloadViewModel = koinViewModel(),
 ) {
     val state = viewModel.asState()
-    val downloads by viewModel.currentDownloads.collectAsStateWithLifecycle()
+    val groups by viewModel.currentDownloadGroups.collectAsStateWithLifecycle()
 
     DownloadScreenContent(
-        downloads = downloads,
+        groups = groups,
         filterStatus = state.filterStatus,
         onFilterChange = viewModel::changeFilterStatus,
-        onOpen = { navigationManager.navigateToSinglePictureScreen(it.illustId) },
-        onRetry = viewModel::retryDownload,
-        onDelete = viewModel::deleteDownload,
+        onOpenWork = { illustId -> navigationManager.navigateToSinglePictureScreen(illustId) },
+        onRetryPage = viewModel::retryDownload,
+        onDeletePage = viewModel::deleteDownload,
+        onRetryGroup = viewModel::retryFailedInGroup,
+        onDeleteGroup = viewModel::deleteWorkGroup,
         onBack = navigationManager::popBackStack,
         onSettings = navigationManager::navigateToFileNameFormatScreen,
         modifier = modifier,
     )
 }
 
-/** 下载管理完整页面内容（顶栏、筛选 Tab 与列表），供生产页面、测试与预览共用。 */
+/** 下载管理完整页面内容（顶栏、筛选 Tab 与按作品聚合列表），供生产页面、测试与预览共用。 */
 @Composable
 internal fun DownloadScreenContent(
-    downloads: List<DownloadEntity>?,
+    groups: List<DownloadWorkGroup>?,
     filterStatus: Int,
     onFilterChange: (Int) -> Unit,
-    onOpen: (DownloadEntity) -> Unit,
-    onRetry: (DownloadEntity) -> Unit,
-    onDelete: (DownloadEntity) -> Unit,
+    onOpenWork: (Long) -> Unit,
+    onRetryPage: (DownloadEntity) -> Unit,
+    onDeletePage: (DownloadEntity) -> Unit,
+    onRetryGroup: (Long) -> Unit,
+    onDeleteGroup: (Long) -> Unit,
     onBack: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     isSettingsActive: Boolean = currentPaneLayoutInfo().activeDetailRoot == Destination.FileNameFormat,
+    initialExpandedIllustIds: Set<Long> = emptySet(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -146,27 +164,33 @@ internal fun DownloadScreenContent(
         },
     ) { padding ->
         DownloadContent(
-            downloads = downloads,
+            groups = groups,
             filterStatus = filterStatus,
             onFilterChange = onFilterChange,
-            onOpen = onOpen,
-            onRetry = onRetry,
-            onDelete = onDelete,
+            onOpenWork = onOpenWork,
+            onRetryPage = onRetryPage,
+            onDeletePage = onDeletePage,
+            onRetryGroup = onRetryGroup,
+            onDeleteGroup = onDeleteGroup,
             contentPadding = padding,
+            initialExpandedIllustIds = initialExpandedIllustIds,
         )
     }
 }
 
 @Composable
 internal fun DownloadContent(
-    downloads: List<DownloadEntity>?,
+    groups: List<DownloadWorkGroup>?,
     filterStatus: Int,
     onFilterChange: (Int) -> Unit,
-    onOpen: (DownloadEntity) -> Unit,
-    onRetry: (DownloadEntity) -> Unit,
-    onDelete: (DownloadEntity) -> Unit,
+    onOpenWork: (Long) -> Unit,
+    onRetryPage: (DownloadEntity) -> Unit,
+    onDeletePage: (DownloadEntity) -> Unit,
+    onRetryGroup: (Long) -> Unit,
+    onDeleteGroup: (Long) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    initialExpandedIllustIds: Set<Long> = emptySet(),
 ) {
     val tabs = remember {
         listOf(
@@ -177,9 +201,37 @@ internal fun DownloadContent(
         )
     }
 
+    var expandedIllustIds by rememberSaveable { mutableStateOf(initialExpandedIllustIds.toList()) }
+    var failedOnlyIllustIds by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    var pendingDeleteGroup by remember { mutableStateOf<DownloadWorkGroup?>(null) }
+
+    // 清理已删除或退化为单条记录的展开/筛选状态。
+    LaunchedEffect(groups) {
+        if (groups == null) return@LaunchedEffect
+        val multiPageIds = groups.asSequence()
+            .filter { it.items.size > 1 }
+            .map { it.illustId }
+            .toSet()
+        if (expandedIllustIds.any { it !in multiPageIds }) {
+            expandedIllustIds = expandedIllustIds.filter { it in multiPageIds }
+        }
+        val filterableIds = groups.asSequence()
+            .filter { it.items.size > 1 && it.failedCount > 0 }
+            .map { it.illustId }
+            .toSet()
+        if (failedOnlyIllustIds.any { it !in filterableIds }) {
+            failedOnlyIllustIds = failedOnlyIllustIds.filter { it in filterableIds }
+        }
+    }
+
+    val paneInfo = currentPaneLayoutInfo()
+    val groupGap = if (paneInfo.sizeClass.isWidthAtLeastMedium) 16.dp else 8.dp
     val layoutDirection = LocalLayoutDirection.current
     val bottomPadding = contentPadding.calculateBottomPadding()
     val listState = rememberLazyListState()
+    val expandedSet = remember(expandedIllustIds) { expandedIllustIds.toSet() }
+    val failedOnlySet = remember(failedOnlyIllustIds) { failedOnlyIllustIds.toSet() }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -197,13 +249,13 @@ internal fun DownloadContent(
         )
 
         when {
-            downloads == null -> ContentLoadingState(
+            groups == null -> ContentLoadingState(
                 modifier = Modifier
                     .weight(1f)
                     .padding(bottom = bottomPadding),
             )
 
-            downloads.isEmpty() -> {
+            groups.isEmpty() -> {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -232,27 +284,160 @@ internal fun DownloadContent(
                         end = 16.dp,
                         bottom = 16.dp + bottomPadding,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
-                    itemsIndexed(items = downloads, key = { _, item -> "${item.illustId}_${item.index}" }) { index, item ->
-                        Box(
-                            modifier = Modifier
-                                .animateItem(
-                                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                                    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    groups.forEachIndexed { groupIndex, group ->
+                        val topSpacing = if (groupIndex == 0) 0.dp else groupGap
+                        if (group.items.size == 1) {
+                            val single = group.items.first()
+                            item(
+                                key = "single_${single.illustId}_${single.index}",
+                                contentType = CONTENT_TYPE_SINGLE,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                            placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                            fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                        )
+                                        .padding(top = topSpacing)
+                                        .centeredColumnWidth(DownloadListMaxWidth),
+                                ) {
+                                    DownloadItem(
+                                        item = single,
+                                        onClick = { onOpenWork(single.illustId) },
+                                        onRetry = { onRetryPage(single) },
+                                        onDelete = { onDeletePage(single) },
+                                        modifier = Modifier.testTag("$DOWNLOAD_ITEM_TAG_PREFIX$groupIndex"),
+                                    )
+                                }
+                            }
+                        } else {
+                            val isExpanded = group.illustId in expandedSet
+                            val hasMixedResults = group.failedCount > 0 && group.completedCount > 0
+                            val showFilterRow = isExpanded && (
+                                (hasMixedResults && group.items.size >= GROUP_FILTER_MIN_PAGES) ||
+                                    (group.illustId in failedOnlySet && group.failedCount > 0)
                                 )
-                                .centeredColumnWidth(DownloadListMaxWidth),
-                        ) {
-                            DownloadItem(
-                                item = item,
-                                onClick = { onOpen(item) },
-                                onRetry = { onRetry(item) },
-                                onDelete = { onDelete(item) },
-                                modifier = Modifier.testTag("$DOWNLOAD_ITEM_TAG_PREFIX$index"),
-                                index = index,
-                                count = downloads.size,
-                            )
+                            val failedOnly = showFilterRow && group.illustId in failedOnlySet
+                            val visiblePages = if (!isExpanded) {
+                                emptyList()
+                            } else if (failedOnly) {
+                                group.items.filter { it.status == DownloadStatus.FAILED.value }
+                            } else {
+                                group.items
+                            }
+                            val segmentCount = if (isExpanded) {
+                                1 + (if (showFilterRow) 1 else 0) + visiblePages.size
+                            } else {
+                                1
+                            }
+
+                            item(
+                                key = "group_${group.illustId}",
+                                contentType = CONTENT_TYPE_GROUP_HEADER,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .animateItem(
+                                            fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                            placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                            fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                        )
+                                        .padding(top = topSpacing)
+                                        .centeredColumnWidth(DownloadListMaxWidth),
+                                ) {
+                                    DownloadWorkGroupHeader(
+                                        group = group,
+                                        expanded = isExpanded,
+                                        onToggleExpand = {
+                                            if (isExpanded) {
+                                                expandedIllustIds = expandedIllustIds - group.illustId
+                                            } else {
+                                                expandedIllustIds = expandedIllustIds + group.illustId
+                                                // 在「失败」Tab 下展开大页数部分失败作品时，默认聚焦失败页并始终展示切回「全部页」的筛选项。
+                                                if (
+                                                    filterStatus == DownloadStatus.FAILED.value &&
+                                                    hasMixedResults &&
+                                                    group.items.size >= GROUP_FILTER_MIN_PAGES &&
+                                                    group.illustId !in failedOnlySet
+                                                ) {
+                                                    failedOnlyIllustIds = failedOnlyIllustIds + group.illustId
+                                                }
+                                            }
+                                        },
+                                        onOpenWork = { onOpenWork(group.illustId) },
+                                        onRetryFailed = { onRetryGroup(group.illustId) },
+                                        onRequestDeleteGroup = { pendingDeleteGroup = group },
+                                        modifier = Modifier.testTag("$DOWNLOAD_ITEM_TAG_PREFIX$groupIndex"),
+                                        segmentCount = segmentCount,
+                                    )
+                                }
+                            }
+
+                            if (showFilterRow) {
+                                item(
+                                    key = "filter_${group.illustId}",
+                                    contentType = CONTENT_TYPE_GROUP_FILTER,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .animateItem(
+                                                fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                                placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                                fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                            )
+                                            .padding(top = ListItemDefaults.SegmentedGap)
+                                            .centeredColumnWidth(DownloadListMaxWidth),
+                                    ) {
+                                        DownloadGroupPageFilterRow(
+                                            failedCount = group.failedCount,
+                                            failedOnly = failedOnly,
+                                            onFailedOnlyChange = { onlyFailed ->
+                                                failedOnlyIllustIds = if (onlyFailed) {
+                                                    (failedOnlyIllustIds + group.illustId).distinct()
+                                                } else {
+                                                    failedOnlyIllustIds - group.illustId
+                                                }
+                                            },
+                                            segmentIndex = 1,
+                                            segmentCount = segmentCount,
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (isExpanded) {
+                                val pageStartSegmentIndex = if (showFilterRow) 2 else 1
+                                visiblePages.forEachIndexed { pagePos, pageItem ->
+                                    item(
+                                        key = "page_${pageItem.illustId}_${pageItem.index}",
+                                        contentType = CONTENT_TYPE_GROUP_PAGE,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .animateItem(
+                                                    fadeInSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                                    placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                                                    fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                                                )
+                                                .padding(top = ListItemDefaults.SegmentedGap)
+                                                .centeredColumnWidth(DownloadListMaxWidth),
+                                        ) {
+                                            DownloadGroupPageRow(
+                                                item = pageItem,
+                                                segmentIndex = pageStartSegmentIndex + pagePos,
+                                                segmentCount = segmentCount,
+                                                onRetry = { onRetryPage(pageItem) },
+                                                onDelete = { onDeletePage(pageItem) },
+                                                modifier = Modifier.testTag(
+                                                    "$DOWNLOAD_GROUP_PAGE_TAG_PREFIX${pageItem.illustId}_${pageItem.index}",
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -262,6 +447,19 @@ internal fun DownloadContent(
                 )
             }
         }
+    }
+
+    pendingDeleteGroup?.let { target ->
+        DeleteDownloadGroupDialog(
+            group = target,
+            onConfirm = {
+                pendingDeleteGroup = null
+                expandedIllustIds = expandedIllustIds - target.illustId
+                failedOnlyIllustIds = failedOnlyIllustIds - target.illustId
+                onDeleteGroup(target.illustId)
+            },
+            onDismissRequest = { pendingDeleteGroup = null },
+        )
     }
 }
 
@@ -381,7 +579,24 @@ fun DownloadItem(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                DownloadItemStatus(item)
+                if (item.index > 0) {
+                    // 仅单独下载某作品非首张页时仍展示实际页码，不误作单页作品省略。
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        MetaPill(
+                            text = stringResource(RStrings.artwork_download_page, item.index + 1),
+                            containerColor = MaterialTheme.colorScheme.groupInset,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tabular = true,
+                        )
+                        DownloadItemStatus(item = item)
+                    }
+                } else {
+                    DownloadItemStatus(item = item)
+                }
             }
             Row(
                 modifier = Modifier.padding(end = 4.dp),
@@ -390,7 +605,7 @@ fun DownloadItem(
                 if (item.status == DownloadStatus.FAILED.value) {
                     IconButton(onClick = onRetry, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            Icons.Rounded.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(RStrings.retry),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -398,7 +613,7 @@ fun DownloadItem(
                 }
                 IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
                     Icon(
-                        Icons.Rounded.Delete,
+                        imageVector = Icons.Rounded.Delete,
                         contentDescription = stringResource(RStrings.delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -409,11 +624,14 @@ fun DownloadItem(
 }
 
 @Composable
-private fun DownloadItemStatus(item: DownloadEntity) {
+internal fun DownloadItemStatus(
+    item: DownloadEntity,
+    modifier: Modifier = Modifier,
+) {
     if (item.status == DownloadStatus.RUNNING.value || item.status == DownloadStatus.PENDING.value) {
         LinearWavyProgressIndicator(
             progress = { item.progress },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
         )
     } else {
         val [icon, label, tint] = when (item.status) {
@@ -425,11 +643,21 @@ private fun DownloadItemStatus(item: DownloadEntity) {
                 Triple(Icons.Rounded.CheckCircle, RStrings.status_running, MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(
+            modifier = modifier,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-            Text(stringResource(label), color = tint, style = MaterialTheme.typography.bodySmall)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = tint,
+            )
+            Text(
+                text = stringResource(label),
+                color = tint,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

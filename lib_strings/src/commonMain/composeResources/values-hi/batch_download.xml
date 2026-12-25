@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">चित्र डाउनलोड करने के लिए फ़ोटो लाइब्रेरी की अनुमति चाहिए। सेटिंग्स में अनुमति देकर फिर से प्रयास करें।</string>
+    <string name="download_group_total_pages">कुल %1$d पृष्ठ</string>
+    <string name="download_group_completed_progress">%1$d/%2$d पूर्ण</string>
+    <string name="download_group_failed_count">%1$d विफल</string>
+    <string name="download_group_retry_failed">विफल पृष्ठ फिर से प्रयास करें</string>
+    <string name="download_group_view_work">कृति देखें</string>
+    <string name="download_group_delete">समूह हटाएं</string>
+    <string name="download_group_delete_confirm_title">इस कृति के सभी डाउनलोड रिकॉर्ड हटाएं?</string>
+    <string name="download_group_delete_confirm_message">क्या आप इस कृति के सभी %1$d डाउनलोड रिकॉर्ड हटाना चाहते हैं? पहले से सहेजी गई स्थानीय फ़ाइलें नहीं हटाई जाएंगी।</string>
+    <string name="download_group_expand">पृष्ठ फैलाएं</string>
+    <string name="download_group_collapse">पृष्ठ समेटें</string>
+    <string name="download_group_filter_all">सभी पृष्ठ</string>
+    <string name="download_group_filter_failed">केवल विफल (%1$d)</string>
+    <string name="batch_select_enter">बहु-चयन</string>
+    <string name="batch_select_exit">चयन समाप्त करें</string>
+    <string name="batch_select_work_count">%1$d चयनित</string>
+    <string name="batch_select_image_count">%1$d फ़ाइलें</string>
+    <string name="batch_download_confirm_title">बैच डाउनलोड की पुष्टि करें?</string>
+    <string name="batch_download_confirm_message">%1$d कृतियों की कुल %2$d फ़ाइलें डाउनलोड कतार में जोड़ी जाएंगी।</string>
+    <string name="batch_download_confirm_message_large">%1$d कृतियों की कुल %2$d फ़ाइलें डाउनलोड कतार में जोड़ी जाएंगी। संख्या अधिक है, कृपया छोटे बैच में डाउनलोड करें।</string>
+    <string name="batch_download_skip_ugoira">उगोइरा छोड़ें (%1$d)</string>
+    <string name="batch_download_start">डाउनलोड शुरू करें</string>
+    <string name="batch_download_enqueueing">डाउनलोड कतार में जोड़ा जा रहा है…</string>
+    <string name="batch_download_summary_enqueued">%1$d आइटम डाउनलोड कतार में जोड़े गए</string>
+    <string name="batch_download_summary_skipped">पहले से डाउनलोड %1$d छोड़े गए</string>
+    <string name="batch_download_summary_failed">%1$d विफल</string>
+    <string name="batch_download_summary_none">चयनित कृतियाँ पहले से डाउनलोड हैं</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

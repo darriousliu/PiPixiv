@@ -47,11 +47,20 @@ interface DownloadDao {
     @Query("DELETE FROM download")
     suspend fun deleteAll()
 
+    @Query("DELETE FROM download WHERE illustId = :illustId")
+    suspend fun deleteByIllustId(illustId: Long)
+
     @Query("SELECT * FROM download ORDER BY createTime DESC")
     fun getAllDownloads(): Flow<List<DownloadEntity>>
 
     @Query("SELECT * FROM download WHERE status = :status ORDER BY createTime DESC")
     fun getDownloadsByStatus(status: Int): Flow<List<DownloadEntity>>
+
+    @Query("SELECT * FROM download WHERE status = :status ORDER BY createTime ASC, illustId ASC, `index` ASC LIMIT :limit")
+    suspend fun getDownloadsByStatusLimited(status: Int, limit: Int): List<DownloadEntity>
+
+    @Query("SELECT * FROM download WHERE illustId = :illustId ORDER BY `index` ASC")
+    suspend fun getDownloadsByIllustId(illustId: Long): List<DownloadEntity>
 
     @Query("SELECT * FROM download WHERE illustId = :illustId AND `index` = :index")
     suspend fun getDownload(illustId: Long, index: Int): DownloadEntity?

@@ -25,9 +25,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,6 +53,10 @@ import com.mrl.pixiv.common.compose.ui.ContentPullToRefreshBox
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
 import com.mrl.pixiv.common.data.AppViewMode
@@ -96,40 +102,48 @@ fun HomeScreen(
         }
     }
 
-    HomeScaffold(
-        appViewMode = appViewMode,
-        canScrollBackward = when (appViewMode) {
-            AppViewMode.ILLUST -> when (imageFeedMode) {
-                HomeImageFeedMode.Illust -> lazyStaggeredGridState.canScrollBackward
-                HomeImageFeedMode.Manga -> mangaLazyStaggeredGridState.canScrollBackward
-            }
-
-            AppViewMode.NOVEL -> novelGridState.canScrollBackward
-        },
-        onRecommendedUsers = navigationManager::navigateToRecommendedUsers,
-        onBackToTop = scrollToTop,
-        onRefresh = onRefresh,
-        onModeChange = viewModel::switchViewMode,
+    IllustBatchSelectionHost(
+        scopeKey = Triple(navigationManager.currentMainPage, appViewMode, imageFeedMode),
         modifier = modifier,
-        snackbarHost = snackbarHost,
-    ) { paddingValues ->
-        when (appViewMode) {
-            AppViewMode.ILLUST -> {
-                IllustMode(
-                    navigateToPictureScreen = navigationManager::navigateToPictureScreen,
-                    modifier = Modifier.padding(paddingValues),
-                    viewModel = viewModel,
-                    imageFeedMode = imageFeedMode,
-                )
-            }
+    ) { batchController, selectionActive, toolbarOverlayHeight, _ ->
+        HomeScaffold(
+            appViewMode = appViewMode,
+            canScrollBackward = when (appViewMode) {
+                AppViewMode.ILLUST -> when (imageFeedMode) {
+                    HomeImageFeedMode.Illust -> lazyStaggeredGridState.canScrollBackward
+                    HomeImageFeedMode.Manga -> mangaLazyStaggeredGridState.canScrollBackward
+                }
 
-            AppViewMode.NOVEL -> {
-                NovelMode(
-                    navigateToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
-                    navigateToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
-                    modifier = Modifier.padding(paddingValues),
-                    viewModel = viewModel,
-                )
+                AppViewMode.NOVEL -> novelGridState.canScrollBackward
+            },
+            onRecommendedUsers = navigationManager::navigateToRecommendedUsers,
+            onBackToTop = scrollToTop,
+            onRefresh = onRefresh,
+            onModeChange = viewModel::switchViewMode,
+            showFloatingActions = !selectionActive,
+            snackbarHost = snackbarHost,
+        ) { paddingValues ->
+            when (appViewMode) {
+                AppViewMode.ILLUST -> {
+                    IllustMode(
+                        navigateToPictureScreen = navigationManager::navigateToPictureScreen,
+                        batchController = batchController,
+                        selectionActive = selectionActive,
+                        toolbarOverlayHeight = toolbarOverlayHeight,
+                        modifier = Modifier.padding(paddingValues),
+                        viewModel = viewModel,
+                        imageFeedMode = imageFeedMode,
+                    )
+                }
+
+                AppViewMode.NOVEL -> {
+                    NovelMode(
+                        navigateToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
+                        navigateToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                        modifier = Modifier.padding(paddingValues),
+                        viewModel = viewModel,
+                    )
+                }
             }
         }
     }
@@ -144,6 +158,7 @@ internal fun HomeScaffold(
     onRefresh: () -> Unit,
     onModeChange: (AppViewMode) -> Unit,
     modifier: Modifier = Modifier,
+    showFloatingActions: Boolean = true,
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -155,12 +170,14 @@ internal fun HomeScaffold(
         },
         snackbarHost = snackbarHost,
         floatingActionButton = {
-            MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
-                BackToTopButton(
-                    visibility = canScrollBackward,
-                    onBackToTop = onBackToTop,
-                    onRefresh = onRefresh
-                )
+            if (showFloatingActions) {
+                MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
+                    BackToTopButton(
+                        visibility = canScrollBackward,
+                        onBackToTop = onBackToTop,
+                        onRefresh = onRefresh
+                    )
+                }
             }
         },
         contentWindowInsets = pageContentWindowInsets(),
@@ -171,6 +188,9 @@ internal fun HomeScaffold(
 @Composable
 private fun IllustMode(
     navigateToPictureScreen: NavigateToHorizontalPictureScreen,
+    batchController: IllustBatchSelectionController,
+    selectionActive: Boolean,
+    toolbarOverlayHeight: Dp,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     imageFeedMode: HomeImageFeedMode = viewModel.imageFeedMode,
@@ -181,6 +201,7 @@ private fun IllustMode(
         HomeImageFeedMode.entries.size
     }
     val currentImageFeedMode = HomeImageFeedMode.entries[pagerState.currentPage]
+    val settledImageFeedMode = HomeImageFeedMode.entries[pagerState.settledPage]
     val lazyStaggeredGridState = when (currentImageFeedMode) {
         HomeImageFeedMode.Illust -> viewModel.lazyStaggeredGridState
         HomeImageFeedMode.Manga -> viewModel.mangaLazyStaggeredGridState
@@ -221,10 +242,15 @@ private fun IllustMode(
                 .fillMaxWidth()
                 .weight(1f),
         ) {
+            val pageMode = HomeImageFeedMode.entries[it]
             HomeImageFeedPage(
-                mode = HomeImageFeedMode.entries[it],
+                mode = pageMode,
                 navigateToPictureScreen = navigateToPictureScreen,
                 viewModel = viewModel,
+                batchController = batchController,
+                isBatchActive = pageMode == settledImageFeedMode,
+                selectionActive = selectionActive,
+                toolbarOverlayHeight = toolbarOverlayHeight,
             )
         }
     }
@@ -235,6 +261,10 @@ private fun HomeImageFeedPage(
     mode: HomeImageFeedMode,
     navigateToPictureScreen: NavigateToHorizontalPictureScreen,
     viewModel: HomeViewModel,
+    batchController: IllustBatchSelectionController,
+    isBatchActive: Boolean,
+    selectionActive: Boolean,
+    toolbarOverlayHeight: Dp,
 ) {
     val recommendImageList = when (mode) {
         HomeImageFeedMode.Illust -> viewModel.recommendImageList.collectAsLazyPagingItems()
@@ -247,11 +277,21 @@ private fun HomeImageFeedPage(
     val pullRefreshState = rememberPullToRefreshState()
     val isRefreshing = recommendImageList.loadState.refresh is LoadState.Loading
 
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = "home:${mode.name}",
+        active = isBatchActive,
+    ) {
+        recommendImageList.itemSnapshotList.items
+    }
+
+    val latestBatchActive by rememberUpdatedState(isBatchActive)
     LaunchedEffect(mode) {
         viewModel.sideEffect.collect { sideEffect ->
             when (sideEffect) {
                 is HomeSideEffect.RefreshImage -> {
                     if (sideEffect.mode == mode) {
+                        if (latestBatchActive) batchController.exit()
                         recommendImageList.refresh()
                     }
                 }
@@ -262,12 +302,19 @@ private fun HomeImageFeedPage(
     }
 
     val baseline = effectiveBottomBaseline()
-    val bottomContentPadding = baseline.fabContentBottomPadding(fabCount = 2)
+    val bottomContentPadding = if (selectionActive) {
+        baseline.fabContentBottomPadding(fabCount = 0, overlayHeight = toolbarOverlayHeight)
+    } else {
+        baseline.fabContentBottomPadding(fabCount = 2)
+    }
     ContentPullToRefreshBox(
         scrollableState = lazyStaggeredGridState,
         hasContent = recommendImageList.itemCount > 0,
         isRefreshing = isRefreshing,
-        onRefresh = recommendImageList::refresh,
+        onRefresh = {
+            if (isBatchActive) batchController.exit()
+            recommendImageList.refresh()
+        },
         modifier = Modifier.fillMaxSize(),
         state = pullRefreshState,
     ) {
@@ -276,13 +323,15 @@ private fun HomeImageFeedPage(
                 .fillMaxSize()
                 .fillMaxWidth()
         ) {
-            RecommendGrid(
-                recommendImageList = recommendImageList,
-                bottomContentPadding = bottomContentPadding,
-                navToPictureScreen = navigateToPictureScreen,
-                lazyStaggeredGridState = lazyStaggeredGridState,
-                sharedElementGroup = "home:${mode.name}",
-            )
+            ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+                RecommendGrid(
+                    recommendImageList = recommendImageList,
+                    bottomContentPadding = bottomContentPadding,
+                    navToPictureScreen = navigateToPictureScreen,
+                    lazyStaggeredGridState = lazyStaggeredGridState,
+                    sharedElementGroup = "home:${mode.name}",
+                )
+            }
             PagingContentState(
                 loadStates = recommendImageList.loadState,
                 itemCount = recommendImageList.itemCount,

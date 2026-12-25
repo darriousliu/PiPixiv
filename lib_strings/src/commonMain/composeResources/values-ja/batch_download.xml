@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">画像をダウンロードするには写真へのアクセス許可が必要です。設定で許可してからもう一度お試しください。</string>
+    <string name="download_group_total_pages">全%1$dページ</string>
+    <string name="download_group_completed_progress">%1$d/%2$d完了</string>
+    <string name="download_group_failed_count">%1$dページ失敗</string>
+    <string name="download_group_retry_failed">失敗したページを再試行</string>
+    <string name="download_group_view_work">作品を表示</string>
+    <string name="download_group_delete">グループを削除</string>
+    <string name="download_group_delete_confirm_title">この作品のダウンロード履歴を削除しますか？</string>
+    <string name="download_group_delete_confirm_message">この作品のダウンロード履歴%1$d件をすべて削除しますか？保存済みのローカルファイルは削除されません。</string>
+    <string name="download_group_expand">ページを展開</string>
+    <string name="download_group_collapse">ページを折りたたむ</string>
+    <string name="download_group_filter_all">すべて</string>
+    <string name="download_group_filter_failed">失敗のみ (%1$d)</string>
+    <string name="batch_select_enter">複数選択</string>
+    <string name="batch_select_exit">選択を終了</string>
+    <string name="batch_select_work_count">%1$d件選択中</string>
+    <string name="batch_select_image_count">%1$d枚</string>
+    <string name="batch_download_confirm_title">まとめてダウンロードしますか？</string>
+    <string name="batch_download_confirm_message">%1$d作品・計%2$d件のファイルをダウンロードキューに追加します。</string>
+    <string name="batch_download_confirm_message_large">%1$d作品・計%2$d件のファイルをダウンロードキューに追加します。件数が多いため、分けてダウンロードすることをおすすめします。</string>
+    <string name="batch_download_skip_ugoira">うごイラをスキップ (%1$d)</string>
+    <string name="batch_download_start">ダウンロード開始</string>
+    <string name="batch_download_enqueueing">ダウンロードキューに追加中…</string>
+    <string name="batch_download_summary_enqueued">%1$d件をダウンロードキューに追加しました</string>
+    <string name="batch_download_summary_skipped">ダウンロード済み%1$d件をスキップ</string>
+    <string name="batch_download_summary_failed">%1$d件失敗</string>
+    <string name="batch_download_summary_none">選択した作品はすべてダウンロード済みです</string>
+    <string name="batch_download_summary_join">%1$s、%2$s</string>
+</resources>

@@ -17,6 +17,7 @@ data class UserPreference(
     val imageHost: String = IMAGE_HOST,
     val hasShowBookmarkTip: Boolean = false,
     val downloadSubFolderByUser: Boolean = false,
+    val maxConcurrentDownloads: Int = DEFAULT_MAX_CONCURRENT_DOWNLOADS,
     val spanCountPortrait: Int = 2,
     val spanCountLandscape: Int = -1,
     val fileNameFormat: String = DEFAULT_FILE_NAME_FORMAT,
@@ -45,6 +46,10 @@ data class UserPreference(
         const val TEMPLATE_INDEX = "{index}"
 
         const val DEFAULT_FILE_NAME_FORMAT = "{illust_id}_p{index}"
+
+        const val MIN_CONCURRENT_DOWNLOADS = 1
+        const val MAX_CONCURRENT_DOWNLOADS = 6
+        const val DEFAULT_MAX_CONCURRENT_DOWNLOADS = 2
     }
 
     @Serializable
@@ -82,3 +87,10 @@ data class UserPreference(
         }
     }
 }
+
+/** 将最大并行下载数约束在允许范围内。 */
+fun normalizeMaxConcurrentDownloads(count: Int): Int =
+    count.coerceIn(
+        UserPreference.MIN_CONCURRENT_DOWNLOADS,
+        UserPreference.MAX_CONCURRENT_DOWNLOADS,
+    )

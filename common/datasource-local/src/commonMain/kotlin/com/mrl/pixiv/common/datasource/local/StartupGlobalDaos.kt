@@ -48,9 +48,17 @@ internal class StartupDownloadDao(private val provider: GlobalDatabaseProvider) 
 
     override suspend fun deleteAll() = dao().deleteAll()
 
+    override suspend fun deleteByIllustId(illustId: Long) = dao().deleteByIllustId(illustId)
+
     override fun getAllDownloads() = flow { emitAll(dao().getAllDownloads()) }
 
     override fun getDownloadsByStatus(status: Int) = flow { emitAll(dao().getDownloadsByStatus(status)) }
+
+    override suspend fun getDownloadsByStatusLimited(status: Int, limit: Int): List<DownloadEntity> =
+        dao().getDownloadsByStatusLimited(status, limit)
+
+    override suspend fun getDownloadsByIllustId(illustId: Long): List<DownloadEntity> =
+        dao().getDownloadsByIllustId(illustId)
 
     override suspend fun getDownload(illustId: Long, index: Int): DownloadEntity? =
         dao().getDownload(illustId, index)

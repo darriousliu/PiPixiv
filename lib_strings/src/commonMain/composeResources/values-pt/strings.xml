@@ -129,6 +129,8 @@
     <string name="permission_rationale">Permissão de armazenamento necessária para migrar dados antigos</string>
     <string name="download_single_folder_by_user_title">Pasta separada</string>
     <string name="download_single_folder_by_user_desc">Criar uma pasta separada para cada artista para armazenar suas obras</string>
+    <string name="download_max_concurrent_title">Downloads simultâneos</string>
+    <string name="download_max_concurrent_desc">Número máximo de tarefas de download executadas ao mesmo tempo</string>
     <string name="span_count_portrait">Colunas de obras (Retrato)</string>
     <string name="span_count_landscape">Colunas de obras (Paisagem)</string>
     <string name="span_count_adaptive">Adaptável</string>

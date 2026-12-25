@@ -32,6 +32,7 @@ class AccountPreferenceSplitTest {
             imageHost = "images.example.invalid",
             hasShowBookmarkTip = true,
             downloadSubFolderByUser = true,
+            maxConcurrentDownloads = 4,
             spanCountPortrait = 3,
             spanCountLandscape = 5,
             fileNameFormat = "{title}",
@@ -83,5 +84,12 @@ class AccountPreferenceSplitTest {
         assertEquals(1.10f, stepDownDesktopUiScale(1.15f))
         assertEquals(DESKTOP_UI_SCALE_MIN, stepDownDesktopUiScale(DESKTOP_UI_SCALE_MIN))
         assertTrue(json.decodeFromString<UserPreference>("{}").mangaTranslationSettings.detailUseOriginalImage)
+        assertEquals(
+            UserPreference.DEFAULT_MAX_CONCURRENT_DOWNLOADS,
+            json.decodeFromString<UserPreference>("{}").maxConcurrentDownloads,
+        )
+        assertEquals(UserPreference.MIN_CONCURRENT_DOWNLOADS, normalizeMaxConcurrentDownloads(0))
+        assertEquals(UserPreference.MAX_CONCURRENT_DOWNLOADS, normalizeMaxConcurrentDownloads(9))
+        assertEquals(2, normalizeMaxConcurrentDownloads(UserPreference.DEFAULT_MAX_CONCURRENT_DOWNLOADS))
     }
 }
