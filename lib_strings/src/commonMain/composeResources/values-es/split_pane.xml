@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Ajustar el ancho de los paneles izquierdo y derecho</string>
     <string name="split_pane_reset">Restablecer los tamaños de los paneles</string>
     <string name="split_pane_close">Cerrar panel lateral</string>
+    <string name="split_pane_resize_left_handle">Ajustar el ancho de los paneles izquierdo y central</string>
+    <string name="split_pane_resize_right_handle">Ajustar el ancho de los paneles central y derecho</string>
 </resources>

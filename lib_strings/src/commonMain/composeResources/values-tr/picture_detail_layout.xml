@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Geniş ekran eser ayrıntı düzeni</string>
+    <string name="picture_detail_layout_desc">3 panel bilgileri, eseri ve benzer eserleri gösterir; alan daraldığında otomatik geri döner.</string>
+    <string name="picture_detail_layout_two_pane">2 panel</string>
+    <string name="picture_detail_layout_three_pane">3 panel</string>
+</resources>

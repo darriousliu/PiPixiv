@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Ajustar a largura dos painéis</string>
     <string name="split_pane_reset">Redefinir as proporções dos painéis</string>
     <string name="split_pane_close">Fechar painel lateral</string>
+    <string name="split_pane_resize_left_handle">Ajustar a largura dos painéis esquerdo e central</string>
+    <string name="split_pane_resize_right_handle">Ajustar a largura dos painéis central e direito</string>
 </resources>

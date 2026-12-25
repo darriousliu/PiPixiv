@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">作品详情宽屏布局</string>
+    <string name="picture_detail_layout_desc">三栏为左信息、中图、右相关，可用宽度不足时自动回退</string>
+    <string name="picture_detail_layout_two_pane">双栏</string>
+    <string name="picture_detail_layout_three_pane">三栏</string>
+</resources>

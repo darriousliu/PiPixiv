@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Artwork detail widescreen layout</string>
+    <string name="picture_detail_layout_desc">Three-pane shows info, artwork, and related works; falls back automatically when space is limited.</string>
+    <string name="picture_detail_layout_two_pane">Two-pane</string>
+    <string name="picture_detail_layout_three_pane">Three-pane</string>
+</resources>

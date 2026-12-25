@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">वाइडस्क्रीन कलाकृति विवरण लेआउट</string>
+    <string name="picture_detail_layout_desc">3 पैनल में जानकारी, कलाकृति और संबंधित कार्य दिखते हैं; जगह कम होने पर यह स्वतः लौट जाता है।</string>
+    <string name="picture_detail_layout_two_pane">2 पैनल</string>
+    <string name="picture_detail_layout_three_pane">3 पैनल</string>
+</resources>

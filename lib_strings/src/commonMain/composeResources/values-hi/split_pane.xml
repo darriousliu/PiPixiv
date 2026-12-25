@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">पैनलों की चौड़ाई समायोजित करें</string>
     <string name="split_pane_reset">पैनलों का अनुपात रीसेट करें</string>
     <string name="split_pane_close">साइड पैनल बंद करें</string>
+    <string name="split_pane_resize_left_handle">बाएँ और मध्य पैनल की चौड़ाई समायोजित करें</string>
+    <string name="split_pane_resize_right_handle">मध्य और दाएँ पैनल की चौड़ाई समायोजित करें</string>
 </resources>
