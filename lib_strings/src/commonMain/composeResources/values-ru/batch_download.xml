@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">Для загрузки изображений требуется доступ к фото. Разрешите доступ в настройках и повторите попытку.</string>
+    <string name="download_group_total_pages">%1$d стр.</string>
+    <string name="download_group_completed_progress">Готово %1$d/%2$d</string>
+    <string name="download_group_failed_count">Ошибок: %1$d</string>
+    <string name="download_group_retry_failed">Повторить неудавшиеся страницы</string>
+    <string name="download_group_view_work">Открыть работу</string>
+    <string name="download_group_delete">Удалить группу</string>
+    <string name="download_group_delete_confirm_title">Удалить все записи этой работы?</string>
+    <string name="download_group_delete_confirm_message">Удалить все %1$d записей загрузки для этой работы? Сохранённые локальные файлы останутся на устройстве.</string>
+    <string name="download_group_expand">Развернуть страницы</string>
+    <string name="download_group_collapse">Свернуть страницы</string>
+    <string name="download_group_filter_all">Все страницы</string>
+    <string name="download_group_filter_failed">Только ошибки (%1$d)</string>
+    <string name="batch_select_enter">Множественный выбор</string>
+    <string name="batch_select_exit">Выйти из выбора</string>
+    <string name="batch_select_work_count">Выбрано: %1$d</string>
+    <string name="batch_select_image_count">%1$d файлов</string>
+    <string name="batch_download_confirm_title">Подтвердить пакетную загрузку?</string>
+    <string name="batch_download_confirm_message">В очередь загрузки будет добавлено %2$d файлов из %1$d работ.</string>
+    <string name="batch_download_confirm_message_large">В очередь загрузки будет добавлено %2$d файлов из %1$d работ. Файлов много, рекомендуется загружать частями.</string>
+    <string name="batch_download_skip_ugoira">Пропустить угойра (%1$d)</string>
+    <string name="batch_download_start">Начать загрузку</string>
+    <string name="batch_download_enqueueing">Добавление в очередь загрузки…</string>
+    <string name="batch_download_summary_enqueued">Добавлено в очередь: %1$d</string>
+    <string name="batch_download_summary_skipped">пропущено уже загруженных: %1$d</string>
+    <string name="batch_download_summary_failed">ошибок: %1$d</string>
+    <string name="batch_download_summary_none">Выбранные работы уже загружены</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

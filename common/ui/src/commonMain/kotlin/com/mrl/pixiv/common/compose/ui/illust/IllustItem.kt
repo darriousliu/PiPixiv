@@ -1,6 +1,9 @@
 package com.mrl.pixiv.common.compose.ui.illust
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.FileCopy
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,9 +45,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -156,6 +174,13 @@ private fun IllustItem(
     val cover = pictureCoverSource(illust, sharedElementSlot, imageUrl, !isBlocked)
     var showBottomSheet by remember(illust.id) { mutableStateOf(false) }
 
+    val selectionController = LocalIllustBatchSelectionController.current
+    val isSelectionActive = selectionController?.isActive == true
+    val isSelected by remember(selectionController, illust.id) {
+        derivedStateOf { selectionController?.isSelected(illust.id) == true }
+    }
+    val haptic = LocalHapticFeedback.current
+
     IllustFrame(
         illust = illust,
         square = square,
@@ -174,6 +199,28 @@ private fun IllustItem(
         shape = shape,
         sharedImage = cover?.key,
         shouldShowTip = shouldShowTip,
+        supportsSelection = selectionController != null,
+        isSelectionActive = isSelectionActive,
+        isSelected = isSelected,
+        onEnterSelection = if (selectionController != null && !isBlocked) {
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                selectionController.enterAndSelect(illust)
+            }
+        } else {
+            null
+        },
+        onToggleSelection = if (selectionController != null && !isBlocked) {
+            { isRange ->
+                if (isRange) {
+                    selectionController.selectRange(illust)
+                } else {
+                    selectionController.toggle(illust)
+                }
+            }
+        } else {
+            null
+        },
     )
 
     if (showBottomSheet) {
@@ -205,6 +252,11 @@ internal fun IllustFrame(
     shape: Shape = MaterialTheme.shapes.medium,
     sharedImage: PictureImageKey? = null,
     shouldShowTip: Boolean = false,
+    supportsSelection: Boolean = false,
+    isSelectionActive: Boolean = false,
+    isSelected: Boolean = false,
+    onEnterSelection: (() -> Unit)? = null,
+    onToggleSelection: ((isRange: Boolean) -> Unit)? = null,
 ) {
     val bookmarkButton: @Composable () -> Unit = {
         BookmarkTooltipBox(shouldShowTip = shouldShowTip) {
@@ -217,6 +269,67 @@ internal fun IllustFrame(
             )
         }
     }
+    var lastPressPrimaryModifier by remember { mutableStateOf(false) }
+    var lastPressShiftModifier by remember { mutableStateOf(false) }
+    val modifierCapture = if (supportsSelection && !isBlocked) {
+        Modifier.pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.any { it.pressed && !it.previousPressed }) {
+                        val mods = event.keyboardModifiers
+                        lastPressPrimaryModifier = mods.isCtrlPressed || mods.isMetaPressed
+                        lastPressShiftModifier = mods.isShiftPressed
+                    }
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+    val cardInteractionModifier = when {
+        !supportsSelection -> Modifier.throttleClick(onClick = onOpen)
+        isSelectionActive -> Modifier
+            .then(modifierCapture)
+            .semantics {
+                role = Role.Checkbox
+                selected = isSelected
+            }
+            .clickable(enabled = !isBlocked) {
+                val isRange = lastPressShiftModifier
+                lastPressShiftModifier = false
+                lastPressPrimaryModifier = false
+                onToggleSelection?.invoke(isRange)
+            }
+
+        else -> Modifier
+            .then(modifierCapture)
+            .throttleClick(
+                onLongClick = onEnterSelection,
+                onClick = {
+                    val enterWithModifier = lastPressPrimaryModifier
+                    lastPressPrimaryModifier = false
+                    lastPressShiftModifier = false
+                    if (enterWithModifier && onEnterSelection != null) {
+                        onEnterSelection()
+                    } else {
+                        onOpen()
+                    }
+                },
+            )
+    }
+
+    val cardShape = if (showLabel) MaterialTheme.shapes.large else shape
+    val selectionBorder = if (isSelected) {
+        Modifier.border(
+            width = 2.5.dp,
+            color = MaterialTheme.colorScheme.primary,
+            shape = cardShape,
+        )
+    } else {
+        Modifier
+    }
+
     val cover: @Composable (Modifier) -> Unit = { coverModifier ->
         IllustCover(
             illust = illust,
@@ -226,11 +339,22 @@ internal fun IllustFrame(
             sharedImage = sharedImage,
             isBlocked = isBlocked,
             modifier = coverModifier,
+            reserveSelectionBadgeSpace = isSelectionActive && !isBlocked,
         ) {
             if (!showLabel) {
                 // 保持封面角标槽位节点常驻，避免屏蔽状态切换或网格复用时从封面 Box 动态卸载直接子节点。
                 Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                    if (!isBlocked) bookmarkButton()
+                    if (!isBlocked && !isSelectionActive) bookmarkButton()
+                }
+            }
+            // 预留右上角多选徽标常驻槽位，避免与左上角页数/AI 徽标重叠。
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+            ) {
+                if (isSelectionActive && !isBlocked) {
+                    IllustSelectionBadge(selected = isSelected)
                 }
             }
         }
@@ -239,19 +363,64 @@ internal fun IllustFrame(
     if (showLabel) {
         // 独立内容卡片：ElevatedCard，底色 workCard（surfaceContainerHigh）+ 默认 1dp，16dp 圆角。
         ElevatedCard(
-            modifier = modifier,
+            modifier = modifier.then(selectionBorder),
             shape = MaterialTheme.shapes.large,
             colors = workCardColors(),
         ) {
-            Column(modifier = Modifier.throttleClick(onClick = onOpen)) {
+            Column(modifier = cardInteractionModifier) {
                 cover(Modifier)
                 IllustLabel(illust = illust, rank = rank) {
-                    if (!isBlocked) bookmarkButton()
+                    if (!isBlocked && !isSelectionActive) bookmarkButton()
                 }
             }
         }
     } else {
-        cover(modifier.throttleClick(onClick = onOpen))
+        cover(
+            modifier
+                .then(selectionBorder)
+                .then(cardInteractionModifier),
+        )
+    }
+}
+
+@Composable
+private fun IllustSelectionBadge(
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.92f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+    )
+    Box(
+        modifier = modifier
+            .scale(scale)
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+            )
+            .conditionally(!selected) {
+                border(
+                    width = 1.5.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = CircleShape,
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
     }
 }
 
@@ -264,12 +433,13 @@ private fun IllustCover(
     sharedImage: PictureImageKey?,
     isBlocked: Boolean,
     modifier: Modifier = Modifier,
+    reserveSelectionBadgeSpace: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit,
 ) {
     val context = LocalPlatformContext.current
     val imageClip = if (shape != null) Modifier.clip(shape) else Modifier
     Box(
-        modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(if (square) 1f else calculateIllustAspectRatio(illust.width, illust.height))
             .then(imageClip)
@@ -286,7 +456,8 @@ private fun IllustCover(
                     .build()
             },
             contentDescription = null,
-            modifier = Modifier.matchParentSize()
+            modifier = Modifier
+                .matchParentSize()
                 .navigationSharedImage(sharedImage)
                 .then(imageClip)
                 .conditionally(isBlocked) {
@@ -295,7 +466,18 @@ private fun IllustCover(
             contentScale = if (square) ContentScale.Crop else ContentScale.Fit,
             alignment = if (square) Alignment.Center else Alignment.TopCenter,
         )
-        IllustInfoPills(illust, Modifier.align(Alignment.TopStart).padding(8.dp))
+        IllustInfoPills(
+            illust = illust,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(
+                    start = 8.dp,
+                    top = 8.dp,
+                    // 多选态预留右上角 24dp 勾选圆点及间距，避免窄屏多标签伸入勾选区。
+                    end = if (reserveSelectionBadgeSpace) 36.dp else 8.dp,
+                    bottom = 8.dp,
+                ),
+        )
         overlay()
     }
 }

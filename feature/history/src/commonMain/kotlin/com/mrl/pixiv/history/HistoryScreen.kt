@@ -1,5 +1,10 @@
 package com.mrl.pixiv.history
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,12 +53,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
@@ -70,6 +79,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.mrl.pixiv.common.compose.CardListSpacing
 import com.mrl.pixiv.common.compose.IllustGridDefaults
 import com.mrl.pixiv.common.compose.IllustGridSpacing
+import com.mrl.pixiv.common.compose.layout.PageFabBottomSpacing
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
@@ -86,6 +96,11 @@ import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchActionToolbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
@@ -153,7 +168,9 @@ fun HistoryScreen(
     }
     val pagerState = rememberPagerState { sources.size }
     val selectedTabIndex = pagerState.currentPage.coerceIn(0, sources.lastIndex)
+    val settledTabIndex = pagerState.settledPage.coerceIn(0, sources.lastIndex)
     val activeSource = sources.getOrElse(selectedTabIndex) { sources.last() }
+    val settledSource = sources.getOrElse(settledTabIndex) { sources.last() }
 
     LaunchedEffect(sources.size) {
         if (pagerState.currentPage >= sources.size) {
@@ -166,151 +183,174 @@ fun HistoryScreen(
             .collect { viewModel.dispatch(HistoryAction.UpdateSearch(it)) }
     }
 
-    HistoryLayout(
+    IllustBatchSelectionHost(
+        scopeKey = Triple(settledSource, state.mode, state.currentSearch),
         modifier = modifier,
-        topBar = {
-            Column {
-                HistoryAppBar(
-                    searchState = searchState,
-                    onSettings = navigationManager::navigateToHistorySettingScreen,
-                    isSettingsActive = currentPaneLayoutInfo().activeDetailRoot == Destination.HistorySetting,
-                    onBack = { navigationManager.popBackStack() },
-                )
-                HistorySourceTabs(
-                    sources = sources,
-                    selectedIndex = selectedTabIndex,
-                    onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                )
-            }
-        },
-        floatingActionButton = {
-            val canScrollBackward = when (activeSource) {
-                HistorySource.Local -> when (state.mode) {
-                    AppViewMode.ILLUST -> viewModel.localIllustGridState.canScrollBackward
-                    AppViewMode.NOVEL -> viewModel.localNovelGridState.canScrollBackward
+        showOverlayToolbar = false,
+    ) { batchController, selectionActive, _, onRequestDownload ->
+        HistoryLayout(
+            topBar = {
+                Column {
+                    HistoryAppBar(
+                        searchState = searchState,
+                        onSettings = navigationManager::navigateToHistorySettingScreen,
+                        isSettingsActive = currentPaneLayoutInfo().activeDetailRoot == Destination.HistorySetting,
+                        onBack = {
+                            if (selectionActive) {
+                                batchController.exit()
+                            } else {
+                                navigationManager.popBackStack()
+                            }
+                        },
+                    )
+                    HistorySourceTabs(
+                        sources = sources,
+                        selectedIndex = selectedTabIndex,
+                        onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                    )
                 }
+            },
+            floatingActionButton = {
+                val canScrollBackward = when (activeSource) {
+                    HistorySource.Local -> when (state.mode) {
+                        AppViewMode.ILLUST -> viewModel.localIllustGridState.canScrollBackward
+                        AppViewMode.NOVEL -> viewModel.localNovelGridState.canScrollBackward
+                    }
 
-                HistorySource.Cloud -> historyEnabled && when (state.mode) {
-                    AppViewMode.ILLUST -> viewModel.cloudIllustGridState.canScrollBackward
-                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
-                }
-            }
-            PageFloatingActions {
-                BackToTopButton(
-                    visibility = canScrollBackward,
-                    onBackToTop = {
-                        when (activeSource) {
-                            HistorySource.Local -> when (state.mode) {
-                                AppViewMode.ILLUST -> viewModel.localIllustGridState.scrollToItem(0)
-                                AppViewMode.NOVEL -> viewModel.localNovelGridState.scrollToItem(0)
-                            }
-
-                            HistorySource.Cloud -> if (historyEnabled) {
-                                when (state.mode) {
-                                    AppViewMode.ILLUST -> viewModel.cloudIllustGridState.scrollToItem(0)
-                                    AppViewMode.NOVEL -> viewModel.cloudNovelGridState.scrollToItem(0)
-                                }
-                            }
-                        }
-                    },
-                    onRefresh = { activePaging.items?.refresh() },
-                )
-                ViewModeToggleButton(
-                    currentMode = state.mode,
-                    onModeChange = { viewModel.dispatch(HistoryAction.UpdateMode(it)) },
-                )
-            }
-        },
-    ) { bottomContentPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = sources.lastIndex.coerceAtLeast(0),
-        ) { page ->
-            val isActivePage = page == selectedTabIndex
-            when (sources.getOrElse(page) { sources.last() }) {
-                HistorySource.Local -> {
-                    when (state.mode) {
-                        AppViewMode.ILLUST -> {
-                            val illusts = viewModel.localIllusts.collectAsLazyPagingItems()
-                            if (isActivePage) {
-                                SideEffect { activePaging.items = illusts }
-                            }
-                            IllustHistoryPage(
-                                illusts = illusts,
-                                lazyGridState = viewModel.localIllustGridState,
-                                bottomContentPadding = bottomContentPadding,
-                                isActive = isActivePage,
-                                showDisabledShortcut = !historyEnabled && localIllustCount == 0,
-                                onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
-                                navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                source = HistorySource.Local,
-                            )
-                        }
-
-                        AppViewMode.NOVEL -> {
-                            val novels = viewModel.localNovels.collectAsLazyPagingItems()
-                            if (isActivePage) {
-                                SideEffect { activePaging.items = novels }
-                            }
-                            NovelHistoryPage(
-                                novels = novels,
-                                lazyGridState = viewModel.localNovelGridState,
-                                bottomContentPadding = bottomContentPadding,
-                                isActive = isActivePage,
-                                showDisabledShortcut = !historyEnabled && localNovelCount == 0,
-                                onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
-                                navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
-                                navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
-                                source = HistorySource.Local,
-                            )
-                        }
+                    HistorySource.Cloud -> historyEnabled && when (state.mode) {
+                        AppViewMode.ILLUST -> viewModel.cloudIllustGridState.canScrollBackward
+                        AppViewMode.NOVEL -> viewModel.cloudNovelGridState.canScrollBackward
                     }
                 }
+                PageFloatingActions {
+                    BackToTopButton(
+                        visibility = canScrollBackward,
+                        onBackToTop = {
+                            when (activeSource) {
+                                HistorySource.Local -> when (state.mode) {
+                                    AppViewMode.ILLUST -> viewModel.localIllustGridState.scrollToItem(0)
+                                    AppViewMode.NOVEL -> viewModel.localNovelGridState.scrollToItem(0)
+                                }
 
-                HistorySource.Cloud -> {
-                    if (!historyEnabled) {
-                        if (isActivePage) {
-                            SideEffect { activePaging.items = null }
-                        }
-                        DisabledHistoryShortcut(
-                            onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
-                        )
-                    } else {
+                                HistorySource.Cloud -> if (historyEnabled) {
+                                    when (state.mode) {
+                                        AppViewMode.ILLUST -> viewModel.cloudIllustGridState.scrollToItem(0)
+                                        AppViewMode.NOVEL -> viewModel.cloudNovelGridState.scrollToItem(0)
+                                    }
+                                }
+                            }
+                        },
+                        onRefresh = { activePaging.items?.refresh() },
+                    )
+                    ViewModeToggleButton(
+                        currentMode = state.mode,
+                        onModeChange = { viewModel.dispatch(HistoryAction.UpdateMode(it)) },
+                    )
+                }
+            },
+            showBatchToolbar = selectionActive,
+            batchToolbar = {
+                IllustBatchActionToolbar(
+                    controller = batchController,
+                    onRequestDownload = onRequestDownload,
+                )
+            },
+        ) { bottomContentPadding ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = sources.lastIndex.coerceAtLeast(0),
+            ) { page ->
+                val isActivePage = page == selectedTabIndex
+                val isBatchActive = page == settledTabIndex && state.mode == AppViewMode.ILLUST
+                when (sources.getOrElse(page) { sources.last() }) {
+                    HistorySource.Local -> {
                         when (state.mode) {
                             AppViewMode.ILLUST -> {
-                                val illusts = viewModel.cloudIllusts.collectAsLazyPagingItems()
+                                val illusts = viewModel.localIllusts.collectAsLazyPagingItems()
                                 if (isActivePage) {
                                     SideEffect { activePaging.items = illusts }
                                 }
                                 IllustHistoryPage(
                                     illusts = illusts,
-                                    lazyGridState = viewModel.cloudIllustGridState,
+                                    lazyGridState = viewModel.localIllustGridState,
                                     bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
-                                    showDisabledShortcut = false,
+                                    showDisabledShortcut = !historyEnabled && localIllustCount == 0,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                     navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                    source = HistorySource.Cloud,
+                                    source = HistorySource.Local,
+                                    batchController = batchController,
+                                    isBatchActive = isBatchActive,
                                 )
                             }
 
                             AppViewMode.NOVEL -> {
-                                val novels = viewModel.cloudNovels.collectAsLazyPagingItems()
+                                val novels = viewModel.localNovels.collectAsLazyPagingItems()
                                 if (isActivePage) {
                                     SideEffect { activePaging.items = novels }
                                 }
                                 NovelHistoryPage(
                                     novels = novels,
-                                    lazyGridState = viewModel.cloudNovelGridState,
+                                    lazyGridState = viewModel.localNovelGridState,
                                     bottomContentPadding = bottomContentPadding,
                                     isActive = isActivePage,
-                                    showDisabledShortcut = false,
+                                    showDisabledShortcut = !historyEnabled && localNovelCount == 0,
                                     onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
                                     navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
                                     navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
-                                    source = HistorySource.Cloud,
+                                    source = HistorySource.Local,
                                 )
+                            }
+                        }
+                    }
+
+                    HistorySource.Cloud -> {
+                        if (!historyEnabled) {
+                            if (isActivePage) {
+                                SideEffect { activePaging.items = null }
+                            }
+                            DisabledHistoryShortcut(
+                                onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
+                            )
+                        } else {
+                            when (state.mode) {
+                                AppViewMode.ILLUST -> {
+                                    val illusts = viewModel.cloudIllusts.collectAsLazyPagingItems()
+                                    if (isActivePage) {
+                                        SideEffect { activePaging.items = illusts }
+                                    }
+                                    IllustHistoryPage(
+                                        illusts = illusts,
+                                        lazyGridState = viewModel.cloudIllustGridState,
+                                        bottomContentPadding = bottomContentPadding,
+                                        isActive = isActivePage,
+                                        showDisabledShortcut = false,
+                                        onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
+                                        navToPictureScreen = navigationManager::navigateToPictureScreen,
+                                        source = HistorySource.Cloud,
+                                        batchController = batchController,
+                                        isBatchActive = isBatchActive,
+                                    )
+                                }
+
+                                AppViewMode.NOVEL -> {
+                                    val novels = viewModel.cloudNovels.collectAsLazyPagingItems()
+                                    if (isActivePage) {
+                                        SideEffect { activePaging.items = novels }
+                                    }
+                                    NovelHistoryPage(
+                                        novels = novels,
+                                        lazyGridState = viewModel.cloudNovelGridState,
+                                        bottomContentPadding = bottomContentPadding,
+                                        isActive = isActivePage,
+                                        showDisabledShortcut = false,
+                                        onOpenHistorySettings = navigationManager::navigateToHistorySettingScreen,
+                                        navToNovelDetailScreen = navigationManager::navigateToNovelDetailScreen,
+                                        navToNovelSeriesScreen = navigationManager::navigateToNovelSeriesScreen,
+                                        source = HistorySource.Cloud,
+                                    )
+                                }
                             }
                         }
                     }
@@ -325,16 +365,56 @@ internal fun HistoryLayout(
     topBar: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    showBatchToolbar: Boolean = false,
+    batchToolbar: (@Composable () -> Unit)? = null,
     content: @Composable (bottomContentPadding: Dp) -> Unit,
 ) {
+    val density = LocalDensity.current
+    var measuredToolbarHeight by remember { mutableStateOf(0.dp) }
+    val toolbarActive = showBatchToolbar && batchToolbar != null
+
     Scaffold(
         modifier = modifier.imePadding(),
         topBar = topBar,
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = {
+            if (!toolbarActive) {
+                floatingActionButton()
+            }
+        },
         contentWindowInsets = pageContentWindowInsets().union(WindowInsets(bottom = effectiveBottomBaseline())),
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().pageViewportPadding(innerPadding)) {
-            content(innerPadding.calculateBottomPadding().fabContentBottomPadding(fabCount = 2))
+        val baseline = innerPadding.calculateBottomPadding()
+        val overlayHeight = if (toolbarActive && measuredToolbarHeight > 0.dp) {
+            measuredToolbarHeight + PageFabBottomSpacing
+        } else {
+            0.dp
+        }
+        val bottomContentPadding = if (toolbarActive) {
+            baseline.fabContentBottomPadding(fabCount = 0, overlayHeight = overlayHeight)
+        } else {
+            baseline.fabContentBottomPadding(fabCount = 2)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pageViewportPadding(innerPadding),
+        ) {
+            content(bottomContentPadding)
+            AnimatedVisibility(
+                visible = toolbarActive,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = baseline + PageFabBottomSpacing)
+                    .onSizeChanged { size ->
+                        measuredToolbarHeight = with(density) { size.height.toDp() }
+                    },
+                enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                    slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 },
+            ) {
+                batchToolbar?.invoke()
+            }
         }
     }
 }
@@ -349,6 +429,8 @@ private fun IllustHistoryPage(
     onOpenHistorySettings: () -> Unit,
     navToPictureScreen: NavigateToHorizontalPictureScreen,
     source: HistorySource,
+    batchController: IllustBatchSelectionController,
+    isBatchActive: Boolean,
 ) {
     val controller = remember(lazyGridState) {
         keyboardScrollerController(lazyGridState) {
@@ -359,41 +441,54 @@ private fun IllustHistoryPage(
         KeyEventListener(controller)
     }
 
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = "history:${source.name}",
+        active = isBatchActive,
+    ) {
+        illusts.itemSnapshotList.items
+    }
+
     val layoutParams = IllustGridDefaults.relatedLayoutParameters()
     ContentPullToRefreshBox(
         scrollableState = lazyGridState,
         isRefreshing = illusts.loadState.refresh is LoadState.Loading,
         hasContent = illusts.itemCount > 0,
         showRefreshIndicator = source == HistorySource.Cloud,
-        onRefresh = illusts::refresh,
+        onRefresh = {
+            if (isBatchActive) batchController.exit()
+            illusts.refresh()
+        },
         modifier = Modifier.fillMaxSize(),
     ) {
-        LazyVerticalGrid(
-            state = lazyGridState,
-            modifier = Modifier.fillMaxSize(),
-            columns = layoutParams.gridCells,
-            verticalArrangement = layoutParams.verticalArrangement,
-            horizontalArrangement = layoutParams.horizontalArrangement,
-            contentPadding = PaddingValues(
-                start = layoutParams.edgePadding,
-                top = 12.dp,
-                end = layoutParams.edgePadding,
-                bottom = bottomContentPadding,
-            ),
-        ) {
-            illustGrid(
-                illusts = illusts,
-                navToPictureScreen = navToPictureScreen,
-                sharedElementGroup = "history:${source.name}",
-                enableLoading = false,
-            )
-            if (
-                illusts.itemCount > 0 &&
-                illusts.loadState.refresh is LoadState.NotLoading &&
-                illusts.loadState.append !is LoadState.NotLoading
+        ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+            LazyVerticalGrid(
+                state = lazyGridState,
+                modifier = Modifier.fillMaxSize(),
+                columns = layoutParams.gridCells,
+                verticalArrangement = layoutParams.verticalArrangement,
+                horizontalArrangement = layoutParams.horizontalArrangement,
+                contentPadding = PaddingValues(
+                    start = layoutParams.edgePadding,
+                    top = 12.dp,
+                    end = layoutParams.edgePadding,
+                    bottom = bottomContentPadding,
+                ),
             ) {
-                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                    PagingAppendState(illusts.loadState, illusts.itemCount, illusts::retry)
+                illustGrid(
+                    illusts = illusts,
+                    navToPictureScreen = navToPictureScreen,
+                    sharedElementGroup = "history:${source.name}",
+                    enableLoading = false,
+                )
+                if (
+                    illusts.itemCount > 0 &&
+                    illusts.loadState.refresh is LoadState.NotLoading &&
+                    illusts.loadState.append !is LoadState.NotLoading
+                ) {
+                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                        PagingAppendState(illusts.loadState, illusts.itemCount, illusts::retry)
+                    }
                 }
             }
         }

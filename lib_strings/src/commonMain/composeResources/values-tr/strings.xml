@@ -129,6 +129,8 @@
     <string name="permission_rationale">Eski verileri taşımak için depolama izni gerekiyor</string>
     <string name="download_single_folder_by_user_title">Ayrı klasör</string>
     <string name="download_single_folder_by_user_desc">Her sanatçının eserlerini saklamak için ayrı bir klasör oluştur</string>
+    <string name="download_max_concurrent_title">Eşzamanlı indirme sayısı</string>
+    <string name="download_max_concurrent_desc">Aynı anda çalışacak en fazla indirme görevi sayısı</string>
     <string name="span_count_portrait">Eser sütunları (Dikey)</string>
     <string name="span_count_landscape">Eser sütunları (Yatay)</string>
     <string name="span_count_adaptive">Adaptif</string>

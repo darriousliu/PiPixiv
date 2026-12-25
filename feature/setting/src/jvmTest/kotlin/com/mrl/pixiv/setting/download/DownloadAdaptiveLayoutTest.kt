@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -96,12 +97,14 @@ class DownloadAdaptiveLayoutTest {
                 ) {
                     MaterialExpressiveTheme {
                         DownloadScreenContent(
-                            downloads = sampleDownloads,
+                            groups = groupDownloadsByIllust(sampleDownloads),
                             filterStatus = DownloadState.FILTER_ALL,
                             onFilterChange = {},
-                            onOpen = {},
-                            onRetry = {},
-                            onDelete = {},
+                            onOpenWork = {},
+                            onRetryPage = {},
+                            onDeletePage = {},
+                            onRetryGroup = {},
+                            onDeleteGroup = {},
                             onBack = {},
                             onSettings = {},
                             modifier = Modifier
@@ -170,5 +173,77 @@ class DownloadAdaptiveLayoutTest {
             onNodeWithTag(DOWNLOAD_FIXED_TAB_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(DOWNLOAD_SCROLLABLE_TAB_ROW_TAG).assertDoesNotExist()
             onNodeWithTag(DOWNLOAD_SETTINGS_BUTTON_TAG).assertIsSelected()
+        }
+
+    @Test
+    fun togglesMultiPageWorkGroupExpansionInVirtualList() =
+        runDesktopComposeUiTest(width = 411, height = 800, testTimeout = 30.seconds) {
+            val multiPageDownloads = listOf(
+                DownloadEntity(
+                    illustId = 9001L,
+                    index = 0,
+                    title = "多页漫画合集",
+                    userId = 2001L,
+                    userName = "画师甲",
+                    thumbnailUrl = "",
+                    originalUrl = "",
+                    status = DownloadStatus.SUCCESS.value,
+                    progress = 1f,
+                    createTime = 1_700_000_000_000L,
+                ),
+                DownloadEntity(
+                    illustId = 9001L,
+                    index = 1,
+                    title = "多页漫画合集",
+                    userId = 2001L,
+                    userName = "画师甲",
+                    thumbnailUrl = "",
+                    originalUrl = "",
+                    status = DownloadStatus.FAILED.value,
+                    progress = 0f,
+                    createTime = 1_700_000_000_001L,
+                ),
+            )
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalInspectionMode provides true,
+                    LocalPaneLayoutInfo provides PaneLayoutInfo(
+                        size = DpSize(411.dp, 800.dp),
+                        role = PaneRole.Single,
+                        isSplit = false,
+                    ),
+                ) {
+                    MaterialExpressiveTheme {
+                        DownloadScreenContent(
+                            groups = groupDownloadsByIllust(multiPageDownloads),
+                            filterStatus = DownloadState.FILTER_ALL,
+                            onFilterChange = {},
+                            onOpenWork = {},
+                            onRetryPage = {},
+                            onDeletePage = {},
+                            onRetryGroup = {},
+                            onDeleteGroup = {},
+                            onBack = {},
+                            onSettings = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").assertIsDisplayed()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertDoesNotExist()
+
+            // 点击汇总行展开子页，再次点击收起。
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").performClick()
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertIsDisplayed()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_1").assertIsDisplayed()
+
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").performClick()
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertDoesNotExist()
         }
 }

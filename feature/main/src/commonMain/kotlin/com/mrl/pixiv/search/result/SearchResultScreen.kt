@@ -46,6 +46,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,7 +79,12 @@ import com.mrl.pixiv.common.compose.ui.InfoGroup
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.PagingContentState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchActionToolbar
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionController
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
 import com.mrl.pixiv.common.compose.ui.illust.RectangleIllustItem
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
@@ -185,8 +191,6 @@ fun SearchResultsScreen(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
-    val squareLayoutParams = IllustGridDefaults.relatedLayoutParameters()
-    val originalAspectRatioLayoutParams = RecommendGridDefaults.coverLayoutParameters()
     val contentLayout = resolveSearchResultContentLayout(searchMode, searchResultIllustLayout)
     val pullRefreshState = rememberPullToRefreshState()
     val novelPullRefreshState = rememberPullToRefreshState()
@@ -228,6 +232,7 @@ fun SearchResultsScreen(
     }
     val pagerState = rememberPagerState { pages.size }
     val page = pages[pagerState.currentPage]
+    val settledPage = pages[pagerState.settledPage.coerceIn(pages.indices)]
     val scope = rememberCoroutineScope()
     val controller = remember(page, searchMode, searchResultIllustLayout, isIdSearch) {
         if (isIdSearch) {
@@ -284,577 +289,679 @@ fun SearchResultsScreen(
         trackTab("SearchResults", page)
     }
 
-    SearchResultLayout(
+    val batchScopeKey = listOf(
+        settledPage,
+        searchMode,
+        state.searchWords,
+        isIdSearch,
+        state.searchFilter,
+        state.bookmarkNumRange,
+        state.bookmarkStringRange,
+        state.searchDateRange,
+        searchResultDisplayMode,
+        searchResultIllustLayout,
+        manualIllustResults?.currentPage,
+    )
+
+    IllustBatchSelectionHost(
+        scopeKey = batchScopeKey,
         modifier = modifier,
-        topBar = {
-            Column {
-                SearchResultAppBar(
-                    searchWords = state.searchWords,
-                    bookmarkNumRange = state.bookmarkNumRange,
-                    bookmarkStringRange = state.bookmarkStringRange,
-                    searchDateRange = state.searchDateRange,
-                    onBookmarkNumRangeChanged = {
-                        viewModel.dispatch(SearchResultAction.UpdateBookmarkNumRange(it))
-                    },
-                    onBookmarkStringRangeChanged = {
-                        viewModel.updateBookmarkStringRange(it)
-                    },
-                    onSearchDateRangeChanged = {
-                        viewModel.dispatch(SearchResultAction.UpdateSearchDateRange(it))
-                    },
-                    popBack = navigationManager::popBackStack,
-                    onSearchClick = {
-                        navigationManager.navigateToSearchFromResults(state.searchWords, searchType)
-                    },
-                    showBottomSheet = {
-                        showBottomSheet = true
-                    },
-                    showFilterAction = !isIdSearch && page == SearchResultsPage.IllustsOrNovel
-                )
-                if (pages.size > 1) {
-                    SearchResultTabs(
-                        selectedIndex = pagerState.currentPage,
-                        searchMode = searchMode,
-                        onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+        showOverlayToolbar = false,
+    ) { batchController, selectionActive, _, onRequestDownload ->
+        SearchResultLayout(
+            topBar = {
+                Column {
+                    SearchResultAppBar(
+                        searchWords = state.searchWords,
+                        bookmarkNumRange = state.bookmarkNumRange,
+                        bookmarkStringRange = state.bookmarkStringRange,
+                        searchDateRange = state.searchDateRange,
+                        onBookmarkNumRangeChanged = {
+                            viewModel.dispatch(SearchResultAction.UpdateBookmarkNumRange(it))
+                        },
+                        onBookmarkStringRangeChanged = {
+                            viewModel.updateBookmarkStringRange(it)
+                        },
+                        onSearchDateRangeChanged = {
+                            viewModel.dispatch(SearchResultAction.UpdateSearchDateRange(it))
+                        },
+                        popBack = {
+                            if (selectionActive) {
+                                batchController.exit()
+                            } else {
+                                navigationManager.popBackStack()
+                            }
+                        },
+                        onSearchClick = {
+                            navigationManager.navigateToSearchFromResults(state.searchWords, searchType)
+                        },
+                        showBottomSheet = {
+                            showBottomSheet = true
+                        },
+                        showFilterAction = !isIdSearch && page == SearchResultsPage.IllustsOrNovel
                     )
-                }
-            }
-        },
-        pagingControls = {
-            if (activeManualResults != null) {
-                if (activeManualResults.capability != FeedCapability.SINGLE_PAGE) {
-                    key(page) {
-                        PageControls(
-                            state = activeManualResults.copy(error = null),
-                            onPreviousPage = { viewModel.loadPreviousManualPage(page) },
-                            onNextPage = { viewModel.loadNextManualPage(page) },
-                            onLoadPage = { viewModel.loadManualPage(page, it) },
-                            onRetry = { viewModel.refreshManualPage(page) },
+                    if (pages.size > 1) {
+                        SearchResultTabs(
+                            selectedIndex = pagerState.currentPage,
+                            searchMode = searchMode,
+                            onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                         )
                     }
-                } else if (showPopularNotice) {
-                    PopularPreviewNotice(onSwitchToLatest = viewModel::switchToLatestSort)
                 }
-            }
-        },
-        floatingActionButton = {
-            val onRefresh: () -> Unit = if (useManualResults) {
-                { viewModel.refreshManualPage(page) }
-            } else {
-                when (page) {
+            },
+            pagingControls = {
+                if (activeManualResults != null) {
+                    if (activeManualResults.capability != FeedCapability.SINGLE_PAGE) {
+                        key(page) {
+                            PageControls(
+                                state = activeManualResults.copy(error = null),
+                                onPreviousPage = { viewModel.loadPreviousManualPage(page) },
+                                onNextPage = { viewModel.loadNextManualPage(page) },
+                                onLoadPage = { viewModel.loadManualPage(page, it) },
+                                onRetry = { viewModel.refreshManualPage(page) },
+                            )
+                        }
+                    } else if (showPopularNotice) {
+                        PopularPreviewNotice(onSwitchToLatest = viewModel::switchToLatestSort)
+                    }
+                }
+            },
+            floatingActionButton = {
+                val onRefresh: () -> Unit = if (useManualResults) {
+                    { viewModel.refreshManualPage(page) }
+                } else {
+                    when (page) {
+                        SearchResultsPage.IllustsOrNovel -> {
+                            when (searchMode) {
+                                AppViewMode.ILLUST -> refreshIllustResults ?: {}
+                                AppViewMode.NOVEL -> refreshNovelResults ?: {}
+                            }
+                        }
+
+                        SearchResultsPage.Users -> refreshUserResults ?: {}
+                    }
+                }
+                val scrollState = if (isIdSearch) idResultListState else when (page) {
                     SearchResultsPage.IllustsOrNovel -> {
                         when (searchMode) {
-                            AppViewMode.ILLUST -> refreshIllustResults ?: {}
-                            AppViewMode.NOVEL -> refreshNovelResults ?: {}
+                            AppViewMode.ILLUST -> illustScrollState
+                            AppViewMode.NOVEL -> novelsGridState
                         }
                     }
 
-                    SearchResultsPage.Users -> refreshUserResults ?: {}
+                    SearchResultsPage.Users -> usersGridState
                 }
-            }
-            val scrollState = if (isIdSearch) idResultListState else when (page) {
-                SearchResultsPage.IllustsOrNovel -> {
-                    when (searchMode) {
-                        AppViewMode.ILLUST -> illustScrollState
-                        AppViewMode.NOVEL -> novelsGridState
+                BackToTopButton(
+                    visibility = scrollState.canScrollBackward,
+                    modifier = Modifier,
+                    onBackToTop = {
+                        when (scrollState) {
+                            is LazyGridState -> scope.launch { scrollState.scrollToItem(0) }
+                            is LazyStaggeredGridState -> scope.launch { scrollState.scrollToItem(0) }
+                            is LazyListState -> scope.launch { scrollState.scrollToItem(0) }
+                        }
+                    },
+                    onRefresh = onRefresh,
+                )
+            },
+            batchToolbar = if (selectionActive) {
+                {
+                    IllustBatchActionToolbar(
+                        controller = batchController,
+                        onRequestDownload = onRequestDownload,
+                    )
+                }
+            } else {
+                null
+            },
+        ) { bottomContentPadding ->
+            if (isIdSearch && activeManualResults != null) {
+                // ID 唯一对应一个作品或用户，不分 Tab、不用网格，直接展示这一项。
+                LaunchedEffect(isPremium) {
+                    viewModel.ensureManualPage(page = page, isPremium = isPremium)
+                }
+                if (searchMode == AppViewMode.ILLUST) {
+                    RegisterIllustBatchItems(
+                        controller = batchController,
+                        token = "search-id:${state.searchWords}",
+                        active = true,
+                    ) {
+                        viewModel.manualIllustResults.value.items
                     }
                 }
-
-                SearchResultsPage.Users -> usersGridState
-            }
-            BackToTopButton(
-                visibility = scrollState.canScrollBackward,
-                modifier = Modifier,
-                onBackToTop = {
-                    when (scrollState) {
-                        is LazyGridState -> scope.launch { scrollState.scrollToItem(0) }
-                        is LazyStaggeredGridState -> scope.launch { scrollState.scrollToItem(0) }
-                        is LazyListState -> scope.launch { scrollState.scrollToItem(0) }
-                    }
-                },
-                onRefresh = onRefresh,
-            )
-        },
-    ) { bottomContentPadding ->
-        if (isIdSearch && activeManualResults != null) {
-            // ID 唯一对应一个作品或用户，不分 Tab、不用网格，直接展示这一项。
-            LaunchedEffect(isPremium) {
-                viewModel.ensureManualPage(page = page, isPremium = isPremium)
-            }
-            ContentPullToRefreshBox(
-                scrollableState = idResultListState,
-                hasContent = activeManualResults.items.isNotEmpty(),
-                isRefreshing = activeManualResults.isLoading,
-                onRefresh = { viewModel.refreshManualPage(page) },
-                state = pullRefreshState,
-            ) {
-                SearchIdResultList(
-                    items = activeManualResults.items,
-                    listState = idResultListState,
-                    bottomContentPadding = bottomContentPadding,
-                    navToPictureScreen = navigationManager::navigateToPictureScreen,
-                    onNovelClick = navigationManager::navigateToNovelDetailScreen,
-                    onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                    navToUserProfile = navigationManager::navigateToProfileDetailScreen,
-                )
-                ManualSearchResultsStatus(
-                    state = activeManualResults,
-                    onRetry = { viewModel.refreshManualPage(page) },
-                    modifier = Modifier.padding(bottom = bottomContentPadding),
-                )
-            }
-        } else HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-        ) { index ->
-            when (pages[index]) {
-                SearchResultsPage.IllustsOrNovel -> {
-                    when (contentLayout) {
-                        SearchResultContentLayout.SQUARE_ILLUST,
-                        SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST -> {
-                            val searchResults = if (usePagedSearchResults) {
-                                null
-                            } else {
-                                viewModel.searchResults.collectAsLazyPagingItems()
-                            }
-
-                            if (manualIllustResults != null) {
-                                LaunchedEffect(
-                                    state.searchFilter,
-                                    state.bookmarkNumRange,
-                                    state.bookmarkStringRange,
-                                    state.searchDateRange,
-                                    isPremium,
-                                ) {
-                                    viewModel.ensureManualPage(
-                                        page = SearchResultsPage.IllustsOrNovel,
-                                        isPremium = isPremium,
-                                    )
-                                }
-                                ScrollToTopOnPageChange(
-                                    eventId = manualIllustResults.scrollToTopEventId,
-                                    lastConsumedEventId = lastConsumedIllustScrollEventId,
-                                    onEventConsumed = { lastConsumedIllustScrollEventId = it },
-                                    onScrollToTop = {
-                                        when (searchResultIllustLayout) {
-                                            SearchResultIllustLayout.SQUARE ->
-                                                squareIllustGridState.scrollToItem(0)
-
-                                            SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO ->
-                                                originalAspectRatioIllustGridState.scrollToItem(0)
-                                        }
-                                    },
+                ContentPullToRefreshBox(
+                    scrollableState = idResultListState,
+                    hasContent = activeManualResults.items.isNotEmpty(),
+                    isRefreshing = activeManualResults.isLoading,
+                    onRefresh = {
+                        if (searchMode == AppViewMode.ILLUST) batchController.exit()
+                        viewModel.refreshManualPage(page)
+                    },
+                    state = pullRefreshState,
+                ) {
+                    SearchIdResultList(
+                        items = activeManualResults.items,
+                        listState = idResultListState,
+                        bottomContentPadding = bottomContentPadding,
+                        navToPictureScreen = navigationManager::navigateToPictureScreen,
+                        onNovelClick = navigationManager::navigateToNovelDetailScreen,
+                        onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                        navToUserProfile = navigationManager::navigateToProfileDetailScreen,
+                        batchController = if (searchMode == AppViewMode.ILLUST) batchController else null,
+                    )
+                    ManualSearchResultsStatus(
+                        state = activeManualResults,
+                        onRetry = { viewModel.refreshManualPage(page) },
+                        modifier = Modifier.padding(bottom = bottomContentPadding),
+                    )
+                }
+            } else HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+            ) { index ->
+                when (pages[index]) {
+                    SearchResultsPage.IllustsOrNovel -> {
+                        when (contentLayout) {
+                            SearchResultContentLayout.SQUARE_ILLUST,
+                            SearchResultContentLayout.ORIGINAL_ASPECT_RATIO_ILLUST -> {
+                                SearchIllustResultsPage(
+                                    viewModel = viewModel,
+                                    state = state,
+                                    isPremium = isPremium,
+                                    usePagedSearchResults = usePagedSearchResults,
+                                    searchResultIllustLayout = searchResultIllustLayout,
+                                    manualIllustResults = manualIllustResults,
+                                    squareIllustGridState = squareIllustGridState,
+                                    originalAspectRatioIllustGridState = originalAspectRatioIllustGridState,
+                                    pullRefreshState = pullRefreshState,
+                                    bottomContentPadding = bottomContentPadding,
+                                    lastConsumedScrollEventId = lastConsumedIllustScrollEventId,
+                                    onScrollEventConsumed = { lastConsumedIllustScrollEventId = it },
+                                    onRegisterRefresh = { refreshIllustResults = it },
+                                    navToPictureScreen = navigationManager::navigateToPictureScreen,
+                                    batchController = batchController,
+                                    isBatchActive = settledPage == SearchResultsPage.IllustsOrNovel,
                                 )
                             }
-                            if (searchResults != null) {
-                                LaunchedEffect(searchResults) {
-                                    refreshIllustResults = { searchResults.refresh() }
+
+                            SearchResultContentLayout.NOVEL_GRID -> {
+                                val novelSearchResults = if (usePagedSearchResults) {
+                                    null
+                                } else {
+                                    viewModel.novelSearchResults.collectAsLazyPagingItems()
                                 }
-                            }
 
-                            val isRefreshing = manualIllustResults?.isLoading
-                                ?: (searchResults?.loadState?.refresh is LoadState.Loading)
-                            ContentPullToRefreshBox(
-                                scrollableState = illustScrollState,
-                                hasContent = (manualIllustResults?.items?.size
-                                    ?: searchResults?.itemCount ?: 0) > 0,
-                                isRefreshing = isRefreshing,
-                                onRefresh = {
-                                    if (manualIllustResults != null) {
-                                        viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel)
-                                    } else {
-                                        searchResults?.refresh()
-                                    }
-                                },
-                                state = pullRefreshState,
-                            ) {
-                                when (searchResultIllustLayout) {
-                                    SearchResultIllustLayout.SQUARE -> {
-                                        LazyVerticalGrid(
-                                            modifier = Modifier.fillMaxSize(),
-                                            state = squareIllustGridState,
-                                            columns = squareLayoutParams.gridCells,
-                                            verticalArrangement =
-                                                squareLayoutParams.verticalArrangement,
-                                            horizontalArrangement =
-                                                squareLayoutParams.horizontalArrangement,
-                                            contentPadding = PaddingValues(
-                                                start = squareLayoutParams.edgePadding,
-                                                top = 12.dp,
-                                                end = squareLayoutParams.edgePadding,
-                                                bottom = bottomContentPadding,
-                                            ),
-                                        ) {
-                                            if (manualIllustResults != null) {
-                                                PagedIllustGrid(
-                                                    state = manualIllustResults,
-                                                    navToPictureScreen =
-                                                        navigationManager::navigateToPictureScreen,
-                                                    sharedElementGroup = "search-square-manual",
-                                                )
-                                            } else if (searchResults != null) {
-                                                illustGrid(
-                                                    illusts = searchResults,
-                                                    navToPictureScreen =
-                                                        navigationManager::navigateToPictureScreen,
-                                                    sharedElementGroup = "search-square",
-                                                )
-                                            }
-
-                                            if (searchResults != null) {
-                                                if (
-                                                    searchResults.itemCount > 0 &&
-                                                    searchResults.loadState.refresh is LoadState.NotLoading &&
-                                                    searchResults.loadState.append !is LoadState.NotLoading
-                                                ) {
-                                                    item(
-                                                        key = "append_state",
-                                                        span = { GridItemSpan(maxLineSpan) }) {
-                                                        PagingAppendState(
-                                                            loadStates = searchResults.loadState,
-                                                            itemCount = searchResults.itemCount,
-                                                            onRetry = searchResults::retry,
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        VerticalScrollbar(
-                                            state = squareIllustGridState,
-                                            modifier = Modifier.align(Alignment.CenterEnd),
+                                if (manualNovelResults != null) {
+                                    LaunchedEffect(
+                                        state.searchFilter,
+                                        state.bookmarkNumRange,
+                                        state.bookmarkStringRange,
+                                        state.searchDateRange,
+                                        isPremium,
+                                    ) {
+                                        viewModel.ensureManualPage(
+                                            page = SearchResultsPage.IllustsOrNovel,
+                                            isPremium = isPremium,
                                         )
                                     }
+                                    ScrollToTopOnPageChange(
+                                        eventId = manualNovelResults.scrollToTopEventId,
+                                        lastConsumedEventId = lastConsumedNovelScrollEventId,
+                                        onEventConsumed = { lastConsumedNovelScrollEventId = it },
+                                        onScrollToTop = { novelsGridState.scrollToItem(0) },
+                                    )
+                                }
+                                if (novelSearchResults != null) {
+                                    LaunchedEffect(novelSearchResults) {
+                                        refreshNovelResults = { novelSearchResults.refresh() }
+                                    }
+                                }
 
-                                    SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> {
-                                        AdaptiveVerticalStaggeredGrid(
-                                            modifier = Modifier.fillMaxSize(),
-                                            state = originalAspectRatioIllustGridState,
-                                            columns = originalAspectRatioLayoutParams.gridCells,
-                                            verticalItemSpacing =
-                                                originalAspectRatioLayoutParams.verticalArrangement
-                                                    .spacing,
-                                            horizontalArrangement =
-                                                originalAspectRatioLayoutParams.horizontalArrangement,
-                                            contentPadding = PaddingValues(
-                                                start = originalAspectRatioLayoutParams.edgePadding,
-                                                top = 12.dp,
-                                                end = originalAspectRatioLayoutParams.edgePadding,
-                                                bottom = bottomContentPadding,
-                                            ),
-                                        ) {
-                                            if (manualIllustResults != null) {
-                                                PagedIllustGrid(
-                                                    state = manualIllustResults,
-                                                    navToPictureScreen =
-                                                        navigationManager::navigateToPictureScreen,
-                                                    sharedElementGroup = "search-waterfall-manual",
-                                                )
-                                            } else if (searchResults != null) {
-                                                items(
-                                                    count = searchResults.itemCount,
-                                                    key = searchResults.itemIndexKey { index, item ->
-                                                        "${index}_${item.id}"
-                                                    },
-                                                ) { index ->
-                                                    val illust =
-                                                        searchResults[index] ?: return@items
-                                                    val isBookmarked = illust.isBookmark
-                                                    RectangleIllustItem(
-                                                        illust = illust,
-                                                        isBookmarked = isBookmarked,
-                                                        onBookmarkClick = { restrict, tags, isEdit ->
-                                                            if (isEdit || !isBookmarked) {
-                                                                BookmarkState.bookmarkIllust(
-                                                                    illust.id,
-                                                                    restrict,
-                                                                    tags,
-                                                                )
-                                                            } else {
-                                                                BookmarkState.deleteBookmarkIllust(
-                                                                    illust.id
-                                                                )
-                                                            }
-                                                        },
-                                                        navToPictureScreen = { cover ->
-                                                            navigationManager.navigateToPictureScreen(
-                                                                searchResults.itemSnapshotList.items,
-                                                                index,
-                                                                cover,
+                                val isNovelRefreshing = manualNovelResults?.isLoading
+                                    ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
+                                ContentPullToRefreshBox(
+                                    scrollableState = novelsGridState,
+                                    hasContent = (manualNovelResults?.items?.size
+                                        ?: novelSearchResults?.itemCount ?: 0) > 0,
+                                    isRefreshing = isNovelRefreshing,
+                                    onRefresh = {
+                                        if (manualNovelResults != null) {
+                                            viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel)
+                                        } else {
+                                            novelSearchResults?.refresh()
+                                        }
+                                    },
+                                    state = novelPullRefreshState,
+                                ) {
+                                    NovelGrid(
+                                        modifier = Modifier.fillMaxSize(),
+                                        state = novelsGridState,
+                                        contentPadding = PaddingValues(
+                                            start = CardListSpacing.edgePadding(),
+                                            top = 10.dp,
+                                            end = CardListSpacing.edgePadding(),
+                                            bottom = bottomContentPadding,
+                                        ),
+                                    ) {
+                                        if (manualNovelResults != null) {
+                                            PagedNovelList(
+                                                state = manualNovelResults,
+                                                onNovelClick = navigationManager::navigateToNovelDetailScreen,
+                                                onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                                            )
+                                        } else if (novelSearchResults != null) {
+                                            items(
+                                                count = novelSearchResults.itemCount,
+                                                key = novelSearchResults.itemIndexKey { index, item ->
+                                                    "${index}_${item.id}"
+                                                }
+                                            ) { index ->
+                                                novelSearchResults[index]?.let { novel ->
+                                                    NovelItem(
+                                                        novel = novel,
+                                                        onNovelClick = { novelId ->
+                                                            navigationManager.navigateToNovelDetailScreen(
+                                                                novelId
                                                             )
                                                         },
-                                                        sharedElementSlot = "search-waterfall:$index",
-                                                        shouldShowTip = index == 0,
+                                                        onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                                                        onBookmarkClick = { isBookmarked, restrict, tags ->
+                                                            if (isBookmarked) {
+                                                                BookmarkState.deleteBookmarkNovel(novel.id)
+                                                            } else {
+                                                                BookmarkState.bookmarkNovel(
+                                                                    novel.id,
+                                                                    restrict,
+                                                                    tags
+                                                                )
+                                                            }
+                                                        }
                                                     )
                                                 }
                                             }
+                                        }
 
-                                            if (searchResults != null) {
-                                                if (
-                                                    searchResults.itemCount > 0 &&
-                                                    searchResults.loadState.refresh is LoadState.NotLoading &&
-                                                    searchResults.loadState.append !is LoadState.NotLoading
-                                                ) {
-                                                    item(
-                                                        key = "append_state",
-                                                        span = StaggeredGridItemSpan.FullLine
-                                                    ) {
-                                                        PagingAppendState(
-                                                            loadStates = searchResults.loadState,
-                                                            itemCount = searchResults.itemCount,
-                                                            onRetry = searchResults::retry,
-                                                        )
-                                                    }
+                                        if (novelSearchResults != null) {
+                                            if (
+                                                novelSearchResults.itemCount > 0 &&
+                                                novelSearchResults.loadState.refresh is LoadState.NotLoading &&
+                                                novelSearchResults.loadState.append !is LoadState.NotLoading
+                                            ) {
+                                                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                                                    PagingAppendState(
+                                                        loadStates = novelSearchResults.loadState,
+                                                        itemCount = novelSearchResults.itemCount,
+                                                        onRetry = novelSearchResults::retry,
+                                                    )
                                                 }
                                             }
                                         }
-                                        VerticalScrollbar(
-                                            state = originalAspectRatioIllustGridState,
-                                            modifier = Modifier.align(Alignment.CenterEnd),
-                                        )
                                     }
-                                }
-                                if (manualIllustResults != null) {
-                                    ManualSearchResultsStatus(
-                                        state = manualIllustResults,
-                                        onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        modifier = Modifier.padding(bottom = bottomContentPadding),
+                                    VerticalScrollbar(
+                                        state = novelsGridState,
+                                        modifier = Modifier.align(Alignment.CenterEnd)
                                     )
-                                } else if (searchResults != null) {
-                                    PagingContentState(
-                                        loadStates = searchResults.loadState,
-                                        itemCount = searchResults.itemCount,
-                                        onRetry = searchResults::retry,
-                                        modifier = Modifier.padding(bottom = bottomContentPadding),
-                                    )
-                                }
-                            }
-                        }
-
-                        SearchResultContentLayout.NOVEL_GRID -> {
-                            val novelSearchResults = if (usePagedSearchResults) {
-                                null
-                            } else {
-                                viewModel.novelSearchResults.collectAsLazyPagingItems()
-                            }
-
-                            if (manualNovelResults != null) {
-                                LaunchedEffect(
-                                    state.searchFilter,
-                                    state.bookmarkNumRange,
-                                    state.bookmarkStringRange,
-                                    state.searchDateRange,
-                                    isPremium,
-                                ) {
-                                    viewModel.ensureManualPage(
-                                        page = SearchResultsPage.IllustsOrNovel,
-                                        isPremium = isPremium,
-                                    )
-                                }
-                                ScrollToTopOnPageChange(
-                                    eventId = manualNovelResults.scrollToTopEventId,
-                                    lastConsumedEventId = lastConsumedNovelScrollEventId,
-                                    onEventConsumed = { lastConsumedNovelScrollEventId = it },
-                                    onScrollToTop = { novelsGridState.scrollToItem(0) },
-                                )
-                            }
-                            if (novelSearchResults != null) {
-                                LaunchedEffect(novelSearchResults) {
-                                    refreshNovelResults = { novelSearchResults.refresh() }
-                                }
-                            }
-
-                            val isNovelRefreshing = manualNovelResults?.isLoading
-                                ?: (novelSearchResults?.loadState?.refresh is LoadState.Loading)
-                            ContentPullToRefreshBox(
-                                scrollableState = novelsGridState,
-                                hasContent = (manualNovelResults?.items?.size
-                                    ?: novelSearchResults?.itemCount ?: 0) > 0,
-                                isRefreshing = isNovelRefreshing,
-                                onRefresh = {
                                     if (manualNovelResults != null) {
-                                        viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel)
-                                    } else {
-                                        novelSearchResults?.refresh()
-                                    }
-                                },
-                                state = novelPullRefreshState,
-                            ) {
-                                NovelGrid(
-                                    modifier = Modifier.fillMaxSize(),
-                                    state = novelsGridState,
-                                    contentPadding = PaddingValues(
-                                        start = CardListSpacing.edgePadding(),
-                                        top = 10.dp,
-                                        end = CardListSpacing.edgePadding(),
-                                        bottom = bottomContentPadding,
-                                    ),
-                                ) {
-                                    if (manualNovelResults != null) {
-                                        PagedNovelList(
+                                        ManualSearchResultsStatus(
                                             state = manualNovelResults,
-                                            onNovelClick = navigationManager::navigateToNovelDetailScreen,
-                                            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                                            onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
+                                            modifier = Modifier.padding(bottom = bottomContentPadding),
                                         )
                                     } else if (novelSearchResults != null) {
-                                        items(
-                                            count = novelSearchResults.itemCount,
-                                            key = novelSearchResults.itemIndexKey { index, item ->
-                                                "${index}_${item.id}"
-                                            }
-                                        ) { index ->
-                                            novelSearchResults[index]?.let { novel ->
-                                                NovelItem(
-                                                    novel = novel,
-                                                    onNovelClick = { novelId ->
-                                                        navigationManager.navigateToNovelDetailScreen(
-                                                            novelId
-                                                        )
-                                                    },
-                                                    onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                                    onBookmarkClick = { isBookmarked, restrict, tags ->
-                                                        if (isBookmarked) {
-                                                            BookmarkState.deleteBookmarkNovel(novel.id)
-                                                        } else {
-                                                            BookmarkState.bookmarkNovel(
-                                                                novel.id,
-                                                                restrict,
-                                                                tags
-                                                            )
-                                                        }
-                                                    }
-                                                )
-                                            }
-                                        }
+                                        PagingContentState(
+                                            loadStates = novelSearchResults.loadState,
+                                            itemCount = novelSearchResults.itemCount,
+                                            onRetry = novelSearchResults::retry,
+                                            modifier = Modifier.padding(bottom = bottomContentPadding),
+                                        )
                                     }
-
-                                    if (novelSearchResults != null) {
-                                        if (
-                                            novelSearchResults.itemCount > 0 &&
-                                            novelSearchResults.loadState.refresh is LoadState.NotLoading &&
-                                            novelSearchResults.loadState.append !is LoadState.NotLoading
-                                        ) {
-                                            item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                                                PagingAppendState(
-                                                    loadStates = novelSearchResults.loadState,
-                                                    itemCount = novelSearchResults.itemCount,
-                                                    onRetry = novelSearchResults::retry,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                                VerticalScrollbar(
-                                    state = novelsGridState,
-                                    modifier = Modifier.align(Alignment.CenterEnd)
-                                )
-                                if (manualNovelResults != null) {
-                                    ManualSearchResultsStatus(
-                                        state = manualNovelResults,
-                                        onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
-                                        modifier = Modifier.padding(bottom = bottomContentPadding),
-                                    )
-                                } else if (novelSearchResults != null) {
-                                    PagingContentState(
-                                        loadStates = novelSearchResults.loadState,
-                                        itemCount = novelSearchResults.itemCount,
-                                        onRetry = novelSearchResults::retry,
-                                        modifier = Modifier.padding(bottom = bottomContentPadding),
-                                    )
                                 }
                             }
                         }
                     }
-                }
 
-                SearchResultsPage.Users -> {
-                    val userSearchResults = if (usePagedSearchResults) {
-                        null
-                    } else {
-                        viewModel.userSearchResults.collectAsLazyPagingItems()
-                    }
-
-                    if (manualUserResults != null) {
-                        LaunchedEffect(state.searchWords, isPremium) {
-                            viewModel.ensureManualPage(
-                                page = SearchResultsPage.Users,
-                                isPremium = isPremium,
-                            )
+                    SearchResultsPage.Users -> {
+                        val userSearchResults = if (usePagedSearchResults) {
+                            null
+                        } else {
+                            viewModel.userSearchResults.collectAsLazyPagingItems()
                         }
-                        ScrollToTopOnPageChange(
-                            eventId = manualUserResults.scrollToTopEventId,
-                            lastConsumedEventId = lastConsumedUserScrollEventId,
-                            onEventConsumed = { lastConsumedUserScrollEventId = it },
-                            onScrollToTop = { usersGridState.scrollToItem(0) },
-                        )
-                    }
-                    if (userSearchResults != null) {
-                        LaunchedEffect(userSearchResults) {
-                            refreshUserResults = { userSearchResults.refresh() }
-                        }
-                    }
 
-                    val isUserRefreshing = manualUserResults?.isLoading
-                        ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
-                    ContentPullToRefreshBox(
-                        scrollableState = usersGridState,
-                        hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
-                        ?: 0) > 0,
-                        isRefreshing = isUserRefreshing,
-                        onRefresh = {
-                            if (manualUserResults != null) {
-                                viewModel.refreshManualPage(SearchResultsPage.Users)
-                            } else {
-                                userSearchResults?.refresh()
-                            }
-                        },
-                        state = userPullRefreshState,
-                    ) {
-                        SearchUsersResultGrid(
-                            gridState = usersGridState,
-                            searchMode = searchMode,
-                            bottomContentPadding = bottomContentPadding,
-                            manualUserResults = manualUserResults,
-                            userSearchResults = userSearchResults,
-                            navToPictureScreen = navigationManager::navigateToPictureScreen,
-                            navToUserProfile = navigationManager::navigateToProfileDetailScreen,
-                        )
-                        VerticalScrollbar(
-                            state = usersGridState,
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                        )
                         if (manualUserResults != null) {
-                            ManualSearchResultsStatus(
-                                state = manualUserResults,
-                                onRetry = { viewModel.refreshManualPage(SearchResultsPage.Users) },
-                                modifier = Modifier.padding(bottom = bottomContentPadding),
+                            LaunchedEffect(state.searchWords, isPremium) {
+                                viewModel.ensureManualPage(
+                                    page = SearchResultsPage.Users,
+                                    isPremium = isPremium,
+                                )
+                            }
+                            ScrollToTopOnPageChange(
+                                eventId = manualUserResults.scrollToTopEventId,
+                                lastConsumedEventId = lastConsumedUserScrollEventId,
+                                onEventConsumed = { lastConsumedUserScrollEventId = it },
+                                onScrollToTop = { usersGridState.scrollToItem(0) },
                             )
-                        } else if (userSearchResults != null) {
-                            PagingContentState(
-                                loadStates = userSearchResults.loadState,
-                                itemCount = userSearchResults.itemCount,
-                                onRetry = userSearchResults::retry,
-                                modifier = Modifier.padding(bottom = bottomContentPadding),
+                        }
+                        if (userSearchResults != null) {
+                            LaunchedEffect(userSearchResults) {
+                                refreshUserResults = { userSearchResults.refresh() }
+                            }
+                        }
+
+                        val isUserRefreshing = manualUserResults?.isLoading
+                            ?: (userSearchResults?.loadState?.refresh is LoadState.Loading)
+                        ContentPullToRefreshBox(
+                            scrollableState = usersGridState,
+                            hasContent = (manualUserResults?.items?.size ?: userSearchResults?.itemCount
+                            ?: 0) > 0,
+                            isRefreshing = isUserRefreshing,
+                            onRefresh = {
+                                if (manualUserResults != null) {
+                                    viewModel.refreshManualPage(SearchResultsPage.Users)
+                                } else {
+                                    userSearchResults?.refresh()
+                                }
+                            },
+                            state = userPullRefreshState,
+                        ) {
+                            // 用户网格含 3 图作品预览卡，明确不提供多选控制器。
+                            SearchUsersResultGrid(
+                                gridState = usersGridState,
+                                searchMode = searchMode,
+                                bottomContentPadding = bottomContentPadding,
+                                manualUserResults = manualUserResults,
+                                userSearchResults = userSearchResults,
+                                navToPictureScreen = navigationManager::navigateToPictureScreen,
+                                navToUserProfile = navigationManager::navigateToProfileDetailScreen,
                             )
+                            VerticalScrollbar(
+                                state = usersGridState,
+                                modifier = Modifier.align(Alignment.CenterEnd),
+                            )
+                            if (manualUserResults != null) {
+                                ManualSearchResultsStatus(
+                                    state = manualUserResults,
+                                    onRetry = { viewModel.refreshManualPage(SearchResultsPage.Users) },
+                                    modifier = Modifier.padding(bottom = bottomContentPadding),
+                                )
+                            } else if (userSearchResults != null) {
+                                PagingContentState(
+                                    loadStates = userSearchResults.loadState,
+                                    itemCount = userSearchResults.itemCount,
+                                    onRetry = userSearchResults::retry,
+                                    modifier = Modifier.padding(bottom = bottomContentPadding),
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        if (showBottomSheet) {
-            val searchOptions by viewModel.searchOptions.collectAsStateWithLifecycle()
-            FilterBottomSheet(
-                bottomSheetState = bottomSheetState,
-                searchFilter = state.searchFilter,
-                onDismissRequest = {
-                    showBottomSheet = false
-                },
-                onUpdateFilter = {
-                    viewModel.dispatch(SearchResultAction.UpdateFilter(it))
-                },
-                isNovelMode = searchMode == AppViewMode.NOVEL,
-                options = searchOptions,
-                onLoadOptions = viewModel::loadSearchOptions,
+            if (showBottomSheet) {
+                val searchOptions by viewModel.searchOptions.collectAsStateWithLifecycle()
+                FilterBottomSheet(
+                    bottomSheetState = bottomSheetState,
+                    searchFilter = state.searchFilter,
+                    onDismissRequest = {
+                        showBottomSheet = false
+                    },
+                    onUpdateFilter = {
+                        viewModel.dispatch(SearchResultAction.UpdateFilter(it))
+                    },
+                    isNovelMode = searchMode == AppViewMode.NOVEL,
+                    options = searchOptions,
+                    onLoadOptions = viewModel::loadSearchOptions,
+                )
+            }
+        }
+    }
+}
+
+/** 插画搜索结果子页：隔离方形/原比例布局与批量多选局部注入，控制主页面函数规模。 */
+@Composable
+private fun SearchIllustResultsPage(
+    viewModel: SearchResultViewModel,
+    state: SearchResultState,
+    isPremium: Boolean,
+    usePagedSearchResults: Boolean,
+    searchResultIllustLayout: SearchResultIllustLayout,
+    manualIllustResults: PagedFeedState<Illust>?,
+    squareIllustGridState: LazyGridState,
+    originalAspectRatioIllustGridState: LazyStaggeredGridState,
+    pullRefreshState: androidx.compose.material3.pulltorefresh.PullToRefreshState,
+    bottomContentPadding: Dp,
+    lastConsumedScrollEventId: Long?,
+    onScrollEventConsumed: (Long) -> Unit,
+    onRegisterRefresh: (() -> Unit) -> Unit,
+    navToPictureScreen: NavigateToHorizontalPictureScreen,
+    batchController: IllustBatchSelectionController,
+    isBatchActive: Boolean,
+) {
+    val squareLayoutParams = IllustGridDefaults.relatedLayoutParameters()
+    val originalAspectRatioLayoutParams = RecommendGridDefaults.coverLayoutParameters()
+    val searchResults = if (usePagedSearchResults) {
+        null
+    } else {
+        viewModel.searchResults.collectAsLazyPagingItems()
+    }
+    val illustScrollState = when (searchResultIllustLayout) {
+        SearchResultIllustLayout.SQUARE -> squareIllustGridState
+        SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> originalAspectRatioIllustGridState
+    }
+
+    // 手动分页模式直接读取 StateFlow 最新 items，避免首载前注册的固定 token 捕获空列表。
+    RegisterIllustBatchItems(
+        controller = batchController,
+        token = "search-illust:$usePagedSearchResults:$searchResultIllustLayout",
+        active = isBatchActive,
+    ) {
+        if (usePagedSearchResults) {
+            viewModel.manualIllustResults.value.items
+        } else {
+            searchResults?.itemSnapshotList?.items.orEmpty()
+        }
+    }
+
+    if (manualIllustResults != null) {
+        LaunchedEffect(
+            state.searchFilter,
+            state.bookmarkNumRange,
+            state.bookmarkStringRange,
+            state.searchDateRange,
+            isPremium,
+        ) {
+            viewModel.ensureManualPage(
+                page = SearchResultsPage.IllustsOrNovel,
+                isPremium = isPremium,
+            )
+        }
+        ScrollToTopOnPageChange(
+            eventId = manualIllustResults.scrollToTopEventId,
+            lastConsumedEventId = lastConsumedScrollEventId,
+            onEventConsumed = onScrollEventConsumed,
+            onScrollToTop = {
+                when (searchResultIllustLayout) {
+                    SearchResultIllustLayout.SQUARE -> squareIllustGridState.scrollToItem(0)
+                    SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO ->
+                        originalAspectRatioIllustGridState.scrollToItem(0)
+                }
+            },
+        )
+    }
+    val latestBatchActive by rememberUpdatedState(isBatchActive)
+    if (searchResults != null) {
+        LaunchedEffect(searchResults) {
+            onRegisterRefresh {
+                if (latestBatchActive) batchController.exit()
+                searchResults.refresh()
+            }
+        }
+    }
+
+    val isRefreshing = manualIllustResults?.isLoading
+        ?: (searchResults?.loadState?.refresh is LoadState.Loading)
+    ContentPullToRefreshBox(
+        scrollableState = illustScrollState,
+        hasContent = (manualIllustResults?.items?.size ?: searchResults?.itemCount ?: 0) > 0,
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (isBatchActive) batchController.exit()
+            if (manualIllustResults != null) {
+                viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel)
+            } else {
+                searchResults?.refresh()
+            }
+        },
+        state = pullRefreshState,
+    ) {
+        ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+            when (searchResultIllustLayout) {
+                SearchResultIllustLayout.SQUARE -> {
+                    LazyVerticalGrid(
+                        modifier = Modifier.fillMaxSize(),
+                        state = squareIllustGridState,
+                        columns = squareLayoutParams.gridCells,
+                        verticalArrangement = squareLayoutParams.verticalArrangement,
+                        horizontalArrangement = squareLayoutParams.horizontalArrangement,
+                        contentPadding = PaddingValues(
+                            start = squareLayoutParams.edgePadding,
+                            top = 12.dp,
+                            end = squareLayoutParams.edgePadding,
+                            bottom = bottomContentPadding,
+                        ),
+                    ) {
+                        if (manualIllustResults != null) {
+                            PagedIllustGrid(
+                                state = manualIllustResults,
+                                navToPictureScreen = navToPictureScreen,
+                                sharedElementGroup = "search-square-manual",
+                            )
+                        } else if (searchResults != null) {
+                            illustGrid(
+                                illusts = searchResults,
+                                navToPictureScreen = navToPictureScreen,
+                                sharedElementGroup = "search-square",
+                            )
+                        }
+
+                        if (searchResults != null) {
+                            if (
+                                searchResults.itemCount > 0 &&
+                                searchResults.loadState.refresh is LoadState.NotLoading &&
+                                searchResults.loadState.append !is LoadState.NotLoading
+                            ) {
+                                item(
+                                    key = "append_state",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    PagingAppendState(
+                                        loadStates = searchResults.loadState,
+                                        itemCount = searchResults.itemCount,
+                                        onRetry = searchResults::retry,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    VerticalScrollbar(
+                        state = squareIllustGridState,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+
+                SearchResultIllustLayout.ORIGINAL_ASPECT_RATIO -> {
+                    AdaptiveVerticalStaggeredGrid(
+                        modifier = Modifier.fillMaxSize(),
+                        state = originalAspectRatioIllustGridState,
+                        columns = originalAspectRatioLayoutParams.gridCells,
+                        verticalItemSpacing = originalAspectRatioLayoutParams.verticalArrangement.spacing,
+                        horizontalArrangement = originalAspectRatioLayoutParams.horizontalArrangement,
+                        contentPadding = PaddingValues(
+                            start = originalAspectRatioLayoutParams.edgePadding,
+                            top = 12.dp,
+                            end = originalAspectRatioLayoutParams.edgePadding,
+                            bottom = bottomContentPadding,
+                        ),
+                    ) {
+                        if (manualIllustResults != null) {
+                            PagedIllustGrid(
+                                state = manualIllustResults,
+                                navToPictureScreen = navToPictureScreen,
+                                sharedElementGroup = "search-waterfall-manual",
+                            )
+                        } else if (searchResults != null) {
+                            items(
+                                count = searchResults.itemCount,
+                                key = searchResults.itemIndexKey { index, item ->
+                                    "${index}_${item.id}"
+                                },
+                            ) { index ->
+                                val illust = searchResults[index] ?: return@items
+                                val isBookmarked = illust.isBookmark
+                                RectangleIllustItem(
+                                    illust = illust,
+                                    isBookmarked = isBookmarked,
+                                    onBookmarkClick = { restrict, tags, isEdit ->
+                                        if (isEdit || !isBookmarked) {
+                                            BookmarkState.bookmarkIllust(
+                                                illust.id,
+                                                restrict,
+                                                tags,
+                                            )
+                                        } else {
+                                            BookmarkState.deleteBookmarkIllust(illust.id)
+                                        }
+                                    },
+                                    navToPictureScreen = { cover ->
+                                        navToPictureScreen(
+                                            searchResults.itemSnapshotList.items,
+                                            index,
+                                            cover,
+                                        )
+                                    },
+                                    sharedElementSlot = "search-waterfall:$index",
+                                    shouldShowTip = index == 0,
+                                )
+                            }
+                        }
+
+                        if (searchResults != null) {
+                            if (
+                                searchResults.itemCount > 0 &&
+                                searchResults.loadState.refresh is LoadState.NotLoading &&
+                                searchResults.loadState.append !is LoadState.NotLoading
+                            ) {
+                                item(
+                                    key = "append_state",
+                                    span = StaggeredGridItemSpan.FullLine,
+                                ) {
+                                    PagingAppendState(
+                                        loadStates = searchResults.loadState,
+                                        itemCount = searchResults.itemCount,
+                                        onRetry = searchResults::retry,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    VerticalScrollbar(
+                        state = originalAspectRatioIllustGridState,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+            }
+        }
+        if (manualIllustResults != null) {
+            ManualSearchResultsStatus(
+                state = manualIllustResults,
+                onRetry = { viewModel.refreshManualPage(SearchResultsPage.IllustsOrNovel) },
+                modifier = Modifier.padding(bottom = bottomContentPadding),
+            )
+        } else if (searchResults != null) {
+            PagingContentState(
+                loadStates = searchResults.loadState,
+                itemCount = searchResults.itemCount,
+                onRetry = searchResults::retry,
+                modifier = Modifier.padding(bottom = bottomContentPadding),
             )
         }
     }
@@ -866,6 +973,7 @@ internal fun SearchResultLayout(
     pagingControls: @Composable () -> Unit,
     floatingActionButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    batchToolbar: (@Composable () -> Unit)? = null,
     content: @Composable (bottomContentPadding: Dp) -> Unit,
 ) {
     val baseline = maxOf(
@@ -880,29 +988,55 @@ internal fun SearchResultLayout(
         topBar = topBar,
         contentWindowInsets = viewportInsets,
         bottomBar = {
-            // 页码栏与提示只使用 FAB 旁的剩余宽度，两侧拥有独立的点击区。
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(viewportInsets.only(WindowInsetsSides.Horizontal))
-                    .padding(end = PageFabBottomSpacing, bottom = baseline),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) { pagingControls() }
-                Box(Modifier.padding(bottom = PageFabBottomSpacing)) { floatingActionButton() }
+            if (batchToolbar != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(viewportInsets.only(WindowInsetsSides.Horizontal))
+                        .padding(bottom = baseline + PageFabBottomSpacing),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    batchToolbar()
+                }
+            } else {
+                // 页码栏与提示只使用 FAB 旁的剩余宽度，两侧拥有独立的点击区。
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(viewportInsets.only(WindowInsetsSides.Horizontal))
+                        .padding(end = PageFabBottomSpacing, bottom = baseline),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        pagingControls()
+                    }
+                    Box(modifier = Modifier.padding(bottom = PageFabBottomSpacing)) {
+                        floatingActionButton()
+                    }
+                }
             }
         },
     ) { innerPadding ->
         // Scaffold 已测得整行高度；仅把底部占位传入列表，让结果仍可滚过透明底栏。
-        val controlsHeight = innerPadding.calculateBottomPadding() - baseline
+        val controlsHeight = (innerPadding.calculateBottomPadding() - baseline).coerceAtLeast(0.dp)
+        val bottomPadding = if (batchToolbar != null) {
+            baseline.fabContentBottomPadding(fabCount = 0, overlayHeight = controlsHeight)
+        } else {
+            baseline.fabContentBottomPadding(fabCount = 1, overlayHeight = controlsHeight)
+        }
         Box(
-            Modifier.fillMaxSize().padding(
-                start = innerPadding.calculateStartPadding(direction),
-                top = innerPadding.calculateTopPadding(),
-                end = innerPadding.calculateEndPadding(direction),
-            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = innerPadding.calculateStartPadding(direction),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(direction),
+                ),
         ) {
-            content(baseline.fabContentBottomPadding(fabCount = 1, overlayHeight = controlsHeight))
+            content(bottomPadding)
         }
     }
 }
@@ -974,6 +1108,7 @@ internal fun SearchIdResultList(
     navToUserProfile: (Long) -> Unit,
     modifier: Modifier = Modifier,
     selectedUserId: Long? = null,
+    batchController: IllustBatchSelectionController? = null,
 ) {
     val paneInfo = currentPaneLayoutInfo()
     val activeUserId = selectedUserId
@@ -993,25 +1128,27 @@ internal fun SearchIdResultList(
             when (item) {
                 is Illust -> {
                     val isBookmarked = item.isBookmark
-                    RectangleIllustItem(
-                        illust = item,
-                        isBookmarked = isBookmarked,
-                        onBookmarkClick = { restrict, tags, isEdit ->
-                            if (isEdit || !isBookmarked) {
-                                BookmarkState.bookmarkIllust(item.id, restrict, tags)
-                            } else {
-                                BookmarkState.deleteBookmarkIllust(item.id)
-                            }
-                        },
-                        navToPictureScreen = { cover ->
-                            navToPictureScreen(listOf(item), 0, cover)
-                        },
-                        sharedElementSlot = "search-id:${item.id}",
-                        modifier = Modifier
-                            .widthIn(max = SearchIdIllustMaxWidth)
-                            .fillMaxWidth()
-                            .testTag("$SEARCH_ID_ILLUST_TAG_PREFIX${item.id}"),
-                    )
+                    ProvideIllustBatchSelection(batchController) {
+                        RectangleIllustItem(
+                            illust = item,
+                            isBookmarked = isBookmarked,
+                            onBookmarkClick = { restrict, tags, isEdit ->
+                                if (isEdit || !isBookmarked) {
+                                    BookmarkState.bookmarkIllust(item.id, restrict, tags)
+                                } else {
+                                    BookmarkState.deleteBookmarkIllust(item.id)
+                                }
+                            },
+                            navToPictureScreen = { cover ->
+                                navToPictureScreen(listOf(item), 0, cover)
+                            },
+                            sharedElementSlot = "search-id:${item.id}",
+                            modifier = Modifier
+                                .widthIn(max = SearchIdIllustMaxWidth)
+                                .fillMaxWidth()
+                                .testTag("$SEARCH_ID_ILLUST_TAG_PREFIX${item.id}"),
+                        )
+                    }
                 }
 
                 is Novel -> NovelItem(

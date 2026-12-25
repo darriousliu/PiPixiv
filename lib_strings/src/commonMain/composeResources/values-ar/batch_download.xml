@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">يلزم إذن الوصول إلى الصور لتنزيل الصور. اسمح بالوصول في الإعدادات ثم أعد المحاولة.</string>
+    <string name="download_group_total_pages">%1$d صفحات</string>
+    <string name="download_group_completed_progress">اكتمل %1$d/%2$d</string>
+    <string name="download_group_failed_count">فشل %1$d</string>
+    <string name="download_group_retry_failed">إعادة محاولة الصفحات الفاشلة</string>
+    <string name="download_group_view_work">عرض العمل</string>
+    <string name="download_group_delete">حذف المجموعة</string>
+    <string name="download_group_delete_confirm_title">حذف جميع سجلات هذا العمل؟</string>
+    <string name="download_group_delete_confirm_message">هل تريد حذف جميع سجلات التنزيل البالغ عددها %1$d لهذا العمل؟ لن تُحذف الملفات المحفوظة محليًا.</string>
+    <string name="download_group_expand">توسيع الصفحات</string>
+    <string name="download_group_collapse">طي الصفحات</string>
+    <string name="download_group_filter_all">كل الصفحات</string>
+    <string name="download_group_filter_failed">الفاشلة فقط (%1$d)</string>
+    <string name="batch_select_enter">تحديد متعدد</string>
+    <string name="batch_select_exit">إنهاء التحديد</string>
+    <string name="batch_select_work_count">المحدد %1$d</string>
+    <string name="batch_select_image_count">%1$d ملفات</string>
+    <string name="batch_download_confirm_title">تأكيد التنزيل الدفعي؟</string>
+    <string name="batch_download_confirm_message">ستُضاف %2$d ملفات من %1$d أعمال إلى قائمة التنزيل.</string>
+    <string name="batch_download_confirm_message_large">ستُضاف %2$d ملفات من %1$d أعمال إلى قائمة التنزيل. العدد كبير وقد يستغرق وقتًا طويلًا.</string>
+    <string name="batch_download_skip_ugoira">تخطي الصور المتحركة (%1$d)</string>
+    <string name="batch_download_start">بدء التنزيل</string>
+    <string name="batch_download_enqueueing">جارٍ الإضافة إلى قائمة التنزيل…</string>
+    <string name="batch_download_summary_enqueued">تمت إضافة %1$d عنصرًا إلى قائمة التنزيل</string>
+    <string name="batch_download_summary_skipped">تم تخطي %1$d تم تنزيلها مسبقًا</string>
+    <string name="batch_download_summary_failed">فشل %1$d</string>
+    <string name="batch_download_summary_none">تم تنزيل الأعمال المحددة مسبقًا</string>
+    <string name="batch_download_summary_join">%1$s، %2$s</string>
+</resources>

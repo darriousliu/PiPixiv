@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 class DownloadExecutionControlTest {
     @Test
     fun limitsConcurrentDownloadsAndReleasesPermitsAfterCancellation() = runTest {
+        assertEquals(2, DEFAULT_MAX_CONCURRENT_DOWNLOADS)
         val limiter = DownloadConcurrencyLimiter(
             maxConcurrentDownloads = 3,
             maxConcurrentUgoiraTransforms = 1,
@@ -86,6 +87,66 @@ class DownloadExecutionControlTest {
             }
         }.forEach { it.join() }
         assertEquals(1, peakUgoira)
+    }
+
+    @Test
+    fun dynamicLimitUpdateWakesWaitersAndRespectsLoweredCap() = runTest {
+        val limiter = DownloadConcurrencyLimiter(maxConcurrentDownloads = 2)
+        val gates = List(6) { CompletableDeferred<Unit>() }
+        val started = List(6) { CompletableDeferred<Unit>() }
+        var active = 0
+        var peak = 0
+
+        val jobs = List(6) { index ->
+            launch {
+                limiter.withDownloadPermit {
+                    active++
+                    if (active > peak) peak = active
+                    started[index].complete(Unit)
+                    try {
+                        gates[index].await()
+                    } finally {
+                        active--
+                    }
+                }
+            }
+        }
+
+        started[0].await()
+        started[1].await()
+        delay(10)
+        assertEquals(2, active)
+        assertFalse(started[2].isCompleted)
+
+        // 调高上限至 4，等待队列中的第 3、4 个任务应立即获得许可。
+        limiter.updateMaxConcurrentDownloads(4)
+        started[2].await()
+        started[3].await()
+        delay(10)
+        assertEquals(4, active)
+        assertEquals(4, peak)
+        assertFalse(started[4].isCompleted)
+
+        // 调低上限至 1，不中断已在执行的 4 个任务，且在活跃数降到 0 前不放行后续任务。
+        limiter.updateMaxConcurrentDownloads(1)
+        gates[0].complete(Unit)
+        gates[1].complete(Unit)
+        gates[2].complete(Unit)
+        delay(10)
+        assertEquals(1, active)
+        assertFalse(started[4].isCompleted)
+
+        gates[3].complete(Unit)
+        started[4].await()
+        delay(10)
+        assertEquals(1, active)
+        assertFalse(started[5].isCompleted)
+
+        gates[4].complete(Unit)
+        started[5].await()
+        gates[5].complete(Unit)
+        jobs.forEach { it.join() }
+        assertEquals(0, active)
     }
 
     @Test

@@ -50,6 +50,9 @@ import com.mrl.pixiv.common.compose.ui.PageFloatingActions
 import com.mrl.pixiv.common.compose.ui.PagingAppendState
 import com.mrl.pixiv.common.compose.ui.VerticalScrollbar
 import com.mrl.pixiv.common.compose.ui.ViewModeToggleButton
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
+import com.mrl.pixiv.common.compose.ui.illust.ProvideIllustBatchSelection
+import com.mrl.pixiv.common.compose.ui.illust.RegisterIllustBatchItems
 import com.mrl.pixiv.common.compose.ui.illust.illustGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelGrid
 import com.mrl.pixiv.common.compose.ui.novel.NovelItem
@@ -99,9 +102,9 @@ fun CollectionScreen(
         }
     }
     val isIllustPage = pagerState.currentPage == 0
+    val settledPage = pagerState.settledPage
     val useViewModeFab = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
     val bottomBaseline = effectiveBottomBaseline()
-    val bottomContentPadding = bottomBaseline.fabContentBottomPadding(fabCount = if (useViewModeFab) 2 else 1)
 
     val illustController = remember {
         keyboardScrollerController(illustGridState) {
@@ -116,226 +119,257 @@ fun CollectionScreen(
     val activeController = if (isIllustPage) illustController else novelController
     KeyEventListener(activeController)
 
-    Scaffold(
+    IllustBatchSelectionHost(
+        scopeKey = Triple(uid, settledPage, state.illustQuery),
         modifier = modifier,
-        topBar = {
-            Column {
-                CollectionTopAppBar(
-                    showFilterDialog = { showFilterDialog = true },
-                    onBack = { navigationManager.popBackStack() }
-                )
-                if (!useViewModeFab) {
-                    PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                        Tab(
-                            selected = isIllustPage,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                            text = { Text(text = stringResource(RStrings.illusts)) }
-                        )
-                        Tab(
-                            selected = !isIllustPage,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                            text = { Text(text = stringResource(RStrings.novels)) }
-                        )
-                    }
-                }
-            }
-        },
-        floatingActionButton = {
-            val canScrollBackward = if (isIllustPage)
-                illustGridState.canScrollBackward
-            else
-                novelGridState.canScrollBackward
-            PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
-                BackToTopButton(
-                    visibility = canScrollBackward,
-                    modifier = Modifier,
-                    onBackToTop = {
-                        scope.launch {
-                            if (isIllustPage) illustGridState.scrollToItem(0)
-                            else novelGridState.scrollToItem(0)
-                        }
-                    },
-                    onRefresh = {
-                        if (isIllustPage) userBookmarksIllusts.refresh()
-                        else userBookmarksNovels.refresh()
-                    }
-                )
-                if (useViewModeFab) {
-                    ViewModeToggleButton(
-                        currentMode = if (isIllustPage) AppViewMode.ILLUST else AppViewMode.NOVEL,
-                        onModeChange = { mode ->
-                            scope.launch {
-                                pagerState.scrollToPage(if (mode == AppViewMode.ILLUST) 0 else 1)
-                            }
-                        }
-                    )
-                }
-            }
-        },
-        contentWindowInsets = pageContentWindowInsets(),
-    ) { paddingValues ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .pageViewportPadding(paddingValues)
-                .fillMaxSize(),
-        ) { page ->
-            when (page) {
-                0 -> {
-                    val layoutParams = IllustGridDefaults.relatedLayoutParameters()
-                    val pullRefreshState = rememberPullToRefreshState()
-                    val isRefreshing = userBookmarksIllusts.loadState.refresh is LoadState.Loading
-                    ContentPullToRefreshBox(
-                        scrollableState = illustGridState,
-                        hasContent = userBookmarksIllusts.itemCount > 0,
-                        isRefreshing = isRefreshing,
-                        onRefresh = { userBookmarksIllusts.refresh() },
-                        state = pullRefreshState,
-                    ) {
-                        LazyVerticalGrid(
-                            state = illustGridState,
-                            modifier = Modifier.fillMaxSize(),
-                            columns = layoutParams.gridCells,
-                            verticalArrangement = layoutParams.verticalArrangement,
-                            horizontalArrangement = layoutParams.horizontalArrangement,
-                            contentPadding = PaddingValues(
-                                start = layoutParams.edgePadding,
-                                top = 12.dp,
-                                end = layoutParams.edgePadding,
-                                bottom = bottomContentPadding,
-                            ),
-                        ) {
-                            illustGrid(
-                                illusts = userBookmarksIllusts,
-                                navToPictureScreen = navigationManager::navigateToPictureScreen,
-                                sharedElementGroup = "bookmarks",
-                            )
-
-                            if (
-                                userBookmarksIllusts.itemCount > 0 &&
-                                userBookmarksIllusts.loadState.refresh is LoadState.NotLoading &&
-                                userBookmarksIllusts.loadState.append !is LoadState.NotLoading
-                            ) {
-                                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                                    PagingAppendState(
-                                        loadStates = userBookmarksIllusts.loadState,
-                                        itemCount = userBookmarksIllusts.itemCount,
-                                        onRetry = userBookmarksIllusts::retry,
-                                    )
-                                }
-                            }
-                        }
-                        CollectionResultsStatus(
-                            loadStates = userBookmarksIllusts.loadState,
-                            itemCount = userBookmarksIllusts.itemCount,
-                            onRetry = userBookmarksIllusts::retry,
-                            modifier = Modifier.padding(
-                                bottom = if (userBookmarksIllusts.itemCount > 0) bottomContentPadding else bottomBaseline,
-                            ),
-                        )
-                        VerticalScrollbar(
-                            state = illustGridState,
-                            modifier = Modifier.align(Alignment.CenterEnd)
-                        )
-                    }
-                }
-
-                1 -> {
-                    val novelPullRefreshState = rememberPullToRefreshState()
-                    val isNovelRefreshing =
-                        userBookmarksNovels.loadState.refresh is LoadState.Loading
-                    ContentPullToRefreshBox(
-                        scrollableState = novelGridState,
-                        hasContent = userBookmarksNovels.itemCount > 0,
-                        isRefreshing = isNovelRefreshing,
-                        onRefresh = { userBookmarksNovels.refresh() },
-                        state = novelPullRefreshState,
-                    ) {
-                        NovelGrid(
-                            modifier = Modifier.fillMaxSize(),
-                            state = novelGridState,
-                            contentPadding = PaddingValues(
-                                start = CardListSpacing.edgePadding(),
-                                top = 8.dp,
-                                end = CardListSpacing.edgePadding(),
-                                bottom = bottomContentPadding,
-                            ),
-                        ) {
-                            items(
-                                count = userBookmarksNovels.itemCount,
-                                key = userBookmarksNovels.itemIndexKey { index, item ->
-                                    "${index}_${item.id}"
-                                }
-                            ) { index ->
-                                userBookmarksNovels[index]?.let { novel ->
-                                    NovelItem(
-                                        novel = novel,
-                                        onNovelClick = { novelId ->
-                                            navigationManager.navigateToNovelDetailScreen(novelId)
-                                        },
-                                        onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
-                                        onBookmarkClick = { isBookmarked, restrict, tags ->
-                                            if (isBookmarked) {
-                                                BookmarkState.deleteBookmarkNovel(novel.id)
-                                            } else {
-                                                BookmarkState.bookmarkNovel(
-                                                    novel.id,
-                                                    restrict,
-                                                    tags
-                                                )
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-
-                            if (
-                                userBookmarksNovels.itemCount > 0 &&
-                                userBookmarksNovels.loadState.refresh is LoadState.NotLoading &&
-                                userBookmarksNovels.loadState.append !is LoadState.NotLoading
-                            ) {
-                                item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
-                                    PagingAppendState(
-                                        loadStates = userBookmarksNovels.loadState,
-                                        itemCount = userBookmarksNovels.itemCount,
-                                        onRetry = userBookmarksNovels::retry,
-                                    )
-                                }
-                            }
-                        }
-                        CollectionResultsStatus(
-                            loadStates = userBookmarksNovels.loadState,
-                            itemCount = userBookmarksNovels.itemCount,
-                            onRetry = userBookmarksNovels::retry,
-                            modifier = Modifier.padding(
-                                bottom = if (userBookmarksNovels.itemCount > 0) bottomContentPadding else bottomBaseline,
-                            ),
-                        )
-                        VerticalScrollbar(
-                            state = novelGridState,
-                            modifier = Modifier.align(Alignment.CenterEnd)
-                        )
-                    }
-                }
-            }
+    ) { batchController, selectionActive, toolbarOverlayHeight, _ ->
+        val bottomContentPadding = if (selectionActive) {
+            bottomBaseline.fabContentBottomPadding(fabCount = 0, overlayHeight = toolbarOverlayHeight)
+        } else {
+            bottomBaseline.fabContentBottomPadding(fabCount = if (useViewModeFab) 2 else 1)
         }
 
-        if (showFilterDialog) {
-            CollectionFilterSheet(
-                uid = uid,
-                query = if (isIllustPage) state.illustQuery else state.novelQuery,
-                collectionViewModel = viewModel,
-                onDismiss = { showFilterDialog = false },
-                onApply = { query ->
-                    val previous = if (isIllustPage) state.illustQuery else state.novelQuery
-                    viewModel.applyFilter(query)
-                    if (query != previous) scope.launch {
-                        if (isIllustPage) illustGridState.scrollToItem(0) else novelGridState.scrollToItem(
-                            0
-                        )
+        Scaffold(
+            topBar = {
+                Column {
+                    CollectionTopAppBar(
+                        showFilterDialog = { showFilterDialog = true },
+                        onBack = {
+                            if (selectionActive) {
+                                batchController.exit()
+                            } else {
+                                navigationManager.popBackStack()
+                            }
+                        },
+                    )
+                    if (!useViewModeFab) {
+                        PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                            Tab(
+                                selected = isIllustPage,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
+                                text = { Text(text = stringResource(RStrings.illusts)) }
+                            )
+                            Tab(
+                                selected = !isIllustPage,
+                                onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
+                                text = { Text(text = stringResource(RStrings.novels)) }
+                            )
+                        }
                     }
-                },
-            )
+                }
+            },
+            floatingActionButton = {
+                if (!selectionActive) {
+                    val canScrollBackward = if (isIllustPage)
+                        illustGridState.canScrollBackward
+                    else
+                        novelGridState.canScrollBackward
+                    PageFloatingActions(modifier = Modifier.padding(bottom = bottomBaseline)) {
+                        BackToTopButton(
+                            visibility = canScrollBackward,
+                            modifier = Modifier,
+                            onBackToTop = {
+                                scope.launch {
+                                    if (isIllustPage) illustGridState.scrollToItem(0)
+                                    else novelGridState.scrollToItem(0)
+                                }
+                            },
+                            onRefresh = {
+                                if (isIllustPage) userBookmarksIllusts.refresh()
+                                else userBookmarksNovels.refresh()
+                            }
+                        )
+                        if (useViewModeFab) {
+                            ViewModeToggleButton(
+                                currentMode = if (isIllustPage) AppViewMode.ILLUST else AppViewMode.NOVEL,
+                                onModeChange = { mode ->
+                                    scope.launch {
+                                        pagerState.scrollToPage(if (mode == AppViewMode.ILLUST) 0 else 1)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            },
+            contentWindowInsets = pageContentWindowInsets(),
+        ) { paddingValues ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .pageViewportPadding(paddingValues)
+                    .fillMaxSize(),
+            ) { page ->
+                when (page) {
+                    0 -> {
+                        val isBatchActive = settledPage == 0
+                        val layoutParams = IllustGridDefaults.relatedLayoutParameters()
+                        val pullRefreshState = rememberPullToRefreshState()
+                        val isRefreshing = userBookmarksIllusts.loadState.refresh is LoadState.Loading
+                        RegisterIllustBatchItems(
+                            controller = batchController,
+                            token = "collection:$uid",
+                            active = isBatchActive,
+                        ) {
+                            userBookmarksIllusts.itemSnapshotList.items
+                        }
+                        ContentPullToRefreshBox(
+                            scrollableState = illustGridState,
+                            hasContent = userBookmarksIllusts.itemCount > 0,
+                            isRefreshing = isRefreshing,
+                            onRefresh = {
+                                if (isBatchActive) batchController.exit()
+                                userBookmarksIllusts.refresh()
+                            },
+                            state = pullRefreshState,
+                        ) {
+                            ProvideIllustBatchSelection(if (isBatchActive) batchController else null) {
+                                LazyVerticalGrid(
+                                    state = illustGridState,
+                                    modifier = Modifier.fillMaxSize(),
+                                    columns = layoutParams.gridCells,
+                                    verticalArrangement = layoutParams.verticalArrangement,
+                                    horizontalArrangement = layoutParams.horizontalArrangement,
+                                    contentPadding = PaddingValues(
+                                        start = layoutParams.edgePadding,
+                                        top = 12.dp,
+                                        end = layoutParams.edgePadding,
+                                        bottom = bottomContentPadding,
+                                    ),
+                                ) {
+                                    illustGrid(
+                                        illusts = userBookmarksIllusts,
+                                        navToPictureScreen = navigationManager::navigateToPictureScreen,
+                                        sharedElementGroup = "bookmarks",
+                                    )
+
+                                    if (
+                                        userBookmarksIllusts.itemCount > 0 &&
+                                        userBookmarksIllusts.loadState.refresh is LoadState.NotLoading &&
+                                        userBookmarksIllusts.loadState.append !is LoadState.NotLoading
+                                    ) {
+                                        item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                                            PagingAppendState(
+                                                loadStates = userBookmarksIllusts.loadState,
+                                                itemCount = userBookmarksIllusts.itemCount,
+                                                onRetry = userBookmarksIllusts::retry,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            CollectionResultsStatus(
+                                loadStates = userBookmarksIllusts.loadState,
+                                itemCount = userBookmarksIllusts.itemCount,
+                                onRetry = userBookmarksIllusts::retry,
+                                modifier = Modifier.padding(
+                                    bottom = if (userBookmarksIllusts.itemCount > 0) bottomContentPadding else bottomBaseline,
+                                ),
+                            )
+                            VerticalScrollbar(
+                                state = illustGridState,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            )
+                        }
+                    }
+
+                    1 -> {
+                        val novelPullRefreshState = rememberPullToRefreshState()
+                        val isNovelRefreshing =
+                            userBookmarksNovels.loadState.refresh is LoadState.Loading
+                        ContentPullToRefreshBox(
+                            scrollableState = novelGridState,
+                            hasContent = userBookmarksNovels.itemCount > 0,
+                            isRefreshing = isNovelRefreshing,
+                            onRefresh = { userBookmarksNovels.refresh() },
+                            state = novelPullRefreshState,
+                        ) {
+                            NovelGrid(
+                                modifier = Modifier.fillMaxSize(),
+                                state = novelGridState,
+                                contentPadding = PaddingValues(
+                                    start = CardListSpacing.edgePadding(),
+                                    top = 8.dp,
+                                    end = CardListSpacing.edgePadding(),
+                                    bottom = bottomContentPadding,
+                                ),
+                            ) {
+                                items(
+                                    count = userBookmarksNovels.itemCount,
+                                    key = userBookmarksNovels.itemIndexKey { index, item ->
+                                        "${index}_${item.id}"
+                                    }
+                                ) { index ->
+                                    userBookmarksNovels[index]?.let { novel ->
+                                        NovelItem(
+                                            novel = novel,
+                                            onNovelClick = { novelId ->
+                                                navigationManager.navigateToNovelDetailScreen(novelId)
+                                            },
+                                            onSeriesClick = navigationManager::navigateToNovelSeriesScreen,
+                                            onBookmarkClick = { isBookmarked, restrict, tags ->
+                                                if (isBookmarked) {
+                                                    BookmarkState.deleteBookmarkNovel(novel.id)
+                                                } else {
+                                                    BookmarkState.bookmarkNovel(
+                                                        novel.id,
+                                                        restrict,
+                                                        tags
+                                                    )
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+
+                                if (
+                                    userBookmarksNovels.itemCount > 0 &&
+                                    userBookmarksNovels.loadState.refresh is LoadState.NotLoading &&
+                                    userBookmarksNovels.loadState.append !is LoadState.NotLoading
+                                ) {
+                                    item(key = "append_state", span = { GridItemSpan(maxLineSpan) }) {
+                                        PagingAppendState(
+                                            loadStates = userBookmarksNovels.loadState,
+                                            itemCount = userBookmarksNovels.itemCount,
+                                            onRetry = userBookmarksNovels::retry,
+                                        )
+                                    }
+                                }
+                            }
+                            CollectionResultsStatus(
+                                loadStates = userBookmarksNovels.loadState,
+                                itemCount = userBookmarksNovels.itemCount,
+                                onRetry = userBookmarksNovels::retry,
+                                modifier = Modifier.padding(
+                                    bottom = if (userBookmarksNovels.itemCount > 0) bottomContentPadding else bottomBaseline,
+                                ),
+                            )
+                            VerticalScrollbar(
+                                state = novelGridState,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showFilterDialog) {
+                CollectionFilterSheet(
+                    uid = uid,
+                    query = if (isIllustPage) state.illustQuery else state.novelQuery,
+                    collectionViewModel = viewModel,
+                    onDismiss = { showFilterDialog = false },
+                    onApply = { query ->
+                        val previous = if (isIllustPage) state.illustQuery else state.novelQuery
+                        viewModel.applyFilter(query)
+                        if (query != previous) scope.launch {
+                            if (isIllustPage) illustGridState.scrollToItem(0) else novelGridState.scrollToItem(
+                                0
+                            )
+                        }
+                    },
+                )
+            }
         }
     }
 }
