@@ -127,7 +127,45 @@ object IllustGridDefaults {
         )
     }
 
+    @Composable
+    fun threePaneRelatedLayoutParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {
+        val spanCountPortrait by requireUserPreferenceFlow.collectAsStateWithLifecycle { spanCountPortrait }
+        val spanCountLandscape by requireUserPreferenceFlow.collectAsStateWithLifecycle { spanCountLandscape }
+        return threePaneRelatedLayoutParameters(paneInfo, spanCountPortrait, spanCountLandscape)
+    }
+
+    /**
+     * 作品详情三栏右栏专用相关作品网格参数：
+     * - 沿用外层窗格横竖屏口径解析用户列数偏好；
+     * - 配合无底栏标签的紧凑方卡（`showLabel = false`）使用 110dp 最小单卡宽，确保 264dp~376dp 稳排 2 列，拖宽至 382dp 起升 3 列。
+     */
+    fun threePaneRelatedLayoutParameters(
+        paneInfo: PaneLayoutInfo,
+        spanCountPortrait: Int,
+        spanCountLandscape: Int,
+    ): GridLayoutParams {
+        val spanCount = if (spanCountPortrait == spanCountLandscape) {
+            spanCountPortrait
+        } else {
+            val isPortrait = paneInfo.size.height >= paneInfo.size.width
+            if (isPortrait) spanCountPortrait else spanCountLandscape
+        }
+
+        return GridLayoutParams(
+            gridCells = when {
+                spanCount < 0 -> GridCells.Adaptive(minSize = 110.dp)
+                else -> ConstrainedGridCells(preferredCount = spanCount, minSize = 110.dp)
+            },
+            horizontalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail),
+            verticalArrangement = Arrangement.spacedBy(IllustGridSpacing.Thumbnail),
+            edgePadding = 16.dp,
+        )
+    }
+
     fun userWorkCells(): GridCells = GridCells.Adaptive(minSize = 96.dp)
+
+    /** 作品详情三栏窄左栏作者其他作品缩略图列数规则：280dp 排 3 张，333~376dp 排 4 张。 */
+    fun compactUserWorkCells(): GridCells = GridCells.Adaptive(minSize = 72.dp)
 
     @Composable
     fun userFollowingParameters(paneInfo: PaneLayoutInfo = currentPaneLayoutInfo()): GridLayoutParams {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">作品詳細のワイド画面レイアウト</string>
+    <string name="picture_detail_layout_desc">3ペインは左に情報・中央に作品・右に関連作品を表示。幅が狭いときは自動で戻ります</string>
+    <string name="picture_detail_layout_two_pane">2ペイン</string>
+    <string name="picture_detail_layout_three_pane">3ペイン</string>
+</resources>

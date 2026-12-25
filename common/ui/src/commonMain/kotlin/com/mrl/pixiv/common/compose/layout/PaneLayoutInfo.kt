@@ -157,6 +157,34 @@ class PaneLayoutInfo internal constructor(
         )
     }
 
+    /**
+     * 基于内部嵌套的 [ResizableThreePaneLayout] 派生左/中/右子栏窗格信息：
+     * - 尺寸与 [ResizableThreePaneLayout] 测量阶段的像素取整严格一致；
+     * - 保持惰性求值并完整继承外层分栏角色与右侧详情分支。
+     */
+    fun splitThreePaneChild(
+        pane: ThreePaneSlot,
+        density: Density,
+        minLeftWidth: Dp,
+        minCenterWidth: Dp,
+        minRightWidth: Dp,
+        leftFractionProvider: () -> Float,
+        rightFractionProvider: () -> Float,
+    ): PaneLayoutInfo = withSizeProvider {
+        val current = sizeProvider()
+        resolveThreePaneDpSize(
+            slot = pane,
+            availableWidth = current.width,
+            availableHeight = current.height,
+            density = density,
+            minLeftWidth = minLeftWidth,
+            minCenterWidth = minCenterWidth,
+            minRightWidth = minRightWidth,
+            leftFraction = leftFractionProvider(),
+            rightFraction = rightFractionProvider(),
+        )
+    }
+
     override fun toString(): String =
         "PaneLayoutInfo(size=$size, sizeClass=$sizeClass, role=$role, isSplit=$isSplit, activeDetailPayloads=$activeDetailPayloads)"
 }
@@ -261,6 +289,44 @@ internal fun resolveSplitPaneDpSize(
     val sourceInt = widths.sourceWidth.roundToInt().coerceIn(0, totalWidthPx - dividerInt)
     val detailInt = totalWidthPx - sourceInt - dividerInt
     val paneWidthPx = if (role == PaneRole.Source) sourceInt else detailInt
+    DpSize(paneWidthPx.toDp(), heightPx.toDp())
+}
+
+/**
+ * 与 [ResizableThreePaneLayout] 测量阶段保持严格一致的像素取整计算，在首帧组合即可得到三栏精确尺寸。
+ */
+internal fun resolveThreePaneDpSize(
+    slot: ThreePaneSlot,
+    availableWidth: Dp,
+    availableHeight: Dp,
+    density: Density,
+    minLeftWidth: Dp,
+    minCenterWidth: Dp,
+    minRightWidth: Dp,
+    leftFraction: Float,
+    rightFraction: Float,
+): DpSize = with(density) {
+    val totalWidthPx = availableWidth.roundToPx().coerceAtLeast(0)
+    val heightPx = availableHeight.roundToPx().coerceAtLeast(0)
+    val leftMinPx = ceil(minLeftWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    val centerMinPx = ceil(minCenterWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    val rightMinPx = ceil(minRightWidth.toPx()).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
+    val dividerPx = SplitPaneDividerWidth.roundToPx().toFloat()
+    val widths = calculateThreePaneWidths(
+        totalWidth = totalWidthPx.toFloat(),
+        dividerWidth = dividerPx,
+        minLeftWidth = leftMinPx,
+        minCenterWidth = centerMinPx,
+        minRightWidth = rightMinPx,
+        leftFraction = leftFraction,
+        rightFraction = rightFraction,
+    )
+    val pixels = resolveThreePanePixelWidths(totalWidthPx, widths)
+    val paneWidthPx = when (slot) {
+        ThreePaneSlot.Left -> pixels.leftPx
+        ThreePaneSlot.Center -> pixels.centerPx
+        ThreePaneSlot.Right -> pixels.rightPx
+    }
     DpSize(paneWidthPx.toDp(), heightPx.toDp())
 }
 

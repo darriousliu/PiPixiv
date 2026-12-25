@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Изменить ширину левой и правой панелей</string>
     <string name="split_pane_reset">Сбросить пропорции панелей</string>
     <string name="split_pane_close">Закрыть боковую панель</string>
+    <string name="split_pane_resize_left_handle">Изменить ширину левой и центральной панелей</string>
+    <string name="split_pane_resize_right_handle">Изменить ширину центральной и правой панелей</string>
 </resources>

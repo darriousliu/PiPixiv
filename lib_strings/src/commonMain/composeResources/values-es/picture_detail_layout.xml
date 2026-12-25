@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Diseño de detalles en pantalla ancha</string>
+    <string name="picture_detail_layout_desc">3 paneles muestran información, obra y relacionadas; vuelve automáticamente si falta espacio.</string>
+    <string name="picture_detail_layout_two_pane">2 paneles</string>
+    <string name="picture_detail_layout_three_pane">3 paneles</string>
+</resources>

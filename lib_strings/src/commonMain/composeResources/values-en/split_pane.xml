@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Resize split panes</string>
     <string name="split_pane_reset">Reset pane sizes</string>
     <string name="split_pane_close">Close side pane</string>
+    <string name="split_pane_resize_left_handle">Resize left and center panes</string>
+    <string name="split_pane_resize_right_handle">Resize center and right panes</string>
 </resources>

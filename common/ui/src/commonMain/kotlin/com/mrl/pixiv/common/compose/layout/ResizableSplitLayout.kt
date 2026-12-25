@@ -19,7 +19,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -59,6 +58,7 @@ import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.split_pane_reset
 import com.mrl.pixiv.strings.split_pane_resize_handle
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -196,10 +196,123 @@ private fun SplitPaneHandle(
     minDetailWidth: Float,
     onFocusChanged: (Boolean) -> Unit,
 ) {
+    val clampedDivider = dividerWidthPx.coerceIn(0f, totalWidthPx.coerceAtLeast(0f))
+    val availableWidth = (totalWidthPx - clampedDivider).coerceAtLeast(0f)
+    val canSplit = availableWidth > 0f &&
+        availableWidth.toDouble() >= minSourceWidth.toDouble() + minDetailWidth.toDouble()
+    val enabled = canSplit && availableWidth > minSourceWidth + minDetailWidth
+    val minimumFraction = if (enabled) minSourceWidth / availableWidth else 0f
+    val maximumFraction = if (enabled) (availableWidth - minDetailWidth) / availableWidth else 1f
+    val handleDescription = stringResource(RStrings.split_pane_resize_handle)
+    val resetDescription = stringResource(RStrings.split_pane_reset)
+
+    fun resizeBy(delta: Float): Boolean {
+        val measured = widths()
+        val available = measured.sourceWidth + measured.detailWidth
+        if (!measured.canSplit || available <= 0f) return false
+        val sourceWidth = (measured.sourceWidth + delta)
+            .coerceIn(minSourceWidth, available - minDetailWidth)
+        if (abs(sourceWidth - measured.sourceWidth) <= 1e-3f) return false
+        state.updateFraction(sourceWidth / available)
+        return true
+    }
+
+    SplitDividerHandle(
+        testTag = "split-divider",
+        handleDescription = handleDescription,
+        resetDescription = resetDescription,
+        canDrag = enabled,
+        canReset = enabled,
+        fractionProvider = {
+            val measured = widths()
+            val currentAvailable = measured.sourceWidth + measured.detailWidth
+            if (currentAvailable > 0f) measured.sourceWidth / currentAvailable else 0f
+        },
+        fractionRangeProvider = { minimumFraction..maximumFraction },
+        onResizeBy = { delta -> resizeBy(delta) },
+        onMoveHome = {
+            state.updateFraction(minimumFraction)
+            true
+        },
+        onMoveEnd = {
+            state.updateFraction(maximumFraction)
+            true
+        },
+        onSetFraction = { requestedFraction ->
+            state.updateFraction(requestedFraction.coerceIn(minimumFraction, maximumFraction))
+            true
+        },
+        onReset = state::reset,
+        onFocusChanged = onFocusChanged,
+    )
+}
+
+/**
+ * 双栏与三栏共用的分隔条手柄：提供拖拽、双击复位、键盘调宽与无障碍语义。
+ *
+ * 将「可拖拽」与「可复位」拆分为独立开关，确保在三栏单侧拉满导致可拖范围为 0 时仍可执行显式复位。
+ */
+@Composable
+internal fun SplitDividerHandle(
+    testTag: String,
+    handleDescription: String,
+    resetDescription: String,
+    canDrag: Boolean,
+    canReset: Boolean,
+    fractionProvider: () -> Float,
+    fractionRangeProvider: () -> ClosedFloatingPointRange<Float>,
+    onResizeBy: (Float) -> Boolean,
+    onMoveHome: () -> Boolean,
+    onMoveEnd: () -> Boolean,
+    onSetFraction: (Float) -> Boolean,
+    onReset: () -> Unit,
+    modifier: Modifier = Modifier,
+    onDragStarted: () -> Unit = {},
+    onDragStopped: (moved: Boolean) -> Unit = {},
+    onKeyboardCommit: () -> Unit = {},
+    onSemanticsCommit: () -> Unit = {},
+    onFocusChanged: (Boolean) -> Unit = {},
+) {
     val focusRequester = remember { FocusRequester() }
-    val currentOnFocusChanged by rememberUpdatedState(onFocusChanged)
+    val callbacks = remember {
+        SplitDividerCallbacks(
+            onFocusChanged = onFocusChanged,
+            onResizeBy = onResizeBy,
+            onMoveHome = onMoveHome,
+            onMoveEnd = onMoveEnd,
+            onSetFraction = onSetFraction,
+            onReset = onReset,
+            onDragStarted = onDragStarted,
+            onDragStopped = onDragStopped,
+            onKeyboardCommit = onKeyboardCommit,
+            onSemanticsCommit = onSemanticsCommit,
+        )
+    }
+    callbacks.onFocusChanged = onFocusChanged
+    callbacks.onResizeBy = onResizeBy
+    callbacks.onMoveHome = onMoveHome
+    callbacks.onMoveEnd = onMoveEnd
+    callbacks.onSetFraction = onSetFraction
+    callbacks.onReset = onReset
+    callbacks.onDragStarted = onDragStarted
+    callbacks.onDragStopped = onDragStopped
+    callbacks.onKeyboardCommit = onKeyboardCommit
+    callbacks.onSemanticsCommit = onSemanticsCommit
+    val dragTracker = remember {
+        object {
+            var active = false
+            var moved = false
+        }
+    }
     DisposableEffect(Unit) {
-        onDispose { currentOnFocusChanged(false) }
+        onDispose {
+            callbacks.onFocusChanged(false)
+            if (dragTracker.active) {
+                dragTracker.active = false
+                dragTracker.moved = false
+                callbacks.onDragStopped(false)
+            }
+        }
     }
     val interactionSource = remember { MutableInteractionSource() }
     val isDragging by interactionSource.collectIsDraggedAsState()
@@ -214,107 +327,114 @@ private fun SplitPaneHandle(
         },
         label = "split handle color",
     )
-    // 可调范围仅取决于总宽度与最小宽度约束，完全不在组合阶段读取 state.fraction。
-    val clampedDivider = dividerWidthPx.coerceIn(0f, totalWidthPx.coerceAtLeast(0f))
-    val availableWidth = (totalWidthPx - clampedDivider).coerceAtLeast(0f)
-    val canSplit = availableWidth > 0f &&
-        availableWidth.toDouble() >= minSourceWidth.toDouble() + minDetailWidth.toDouble()
-    val enabled = canSplit && availableWidth > minSourceWidth + minDetailWidth
-    val minimumFraction = if (enabled) minSourceWidth / availableWidth else 0f
-    val maximumFraction = if (enabled) (availableWidth - minDetailWidth) / availableWidth else 1f
-    val handleDescription = stringResource(RStrings.split_pane_resize_handle)
-    val resetDescription = stringResource(RStrings.split_pane_reset)
+    val interactive = canDrag || canReset
     val keyboardStep = with(LocalDensity.current) { 24.dp.toPx() }
-    val resizeBy: (Float) -> Unit = { delta ->
-        val measured = widths()
-        val available = measured.sourceWidth + measured.detailWidth
-        if (measured.canSplit && available > 0f) {
-            val sourceWidth = (measured.sourceWidth + delta)
-                .coerceIn(minSourceWidth, available - minDetailWidth)
-            state.updateFraction(sourceWidth / available)
-        }
-    }
 
     Box(
-        modifier = Modifier
-            .testTag("split-divider")
+        modifier = modifier
+            .testTag(testTag)
             .focusRequester(focusRequester)
-            .onFocusChanged { onFocusChanged(it.isFocused) }
+            .onFocusChanged { callbacks.onFocusChanged(it.isFocused) }
             .onKeyEvent { event ->
-                val handledKey = when (event.key) {
+                val isMoveKey = when (event.key) {
                     Key.DirectionLeft,
                     Key.DirectionRight,
                     Key.MoveHome,
-                    Key.MoveEnd,
-                    Key.Enter,
-                    Key.NumPadEnter -> true
+                    Key.MoveEnd -> true
 
                     else -> false
                 }
-                if (!enabled || !handledKey) {
+                val isResetKey = event.key == Key.Enter || event.key == Key.NumPadEnter
+                val canHandle = (isMoveKey && canDrag) || (isResetKey && canReset)
+                if (!canHandle) {
                     false
                 } else {
                     if (event.type == KeyEventType.KeyDown) {
                         when (event.key) {
-                            Key.DirectionLeft -> resizeBy(-keyboardStep)
-                            Key.DirectionRight -> resizeBy(keyboardStep)
-                            Key.MoveHome -> state.updateFraction(minimumFraction)
-                            Key.MoveEnd -> state.updateFraction(maximumFraction)
-                            Key.Enter, Key.NumPadEnter -> state.reset()
+                            Key.DirectionLeft -> if (callbacks.onResizeBy(-keyboardStep)) callbacks.onKeyboardCommit()
+                            Key.DirectionRight -> if (callbacks.onResizeBy(keyboardStep)) callbacks.onKeyboardCommit()
+                            Key.MoveHome -> if (callbacks.onMoveHome()) callbacks.onKeyboardCommit()
+                            Key.MoveEnd -> if (callbacks.onMoveEnd()) callbacks.onKeyboardCommit()
+                            Key.Enter, Key.NumPadEnter -> callbacks.onReset()
                         }
                     }
                     true
                 }
             }
-            .focusable(enabled = enabled, interactionSource = interactionSource)
-            .hoverable(interactionSource = interactionSource, enabled = enabled)
+            .focusable(enabled = interactive, interactionSource = interactionSource)
+            .hoverable(interactionSource = interactionSource, enabled = interactive)
             .pointerHoverIcon(horizontalResizePointerIcon())
             .draggable(
-                state = rememberDraggableState(resizeBy),
+                state = rememberDraggableState { delta ->
+                    if (callbacks.onResizeBy(delta)) {
+                        dragTracker.moved = true
+                    }
+                },
                 orientation = Orientation.Horizontal,
-                enabled = enabled,
+                enabled = canDrag,
                 interactionSource = interactionSource,
-                onDragStarted = { focusRequester.requestFocus() },
+                onDragStarted = {
+                    dragTracker.active = true
+                    dragTracker.moved = false
+                    focusRequester.requestFocus()
+                    callbacks.onDragStarted()
+                },
+                onDragStopped = {
+                    if (dragTracker.active) {
+                        val moved = dragTracker.moved
+                        dragTracker.active = false
+                        dragTracker.moved = false
+                        callbacks.onDragStopped(moved)
+                    }
+                },
             )
-            .pointerInput(state, enabled) {
-                if (enabled) {
+            .pointerInput(canDrag, canReset) {
+                if (canDrag || canReset) {
                     detectTapGestures(
                         onPress = { focusRequester.requestFocus() },
                         onDoubleTap = {
-                            focusRequester.requestFocus()
-                            state.reset()
+                            if (canReset) {
+                                focusRequester.requestFocus()
+                                callbacks.onReset()
+                            }
                         },
                     )
                 }
             }
             .semantics {
-                val measured = widths()
-                val currentAvailable = measured.sourceWidth + measured.detailWidth
-                val currentFraction =
-                    if (currentAvailable > 0f) measured.sourceWidth / currentAvailable else 0f
+                val rawRange = fractionRangeProvider()
+                val safeRange = if (rawRange.endInclusive >= rawRange.start) {
+                    rawRange
+                } else {
+                    rawRange.start..rawRange.start
+                }
+                val currentFraction = fractionProvider()
                 contentDescription = handleDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = currentFraction.coerceIn(minimumFraction, maximumFraction),
-                    range = minimumFraction..maximumFraction,
+                    current = currentFraction.coerceIn(safeRange.start, safeRange.endInclusive),
+                    range = safeRange,
                 )
-                if (enabled) {
+                if (canDrag) {
                     setProgress { requestedFraction ->
                         if (requestedFraction.isFinite()) {
-                            state.updateFraction(
-                                requestedFraction.coerceIn(minimumFraction, maximumFraction)
-                            )
+                            if (callbacks.onSetFraction(requestedFraction)) {
+                                callbacks.onSemanticsCommit()
+                            }
                             true
                         } else {
                             false
                         }
                     }
+                }
+                if (canReset) {
                     customActions = listOf(
                         CustomAccessibilityAction(resetDescription) {
-                            state.reset()
+                            callbacks.onReset()
                             true
                         },
                     )
-                } else {
+                }
+                if (!canDrag && !canReset) {
                     disabled()
                 }
             }
@@ -336,3 +456,16 @@ private fun SplitPaneHandle(
 }
 
 internal expect fun horizontalResizePointerIcon(): PointerIcon
+
+private class SplitDividerCallbacks(
+    var onFocusChanged: (Boolean) -> Unit,
+    var onResizeBy: (Float) -> Boolean,
+    var onMoveHome: () -> Boolean,
+    var onMoveEnd: () -> Boolean,
+    var onSetFraction: (Float) -> Boolean,
+    var onReset: () -> Unit,
+    var onDragStarted: () -> Unit,
+    var onDragStopped: (Boolean) -> Unit,
+    var onKeyboardCommit: () -> Unit,
+    var onSemanticsCommit: () -> Unit,
+)
