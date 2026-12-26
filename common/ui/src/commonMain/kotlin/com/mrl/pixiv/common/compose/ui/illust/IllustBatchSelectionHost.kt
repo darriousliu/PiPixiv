@@ -52,8 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
@@ -72,6 +70,7 @@ import com.mrl.pixiv.common.compose.layout.LocalPaneKeyEventsEnabled
 import com.mrl.pixiv.common.compose.layout.PageFabBottomSpacing
 import com.mrl.pixiv.common.compose.layout.effectiveBottomBaseline
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
+import com.mrl.pixiv.common.compose.listener.isPrimaryModifierOnly
 import com.mrl.pixiv.common.compose.theme.groupInset
 import com.mrl.pixiv.common.compose.theme.tabularNumbers
 import com.mrl.pixiv.common.compose.ui.MetaPill
@@ -183,7 +182,7 @@ fun IllustBatchSelectionHost(
             if (
                 event.type == KeyEventType.KeyDown &&
                 event.key == Key.A &&
-                (event.isCtrlPressed || event.isMetaPressed)
+                event.isPrimaryModifierOnly()
             ) {
                 controller.selectAll()
             }

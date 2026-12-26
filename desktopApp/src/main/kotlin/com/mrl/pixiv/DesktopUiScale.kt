@@ -7,12 +7,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.mrl.pixiv.common.compose.listener.isPrimaryModifierOnly
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -100,17 +98,15 @@ internal fun handleDesktopUiScaleShortcut(
     currentScale: Float,
     onScaleChange: (Float) -> Unit,
 ): Boolean {
-    val isPrimaryModifierPressed = if (isMacOs) event.isMetaPressed else event.isCtrlPressed
-    val isOtherModifierPressed = if (isMacOs) {
-        event.isCtrlPressed || event.isAltPressed
-    } else {
-        event.isMetaPressed || event.isAltPressed
-    }
+    val primaryOnly = event.isPrimaryModifierOnly(
+        useMetaPrimary = isMacOs,
+        allowShift = true,
+    )
     val targetScale = resolveDesktopUiScaleShortcut(
         key = event.key,
         type = event.type,
-        isPrimaryModifierPressed = isPrimaryModifierPressed,
-        isOtherModifierPressed = isOtherModifierPressed,
+        isPrimaryModifierPressed = primaryOnly,
+        isOtherModifierPressed = !primaryOnly,
         isShiftPressed = event.isShiftPressed,
         currentScale = currentScale,
     ) ?: return false
