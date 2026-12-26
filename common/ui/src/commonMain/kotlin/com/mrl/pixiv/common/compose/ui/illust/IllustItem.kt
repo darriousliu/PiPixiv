@@ -49,10 +49,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import com.mrl.pixiv.common.compose.listener.isPrimaryModifierOnly
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -284,8 +286,11 @@ internal fun IllustFrame(
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.changes.any { it.pressed && !it.previousPressed }) {
                         val mods = event.keyboardModifiers
-                        lastPressPrimaryModifier = mods.isCtrlPressed || mods.isMetaPressed
-                        lastPressShiftModifier = mods.isShiftPressed
+                        lastPressPrimaryModifier = mods.isPrimaryModifierOnly()
+                        lastPressShiftModifier = mods.isShiftPressed &&
+                            !mods.isCtrlPressed &&
+                            !mods.isMetaPressed &&
+                            !mods.isAltPressed
                     }
                 }
             }
