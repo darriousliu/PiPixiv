@@ -376,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Orijinal en boy oranlı mozaik düzen</string>
     <string name="auto_hide_preview_controls">Önizleme denetimlerini otomatik gizle</string>
     <string name="auto_hide_preview_controls_desc">Eser detay sayfasındaki görüntü alanında birkaç saniye kalınca düğmeleri ve sayfa göstergesini gizler</string>
-    <string name="tap_image_to_open_full_resolution_preview">Tam çözünürlük önizlemesini açmak için görüntüye dokun</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Kapalıyken, eser detay sayfasındaki görüntüye dokunmak tam ekran orijinal önizlemeyi açmaz</string>
+    <string name="tap_image_to_open_full_resolution_preview">Tam ekran önizlemeyi açmak için görüntüye dokun</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Kapalıyken, eser detay sayfasındaki görüntüye dokunmak tam ekran önizlemeyi açmaz</string>
     <string name="search_result_display_mode">Arama sonuçlarını görüntüleme biçimi</string>
     <string name="search_result_display_mode_infinite">Sonsuz kaydırma</string>
     <string name="search_result_display_mode_paged">Manuel sayfalama</string>

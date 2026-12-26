@@ -428,25 +428,32 @@ internal fun PictureScreen(
             }
         }
     }
-    val openOriginalPreview: (Int, PictureImageKey?) -> Unit =
-        openOriginalPreview@{ index, sharedImage ->
+    val openImagePreview: (Int, PictureImageKey?) -> Unit =
+        openImagePreview@{ index, sharedImage ->
             if (browsingSettings.autoHidePreviewControls && !arePreviewControlsVisible) {
                 revealPreviewControls()
-                return@openOriginalPreview
+                return@openImagePreview
             }
-            if (!browsingSettings.tapImageToOpenFullResolutionPreview) return@openOriginalPreview
-            val selectedUrl = illust.originalImageUrl(index) ?: return@openOriginalPreview
-            val indexedUrls = (0 until illust.pageCount.coerceAtLeast(1))
-                .mapNotNull { pageIdx -> illust.originalImageUrl(pageIdx)?.let { pageIdx to it } }
-            val imageUrls = indexedUrls.map { it.second }
-            if (imageUrls.isNotEmpty()) {
-                navigationManager.navigateToImagePreviewScreen(
-                    imageUrls = imageUrls,
-                    initialIndex = imageUrls.indexOf(selectedUrl).coerceAtLeast(0),
-                    sharedImage = sharedImage,
-                    context = illust.toImagePreviewContext(indexedUrls.map { it.first }),
-                )
+            if (!browsingSettings.tapImageToOpenFullResolutionPreview) return@openImagePreview
+            val indexedPages = (0 until illust.pageCount.coerceAtLeast(1)).mapNotNull { pageIdx ->
+                val displayUrl = illust.previewImageUrl(pageIdx, browsingSettings.fullscreenImageQuality)
+                    ?: return@mapNotNull null
+                Triple(pageIdx, displayUrl, illust.previewQualityUrls(pageIdx))
             }
+            if (indexedPages.isEmpty()) return@openImagePreview
+            val targetPos = indexedPages.indexOfFirst { it.first == index }.takeIf { it >= 0 }
+                ?: return@openImagePreview
+            val imageUrls = indexedPages.map { it.second }
+            val variants = indexedPages.map { it.third }
+            val detailPreviewUrl = illust.previewImageUrl(index, browsingSettings.previewImageQuality)
+            navigationManager.navigateToImagePreviewScreen(
+                imageUrls = imageUrls,
+                initialIndex = targetPos,
+                sharedImage = sharedImage,
+                context = illust.toImagePreviewContext(indexedPages.map { it.first }),
+                qualityVariants = if (variants.any { it.hasMultipleQualities() }) variants else emptyList(),
+                initialPlaceholderUrl = detailPreviewUrl?.takeIf { it != imageUrls[targetPos] },
+            )
         }
     // Mobile keeps FileKit's Compose ActivityResult integration; desktop borrows
     // a native Tao parent for the lifetime of each file dialog.
@@ -558,7 +565,7 @@ internal fun PictureScreen(
                     loadedPageAspectRatios = mangaController.loadedPageAspectRatios,
                     peekedBlockIdsProvider = { mangaController.peekedBlockIds(index) },
                     onTogglePeekBlock = { blockId -> mangaController.togglePeekBlock(index, blockId) },
-                    onOpenPreview = { openOriginalPreview(index, sharedImage) },
+                    onOpenPreview = { openImagePreview(index, sharedImage) },
                     onLongPress = { dispatch(PictureAction.GetPictureInfo(index)) },
                     onOpenListPanel = { mangaController.openListPanel(index) },
                     onRightClick = if (platform.isDesktop()) {

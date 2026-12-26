@@ -261,6 +261,53 @@ class NavigationSerializationTest {
         val restoredHuge = NavigationManager()
         restoredHuge.restoreState(assertNotNull(NavigationStateSnapshotSaver.restore(saved)))
         assertEquals(Destination.Main, restoredHuge.backStack.first().destination)
+
+        // 携带多档画质候选的全屏预览路由正常往返序列化，且超限时优先剥离候选变体以保住主体路由。
+        val variants = (0 until 40).map { idx ->
+            ImagePreviewPageQualityUrls(
+                medium = "https://i.pximg.net/c/600x1200_90/img-master/img/2026/12/26/00/00/00/12345_p${idx}_master1200.jpg",
+                high = "https://i.pximg.net/img-master/img/2026/12/26/00/00/00/12345_p${idx}_master1200.jpg",
+                original = "https://i.pximg.net/img-original/img/2026/12/26/00/00/00/12345_p${idx}.png",
+            )
+        }
+        val previewWithVariants = Destination.ImagePreview(
+            imageUrls = variants.map { it.high },
+            initialIndex = 2,
+            qualityVariants = variants,
+            initialPlaceholderUrl = variants[2].medium,
+        )
+        assertRoundTrip(previewWithVariants)
+
+        val variantSnapshot = NavigationStateSnapshot(
+            records = listOf(
+                NavigationRecord("root", Destination.Main),
+                NavigationRecord("preview", previewWithVariants),
+            ),
+            currentMainPage = MainPage.Home,
+        )
+        val strippedOnlyBudget = encodeNavigationStateForPersistence(
+            snapshot = NavigationStateSnapshot(
+                records = listOf(
+                    NavigationRecord("root", Destination.Main),
+                    NavigationRecord(
+                        "preview",
+                        previewWithVariants.copy(qualityVariants = emptyList(), initialPlaceholderUrl = null),
+                    ),
+                ),
+                currentMainPage = MainPage.Home,
+            ),
+            maxEncodedChars = Int.MAX_VALUE,
+        ).length + 32
+        val compactedVariants = encodeNavigationStateForPersistence(
+            snapshot = variantSnapshot,
+            maxEncodedChars = strippedOnlyBudget,
+        )
+        assertEquals(true, compactedVariants.length <= strippedOnlyBudget)
+        val restoredVariants = assertNotNull(decodeNavigationStateSnapshot(compactedVariants))
+        val restoredPreview = restoredVariants.records.last().destination as Destination.ImagePreview
+        assertEquals(previewWithVariants.imageUrls, restoredPreview.imageUrls)
+        assertEquals(emptyList(), restoredPreview.qualityVariants)
+        assertEquals(null, restoredPreview.initialPlaceholderUrl)
     }
 
     private fun assertRoundTrip(destination: Destination) {

@@ -51,6 +51,7 @@ import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
 import com.mrl.pixiv.common.repository.manga.MangaPageWorkContext
 import com.mrl.pixiv.common.repository.manga.MangaTranslationCoordinator
 import com.mrl.pixiv.common.repository.manga.mangaServiceLabel
+import com.mrl.pixiv.common.router.ImagePreviewPageQualityUrls
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
@@ -111,6 +112,20 @@ internal fun Illust.previewImageUrl(
             imageUrls?.medium,
         )
     }.firstOrNull { !it.isNullOrBlank() }
+}
+
+/** 提取指定页码的多档清晰度地址，供全屏预览顶栏临时切换画质及保留漫画翻译原图修订。 */
+internal fun Illust.previewQualityUrls(index: Int): ImagePreviewPageQualityUrls {
+    val urls = if (pageCount > 1) {
+        metaPages?.getOrNull(index)?.imageUrls
+    } else {
+        this.imageUrls
+    }
+    return ImagePreviewPageQualityUrls(
+        medium = urls?.medium.orEmpty(),
+        high = urls?.large.orEmpty(),
+        original = originalImageUrl(index).orEmpty(),
+    )
 }
 
 /**

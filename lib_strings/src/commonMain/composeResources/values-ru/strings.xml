@@ -376,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Плитки с исходными пропорциями</string>
     <string name="auto_hide_preview_controls">Автоматически скрывать элементы предпросмотра</string>
     <string name="auto_hide_preview_controls_desc">Скрывает кнопки и индикатор страницы через несколько секунд в области изображения на странице работы</string>
-    <string name="tap_image_to_open_full_resolution_preview">Нажатие на изображение открывает предпросмотр в полном разрешении</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Если отключено, нажатие на изображение на странице работы не откроет полноэкранный предпросмотр оригинала</string>
+    <string name="tap_image_to_open_full_resolution_preview">Нажатие на изображение открывает полноэкранный предпросмотр</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Если отключено, нажатие на изображение на странице работы не откроет полноэкранный предпросмотр</string>
     <string name="search_result_display_mode">Отображение результатов поиска</string>
     <string name="search_result_display_mode_infinite">Бесконечная прокрутка</string>
     <string name="search_result_display_mode_paged">Постраничный просмотр</string>

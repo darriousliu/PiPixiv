@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">Tam ekran önizleme</string>
+    <string name="fullscreen_image_quality">Tam ekran görüntü kalitesi</string>
+    <string name="fullscreen_image_quality_desc">Tam ekran önizleme açıldığında varsayılan olarak yüklenen çözünürlük; üst çubuktan geçici olarak değiştirilebilir.</string>
+    <string name="fullscreen_show_arrow_buttons">Sol ve sağ sayfa düğmelerini göster</string>
+    <string name="fullscreen_show_arrow_buttons_desc">Çok görüntülü tam ekran önizlemede sayfa değiştirmek için yan ok düğmelerini gösterir.</string>
+    <string name="fullscreen_click_paging_mode">Tıklamayla sayfa değiştirme</string>
+    <string name="fullscreen_click_paging_mode_desc">Önceki veya sonraki sayfaya geçmek için görüntünün sol ya da sağ kenarına dokunun.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">Kenarlara tıklayarak ya da sonraki için sol tık, önceki için sağ tık ile sayfa değiştirin.</string>
+    <string name="fullscreen_click_paging_off">Kapalı</string>
+    <string name="fullscreen_click_paging_edge_tap">Kenarlar</string>
+    <string name="fullscreen_click_paging_mouse_buttons">Fare düğmeleri</string>
+    <string name="fullscreen_wheel_action">Fare tekerleği eylemi</string>
+    <string name="fullscreen_wheel_action_desc">Sayfa değiştir seçiliyken görüntüyü yakınlaştırmak için %1$s tuşunu basılı tutarak kaydırın.</string>
+    <string name="fullscreen_wheel_action_zoom">Yakınlaştır</string>
+    <string name="fullscreen_wheel_action_page">Sayfa değiştir</string>
+    <string name="fullscreen_previous_image">Önceki görüntü</string>
+    <string name="fullscreen_next_image">Sonraki görüntü</string>
+    <string name="fullscreen_switch_image_quality">Kaliteyi değiştir</string>
+</resources>

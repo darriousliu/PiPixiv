@@ -33,5 +33,12 @@ kotlin {
             // Navigation3
             implementation(libs.bundles.compose.navigation3.android)
         }
+
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.compose.jetbrains.ui.test)
+            implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }

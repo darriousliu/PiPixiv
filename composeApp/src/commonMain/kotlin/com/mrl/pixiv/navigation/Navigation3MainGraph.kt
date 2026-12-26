@@ -57,6 +57,8 @@ import com.mrl.pixiv.common.compose.layout.PaneInputState
 import com.mrl.pixiv.common.compose.listener.EscBackHandler
 import com.mrl.pixiv.common.repository.IllustCacheRepo
 import com.mrl.pixiv.common.repository.recovery.DataRecoveryRepository
+import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
+import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.router.CommentType
 import com.mrl.pixiv.common.router.Destination
 import com.mrl.pixiv.common.router.LocalNavigationManager
@@ -283,6 +285,7 @@ private fun buildDestinationEntryProvider(
         },
     ) {
         val entryNavigation = currentNavigationManager()
+        val browsingSettings by requireUserPreferenceFlow.collectAsStateWithLifecycle { browsingSettings }
         ImagePreviewScreen(
             imageUrls = it.imageUrls,
             initialIndex = it.initialIndex,
@@ -290,6 +293,9 @@ private fun buildDestinationEntryProvider(
             sharedImage = it.sharedImage,
             previewContext = it.context,
             onOpenAiSettings = { entryNavigation.navigate(Destination.AiTranslationSetting) },
+            browsingSettings = browsingSettings,
+            qualityVariants = it.qualityVariants,
+            initialPlaceholderUrl = it.initialPlaceholderUrl,
         )
     }
 

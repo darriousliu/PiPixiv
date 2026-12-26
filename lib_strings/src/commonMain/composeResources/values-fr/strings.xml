@@ -376,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Mosaïque aux proportions d’origine</string>
     <string name="auto_hide_preview_controls">Masquer automatiquement les contrôles d'aperçu</string>
     <string name="auto_hide_preview_controls_desc">Masque les boutons et l'indicateur de page après quelques secondes sur la zone d'image de la page de détails</string>
-    <string name="tap_image_to_open_full_resolution_preview">Toucher l'image pour ouvrir l'aperçu en pleine résolution</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Si désactivé, toucher une image sur la page de détails n'ouvrira pas l'aperçu original en plein écran</string>
+    <string name="tap_image_to_open_full_resolution_preview">Toucher l'image pour ouvrir l'aperçu plein écran</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Si désactivé, toucher une image sur la page de détails n'ouvrira pas l'aperçu en plein écran</string>
     <string name="search_result_display_mode">Affichage des résultats de recherche</string>
     <string name="search_result_display_mode_infinite">Défilement infini</string>
     <string name="search_result_display_mode_paged">Pagination manuelle</string>
