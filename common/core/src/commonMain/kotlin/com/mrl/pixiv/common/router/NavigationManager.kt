@@ -200,6 +200,8 @@ class NavigationManager(
         initialIndex: Int,
         sharedImage: PictureImageKey? = null,
         context: ImagePreviewContext? = null,
+        qualityVariants: List<ImagePreviewPageQualityUrls> = emptyList(),
+        initialPlaceholderUrl: String? = null,
     ) {
         if (imageUrls.isEmpty()) return
         navigate(
@@ -208,6 +210,8 @@ class NavigationManager(
                 initialIndex = initialIndex.coerceIn(0, imageUrls.lastIndex),
                 sharedImage = sharedImage,
                 context = context,
+                qualityVariants = qualityVariants,
+                initialPlaceholderUrl = initialPlaceholderUrl,
             )
         )
     }

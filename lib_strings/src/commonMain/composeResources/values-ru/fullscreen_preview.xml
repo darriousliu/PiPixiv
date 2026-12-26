@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">Полноэкранный предпросмотр</string>
+    <string name="fullscreen_image_quality">Качество в полноэкранном режиме</string>
+    <string name="fullscreen_image_quality_desc">Разрешение по умолчанию при открытии полноэкранного предпросмотра; можно временно изменить на верхней панели.</string>
+    <string name="fullscreen_show_arrow_buttons">Показывать кнопки перелистывания</string>
+    <string name="fullscreen_show_arrow_buttons_desc">Отображать боковые стрелки перелистывания в полноэкранном предпросмотре работ с несколькими страницами.</string>
+    <string name="fullscreen_click_paging_mode">Перелистывание нажатием</string>
+    <string name="fullscreen_click_paging_mode_desc">Нажатие на левый или правый край изображения переключает на предыдущую или следующую страницу.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">Перелистывание по краям экрана либо ЛКМ — следующая, ПКМ — предыдущая страница.</string>
+    <string name="fullscreen_click_paging_off">Выкл.</string>
+    <string name="fullscreen_click_paging_edge_tap">Края экрана</string>
+    <string name="fullscreen_click_paging_mouse_buttons">Кнопки мыши</string>
+    <string name="fullscreen_wheel_action">Действие колеса мыши</string>
+    <string name="fullscreen_wheel_action_desc">При выборе перелистывания удерживайте %1$s во время прокрутки для масштабирования.</string>
+    <string name="fullscreen_wheel_action_zoom">Масштаб</string>
+    <string name="fullscreen_wheel_action_page">Перелистывание</string>
+    <string name="fullscreen_previous_image">Предыдущее изображение</string>
+    <string name="fullscreen_next_image">Следующее изображение</string>
+    <string name="fullscreen_switch_image_quality">Сменить качество</string>
+</resources>

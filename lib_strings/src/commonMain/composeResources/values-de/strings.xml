@@ -376,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Masonry-Layout mit ursprünglichen Seitenverhältnissen</string>
     <string name="auto_hide_preview_controls">Vorschausteuerung automatisch ausblenden</string>
     <string name="auto_hide_preview_controls_desc">Blendet Schaltflächen und Seitenanzeige aus, nachdem der Bildbereich der Werkdetailseite einige Sekunden angezeigt wurde</string>
-    <string name="tap_image_to_open_full_resolution_preview">Bild antippen, um Vollauflösung zu öffnen</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Wenn deaktiviert, öffnet Antippen eines Bildes auf der Werkdetailseite keine Vollbildvorschau des Originals</string>
+    <string name="tap_image_to_open_full_resolution_preview">Bild antippen, um Vollbildvorschau zu öffnen</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Wenn deaktiviert, öffnet Antippen eines Bildes auf der Werkdetailseite keine Vollbildvorschau</string>
     <string name="search_result_display_mode">Darstellung der Suchergebnisse</string>
     <string name="search_result_display_mode_infinite">Endloses Scrollen</string>
     <string name="search_result_display_mode_paged">Manuelle Seitennavigation</string>

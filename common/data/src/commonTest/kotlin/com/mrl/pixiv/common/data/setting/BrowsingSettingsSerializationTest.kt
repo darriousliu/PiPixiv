@@ -32,6 +32,10 @@ class BrowsingSettingsSerializationTest {
             BrowsingSettings.DEFAULT_THREE_PANE_RIGHT_FRACTION,
             decoded.pictureThreePaneRightFraction,
         )
+        assertEquals(PreviewImageQuality.ORIGINAL, decoded.fullscreenImageQuality)
+        assertEquals(true, decoded.fullscreenShowArrowButtons)
+        assertEquals(FullscreenWheelAction.ZOOM, decoded.fullscreenWheelAction)
+        assertEquals(FullscreenClickPagingMode.OFF, decoded.fullscreenClickPagingMode)
     }
 
     @Test
@@ -41,6 +45,10 @@ class BrowsingSettingsSerializationTest {
             pictureDetailLayout = PictureDetailLayout.THREE_PANE,
             pictureThreePaneLeftFraction = 0.22f,
             pictureThreePaneRightFraction = 0.31f,
+            fullscreenImageQuality = PreviewImageQuality.HIGH,
+            fullscreenShowArrowButtons = false,
+            fullscreenWheelAction = FullscreenWheelAction.PAGE,
+            fullscreenClickPagingMode = FullscreenClickPagingMode.MOUSE_BUTTONS,
         )
 
         assertEquals(
