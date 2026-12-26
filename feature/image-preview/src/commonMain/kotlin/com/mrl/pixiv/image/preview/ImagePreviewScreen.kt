@@ -1,37 +1,49 @@
 package com.mrl.pixiv.image.preview
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -52,14 +64,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import com.github.panpf.zoomimage.CoilZoomAsyncImage
-import com.github.panpf.zoomimage.rememberCoilZoomState
+import com.github.panpf.zoomimage.CoilZoomState
 import com.github.panpf.zoomimage.zoom.ContinuousTransformType
 import com.mrl.pixiv.common.compose.layout.currentPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastExpanded
@@ -81,6 +98,8 @@ import com.mrl.pixiv.common.compose.ui.manga.resolveMangaTranslationErrorText
 import com.mrl.pixiv.common.data.manga.MangaDisplayHint
 import com.mrl.pixiv.common.data.manga.MangaReadingDirection
 import com.mrl.pixiv.common.data.manga.resolveInitialMangaReadingDirection
+import com.mrl.pixiv.common.data.setting.BrowsingSettings
+import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.manga.ComicBubbleSurfaceAnalyzer
@@ -94,14 +113,17 @@ import com.mrl.pixiv.common.repository.manga.mangaServiceLabel
 import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.repository.resolveNovelTranslationTargetLanguage
 import com.mrl.pixiv.common.router.ImagePreviewContext
+import com.mrl.pixiv.common.router.ImagePreviewPageQualityUrls
 import com.mrl.pixiv.common.router.PictureImageKey
 import com.mrl.pixiv.common.util.Platform
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
+import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.common.util.selectSaveFile
 import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.export_failed
+import com.mrl.pixiv.strings.fullscreen_switch_image_quality
 import com.mrl.pixiv.strings.manga_batch_all_cached
 import com.mrl.pixiv.strings.manga_batch_completed
 import com.mrl.pixiv.strings.manga_batch_completed_with_failures
@@ -112,6 +134,9 @@ import com.mrl.pixiv.strings.manga_no_text_detected
 import com.mrl.pixiv.strings.manga_translate_action
 import com.mrl.pixiv.strings.manga_translation_settings_title
 import com.mrl.pixiv.strings.manga_view_list
+import com.mrl.pixiv.strings.preview_image_quality_high
+import com.mrl.pixiv.strings.preview_image_quality_medium
+import com.mrl.pixiv.strings.preview_image_quality_original
 import com.mrl.pixiv.strings.show_original_text
 import com.mrl.pixiv.strings.show_translated_text
 import io.github.vinceglb.filekit.PlatformFile
@@ -122,6 +147,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+
+internal const val IMAGE_PREVIEW_QUALITY_BUTTON_TAG = "image_preview_quality_button"
+internal const val IMAGE_PREVIEW_PAGE_INDICATOR_TAG = "image_preview_page_indicator"
 
 private enum class ImageLoadState { Loading, Loaded, Failed }
 
@@ -134,6 +162,39 @@ fun ImagePreviewScreen(
     sharedImage: PictureImageKey? = null,
     previewContext: ImagePreviewContext? = null,
     onOpenAiSettings: (() -> Unit)? = null,
+    browsingSettings: BrowsingSettings = BrowsingSettings(),
+    qualityVariants: List<ImagePreviewPageQualityUrls> = emptyList(),
+    initialPlaceholderUrl: String? = null,
+) {
+    ImagePreviewScreenContent(
+        imageUrls = imageUrls,
+        initialIndex = initialIndex,
+        onBack = onBack,
+        modifier = modifier,
+        sharedImage = sharedImage,
+        previewContext = previewContext,
+        onOpenAiSettings = onOpenAiSettings,
+        browsingSettings = browsingSettings,
+        qualityVariants = qualityVariants,
+        initialPlaceholderUrl = initialPlaceholderUrl,
+    )
+}
+
+@Composable
+internal fun ImagePreviewScreenContent(
+    imageUrls: List<String>,
+    initialIndex: Int,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedImage: PictureImageKey? = null,
+    previewContext: ImagePreviewContext? = null,
+    onOpenAiSettings: (() -> Unit)? = null,
+    browsingSettings: BrowsingSettings = BrowsingSettings(),
+    qualityVariants: List<ImagePreviewPageQualityUrls> = emptyList(),
+    initialPlaceholderUrl: String? = null,
+    isDesktop: Boolean = platform.isDesktop(),
+    wheelThrottleMs: Long = DEFAULT_WHEEL_PAGE_THROTTLE_MS,
+    clockMillis: (() -> Long)? = null,
 ) {
     if (imageUrls.isEmpty()) {
         LaunchedEffect(Unit) {
@@ -143,6 +204,12 @@ fun ImagePreviewScreen(
     }
 
     val safeInitialIndex = initialIndex.coerceIn(0, imageUrls.lastIndex)
+    // 会话级临时画质选择：仅作用于本次全屏预览，不写回全局浏览设置。
+    var sessionQualityName by rememberSaveable {
+        mutableStateOf(browsingSettings.fullscreenImageQuality.name)
+    }
+    val sessionQuality = PreviewImageQuality.entries.firstOrNull { it.name == sessionQualityName }
+        ?: browsingSettings.fullscreenImageQuality
     val coordinator = remember(previewContext) {
         if (previewContext == null) {
             null
@@ -156,8 +223,16 @@ fun ImagePreviewScreen(
             imageUrls = imageUrls,
             safeInitialIndex = safeInitialIndex,
             sharedImage = sharedImage,
+            browsingSettings = browsingSettings,
+            qualityVariants = qualityVariants,
+            initialPlaceholderUrl = initialPlaceholderUrl,
+            sessionQuality = sessionQuality,
+            onSelectSessionQuality = { sessionQualityName = it.name },
             onBack = onBack,
             modifier = modifier,
+            isDesktop = isDesktop,
+            wheelThrottleMs = wheelThrottleMs,
+            clockMillis = clockMillis,
         )
         return
     }
@@ -168,10 +243,28 @@ fun ImagePreviewScreen(
         sharedImage = sharedImage,
         previewContext = previewContext,
         coordinator = coordinator,
+        browsingSettings = browsingSettings,
+        qualityVariants = qualityVariants,
+        initialPlaceholderUrl = initialPlaceholderUrl,
+        sessionQuality = sessionQuality,
+        onSelectSessionQuality = { sessionQualityName = it.name },
         onBack = onBack,
         onOpenAiSettings = onOpenAiSettings,
         modifier = modifier,
+        isDesktop = isDesktop,
+        wheelThrottleMs = wheelThrottleMs,
+        clockMillis = clockMillis,
     )
+}
+
+internal fun resolveEffectivePreviewUrl(
+    page: Int,
+    imageUrls: List<String>,
+    qualityVariants: List<ImagePreviewPageQualityUrls>,
+    sessionQuality: PreviewImageQuality,
+): String {
+    val fallback = imageUrls[page]
+    return qualityVariants.getOrNull(page)?.urlFor(sessionQuality, fallback) ?: fallback
 }
 
 @Composable
@@ -179,58 +272,128 @@ private fun PlainImagePreviewContent(
     imageUrls: List<String>,
     safeInitialIndex: Int,
     sharedImage: PictureImageKey?,
+    browsingSettings: BrowsingSettings,
+    qualityVariants: List<ImagePreviewPageQualityUrls>,
+    initialPlaceholderUrl: String?,
+    sessionQuality: PreviewImageQuality,
+    onSelectSessionQuality: (PreviewImageQuality) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isDesktop: Boolean = platform.isDesktop(),
+    wheelThrottleMs: Long = DEFAULT_WHEEL_PAGE_THROTTLE_MS,
+    clockMillis: (() -> Long)? = null,
 ) {
+    val platformContext = LocalPlatformContext.current
     val pagerState = rememberPagerState(
         initialPage = safeInitialIndex,
-        pageCount = { imageUrls.size }
+        pageCount = { imageUrls.size },
     )
+    var showControls by remember { mutableStateOf(true) }
+    var showQualityMenu by remember { mutableStateOf(false) }
+    val loadedUrlByPage = remember { mutableStateMapOf<Int, String>() }
+
+    val currentPageQualities = remember(qualityVariants, pagerState.currentPage) {
+        qualityVariants.getOrNull(pagerState.currentPage)?.availableQualities().orEmpty()
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black),
     ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            key = { page -> "$page:${imageUrls[page]}" },
-        ) { page ->
-            var loadState by remember(imageUrls[page]) { mutableStateOf(ImageLoadState.Loading) }
-            val transitionKey = sharedImage?.takeIf {
-                page == safeInitialIndex && page == pagerState.currentPage
-            }
-            Box(modifier = Modifier.fillMaxSize()) {
-                CoilZoomAsyncImage(
-                    model = imageUrls[page],
-                    contentDescription = null,
-                    modifier = Modifier
-                        .navigationSharedImage(transitionKey)
-                        .fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    onLoading = { loadState = ImageLoadState.Loading },
-                    onSuccess = { loadState = ImageLoadState.Loaded },
-                    onError = { loadState = ImageLoadState.Failed },
+        val pagerHostContent: @Composable (Int, CoilZoomState, (Offset) -> Unit) -> Unit =
+            { page, zoomState, onCanvasTap ->
+                val effectiveUrl = resolveEffectivePreviewUrl(
+                    page = page,
+                    imageUrls = imageUrls,
+                    qualityVariants = qualityVariants,
+                    sessionQuality = sessionQuality,
                 )
-                when (loadState) {
-                    ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
-                    ImageLoadState.Failed -> Icon(
-                        imageVector = Icons.Rounded.ErrorOutline,
+                val previousLoadedUrl = loadedUrlByPage[page]
+                val placeholderCacheKey = previousLoadedUrl?.takeIf { it != effectiveUrl }
+                    ?: initialPlaceholderUrl?.takeIf { page == safeInitialIndex && it != effectiveUrl }
+                val request = remember(platformContext, effectiveUrl, placeholderCacheKey) {
+                    ImageRequest.Builder(platformContext)
+                        .data(effectiveUrl)
+                        .placeholderMemoryCacheKey(placeholderCacheKey)
+                        .build()
+                }
+                var loadState by remember(effectiveUrl) { mutableStateOf(ImageLoadState.Loading) }
+                val transitionKey = sharedImage?.takeIf {
+                    page == safeInitialIndex && page == pagerState.currentPage
+                }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    CoilZoomAsyncImage(
+                        model = request,
                         contentDescription = null,
-                        modifier = Modifier.align(Alignment.Center),
-                        tint = Color.White,
+                        modifier = Modifier
+                            .navigationSharedImage(transitionKey)
+                            .fillMaxSize(),
+                        contentScale = ContentScale.Fit,
+                        zoomState = zoomState,
+                        onLoading = { loadState = ImageLoadState.Loading },
+                        onSuccess = {
+                            loadState = ImageLoadState.Loaded
+                            loadedUrlByPage[page] = effectiveUrl
+                        },
+                        onError = { loadState = ImageLoadState.Failed },
+                        onTap = onCanvasTap,
                     )
-                    ImageLoadState.Loaded -> Unit
+                    when (loadState) {
+                        ImageLoadState.Loading -> if (previousLoadedUrl == null) {
+                            ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+                        }
+
+                        ImageLoadState.Failed -> Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            modifier = Modifier.align(Alignment.Center),
+                            tint = Color.White,
+                        )
+
+                        ImageLoadState.Loaded -> Unit
+                    }
                 }
             }
-        }
-        ImagePreviewTopBar(
-            currentPage = pagerState.currentPage + 1,
+
+        ImagePreviewPagerHost(
+            pagerState = pagerState,
             pageCount = imageUrls.size,
-            onBack = onBack,
-            modifier = Modifier.align(Alignment.TopCenter),
+            browsingSettings = browsingSettings,
+            isOverlayOpen = showQualityMenu,
+            onToggleControls = { showControls = !showControls },
+            isDesktop = isDesktop,
+            wheelThrottleMs = wheelThrottleMs,
+            clockMillis = clockMillis,
+            pageKey = { page -> "$page:${imageUrls[page]}" },
+            pageContent = pagerHostContent,
         )
+
+        AnimatedVisibility(
+            visible = showControls || showQualityMenu,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            ImagePreviewTopBar(
+                currentPage = pagerState.currentPage + 1,
+                pageCount = imageUrls.size,
+                onBack = onBack,
+                trailingActions = if (currentPageQualities.size > 1) {
+                    {
+                        ImagePreviewQualityMenuButton(
+                            availableQualities = currentPageQualities,
+                            selectedQuality = sessionQuality,
+                            expanded = showQualityMenu,
+                            onExpandedChange = { showQualityMenu = it },
+                            onSelectQuality = onSelectSessionQuality,
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
+        }
     }
 }
 
@@ -241,9 +404,17 @@ private fun ArtworkMangaImagePreview(
     sharedImage: PictureImageKey?,
     previewContext: ImagePreviewContext,
     coordinator: MangaTranslationCoordinator,
+    browsingSettings: BrowsingSettings,
+    qualityVariants: List<ImagePreviewPageQualityUrls>,
+    initialPlaceholderUrl: String?,
+    sessionQuality: PreviewImageQuality,
+    onSelectSessionQuality: (PreviewImageQuality) -> Unit,
     onBack: () -> Unit,
     onOpenAiSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    isDesktop: Boolean = platform.isDesktop(),
+    wheelThrottleMs: Long = DEFAULT_WHEEL_PAGE_THROTTLE_MS,
+    clockMillis: (() -> Long)? = null,
 ) {
     val preference by requireUserPreferenceFlow.collectAsStateWithLifecycle { this }
     val targetLanguage = resolveNovelTranslationTargetLanguage(
@@ -272,8 +443,35 @@ private fun ArtworkMangaImagePreview(
             List(imageUrls.size) { it }
         }
     }
-    val pageUrlsByIndex = remember(pageIndices, imageUrls) {
-        pageIndices.mapIndexed { pos, artworkPageIdx -> artworkPageIdx to imageUrls[pos] }.toMap()
+    // 漫画翻译缓存键、预译/批量估算与烘焙导出始终对齐原图 URL，避免切换全屏显示画质导致修订错位。
+    val canonicalOriginalUrlsByIndex = remember(pageIndices, imageUrls, qualityVariants) {
+        pageIndices.mapIndexed { pos, artworkPageIdx ->
+            val original = qualityVariants.getOrNull(pos)?.original?.takeIf { it.isNotBlank() }
+            artworkPageIdx to (original ?: imageUrls[pos])
+        }.toMap()
+    }
+    val displayUrlsByIndex = remember(pageIndices, imageUrls, qualityVariants, sessionQuality) {
+        pageIndices.mapIndexed { pos, artworkPageIdx ->
+            artworkPageIdx to resolveEffectivePreviewUrl(
+                page = pos,
+                imageUrls = imageUrls,
+                qualityVariants = qualityVariants,
+                sessionQuality = sessionQuality,
+            )
+        }.toMap()
+    }
+    val fallbackCacheUrlsByIndex = remember(
+        mangaSettings.detailUseOriginalImage,
+        canonicalOriginalUrlsByIndex,
+        displayUrlsByIndex,
+    ) {
+        if (mangaSettings.detailUseOriginalImage) {
+            emptyMap()
+        } else {
+            displayUrlsByIndex.filter { (pageIdx, url) ->
+                url.isNotBlank() && url != canonicalOriginalUrlsByIndex[pageIdx]
+            }
+        }
     }
     val workContext = remember(previewContext.illustId, previewContext.title, previewContext.tags) {
         MangaPageWorkContext(
@@ -285,7 +483,7 @@ private fun ArtworkMangaImagePreview(
 
     val pagerState = rememberPagerState(
         initialPage = safeInitialIndex,
-        pageCount = { imageUrls.size }
+        pageCount = { imageUrls.size },
     )
     val currentArtworkPageIndex = pageIndices.getOrElse(pagerState.currentPage) { pagerState.currentPage }
     val currentPageKey = MangaPageTaskKey(previewContext.illustId, currentArtworkPageIndex, targetLanguage)
@@ -303,12 +501,15 @@ private fun ArtworkMangaImagePreview(
     ) {
         mutableStateOf(resolveInitialMangaReadingDirection(previewContext.illustBookStyle))
     }
+    var showControls by remember { mutableStateOf(true) }
+    var showQualityMenu by remember { mutableStateOf(false) }
     var showListPanel by rememberSaveable(previewContext.illustId) { mutableStateOf(false) }
     var showOptionsSheet by rememberSaveable(previewContext.illustId) { mutableStateOf(false) }
     var highlightedBlockId by remember(currentArtworkPageIndex) { mutableStateOf<Int?>(null) }
     val peekedBlocksByPage = remember(previewContext.illustId) {
         mutableStateMapOf<Int, Set<Int>>()
     }
+    val loadedUrlByPage = remember(previewContext.illustId) { mutableStateMapOf<Int, String>() }
     var estimatedPrefetchRequests by remember { mutableIntStateOf(0) }
     var pendingBatchEstimate by remember(previewContext.illustId, aiConfig, mangaMode) {
         mutableStateOf<MangaBatchEstimate?>(null)
@@ -317,10 +518,16 @@ private fun ArtworkMangaImagePreview(
     var pendingExportPageIndex by remember(previewContext.illustId) { mutableStateOf<Int?>(null) }
 
     // 预加载本地已有漫画译文缓存，并清理配置或本地识别就绪后已失效的旧失败状态。
-    LaunchedEffect(previewContext.illustId, pageUrlsByIndex, targetLanguage, aiConfig, isLocalOcrAvailable) {
+    LaunchedEffect(
+        previewContext.illustId,
+        canonicalOriginalUrlsByIndex,
+        targetLanguage,
+        aiConfig,
+        isLocalOcrAvailable,
+    ) {
         coordinator.preloadCachedPages(
             illustId = previewContext.illustId,
-            pageImageUrls = pageUrlsByIndex,
+            pageImageUrls = canonicalOriginalUrlsByIndex,
             targetLanguage = targetLanguage,
             config = aiConfig,
         )
@@ -335,11 +542,13 @@ private fun ArtworkMangaImagePreview(
         targetLanguage,
         aiConfig,
         readingDirection,
+        fallbackCacheUrlsByIndex,
     ) {
         if (mangaSettings.prefetchEnabled && mangaMode != null && imageUrls.size > 1) {
             coordinator.prefetchNextPages(
                 illustId = previewContext.illustId,
-                pageImageUrls = pageUrlsByIndex,
+                pageImageUrls = canonicalOriginalUrlsByIndex,
+                fallbackCacheUrls = fallbackCacheUrlsByIndex,
                 currentPageIndex = currentArtworkPageIndex,
                 prefetchCount = mangaSettings.safePrefetchPageCount,
                 targetLanguage = targetLanguage,
@@ -363,7 +572,7 @@ private fun ArtworkMangaImagePreview(
         ) {
             estimatedPrefetchRequests = coordinator.estimatePrefetchPlan(
                 illustId = previewContext.illustId,
-                pageImageUrls = pageUrlsByIndex,
+                pageImageUrls = canonicalOriginalUrlsByIndex,
                 currentPageIndex = currentArtworkPageIndex,
                 prefetchCount = mangaSettings.safePrefetchPageCount,
                 targetLanguage = targetLanguage,
@@ -418,7 +627,7 @@ private fun ArtworkMangaImagePreview(
     }
 
     fun triggerTranslateCurrent(forceRefresh: Boolean = false, allowLongStripListOnly: Boolean = false) {
-        val url = pageUrlsByIndex[currentArtworkPageIndex] ?: return
+        val url = canonicalOriginalUrlsByIndex[currentArtworkPageIndex] ?: return
         if (mangaMode == null) {
             showOptionsSheet = true
             return
@@ -431,6 +640,7 @@ private fun ArtworkMangaImagePreview(
             illustId = previewContext.illustId,
             pageIndex = currentArtworkPageIndex,
             imageUrl = url,
+            fallbackCacheUrl = fallbackCacheUrlsByIndex[currentArtworkPageIndex],
             targetLanguage = targetLanguage,
             config = aiConfig,
             readingDirection = readingDirection,
@@ -461,7 +671,7 @@ private fun ArtworkMangaImagePreview(
 
     fun writeBakedPngToFile(pageIdx: Int, file: PlatformFile) {
         val baker = mangaImageBaker ?: return
-        val imageUrl = pageUrlsByIndex[pageIdx] ?: return
+        val imageUrl = canonicalOriginalUrlsByIndex[pageIdx] ?: return
         val key = MangaPageTaskKey(previewContext.illustId, pageIdx, targetLanguage)
         val translated = allPageStatesState.value[key] as? MangaPageTranslationState.Translated ?: return
         val blocks = ComicBubbleSurfaceAnalyzer.reorderBlocks(translated.payload, readingDirection)
@@ -528,7 +738,7 @@ private fun ArtworkMangaImagePreview(
         coroutineScope.launch {
             val estimate = coordinator.estimateFullMangaPlan(
                 illustId = previewContext.illustId,
-                pageImageUrls = pageUrlsByIndex,
+                pageImageUrls = canonicalOriginalUrlsByIndex,
                 targetLanguage = targetLanguage,
                 config = aiConfig,
                 preferredMode = mangaMode,
@@ -543,88 +753,144 @@ private fun ArtworkMangaImagePreview(
 
     val useSidePanel = currentPaneLayoutInfo().sizeClass.isWidthAtLeastExpanded
     val showSideList = useSidePanel && showListPanel && currentTranslated != null
+    val showBottomList = !useSidePanel && showListPanel && currentTranslated != null
+    val longStripConfirmation = currentPageState as? MangaPageTranslationState.LongStripConfirmation
+    val isOverlayOpen = showQualityMenu ||
+        showOptionsSheet ||
+        showBottomList ||
+        pendingBatchEstimate != null ||
+        longStripConfirmation != null
+    val isTranslatingOrBatchRunning = currentPageState is MangaPageTranslationState.Translating ||
+        currentBatchTask?.isRunning == true
+    val currentPageQualities = remember(qualityVariants, pagerState.currentPage) {
+        qualityVariants.getOrNull(pagerState.currentPage)?.availableQualities().orEmpty()
+    }
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black),
     ) {
         Row(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
+                    .fillMaxHeight(),
             ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    key = { page -> pageIndices.getOrElse(page) { page } },
-                ) { page ->
-                    val artworkPageIdx = pageIndices.getOrElse(page) { page }
-                    val pageKey = MangaPageTaskKey(previewContext.illustId, artworkPageIdx, targetLanguage)
-                    val transitionKey = sharedImage?.takeIf {
-                        page == safeInitialIndex && page == pagerState.currentPage
+                val mangaPageContent: @Composable (Int, CoilZoomState, (Offset) -> Unit) -> Unit =
+                    { page, zoomState, onCanvasTap ->
+                        val artworkPageIdx = pageIndices.getOrElse(page) { page }
+                        val pageKey = MangaPageTaskKey(previewContext.illustId, artworkPageIdx, targetLanguage)
+                        val transitionKey = sharedImage?.takeIf {
+                            page == safeInitialIndex && page == pagerState.currentPage
+                        }
+                        val effectiveUrl = resolveEffectivePreviewUrl(
+                            page = page,
+                            imageUrls = imageUrls,
+                            qualityVariants = qualityVariants,
+                            sessionQuality = sessionQuality,
+                        )
+                        val previousLoadedUrl = loadedUrlByPage[page]
+                        val placeholderCacheKey = previousLoadedUrl?.takeIf { it != effectiveUrl }
+                            ?: initialPlaceholderUrl?.takeIf { page == safeInitialIndex && it != effectiveUrl }
+                        MangaPreviewPageItem(
+                            imageUrl = effectiveUrl,
+                            placeholderCacheKey = placeholderCacheKey,
+                            hasPreviousLoadedImage = previousLoadedUrl != null,
+                            zoomState = zoomState,
+                            pageKey = pageKey,
+                            allPageStatesState = allPageStatesState,
+                            readingDirection = readingDirection,
+                            viewMode = viewMode,
+                            transitionKey = transitionKey,
+                            overlayRenderCache = overlayRenderCache,
+                            peekedBlockIdsProvider = { peekedBlocksByPage[artworkPageIdx].orEmpty() },
+                            highlightedBlockIdProvider = {
+                                if (page == pagerState.currentPage) highlightedBlockId else null
+                            },
+                            onTogglePeekBlock = { hitId ->
+                                val currentPeeked = peekedBlocksByPage[artworkPageIdx].orEmpty()
+                                peekedBlocksByPage[artworkPageIdx] = if (hitId in currentPeeked) {
+                                    currentPeeked - hitId
+                                } else {
+                                    currentPeeked + hitId
+                                }
+                            },
+                            onImageLoaded = { loadedUrlByPage[page] = effectiveUrl },
+                            onOutsideTap = onCanvasTap,
+                        )
                     }
-                    MangaPreviewPageItem(
-                        imageUrl = imageUrls[page],
-                        pageKey = pageKey,
-                        allPageStatesState = allPageStatesState,
-                        readingDirection = readingDirection,
-                        viewMode = viewMode,
-                        transitionKey = transitionKey,
-                        overlayRenderCache = overlayRenderCache,
-                        peekedBlockIdsProvider = { peekedBlocksByPage[artworkPageIdx].orEmpty() },
-                        highlightedBlockIdProvider = {
-                            if (page == pagerState.currentPage) highlightedBlockId else null
-                        },
-                        onTogglePeekBlock = { hitId ->
-                            val currentPeeked = peekedBlocksByPage[artworkPageIdx].orEmpty()
-                            peekedBlocksByPage[artworkPageIdx] = if (hitId in currentPeeked) {
-                                currentPeeked - hitId
-                            } else {
-                                currentPeeked + hitId
+
+                ImagePreviewPagerHost(
+                    pagerState = pagerState,
+                    pageCount = imageUrls.size,
+                    browsingSettings = browsingSettings,
+                    isOverlayOpen = isOverlayOpen,
+                    onToggleControls = { showControls = !showControls },
+                    isDesktop = isDesktop,
+                    wheelThrottleMs = wheelThrottleMs,
+                    clockMillis = clockMillis,
+                    pageKey = { page -> pageIndices.getOrElse(page) { page } },
+                    pageContent = mangaPageContent,
+                )
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showControls || isOverlayOpen || isTranslatingOrBatchRunning,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
+                    ImagePreviewTopBar(
+                        currentPage = pagerState.currentPage + 1,
+                        pageCount = imageUrls.size,
+                        onBack = onBack,
+                        trailingActions = {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (currentPageQualities.size > 1) {
+                                    ImagePreviewQualityMenuButton(
+                                        availableQualities = currentPageQualities,
+                                        selectedQuality = sessionQuality,
+                                        expanded = showQualityMenu,
+                                        onExpandedChange = { showQualityMenu = it },
+                                        onSelectQuality = onSelectSessionQuality,
+                                    )
+                                }
+                                ImagePreviewMangaActions(
+                                    pageState = currentPageState,
+                                    isShowingTranslation = isShowingTranslation,
+                                    showListPanel = showListPanel,
+                                    onTranslateOrToggle = {
+                                        when (currentPageState) {
+                                            is MangaPageTranslationState.Translating -> Unit
+                                            is MangaPageTranslationState.Translated -> {
+                                                if (isShowingTranslation) {
+                                                    viewMode = MangaViewMode.ORIGINAL
+                                                    showListPanel = false
+                                                } else if (overlayAvailableForCurrent) {
+                                                    viewMode = MangaViewMode.OVERLAY
+                                                    showListPanel = false
+                                                } else {
+                                                    viewMode = MangaViewMode.LIST
+                                                    showListPanel = true
+                                                }
+                                            }
+                                            is MangaPageTranslationState.Failed -> showOptionsSheet = true
+                                            else -> triggerTranslateCurrent()
+                                        }
+                                    },
+                                    onToggleListPanel = {
+                                        showListPanel = !showListPanel
+                                        if (showListPanel) viewMode = MangaViewMode.LIST
+                                    },
+                                    onOpenOptions = { showOptionsSheet = true },
+                                )
                             }
                         },
                     )
                 }
-
-                ImagePreviewTopBar(
-                    currentPage = pagerState.currentPage + 1,
-                    pageCount = imageUrls.size,
-                    onBack = onBack,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    trailingActions = {
-                        ImagePreviewMangaActions(
-                            pageState = currentPageState,
-                            isShowingTranslation = isShowingTranslation,
-                            showListPanel = showListPanel,
-                            onTranslateOrToggle = {
-                                when (currentPageState) {
-                                    is MangaPageTranslationState.Translating -> Unit
-                                    is MangaPageTranslationState.Translated -> {
-                                        if (isShowingTranslation) {
-                                            viewMode = MangaViewMode.ORIGINAL
-                                            showListPanel = false
-                                        } else if (overlayAvailableForCurrent) {
-                                            viewMode = MangaViewMode.OVERLAY
-                                            showListPanel = false
-                                        } else {
-                                            viewMode = MangaViewMode.LIST
-                                            showListPanel = true
-                                        }
-                                    }
-                                    is MangaPageTranslationState.Failed -> showOptionsSheet = true
-                                    else -> triggerTranslateCurrent()
-                                }
-                            },
-                            onToggleListPanel = {
-                                showListPanel = !showListPanel
-                                if (showListPanel) viewMode = MangaViewMode.LIST
-                            },
-                            onOpenOptions = { showOptionsSheet = true },
-                        )
-                    },
-                )
 
                 val batchTask = currentBatchTask
                 if (batchTask != null && batchTask.isRunning) {
@@ -676,7 +942,8 @@ private fun ArtworkMangaImagePreview(
         }
 
         // 紧凑屏使用底部表单展示译文列表面板。
-        if (!useSidePanel && showListPanel && currentTranslated != null) {
+        if (showBottomList) {
+            val bottomTranslated = requireNotNull(currentTranslated)
             ModalBottomSheet(
                 onDismissRequest = { showListPanel = false },
                 sheetState = rememberBottomSheetState(
@@ -685,7 +952,7 @@ private fun ArtworkMangaImagePreview(
                 ),
             ) {
                 MangaTranslationListContent(
-                    payload = currentTranslated.payload,
+                    payload = bottomTranslated.payload,
                     orderedBlocks = orderedCurrentBlocks,
                     readingDirection = readingDirection,
                     onToggleReadingDirection = {
@@ -741,7 +1008,7 @@ private fun ArtworkMangaImagePreview(
                 },
                 onTogglePrefetch = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(prefetchEnabled = enabled)
+                        mangaSettings.copy(prefetchEnabled = enabled),
                     )
                     if (!enabled) {
                         coordinator.cancelPrefetchTasks()
@@ -749,7 +1016,7 @@ private fun ArtworkMangaImagePreview(
                 },
                 onChangePrefetchCount = { count ->
                     SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(prefetchPageCount = count)
+                        mangaSettings.copy(prefetchPageCount = count),
                     )
                 },
                 onTranslatePage = {
@@ -767,7 +1034,7 @@ private fun ArtworkMangaImagePreview(
                 isLocalOcrAvailable = isLocalOcrAvailable,
                 onSelectPreferredMode = { mode ->
                     SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(preferredMode = mode)
+                        mangaSettings.copy(preferredMode = mode),
                     )
                     if (mode != mangaSettings.preferredMode) {
                         coordinator.cancelPrefetchTasks()
@@ -775,7 +1042,7 @@ private fun ArtworkMangaImagePreview(
                 },
                 onToggleSomAnchors = { enabled ->
                     SettingRepository.setMangaTranslationSettings(
-                        mangaSettings.copy(useLocalSomAnchors = enabled)
+                        mangaSettings.copy(useLocalSomAnchors = enabled),
                     )
                 },
                 batchTask = currentBatchTask,
@@ -788,7 +1055,7 @@ private fun ArtworkMangaImagePreview(
                     coordinator.cancelBatchTranslation(previewContext.illustId)
                 },
                 canExportTranslatedPng = hasBakeableBlocksForCurrent && mangaImageBaker != null &&
-                        !pageUrlsByIndex[currentArtworkPageIndex].isNullOrBlank(),
+                    !canonicalOriginalUrlsByIndex[currentArtworkPageIndex].isNullOrBlank(),
                 isExportingPng = isExportingPng,
                 onExportTranslatedPng = {
                     showOptionsSheet = false
@@ -808,7 +1075,8 @@ private fun ArtworkMangaImagePreview(
                 val started = coordinator.startFullMangaTranslation(
                     illustId = previewContext.illustId,
                     title = previewContext.title,
-                    pageImageUrls = pageUrlsByIndex,
+                    pageImageUrls = canonicalOriginalUrlsByIndex,
+                    fallbackCacheUrls = fallbackCacheUrlsByIndex,
                     targetLanguage = targetLanguage,
                     config = aiConfig,
                     readingDirection = readingDirection,
@@ -825,7 +1093,6 @@ private fun ArtworkMangaImagePreview(
         )
     }
 
-    val longStripConfirmation = currentPageState as? MangaPageTranslationState.LongStripConfirmation
     if (longStripConfirmation != null) {
         MangaLongStripDialog(
             onConfirmListOnly = {
@@ -853,6 +1120,87 @@ internal fun isShowingMangaTranslation(
         (viewMode == MangaViewMode.LIST && showListPanel)
 )
 
+/** 顶栏唯一的画质切换下拉菜单按钮，点击可在中等 / 高 / 原图之间临时切换。 */
+@Composable
+internal fun ImagePreviewQualityMenuButton(
+    availableQualities: List<PreviewImageQuality>,
+    selectedQuality: PreviewImageQuality,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelectQuality: (PreviewImageQuality) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val activeQuality = if (selectedQuality in availableQualities) {
+        selectedQuality
+    } else {
+        availableQualities.lastOrNull() ?: selectedQuality
+    }
+    val switchDesc = stringResource(RStrings.fullscreen_switch_image_quality)
+
+    Box(modifier = modifier) {
+        Surface(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier
+                .defaultMinSize(minHeight = 40.dp)
+                .semantics { contentDescription = switchDesc }
+                .testTag(IMAGE_PREVIEW_QUALITY_BUTTON_TAG),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = previewImageQualityLabel(activeQuality),
+                    maxLines = 1,
+                    softWrap = false,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+
+        DropdownMenuPopup(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+        ) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                availableQualities.forEachIndexed { index, quality ->
+                    val isSelected = quality == activeQuality
+                    SelectableDropdownMenuItem(
+                        selected = isSelected,
+                        onClick = {
+                            onSelectQuality(quality)
+                            onExpandedChange(false)
+                        },
+                        text = { Text(text = previewImageQualityLabel(quality)) },
+                        shapes = MenuDefaults.itemShape(index, availableQualities.size),
+                        trailingContent = if (isSelected) {
+                            { Icon(imageVector = Icons.Rounded.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun previewImageQualityLabel(quality: PreviewImageQuality): String = when (quality) {
+    PreviewImageQuality.MEDIUM -> stringResource(RStrings.preview_image_quality_medium)
+    PreviewImageQuality.HIGH -> stringResource(RStrings.preview_image_quality_high)
+    PreviewImageQuality.ORIGINAL -> stringResource(RStrings.preview_image_quality_original)
+}
+
 @Composable
 internal fun ImagePreviewMangaActions(
     pageState: MangaPageTranslationState,
@@ -878,12 +1226,12 @@ internal fun ImagePreviewMangaActions(
             !isTranslated -> RStrings.manga_translate_action
             isShowingTranslation -> RStrings.show_original_text
             else -> RStrings.show_translated_text
-        }
+        },
     )
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isTranslated) {
@@ -941,9 +1289,10 @@ internal fun ImagePreviewTopBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         // 浮在全屏图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
         FilledTonalIconButton(
@@ -967,7 +1316,11 @@ internal fun ImagePreviewTopBar(
             ) {
                 Text(
                     text = "$currentPage/$pageCount",
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag(IMAGE_PREVIEW_PAGE_INDICATOR_TAG),
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.labelLarge.tabularNumbers,
                 )
             }
@@ -983,6 +1336,9 @@ internal fun ImagePreviewTopBar(
 @Composable
 private fun MangaPreviewPageItem(
     imageUrl: String,
+    placeholderCacheKey: String?,
+    hasPreviousLoadedImage: Boolean,
+    zoomState: CoilZoomState,
     pageKey: MangaPageTaskKey,
     allPageStatesState: State<Map<MangaPageTaskKey, MangaPageTranslationState>>,
     readingDirection: MangaReadingDirection,
@@ -992,8 +1348,17 @@ private fun MangaPreviewPageItem(
     peekedBlockIdsProvider: () -> Set<Int>,
     highlightedBlockIdProvider: () -> Int?,
     onTogglePeekBlock: (Int) -> Unit,
+    onImageLoaded: () -> Unit,
+    onOutsideTap: (Offset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val platformContext = LocalPlatformContext.current
+    val request = remember(platformContext, imageUrl, placeholderCacheKey) {
+        ImageRequest.Builder(platformContext)
+            .data(imageUrl)
+            .placeholderMemoryCacheKey(placeholderCacheKey)
+            .build()
+    }
     val pageState by remember(allPageStatesState, pageKey) {
         computedStateOf { allPageStatesState.value[pageKey] as? MangaPageTranslationState.Translated }
     }
@@ -1006,12 +1371,11 @@ private fun MangaPreviewPageItem(
     val showOverlay = translated != null &&
         translated.payload.displayHint == MangaDisplayHint.OVERLAY &&
         viewMode == MangaViewMode.OVERLAY
-    val zoomState = rememberCoilZoomState()
     var loadState by remember(imageUrl) { mutableStateOf(ImageLoadState.Loading) }
 
     Box(modifier = modifier.fillMaxSize()) {
         CoilZoomAsyncImage(
-            model = imageUrl,
+            model = request,
             contentDescription = null,
             modifier = Modifier
                 .navigationSharedImage(transitionKey)
@@ -1019,7 +1383,10 @@ private fun MangaPreviewPageItem(
             contentScale = ContentScale.Fit,
             zoomState = zoomState,
             onLoading = { loadState = ImageLoadState.Loading },
-            onSuccess = { loadState = ImageLoadState.Loaded },
+            onSuccess = {
+                loadState = ImageLoadState.Loaded
+                onImageLoaded()
+            },
             onError = { loadState = ImageLoadState.Failed },
             onTap = { tapOffset ->
                 if (showOverlay && orderedBlocks.isNotEmpty()) {
@@ -1030,12 +1397,14 @@ private fun MangaPreviewPageItem(
                     )
                     if (hitId != null) {
                         onTogglePeekBlock(hitId)
+                        return@CoilZoomAsyncImage
                     }
                 }
+                onOutsideTap(tapOffset)
             },
         )
 
-        if (showOverlay && loadState == ImageLoadState.Loaded) {
+        if (showOverlay && (loadState == ImageLoadState.Loaded || hasPreviousLoadedImage)) {
             MangaTranslationOverlay(
                 blocks = orderedBlocks,
                 displayRectProvider = { zoomState.zoomable.contentDisplayRectF },
@@ -1051,13 +1420,17 @@ private fun MangaPreviewPageItem(
         }
 
         when (loadState) {
-            ImageLoadState.Loading -> ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            ImageLoadState.Loading -> if (!hasPreviousLoadedImage) {
+                ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
+            }
+
             ImageLoadState.Failed -> Icon(
                 imageVector = Icons.Rounded.ErrorOutline,
                 contentDescription = null,
                 modifier = Modifier.align(Alignment.Center),
                 tint = Color.White,
             )
+
             ImageLoadState.Loaded -> Unit
         }
     }

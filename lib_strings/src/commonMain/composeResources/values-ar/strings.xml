@@ -376,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">شبكة متدرجة بالنسب الأصلية</string>
     <string name="auto_hide_preview_controls">إخفاء عناصر تحكم المعاينة تلقائيا</string>
     <string name="auto_hide_preview_controls_desc">إخفاء الأزرار ومؤشر الصفحة بعد البقاء في منطقة الصورة في صفحة تفاصيل العمل لبضع ثوان</string>
-    <string name="tap_image_to_open_full_resolution_preview">انقر على الصورة لفتح معاينة بالدقة الكاملة</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">عند التعطيل، لن يؤدي النقر على صورة في صفحة تفاصيل العمل إلى فتح معاينة الأصل بملء الشاشة</string>
+    <string name="tap_image_to_open_full_resolution_preview">انقر على الصورة لفتح معاينة بملء الشاشة</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">عند التعطيل، لن يؤدي النقر على صورة في صفحة تفاصيل العمل إلى فتح المعاينة بملء الشاشة</string>
     <string name="search_result_display_mode">طريقة عرض نتائج البحث</string>
     <string name="search_result_display_mode_infinite">التمرير اللانهائي</string>
     <string name="search_result_display_mode_paged">التنقل اليدوي بين الصفحات</string>
