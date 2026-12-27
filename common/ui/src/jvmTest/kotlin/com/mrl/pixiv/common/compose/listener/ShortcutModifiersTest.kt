@@ -63,6 +63,10 @@ class ShortcutModifiersTest {
             PointerKeyboardModifiers(isCtrlPressed = true, isAltPressed = true)
                 .isPrimaryModifierOnly(useMetaPrimary = false),
         )
+        assertTrue(PointerKeyboardModifiers().hasNoCommandModifiers())
+        assertFalse(PointerKeyboardModifiers(isShiftPressed = true).hasNoCommandModifiers())
+        assertTrue(PointerKeyboardModifiers(isShiftPressed = true).hasNoCommandModifiers(allowShift = true))
+        assertFalse(PointerKeyboardModifiers(isCtrlPressed = true).hasNoCommandModifiers())
     }
 
     @Test

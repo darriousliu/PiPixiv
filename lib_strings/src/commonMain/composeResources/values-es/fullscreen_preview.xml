@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Desactivado</string>
     <string name="fullscreen_click_paging_edge_tap">Bordes</string>
     <string name="fullscreen_click_paging_mouse_buttons">Botones del ratón</string>
-    <string name="fullscreen_wheel_action">Acción de la rueda del ratón</string>
-    <string name="fullscreen_wheel_action_desc">Al elegir pasar página, mantén %1$s mientras giras la rueda para hacer zoom.</string>
-    <string name="fullscreen_wheel_action_zoom">Hacer zoom</string>
-    <string name="fullscreen_wheel_action_page">Pasar página</string>
     <string name="fullscreen_previous_image">Imagen anterior</string>
     <string name="fullscreen_next_image">Imagen siguiente</string>
     <string name="fullscreen_switch_image_quality">Cambiar calidad</string>

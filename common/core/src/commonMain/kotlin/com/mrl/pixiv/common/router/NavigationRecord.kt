@@ -53,8 +53,22 @@ internal fun encodeNavigationStateForPersistence(
                 destination.qualityVariants.isNotEmpty() ||
                 destination.initialPlaceholderUrl != null
             ) {
+                // 漫画全屏被裁剪候选档位时，先将 imageUrls 回填为原图 URL，确保进程恢复后翻译与原图导出不降质。
+                val compactedImageUrls = if (
+                    destination.context != null &&
+                    destination.qualityVariants.isNotEmpty()
+                ) {
+                    destination.imageUrls.mapIndexed { index, fallbackUrl ->
+                        destination.qualityVariants.getOrNull(index)?.original
+                            ?.takeIf { it.isNotBlank() }
+                            ?: fallbackUrl
+                    }
+                } else {
+                    destination.imageUrls
+                }
                 record.copy(
                     destination = destination.copy(
+                        imageUrls = compactedImageUrls,
                         qualityVariants = emptyList(),
                         initialPlaceholderUrl = null,
                     ),

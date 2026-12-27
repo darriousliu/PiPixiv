@@ -1,39 +1,59 @@
 package com.mrl.pixiv.image.preview
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import com.github.panpf.zoomimage.CoilZoomState
 import com.mrl.pixiv.common.compose.LocalKeyEventFlow
 import com.mrl.pixiv.common.compose.listener.usesMetaAsPrimaryModifier
+import com.mrl.pixiv.common.data.manga.MangaPageBlocksPayload
+import com.mrl.pixiv.common.data.manga.MangaTranslationMode
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
 import com.mrl.pixiv.common.data.setting.FullscreenClickPagingMode
-import com.mrl.pixiv.common.data.setting.FullscreenWheelAction
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
+import com.mrl.pixiv.common.repository.manga.MangaPageTranslationState
 import com.mrl.pixiv.common.router.ImagePreviewPageQualityUrls
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.platform
+import com.mrl.pixiv.strings.manga_translation_settings_title
+import com.mrl.pixiv.strings.manga_view_list
 import com.mrl.pixiv.strings.preview_image_quality_high
 import com.mrl.pixiv.strings.preview_image_quality_medium
 import com.mrl.pixiv.strings.preview_image_quality_original
+import com.mrl.pixiv.strings.show_original_text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -124,16 +144,18 @@ class ImagePreviewInteractionTest {
     }
 
     @Test
-    fun keyboardPagingAndImageZoomRespectModifierGuards() = withTempImages(3) { files ->
+    fun keyboardPagingOnlyHandlesBareLeftRightArrows() = withTempImages(3) { files ->
         val urls = files.map { it.absolutePath }
         val keyEvents = MutableSharedFlow<KeyEvent>(extraBufferCapacity = 16)
         val zoomStates = mutableMapOf<Int, CoilZoomState>()
+        var currentPage = 0
         withSwingMain {
             runDesktopComposeUiTest(width = 800, height = 600, testTimeout = 30.seconds) {
                 setContent {
                     CompositionLocalProvider(LocalKeyEventFlow provides keyEvents) {
                         MaterialExpressiveTheme {
                             val pagerState = rememberPagerState(initialPage = 0, pageCount = { urls.size })
+                            currentPage = pagerState.currentPage
                             ImagePreviewPagerHost(
                                 pagerState = pagerState,
                                 pageCount = urls.size,
@@ -159,73 +181,58 @@ class ImagePreviewInteractionTest {
                     state != null && state.zoomable.contentSize.width > 0
                 }
 
-                // 带命令修饰键的方向键与缩放键必须被全屏页忽略。
+                // 带修饰键的方向键、Home/End/PageUp/PageDown 及键盘缩放键均被忽略。
                 keyEvents.tryEmit(KeyEvent(key = Key.DirectionRight, type = KeyEventType.KeyDown, isCtrlPressed = true))
                 keyEvents.tryEmit(KeyEvent(key = Key.DirectionRight, type = KeyEventType.KeyDown, isMetaPressed = true))
-                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown, isCtrlPressed = true))
-                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown, isMetaPressed = true))
+                keyEvents.tryEmit(KeyEvent(key = Key.MoveEnd, type = KeyEventType.KeyDown))
+                keyEvents.tryEmit(KeyEvent(key = Key.PageDown, type = KeyEventType.KeyDown))
+                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown))
+                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown, isShiftPressed = true))
                 waitForIdle()
+                assertEquals(0, currentPage)
                 assertFalse(requireNotNull(zoomStates[0]).zoomable.isImageZoomed())
 
-                // 无修饰键 = / Shift+= 放大当前图片，0 重置缩放。
-                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown, isShiftPressed = true))
-                waitUntil(timeoutMillis = 5_000) {
-                    requireNotNull(zoomStates[0]).zoomable.isImageZoomed()
-                }
-                keyEvents.tryEmit(KeyEvent(key = Key.Zero, type = KeyEventType.KeyDown))
-                waitUntil(timeoutMillis = 5_000) {
-                    !requireNotNull(zoomStates[0]).zoomable.isImageZoomed()
-                }
-
-                // 方向键与 End/Home 正常翻页（并验证无修饰键）。
+                // 仅无修饰键的左右方向键正常翻页。
                 keyEvents.tryEmit(KeyEvent(key = Key.DirectionRight, type = KeyEventType.KeyDown))
-                waitUntil(timeoutMillis = 5_000) { zoomStates.containsKey(1) }
-                keyEvents.tryEmit(KeyEvent(key = Key.MoveEnd, type = KeyEventType.KeyDown))
-                waitUntil(timeoutMillis = 5_000) { zoomStates.containsKey(2) }
-                keyEvents.tryEmit(KeyEvent(key = Key.MoveHome, type = KeyEventType.KeyDown))
-                waitForIdle()
+                waitUntil(timeoutMillis = 5_000) { currentPage == 1 }
+                keyEvents.tryEmit(KeyEvent(key = Key.DirectionLeft, type = KeyEventType.KeyDown))
+                waitUntil(timeoutMillis = 5_000) { currentPage == 0 }
                 assertNotNull(zoomStates[0])
             }
         }
     }
 
     @Test
-    fun wheelPageModeIsConsistentAcrossSingleAndMultiPageIncludingWhenZoomed() = withTempImages(3) { files ->
+    fun mouseWheelAndTrackpadGesturesWorkConsistently() = withTempImages(3) { files ->
         val urls = files.map { it.absolutePath }
-        val keyEvents = MutableSharedFlow<KeyEvent>(extraBufferCapacity = 16)
         withSwingMain {
-            // 1. 多图滚轮翻页：未放大与已放大时普通滚轮一律翻页，且单图与多图一致禁用默认滚轮缩放。
+            // 1. 多图：无修饰键滚轮翻页、ScaleChange（触控板捏合与 Win/Linux Ctrl+滚轮）及 Ctrl+Scroll 缩放、Shift+滚轮不误翻页、触控板左右滑原生翻页。
             runDesktopComposeUiTest(width = 800, height = 600, testTimeout = 30.seconds) {
                 var nowMs = 1_000L
                 val zoomStates = mutableMapOf<Int, CoilZoomState>()
                 var currentPage = 0
                 setContent {
-                    CompositionLocalProvider(LocalKeyEventFlow provides keyEvents) {
-                        MaterialExpressiveTheme {
-                            val pagerState = rememberPagerState(initialPage = 0, pageCount = { urls.size })
-                            currentPage = pagerState.currentPage
-                            ImagePreviewPagerHost(
-                                pagerState = pagerState,
-                                pageCount = urls.size,
-                                browsingSettings = BrowsingSettings(
-                                    fullscreenShowArrowButtons = false,
-                                    fullscreenWheelAction = FullscreenWheelAction.PAGE,
-                                ),
-                                isOverlayOpen = false,
-                                onToggleControls = {},
-                                isDesktop = true,
-                                wheelThrottleMs = 180L,
-                                clockMillis = { nowMs },
-                            ) { page, zoomState, onCanvasTap ->
-                                zoomStates[page] = zoomState
-                                com.github.panpf.zoomimage.CoilZoomAsyncImage(
-                                    model = urls[page],
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(),
-                                    zoomState = zoomState,
-                                    onTap = onCanvasTap,
-                                )
-                            }
+                    MaterialExpressiveTheme {
+                        val pagerState = rememberPagerState(initialPage = 0, pageCount = { urls.size })
+                        currentPage = pagerState.currentPage
+                        ImagePreviewPagerHost(
+                            pagerState = pagerState,
+                            pageCount = urls.size,
+                            browsingSettings = BrowsingSettings(fullscreenShowArrowButtons = false),
+                            isOverlayOpen = false,
+                            onToggleControls = {},
+                            isDesktop = true,
+                            wheelThrottleMs = 180L,
+                            clockMillis = { nowMs },
+                        ) { page, zoomState, onCanvasTap ->
+                            zoomStates[page] = zoomState
+                            com.github.panpf.zoomimage.CoilZoomAsyncImage(
+                                model = urls[page],
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                zoomState = zoomState,
+                                onTap = onCanvasTap,
+                            )
                         }
                     }
                 }
@@ -240,30 +247,75 @@ class ImagePreviewInteractionTest {
                     scroll(1f)
                 }
                 waitUntil(timeoutMillis = 5_000) { currentPage == 1 }
+                waitUntil(timeoutMillis = 5_000) {
+                    val state = zoomStates[1]
+                    state != null && state.zoomable.contentSize.width > 0
+                }
                 assertFalse(requireNotNull(zoomStates[1]).zoomable.isImageZoomed())
 
-                // 放大第 2 页后再普通滚轮向下：依然翻至第 3 页（不因放大而失灵）。
-                keyEvents.tryEmit(KeyEvent(key = Key.Equals, type = KeyEventType.KeyDown))
+                // ScaleChange（触控板双指捏合 / Win·Linux Ctrl+滚轮）放大当前图片。
+                runOnIdle {
+                    scene.sendPointerEvent(
+                        eventType = PointerEventType.ScaleChange,
+                        position = Offset(400f, 300f),
+                        scaleGestureFactor = 1.5f,
+                    )
+                }
                 waitUntil(timeoutMillis = 5_000) {
                     requireNotNull(zoomStates[1]).zoomable.isImageZoomed()
                 }
+
+                // Shift + 滚轮不得误触发翻页，且保留当前放大态。
+                nowMs += 300L
+                runOnIdle {
+                    scene.sendPointerEvent(
+                        eventType = PointerEventType.Scroll,
+                        position = Offset(400f, 300f),
+                        scrollDelta = Offset(0f, 1f),
+                        keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = true),
+                    )
+                }
+                waitForIdle()
+                assertEquals(1, currentPage)
+                assertTrue(requireNotNull(zoomStates[1]).zoomable.isImageZoomed())
+
+                // 放大态下普通无修饰键滚轮依然翻至第 3 页，并在离屏后重置第 2 页缩放。
                 nowMs += 300L
                 onNodeWithTag(IMAGE_PREVIEW_PAGER_HOST_TAG).performMouseInput {
                     moveTo(Offset(400f, 300f))
                     scroll(1f)
                 }
                 waitUntil(timeoutMillis = 5_000) { currentPage == 2 }
-                // 滚回第 2 页时，此前放大状态已重置。
-                nowMs += 300L
-                onNodeWithTag(IMAGE_PREVIEW_PAGER_HOST_TAG).performMouseInput {
-                    moveTo(Offset(400f, 300f))
-                    scroll(-1f)
+
+                // 触控板双指右滑（PanStart/PanMove/PanEnd，负 panGestureOffset 对应向右拖动内容）由 HorizontalPager 原生翻回第 2 页，且此前放大已重置。
+                // 必须在同一批事件内闭合 PanEnd，避免 TrackpadScrollingLogic 在 PanMove 后持续等待 PanEnd 阻塞 waitForIdle。
+                runOnIdle {
+                    scene.sendPointerEvent(PointerEventType.PanStart, Offset(400f, 300f))
+                    scene.sendPointerEvent(
+                        PointerEventType.PanMove,
+                        Offset(400f, 300f),
+                        panGestureOffset = Offset(-500f, 0f),
+                    )
+                    scene.sendPointerEvent(PointerEventType.PanEnd, Offset(400f, 300f))
                 }
                 waitUntil(timeoutMillis = 5_000) { currentPage == 1 }
                 assertFalse(requireNotNull(zoomStates[1]).zoomable.isImageZoomed())
+
+                // Ctrl + Scroll 也可缩放当前图片。
+                runOnIdle {
+                    scene.sendPointerEvent(
+                        eventType = PointerEventType.Scroll,
+                        position = Offset(400f, 300f),
+                        scrollDelta = Offset(0f, -2f),
+                        keyboardModifiers = PointerKeyboardModifiers(isCtrlPressed = true),
+                    )
+                }
+                waitUntil(timeoutMillis = 5_000) {
+                    requireNotNull(zoomStates[1]).zoomable.isImageZoomed()
+                }
             }
 
-            // 2. 单图同样设为 PAGE 模式时，普通滚轮不回退为缩放，与多图行为完全一致。
+            // 2. 单图普通滚轮同样不回退为缩放，与多图行为完全一致。
             runDesktopComposeUiTest(width = 800, height = 600, testTimeout = 30.seconds) {
                 var singleZoomState: CoilZoomState? = null
                 setContent {
@@ -272,10 +324,7 @@ class ImagePreviewInteractionTest {
                         ImagePreviewPagerHost(
                             pagerState = pagerState,
                             pageCount = 1,
-                            browsingSettings = BrowsingSettings(
-                                fullscreenShowArrowButtons = false,
-                                fullscreenWheelAction = FullscreenWheelAction.PAGE,
-                            ),
+                            browsingSettings = BrowsingSettings(fullscreenShowArrowButtons = false),
                             isOverlayOpen = false,
                             onToggleControls = {},
                             isDesktop = true,
@@ -302,9 +351,90 @@ class ImagePreviewInteractionTest {
                 waitForIdle()
                 assertFalse(
                     requireNotNull(singleZoomState).zoomable.isImageZoomed(),
-                    "单图在滚轮翻页模式下不应意外退化为无修饰键缩放",
+                    "单图无修饰键滚轮不应意外退化为缩放",
                 )
             }
+        }
+    }
+
+    @Test
+    fun narrowTranslatedMangaTopBarKeepsAllActionsVisibleAndClickable() {
+        val translatedState = MangaPageTranslationState.Translated(
+            payload = MangaPageBlocksPayload(),
+            fromCache = true,
+            model = "preview",
+            imageRevision = "rev",
+            mode = MangaTranslationMode.OCR_ONLINE_TEXT,
+            configFingerprint = "fp",
+        )
+        val listDesc = runBlocking { getString(RStrings.manga_view_list) }
+        val toggleDesc = runBlocking { getString(RStrings.show_original_text) }
+        val optionsDesc = runBlocking { getString(RStrings.manga_translation_settings_title) }
+
+        runDesktopComposeUiTest(width = 320, height = 220, testTimeout = 30.seconds) {
+            setContent {
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseDensity.density, fontScale = 1.3f),
+                ) {
+                    MaterialExpressiveTheme(colorScheme = darkColorScheme()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black),
+                        ) {
+                            ImagePreviewTopBar(
+                                currentPage = 12,
+                                pageCount = 20,
+                                onBack = {},
+                                modifier = Modifier.align(Alignment.TopCenter),
+                                hasDenseTrailingActions = true,
+                                trailingActions = { compactQualityButton ->
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(if (compactQualityButton) 4.dp else 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        ImagePreviewQualityMenuButton(
+                                            availableQualities = PreviewImageQuality.entries,
+                                            selectedQuality = PreviewImageQuality.ORIGINAL,
+                                            expanded = false,
+                                            onExpandedChange = {},
+                                            onSelectQuality = {},
+                                            compact = compactQualityButton,
+                                        )
+                                        ImagePreviewMangaActions(
+                                            pageState = translatedState,
+                                            isShowingTranslation = true,
+                                            showListPanel = false,
+                                            onTranslateOrToggle = {},
+                                            onToggleListPanel = {},
+                                            onOpenOptions = {},
+                                            compact = compactQualityButton,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+
+            // 320dp 1.3x 已翻译多页漫画顶栏中，页码与右侧全部 4 个操作按钮均保持完整可见与可点击宽度。
+            onNodeWithTag(IMAGE_PREVIEW_PAGE_INDICATOR_TAG).assertIsDisplayed().assertTextEquals("12/20")
+            val qualityWidth = onNodeWithTag(IMAGE_PREVIEW_QUALITY_BUTTON_TAG).assertIsDisplayed()
+                .getUnclippedBoundsInRoot().width
+            val listWidth = onNodeWithContentDescription(listDesc).assertIsDisplayed()
+                .getUnclippedBoundsInRoot().width
+            val toggleWidth = onNodeWithContentDescription(toggleDesc).assertIsDisplayed()
+                .getUnclippedBoundsInRoot().width
+            val optionsWidth = onNodeWithContentDescription(optionsDesc).assertIsDisplayed()
+                .getUnclippedBoundsInRoot().width
+
+            assertTrue(qualityWidth >= 40.dp, "画质按钮被挤压: $qualityWidth")
+            assertTrue(listWidth >= 40.dp, "译文列表按钮被挤压: $listWidth")
+            assertTrue(toggleWidth >= 40.dp, "翻译切换按钮被挤压: $toggleWidth")
+            assertTrue(optionsWidth >= 40.dp, "漫画设置按钮被挤压: $optionsWidth")
         }
     }
 

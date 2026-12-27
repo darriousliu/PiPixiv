@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Off</string>
     <string name="fullscreen_click_paging_edge_tap">Screen edges</string>
     <string name="fullscreen_click_paging_mouse_buttons">Mouse buttons</string>
-    <string name="fullscreen_wheel_action">Mouse wheel action</string>
-    <string name="fullscreen_wheel_action_desc">When set to turn pages, hold %1$s while scrolling to zoom the image.</string>
-    <string name="fullscreen_wheel_action_zoom">Zoom</string>
-    <string name="fullscreen_wheel_action_page">Turn pages</string>
     <string name="fullscreen_previous_image">Previous image</string>
     <string name="fullscreen_next_image">Next image</string>
     <string name="fullscreen_switch_image_quality">Switch image quality</string>

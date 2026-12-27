@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">बंद</string>
     <string name="fullscreen_click_paging_edge_tap">किनारे</string>
     <string name="fullscreen_click_paging_mouse_buttons">माउस बटन</string>
-    <string name="fullscreen_wheel_action">माउस व्हील क्रिया</string>
-    <string name="fullscreen_wheel_action_desc">पेज बदलना चुनने पर छवि ज़ूम करने के लिए %1$s दबाकर स्क्रॉल करें।</string>
-    <string name="fullscreen_wheel_action_zoom">ज़ूम</string>
-    <string name="fullscreen_wheel_action_page">पेज बदलें</string>
     <string name="fullscreen_previous_image">पिछली छवि</string>
     <string name="fullscreen_next_image">अगली छवि</string>
     <string name="fullscreen_switch_image_quality">गुणवत्ता बदलें</string>

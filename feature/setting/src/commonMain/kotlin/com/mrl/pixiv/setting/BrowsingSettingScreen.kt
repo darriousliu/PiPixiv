@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.ImportExport
 import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TouchApp
@@ -31,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
 import com.mrl.pixiv.common.data.setting.FullscreenClickPagingMode
-import com.mrl.pixiv.common.data.setting.FullscreenWheelAction
 import com.mrl.pixiv.common.data.setting.PictureDetailLayout
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
@@ -42,7 +40,6 @@ import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
-import com.mrl.pixiv.setting.appearance.desktopScaleShortcutModifierLabel
 import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
 import com.mrl.pixiv.setting.components.SettingChoiceRow
 import com.mrl.pixiv.setting.components.SettingGroup
@@ -67,10 +64,6 @@ import com.mrl.pixiv.strings.fullscreen_image_quality
 import com.mrl.pixiv.strings.fullscreen_image_quality_desc
 import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons
 import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons_desc
-import com.mrl.pixiv.strings.fullscreen_wheel_action
-import com.mrl.pixiv.strings.fullscreen_wheel_action_desc
-import com.mrl.pixiv.strings.fullscreen_wheel_action_page
-import com.mrl.pixiv.strings.fullscreen_wheel_action_zoom
 import com.mrl.pixiv.strings.max_novel_tag_length
 import com.mrl.pixiv.strings.max_novel_tag_length_desc
 import com.mrl.pixiv.strings.max_novel_tag_segments
@@ -130,7 +123,6 @@ internal fun BrowsingSettingContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     isDesktop: Boolean = platform.isDesktop(),
-    wheelModifierLabel: String = desktopScaleShortcutModifierLabel(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -273,22 +265,6 @@ internal fun BrowsingSettingContent(
                                 },
                                 optionLabel = { it.label() },
                                 supportingText = stringResource(RStrings.fullscreen_click_paging_mode_desktop_desc),
-                            )
-                        }
-                        item {
-                            SettingChoiceRow(
-                                title = stringResource(RStrings.fullscreen_wheel_action),
-                                icon = Icons.Rounded.ImportExport,
-                                selected = browsingSettings.fullscreenWheelAction,
-                                options = FullscreenWheelAction.entries,
-                                onSelectionChange = { action ->
-                                    onBrowsingSettingsChange(browsingSettings.copy(fullscreenWheelAction = action))
-                                },
-                                optionLabel = { it.label() },
-                                supportingText = stringResource(
-                                    RStrings.fullscreen_wheel_action_desc,
-                                    wheelModifierLabel,
-                                ),
                             )
                         }
                     } else {
@@ -437,10 +413,4 @@ private fun FullscreenClickPagingMode.label(): String = when (this) {
     FullscreenClickPagingMode.OFF -> stringResource(RStrings.fullscreen_click_paging_off)
     FullscreenClickPagingMode.EDGE_TAP -> stringResource(RStrings.fullscreen_click_paging_edge_tap)
     FullscreenClickPagingMode.MOUSE_BUTTONS -> stringResource(RStrings.fullscreen_click_paging_mouse_buttons)
-}
-
-@Composable
-private fun FullscreenWheelAction.label(): String = when (this) {
-    FullscreenWheelAction.ZOOM -> stringResource(RStrings.fullscreen_wheel_action_zoom)
-    FullscreenWheelAction.PAGE -> stringResource(RStrings.fullscreen_wheel_action_page)
 }

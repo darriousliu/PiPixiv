@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Выкл.</string>
     <string name="fullscreen_click_paging_edge_tap">Края экрана</string>
     <string name="fullscreen_click_paging_mouse_buttons">Кнопки мыши</string>
-    <string name="fullscreen_wheel_action">Действие колеса мыши</string>
-    <string name="fullscreen_wheel_action_desc">При выборе перелистывания удерживайте %1$s во время прокрутки для масштабирования.</string>
-    <string name="fullscreen_wheel_action_zoom">Масштаб</string>
-    <string name="fullscreen_wheel_action_page">Перелистывание</string>
     <string name="fullscreen_previous_image">Предыдущее изображение</string>
     <string name="fullscreen_next_image">Следующее изображение</string>
     <string name="fullscreen_switch_image_quality">Сменить качество</string>
