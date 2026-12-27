@@ -2,8 +2,10 @@ package com.mrl.pixiv.setting
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.ViewModule
@@ -27,6 +29,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.ui.ListTrailingValue
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
+import com.mrl.pixiv.common.data.setting.FullscreenClickPagingMode
+import com.mrl.pixiv.common.data.setting.PictureDetailLayout
 import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import com.mrl.pixiv.common.data.setting.SearchResultIllustLayout
 import com.mrl.pixiv.common.repository.SettingRepository
@@ -34,6 +38,8 @@ import com.mrl.pixiv.common.repository.requireUserPreferenceFlow
 import com.mrl.pixiv.common.router.NavigationManager
 import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.isDesktop
+import com.mrl.pixiv.common.util.platform
 import com.mrl.pixiv.setting.components.SettingChoiceGroupRow
 import com.mrl.pixiv.setting.components.SettingChoiceRow
 import com.mrl.pixiv.setting.components.SettingGroup
@@ -47,10 +53,25 @@ import com.mrl.pixiv.strings.back
 import com.mrl.pixiv.strings.browsing_setting
 import com.mrl.pixiv.strings.filter_long_novel_tags
 import com.mrl.pixiv.strings.filter_long_novel_tags_desc
+import com.mrl.pixiv.strings.fullscreen_click_paging_edge_tap
+import com.mrl.pixiv.strings.fullscreen_click_paging_mode
+import com.mrl.pixiv.strings.fullscreen_click_paging_mode_desc
+import com.mrl.pixiv.strings.fullscreen_click_paging_mode_desktop_desc
+import com.mrl.pixiv.strings.fullscreen_click_paging_mouse_buttons
+import com.mrl.pixiv.strings.fullscreen_click_paging_off
+import com.mrl.pixiv.strings.fullscreen_edge_tap_paging
+import com.mrl.pixiv.strings.fullscreen_image_quality
+import com.mrl.pixiv.strings.fullscreen_image_quality_desc
+import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons
+import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons_desc
 import com.mrl.pixiv.strings.max_novel_tag_length
 import com.mrl.pixiv.strings.max_novel_tag_length_desc
 import com.mrl.pixiv.strings.max_novel_tag_segments
 import com.mrl.pixiv.strings.max_novel_tag_segments_desc
+import com.mrl.pixiv.strings.picture_detail_layout
+import com.mrl.pixiv.strings.picture_detail_layout_desc
+import com.mrl.pixiv.strings.picture_detail_layout_three_pane
+import com.mrl.pixiv.strings.picture_detail_layout_two_pane
 import com.mrl.pixiv.strings.preview_image_quality
 import com.mrl.pixiv.strings.preview_image_quality_high
 import com.mrl.pixiv.strings.preview_image_quality_medium
@@ -59,6 +80,7 @@ import com.mrl.pixiv.strings.search_result_illust_layout
 import com.mrl.pixiv.strings.search_result_illust_layout_original_aspect_ratio
 import com.mrl.pixiv.strings.search_result_illust_layout_square
 import com.mrl.pixiv.strings.setting_prefs_integer_range
+import com.mrl.pixiv.strings.settings_section_fullscreen_preview
 import com.mrl.pixiv.strings.settings_section_image_preview
 import com.mrl.pixiv.strings.settings_section_novel_tags
 import com.mrl.pixiv.strings.settings_section_work_grid
@@ -100,6 +122,7 @@ internal fun BrowsingSettingContent(
     onBrowsingSettingsChange: (BrowsingSettings) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isDesktop: Boolean = platform.isDesktop(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -153,6 +176,19 @@ internal fun BrowsingSettingContent(
             }
             SettingGroup(title = stringResource(RStrings.settings_section_image_preview)) {
                 item {
+                    SettingChoiceRow(
+                        title = stringResource(RStrings.picture_detail_layout),
+                        icon = Icons.Rounded.ViewModule,
+                        selected = browsingSettings.pictureDetailLayout,
+                        options = PictureDetailLayout.entries,
+                        onSelectionChange = { layout ->
+                            onBrowsingSettingsChange(browsingSettings.copy(pictureDetailLayout = layout))
+                        },
+                        optionLabel = { it.label() },
+                        supportingText = stringResource(RStrings.picture_detail_layout_desc),
+                    )
+                }
+                item {
                     SettingChoiceGroupRow(
                         title = stringResource(RStrings.preview_image_quality),
                         icon = Icons.Rounded.Image,
@@ -175,6 +211,8 @@ internal fun BrowsingSettingContent(
                         },
                     )
                 }
+            }
+            SettingGroup(title = stringResource(RStrings.settings_section_fullscreen_preview)) {
                 item {
                     SettingSwitchRow(
                         title = stringResource(RStrings.tap_image_to_open_full_resolution_preview),
@@ -183,10 +221,73 @@ internal fun BrowsingSettingContent(
                         supportingText = stringResource(RStrings.tap_image_to_open_full_resolution_preview_desc),
                         onCheckedChange = { checked ->
                             onBrowsingSettingsChange(
-                                browsingSettings.copy(tapImageToOpenFullResolutionPreview = checked)
+                                browsingSettings.copy(tapImageToOpenFullResolutionPreview = checked),
                             )
                         },
                     )
+                }
+                if (browsingSettings.tapImageToOpenFullResolutionPreview) {
+                    item {
+                        SettingChoiceRow(
+                            title = stringResource(RStrings.fullscreen_image_quality),
+                            icon = Icons.Rounded.Photo,
+                            selected = browsingSettings.fullscreenImageQuality,
+                            options = PreviewImageQuality.entries,
+                            onSelectionChange = { quality ->
+                                onBrowsingSettingsChange(browsingSettings.copy(fullscreenImageQuality = quality))
+                            },
+                            optionLabel = { it.label() },
+                            supportingText = stringResource(RStrings.fullscreen_image_quality_desc),
+                        )
+                    }
+                    if (isDesktop) {
+                        item {
+                            SettingSwitchRow(
+                                title = stringResource(RStrings.fullscreen_show_arrow_buttons),
+                                icon = Icons.Rounded.ChevronRight,
+                                checked = browsingSettings.fullscreenShowArrowButtons,
+                                supportingText = stringResource(RStrings.fullscreen_show_arrow_buttons_desc),
+                                onCheckedChange = { checked ->
+                                    onBrowsingSettingsChange(
+                                        browsingSettings.copy(fullscreenShowArrowButtons = checked),
+                                    )
+                                },
+                            )
+                        }
+                        item {
+                            SettingChoiceRow(
+                                title = stringResource(RStrings.fullscreen_click_paging_mode),
+                                icon = Icons.Rounded.TouchApp,
+                                selected = browsingSettings.fullscreenClickPagingMode,
+                                options = FullscreenClickPagingMode.entries,
+                                onSelectionChange = { mode ->
+                                    onBrowsingSettingsChange(browsingSettings.copy(fullscreenClickPagingMode = mode))
+                                },
+                                optionLabel = { it.label() },
+                                supportingText = stringResource(RStrings.fullscreen_click_paging_mode_desktop_desc),
+                            )
+                        }
+                    } else {
+                        item {
+                            SettingSwitchRow(
+                                title = stringResource(RStrings.fullscreen_edge_tap_paging),
+                                icon = Icons.Rounded.TouchApp,
+                                checked = browsingSettings.fullscreenClickPagingMode == FullscreenClickPagingMode.EDGE_TAP,
+                                supportingText = stringResource(RStrings.fullscreen_click_paging_mode_desc),
+                                onCheckedChange = { enabled ->
+                                    onBrowsingSettingsChange(
+                                        browsingSettings.copy(
+                                            fullscreenClickPagingMode = if (enabled) {
+                                                FullscreenClickPagingMode.EDGE_TAP
+                                            } else {
+                                                FullscreenClickPagingMode.OFF
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
             }
             SettingGroup(title = stringResource(RStrings.settings_section_novel_tags)) {
@@ -234,13 +335,13 @@ private fun SpanCountSetting(
     currentSpanCount: Int,
     onSpanCountChange: (Int) -> Unit,
 ) {
-    SettingChoiceGroupRow(
+    SettingChoiceRow(
         title = title,
         icon = Icons.Rounded.ViewModule,
         selected = currentSpanCount,
         options = SpanCountOptions,
-        onSelect = onSpanCountChange,
-        label = { count ->
+        onSelectionChange = onSpanCountChange,
+        optionLabel = { count ->
             when (count) {
                 2, 3, 4 -> count.toString()
                 else -> stringResource(RStrings.span_count_adaptive)
@@ -295,8 +396,21 @@ private fun SearchResultIllustLayout.label(): String = when (this) {
 }
 
 @Composable
+private fun PictureDetailLayout.label(): String = when (this) {
+    PictureDetailLayout.TWO_PANE -> stringResource(RStrings.picture_detail_layout_two_pane)
+    PictureDetailLayout.THREE_PANE -> stringResource(RStrings.picture_detail_layout_three_pane)
+}
+
+@Composable
 private fun PreviewImageQuality.label(): String = when (this) {
     PreviewImageQuality.MEDIUM -> stringResource(RStrings.preview_image_quality_medium)
     PreviewImageQuality.HIGH -> stringResource(RStrings.preview_image_quality_high)
     PreviewImageQuality.ORIGINAL -> stringResource(RStrings.preview_image_quality_original)
+}
+
+@Composable
+private fun FullscreenClickPagingMode.label(): String = when (this) {
+    FullscreenClickPagingMode.OFF -> stringResource(RStrings.fullscreen_click_paging_off)
+    FullscreenClickPagingMode.EDGE_TAP -> stringResource(RStrings.fullscreen_click_paging_edge_tap)
+    FullscreenClickPagingMode.MOUSE_BUTTONS -> stringResource(RStrings.fullscreen_click_paging_mouse_buttons)
 }

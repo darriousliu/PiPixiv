@@ -129,6 +129,8 @@
     <string name="permission_rationale">이전 데이터를 이동하려면 저장소 권한이 필요합니다</string>
     <string name="download_single_folder_by_user_title">개별 폴더</string>
     <string name="download_single_folder_by_user_desc">작가별로 개별 폴더를 생성하여 작품을 저장합니다</string>
+    <string name="download_max_concurrent_title">동시 다운로드 수</string>
+    <string name="download_max_concurrent_desc">동시에 실행할 최대 다운로드 작업 수</string>
     <string name="span_count_portrait">작품 열 수 (세로)</string>
     <string name="span_count_landscape">작품 열 수 (가로)</string>
     <string name="span_count_adaptive">자동 조정</string>
@@ -374,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">원본 비율 타일</string>
     <string name="auto_hide_preview_controls">미리보기 컨트롤 자동 숨기기</string>
     <string name="auto_hide_preview_controls_desc">작품 상세 페이지의 이미지 영역에 몇 초 머무르면 버튼과 페이지 표시를 숨깁니다</string>
-    <string name="tap_image_to_open_full_resolution_preview">이미지를 탭해 전체 해상도 미리보기 열기</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">끄면 작품 상세 페이지에서 이미지를 탭해도 전체 화면 원본 미리보기가 열리지 않습니다</string>
+    <string name="tap_image_to_open_full_resolution_preview">이미지를 탭해 전체 화면 미리보기 열기</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">끄면 작품 상세 페이지에서 이미지를 탭해도 전체 화면 미리보기가 열리지 않습니다</string>
     <string name="search_result_display_mode">검색 결과 표시 방식</string>
     <string name="search_result_display_mode_infinite">무한 스크롤</string>
     <string name="search_result_display_mode_paged">수동 페이지 이동</string>

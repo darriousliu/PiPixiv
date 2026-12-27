@@ -70,6 +70,7 @@
 ## Compose UI 规范
 
 - 设计与主题遵循 [DESIGN.md](DESIGN.md) 与 [docs/design-language/design.md](docs/design-language/design.md)（Material 3 Expressive 主题、配色角色、排版、间距与圆角），新组件先对照调试包「关于 → 组件样张」页（`feature/setting/.../gallery/ComponentGalleryScreen.kt`）。
+- **克制相连按钮组并严守设置控件分工**：本质为「开/关」或「关闭 + 单一行为」的二态配置一律用 `SettingSwitchRow`（跨平台选项数不同时按平台分别选控件），禁止用 2 格 `SettingChoiceGroupRow` 冒充开关；带说明的单选项优先使用 `SettingChoiceRow(supportingText = ...)`，避免同分组/同页连续堆叠按钮组，也禁止在 320dp `1.3x` 或 13 语下会等宽截断、长短失衡（如数字与长词 4 等分）或属于列表筛选的场景滥用按钮组（详见 [docs/engineering-guardrails.md](docs/engineering-guardrails.md) §4）。
 - **控制单体 Composable 规模并按职责拆分**：全项目各端的 Composable 页面与组件在状态、分支或布局膨胀时须及时拆分为状态控制器、弹窗/Sheet 宿主、操作栏与子布局，保持重组边界清晰和代码可维护性，并避免巨型函数堆积过多局部槽位触发 ProGuard/R8 或字节码校验边界缺陷（如非法 `StackMapTable`）。
 - 分页页面复用 `ContentPullToRefreshBox`、`PagingContentState` 和 `PagingAppendState`：
   - 首载或零数据重试使用页面状态，有内容时刷新使用下拉指示器，追加分页使用底部状态；
@@ -98,7 +99,7 @@
 
 ## 专项流程文档（按需阅读）
 
-- **工程稳定性与构建防错细则**：改动后台下载/并发状态机、大文件流式落盘、桌面端 ProGuard/字节码校验、Gradle `build-logic` 或跨平台字节级测试夹具时，须先阅读 [docs/engineering-guardrails.md](docs/engineering-guardrails.md)。
+- **工程稳定性与构建防错细则**：改动后台下载/并发状态机、大文件流式落盘、桌面端 ProGuard/字节码校验、Gradle `build-logic`、跨平台字节级测试夹具或设置类 UI 控件选型时，须先阅读 [docs/engineering-guardrails.md](docs/engineering-guardrails.md)。
 - **版本发布（Git Flow / GitHub Release）**：执行发版或升级版本号前，必须先阅读并严格执行 [docs/release-workflow.md](docs/release-workflow.md)。
 - **Compose UI 预览与视觉验证**：需要创建临时 Preview、运行离线截图与审核清理时，必须先阅读并遵循 [docs/ui-review-workflow.md](docs/ui-review-workflow.md)。
 - **设计语言与配色规范**：[DESIGN.md](DESIGN.md) 与 [docs/design-language/design.md](docs/design-language/design.md)。

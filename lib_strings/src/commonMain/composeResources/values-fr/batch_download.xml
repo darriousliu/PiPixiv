@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">L’accès à la photothèque est nécessaire pour télécharger des images. Autorisez l’accès dans les réglages puis réessayez.</string>
+    <string name="download_group_total_pages">%1$d pages</string>
+    <string name="download_group_completed_progress">%1$d/%2$d terminées</string>
+    <string name="download_group_failed_count">%1$d en échec</string>
+    <string name="download_group_retry_failed">Réessayer les pages en échec</string>
+    <string name="download_group_view_work">Voir l’œuvre</string>
+    <string name="download_group_delete">Supprimer le groupe</string>
+    <string name="download_group_delete_confirm_title">Supprimer tous les téléchargements de cette œuvre ?</string>
+    <string name="download_group_delete_confirm_message">Supprimer les %1$d entrées de téléchargement de cette œuvre ? Les fichiers déjà enregistrés localement ne seront pas supprimés.</string>
+    <string name="download_group_expand">Déplier les pages</string>
+    <string name="download_group_collapse">Replier les pages</string>
+    <string name="download_group_filter_all">Toutes les pages</string>
+    <string name="download_group_filter_failed">Échecs uniquement (%1$d)</string>
+    <string name="batch_select_enter">Sélection multiple</string>
+    <string name="batch_select_exit">Quitter la sélection</string>
+    <string name="batch_select_work_count">%1$d sélectionnées</string>
+    <string name="batch_select_image_count">%1$d fichiers</string>
+    <string name="batch_download_confirm_title">Télécharger les œuvres sélectionnées ?</string>
+    <string name="batch_download_confirm_message">Ajouter %2$d fichiers issus de %1$d œuvres à la file de téléchargement.</string>
+    <string name="batch_download_confirm_message_large">Ajouter %2$d fichiers issus de %1$d œuvres à la file de téléchargement. Ce lot est volumineux et peut prendre du temps.</string>
+    <string name="batch_download_skip_ugoira">Ignorer les ugoira (%1$d)</string>
+    <string name="batch_download_start">Lancer le téléchargement</string>
+    <string name="batch_download_enqueueing">Ajout à la file de téléchargement…</string>
+    <string name="batch_download_summary_enqueued">%1$d éléments ajoutés à la file de téléchargement</string>
+    <string name="batch_download_summary_skipped">%1$d déjà téléchargés ignorés</string>
+    <string name="batch_download_summary_failed">%1$d en échec</string>
+    <string name="batch_download_summary_none">Les œuvres sélectionnées sont déjà téléchargées</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">المعاينة بملء الشاشة</string>
+    <string name="fullscreen_image_quality">جودة الصورة بملء الشاشة</string>
+    <string name="fullscreen_image_quality_desc">الدقة الافتراضية عند فتح المعاينة بملء الشاشة؛ يمكن تغييرها مؤقتًا من الشريط العلوي.</string>
+    <string name="fullscreen_show_arrow_buttons">إظهار أزرار التبديل الجانبية</string>
+    <string name="fullscreen_show_arrow_buttons_desc">عرض أسهم على الجانبين للتنقل بين الصور في المعاينة بملء الشاشة متعددة الصور.</string>
+    <string name="fullscreen_click_paging_mode">التنقل بالنقر</string>
+    <string name="fullscreen_edge_tap_paging">النقر على حواف الشاشة لتقليب الصفحات</string>
+    <string name="fullscreen_click_paging_mode_desc">انقر على الحافة اليسرى أو اليمنى للصورة للانتقال إلى الصفحة السابقة أو التالية.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">التنقل عبر حواف الشاشة أو بالنقر الأيسر للتالي والأيمن للسابق.</string>
+    <string name="fullscreen_click_paging_off">إيقاف</string>
+    <string name="fullscreen_click_paging_edge_tap">حواف الشاشة</string>
+    <string name="fullscreen_click_paging_mouse_buttons">أزرار الفأرة</string>
+    <string name="fullscreen_previous_image">الصورة السابقة</string>
+    <string name="fullscreen_next_image">الصورة التالية</string>
+    <string name="fullscreen_switch_image_quality">تبديل جودة الصورة</string>
+</resources>

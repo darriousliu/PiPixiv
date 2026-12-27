@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">पूर्ण-स्क्रीन पूर्वावलोकन</string>
+    <string name="fullscreen_image_quality">पूर्ण-स्क्रीन छवि गुणवत्ता</string>
+    <string name="fullscreen_image_quality_desc">पूर्ण-स्क्रीन पूर्वावलोकन खोलने पर डिफ़ॉल्ट रूप से लोड होने वाला रिज़ॉल्यूशन; इसे ऊपरी बार से अस्थायी रूप से बदला जा सकता है।</string>
+    <string name="fullscreen_show_arrow_buttons">बाएँ और दाएँ पेज बटन दिखाएँ</string>
+    <string name="fullscreen_show_arrow_buttons_desc">एकाधिक छवियों के पूर्ण-स्क्रीन पूर्वावलोकन में दोनों किनारों पर पेज बदलने के तीर दिखाएँ।</string>
+    <string name="fullscreen_click_paging_mode">क्लिक से पेज बदलना</string>
+    <string name="fullscreen_edge_tap_paging">पेज बदलने के लिए स्क्रीन के किनारों पर टैप करें</string>
+    <string name="fullscreen_click_paging_mode_desc">पिछले या अगले पेज पर जाने के लिए छवि के बाएँ या दाएँ किनारे पर टैप करें।</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">स्क्रीन के किनारों पर क्लिक करें, या अगले के लिए बायाँ और पिछले के लिए दायाँ क्लिक उपयोग करें।</string>
+    <string name="fullscreen_click_paging_off">बंद</string>
+    <string name="fullscreen_click_paging_edge_tap">किनारे</string>
+    <string name="fullscreen_click_paging_mouse_buttons">माउस बटन</string>
+    <string name="fullscreen_previous_image">पिछली छवि</string>
+    <string name="fullscreen_next_image">अगली छवि</string>
+    <string name="fullscreen_switch_image_quality">गुणवत्ता बदलें</string>
+</resources>

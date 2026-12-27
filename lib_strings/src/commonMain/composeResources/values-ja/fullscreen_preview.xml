@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">全画面プレビュー</string>
+    <string name="fullscreen_image_quality">全画面プレビュー画質</string>
+    <string name="fullscreen_image_quality_desc">全画面プレビューを開いたときに標準で読み込む解像度です。上部バーから一時的に切り替えられます</string>
+    <string name="fullscreen_show_arrow_buttons">左右のページ切替ボタンを表示</string>
+    <string name="fullscreen_show_arrow_buttons_desc">複数画像の全画面プレビュー時に画面の両端へページ切替矢印を表示します</string>
+    <string name="fullscreen_click_paging_mode">クリックでのページ切替</string>
+    <string name="fullscreen_edge_tap_paging">画面端タップでページ切替</string>
+    <string name="fullscreen_click_paging_mode_desc">画面の左右端をタップして前後の画像へ切り替えます</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">画面の左右端クリック、または左クリックで次へ・右クリックで前へ切り替えられます</string>
+    <string name="fullscreen_click_paging_off">オフ</string>
+    <string name="fullscreen_click_paging_edge_tap">画面の左右端</string>
+    <string name="fullscreen_click_paging_mouse_buttons">左右クリック</string>
+    <string name="fullscreen_previous_image">前の画像</string>
+    <string name="fullscreen_next_image">次の画像</string>
+    <string name="fullscreen_switch_image_quality">画質を切り替え</string>
+</resources>

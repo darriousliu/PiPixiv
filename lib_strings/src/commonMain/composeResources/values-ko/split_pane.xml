@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">좌우 패널 너비 조절</string>
     <string name="split_pane_reset">패널 너비 비율 초기화</string>
     <string name="split_pane_close">사이드 패널 닫기</string>
+    <string name="split_pane_resize_left_handle">왼쪽 및 가운데 패널 너비 조절</string>
+    <string name="split_pane_resize_right_handle">가운데 및 오른쪽 패널 너비 조절</string>
 </resources>

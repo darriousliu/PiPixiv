@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">Zum Herunterladen von Bildern ist Zugriff auf die Fotomediathek erforderlich. Erlaube den Zugriff in den Einstellungen und versuche es erneut.</string>
+    <string name="download_group_total_pages">%1$d Seiten</string>
+    <string name="download_group_completed_progress">%1$d/%2$d fertig</string>
+    <string name="download_group_failed_count">%1$d fehlgeschlagen</string>
+    <string name="download_group_retry_failed">Fehlgeschlagene wiederholen</string>
+    <string name="download_group_view_work">Werk anzeigen</string>
+    <string name="download_group_delete">Gruppe löschen</string>
+    <string name="download_group_delete_confirm_title">Alle Einträge dieses Werks löschen?</string>
+    <string name="download_group_delete_confirm_message">Alle %1$d Download-Einträge dieses Werks löschen? Bereits gespeicherte lokale Dateien bleiben erhalten.</string>
+    <string name="download_group_expand">Seiten ausklappen</string>
+    <string name="download_group_collapse">Seiten einklappen</string>
+    <string name="download_group_filter_all">Alle Seiten</string>
+    <string name="download_group_filter_failed">Nur fehlgeschlagene (%1$d)</string>
+    <string name="batch_select_enter">Mehrfachauswahl</string>
+    <string name="batch_select_exit">Auswahl beenden</string>
+    <string name="batch_select_work_count">%1$d ausgewählt</string>
+    <string name="batch_select_image_count">%1$d Dateien</string>
+    <string name="batch_download_confirm_title">Ausgewählte Werke herunterladen?</string>
+    <string name="batch_download_confirm_message">%2$d Dateien aus %1$d Werken zur Download-Warteschlange hinzufügen.</string>
+    <string name="batch_download_confirm_message_large">%2$d Dateien aus %1$d Werken zur Download-Warteschlange hinzufügen. Bei dieser Menge kann es länger dauern.</string>
+    <string name="batch_download_skip_ugoira">Ugoira überspringen (%1$d)</string>
+    <string name="batch_download_start">Download starten</string>
+    <string name="batch_download_enqueueing">Wird zur Download-Warteschlange hinzugefügt…</string>
+    <string name="batch_download_summary_enqueued">%1$d Einträge zur Download-Warteschlange hinzugefügt</string>
+    <string name="batch_download_summary_skipped">%1$d bereits heruntergeladene übersprungen</string>
+    <string name="batch_download_summary_failed">%1$d fehlgeschlagen</string>
+    <string name="batch_download_summary_none">Ausgewählte Werke wurden bereits heruntergeladen</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

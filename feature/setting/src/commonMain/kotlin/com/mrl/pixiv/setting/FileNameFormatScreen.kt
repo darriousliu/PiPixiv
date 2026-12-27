@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.compose.theme.groupContainer
 import com.mrl.pixiv.common.data.setting.UserPreference
+import com.mrl.pixiv.common.data.setting.normalizeMaxConcurrentDownloads
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.util.formatFileName
 import com.mrl.pixiv.common.router.NavigationManager
@@ -42,10 +44,13 @@ import com.mrl.pixiv.setting.components.SettingGroup
 import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingPreset
 import com.mrl.pixiv.setting.components.SettingRow
+import com.mrl.pixiv.setting.components.SettingSliderRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.settingSegmentShapes
 import com.mrl.pixiv.strings.back
+import com.mrl.pixiv.strings.download_max_concurrent_desc
+import com.mrl.pixiv.strings.download_max_concurrent_title
 import com.mrl.pixiv.strings.download_settings_title
 import com.mrl.pixiv.strings.download_single_folder_by_user_desc
 import com.mrl.pixiv.strings.download_single_folder_by_user_title
@@ -71,7 +76,9 @@ fun FileNameFormatScreen(
     FileNameFormatContent(
         format = userPreference.fileNameFormat,
         downloadSubFolderByUser = userPreference.downloadSubFolderByUser,
+        maxConcurrentDownloads = userPreference.maxConcurrentDownloads,
         onFolderByUserChange = SettingRepository::setDownloadSubFolderByUser,
+        onMaxConcurrentDownloadsChange = SettingRepository::setMaxConcurrentDownloads,
         onBack = navigationManager::popBackStack,
         onFormatChange = SettingRepository::setFileNameFormat,
         modifier = modifier,
@@ -82,12 +89,15 @@ fun FileNameFormatScreen(
 internal fun FileNameFormatContent(
     format: String,
     downloadSubFolderByUser: Boolean,
+    maxConcurrentDownloads: Int,
     onFolderByUserChange: (Boolean) -> Unit,
+    onMaxConcurrentDownloadsChange: (Int) -> Unit,
     onBack: () -> Unit,
     onFormatChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    val normalizedConcurrentDownloads = normalizeMaxConcurrentDownloads(maxConcurrentDownloads)
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -117,6 +127,16 @@ internal fun FileNameFormatContent(
     ) { innerPadding ->
         SettingPageColumn(innerPadding) {
             SettingGroup {
+                item {
+                    SettingSliderRow(
+                        title = stringResource(RStrings.download_max_concurrent_title),
+                        icon = Icons.Rounded.Download,
+                        value = normalizedConcurrentDownloads,
+                        valueRange = UserPreference.MIN_CONCURRENT_DOWNLOADS..UserPreference.MAX_CONCURRENT_DOWNLOADS,
+                        onValueChange = onMaxConcurrentDownloadsChange,
+                        supportingText = stringResource(RStrings.download_max_concurrent_desc),
+                    )
+                }
                 item {
                     SettingSwitchRow(
                         title = stringResource(RStrings.download_single_folder_by_user_title),

@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Breite der linken und rechten Bereiche anpassen</string>
     <string name="split_pane_reset">Bereichsgrößen zurücksetzen</string>
     <string name="split_pane_close">Seitenbereich schließen</string>
+    <string name="split_pane_resize_left_handle">Breite des linken und mittleren Bereichs anpassen</string>
+    <string name="split_pane_resize_right_handle">Breite des mittleren und rechten Bereichs anpassen</string>
 </resources>

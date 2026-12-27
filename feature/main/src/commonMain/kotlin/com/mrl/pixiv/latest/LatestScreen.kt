@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,10 +34,12 @@ import com.mrl.pixiv.common.compose.layout.fabContentBottomPadding
 import com.mrl.pixiv.common.compose.layout.isWidthAtLeastMedium
 import com.mrl.pixiv.common.compose.layout.pageContentWindowInsets
 import com.mrl.pixiv.common.compose.ui.BackToTopButton
+import com.mrl.pixiv.common.compose.ui.illust.IllustBatchSelectionHost
 import com.mrl.pixiv.common.data.AppViewMode
 import com.mrl.pixiv.common.repository.SettingRepository
 import com.mrl.pixiv.common.repository.SettingRepository.collectAsStateWithLifecycle
 import com.mrl.pixiv.common.repository.requireUserInfoFlow
+import com.mrl.pixiv.common.router.currentNavigationManager
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.collection
 import com.mrl.pixiv.strings.latest_tab_following
@@ -57,15 +60,18 @@ fun LatestScreen(
     viewModel: LatestViewModel = koinViewModel(),
 ) {
     val userInfo by requireUserInfoFlow.collectAsStateWithLifecycle()
+    val navigationManager = currentNavigationManager()
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     val paneSizeClass = currentPaneLayoutInfo().sizeClass
     val refreshFlow = remember { MutableSharedFlow<LatestPage>() }
     val isWidthAtLeastMedium = paneSizeClass.isWidthAtLeastMedium
     val appViewMode by SettingRepository.userPreferenceFlow.collectAsStateWithLifecycle { appViewMode }
+    val trendingFilter by viewModel.trendingFilter.collectAsStateWithLifecycle()
     val pages = remember(appViewMode) { LatestPage.pagesFor(appViewMode) }
     val pagerState = viewModel.pagerStateFor(appViewMode)
     val page = pages[pagerState.currentPage.coerceIn(pages.indices)]
+    val settledPage = pages[pagerState.settledPage.coerceIn(pages.indices)]
     val scrollState = when (page) {
         LatestPage.Trend -> when (appViewMode) {
             AppViewMode.ILLUST -> viewModel.trendingLazyGirdState
@@ -105,58 +111,72 @@ fun LatestScreen(
         }
     }
 
-    LatestScreenContent(
-        appViewMode = appViewMode,
-        selectedIndex = pagerState.currentPage,
-        onSelectPage = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-        onModeChange = viewModel::switchViewMode,
-        canScrollBackward = scrollState.canScrollBackward,
-        onBackToTop = {
-            when (scrollState) {
-                is LazyListState -> scrollState.scrollToItem(0)
-                is LazyGridState -> scrollState.scrollToItem(0)
-                is LazyStaggeredGridState -> scrollState.scrollToItem(0)
-            }
-        },
-        onRefresh = { scope.launch { refreshFlow.emit(page) } },
+    IllustBatchSelectionHost(
+        scopeKey = listOf(navigationManager.currentMainPage, appViewMode, settledPage, trendingFilter, userInfo.user.id),
         modifier = modifier,
-    ) { bottomContentPadding ->
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.weight(1f)
-        ) { index ->
-            val page = pages[index]
-            when (page) {
-                LatestPage.Trend -> {
-                    TrendingPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
+    ) { batchController, selectionActive, toolbarOverlayHeight, _ ->
+        LatestScreenContent(
+            appViewMode = appViewMode,
+            selectedIndex = pagerState.currentPage,
+            onSelectPage = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            onModeChange = viewModel::switchViewMode,
+            canScrollBackward = scrollState.canScrollBackward,
+            onBackToTop = {
+                when (scrollState) {
+                    is LazyListState -> scrollState.scrollToItem(0)
+                    is LazyGridState -> scrollState.scrollToItem(0)
+                    is LazyStaggeredGridState -> scrollState.scrollToItem(0)
                 }
+            },
+            onRefresh = { scope.launch { refreshFlow.emit(page) } },
+            showFloatingActions = !selectionActive,
+            toolbarOverlayHeight = toolbarOverlayHeight,
+        ) { bottomContentPadding ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f)
+            ) { index ->
+                val itemPage = pages[index]
+                when (itemPage) {
+                    LatestPage.Trend -> {
+                        TrendingPage(
+                            refreshFlow = refreshFlow,
+                            bottomContentPadding = bottomContentPadding,
+                            batchController = batchController,
+                            isBatchActive = settledPage == LatestPage.Trend && appViewMode == AppViewMode.ILLUST,
+                        )
+                    }
 
-                LatestPage.Collection -> {
-                    CollectionPage(
-                        uid = userInfo.user.id,
-                        refreshFlow = refreshFlow,
-                        bottomContentPadding = bottomContentPadding,
-                    )
-                }
+                    LatestPage.Collection -> {
+                        CollectionPage(
+                            uid = userInfo.user.id,
+                            refreshFlow = refreshFlow,
+                            bottomContentPadding = bottomContentPadding,
+                            batchController = batchController,
+                            isBatchActive = settledPage == LatestPage.Collection && appViewMode == AppViewMode.ILLUST,
+                        )
+                    }
 
-                LatestPage.Following -> {
-                    FollowingPage(
-                        uid = userInfo.user.id,
-                        refreshFlow = refreshFlow,
-                        bottomContentPadding = bottomContentPadding,
-                    )
-                }
+                    LatestPage.Following -> {
+                        // 关注画师页含用户 3 图预览卡，明确不提供多选控制器。
+                        FollowingPage(
+                            uid = userInfo.user.id,
+                            refreshFlow = refreshFlow,
+                            bottomContentPadding = bottomContentPadding,
+                        )
+                    }
 
-                LatestPage.NovelNew -> {
-                    NewNovelPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
-                }
+                    LatestPage.NovelNew -> {
+                        NewNovelPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
+                    }
 
-                LatestPage.NovelWatchlist -> {
-                    NovelWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
-                }
+                    LatestPage.NovelWatchlist -> {
+                        NovelWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
+                    }
 
-                LatestPage.MangaWatchlist -> {
-                    MangaWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
+                    LatestPage.MangaWatchlist -> {
+                        MangaWatchlistPage(refreshFlow = refreshFlow, bottomContentPadding = bottomContentPadding)
+                    }
                 }
             }
         }
@@ -173,19 +193,29 @@ internal fun LatestScreenContent(
     onBackToTop: suspend () -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    showFloatingActions: Boolean = true,
+    toolbarOverlayHeight: Dp = 0.dp,
     content: @Composable ColumnScope.(bottomContentPadding: Dp) -> Unit,
 ) {
+    val baseline = effectiveBottomBaseline()
+    val bottomContentPadding = if (showFloatingActions) {
+        baseline.fabContentBottomPadding(fabCount = 2)
+    } else {
+        baseline.fabContentBottomPadding(fabCount = 0, overlayHeight = toolbarOverlayHeight)
+    }
     // 框架调整时同步 feature/setting/.../appearance/MainPageSkeletons.kt 中的 LatestSkeleton。
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text(stringResource(RStrings.new_artworks)) }) },
         floatingActionButton = {
-            MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
-                BackToTopButton(
-                    visibility = canScrollBackward,
-                    onBackToTop = onBackToTop,
-                    onRefresh = onRefresh,
-                )
+            if (showFloatingActions) {
+                MainPageFloatingActions(currentMode = appViewMode, onModeChange = onModeChange) {
+                    BackToTopButton(
+                        visibility = canScrollBackward,
+                        onBackToTop = onBackToTop,
+                        onRefresh = onRefresh,
+                    )
+                }
             }
         },
         contentWindowInsets = pageContentWindowInsets(),
@@ -198,7 +228,7 @@ internal fun LatestScreenContent(
                     onSelect = onSelectPage,
                 )
             }
-            content(effectiveBottomBaseline().fabContentBottomPadding(fabCount = 2))
+            content(bottomContentPadding)
         }
     }
 }

@@ -129,6 +129,8 @@
     <string name="permission_rationale">पुराने डेटा को स्थानांतरित करने के लिए संग्रहण अनुमति की आवश्यकता है</string>
     <string name="download_single_folder_by_user_title">अलग फ़ोल्डर</string>
     <string name="download_single_folder_by_user_desc">प्रत्येक कलाकार के कार्यों को संग्रहीत करने के लिए एक अलग फ़ोल्डर बनाएं</string>
+    <string name="download_max_concurrent_title">एक साथ डाउनलोड</string>
+    <string name="download_max_concurrent_desc">एक साथ चलने वाले डाउनलोड कार्यों की अधिकतम संख्या</string>
     <string name="span_count_portrait">कृतियों के कॉलम (पोर्ट्रेट)</string>
     <string name="span_count_landscape">कृतियों के कॉलम (लैंडस्केप)</string>
     <string name="span_count_adaptive">अनुकूली (Adaptive)</string>
@@ -374,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">मूल अनुपात वाला मेसनरी ग्रिड</string>
     <string name="auto_hide_preview_controls">पूर्वावलोकन नियंत्रण अपने आप छिपाएं</string>
     <string name="auto_hide_preview_controls_desc">चित्र विवरण पेज के छवि क्षेत्र में कुछ सेकंड रहने के बाद बटन और पेज संकेतक छिपाएं</string>
-    <string name="tap_image_to_open_full_resolution_preview">पूर्ण रिज़ॉल्यूशन पूर्वावलोकन खोलने के लिए छवि पर टैप करें</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">बंद होने पर, चित्र विवरण पेज पर छवि टैप करने से पूर्ण-स्क्रीन मूल पूर्वावलोकन नहीं खुलेगा</string>
+    <string name="tap_image_to_open_full_resolution_preview">पूर्ण-स्क्रीन पूर्वावलोकन खोलने के लिए छवि पर टैप करें</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">बंद होने पर, चित्र विवरण पेज पर छवि टैप करने से पूर्ण-स्क्रीन पूर्वावलोकन नहीं खुलेगा</string>
     <string name="search_result_display_mode">खोज परिणाम दिखाने का तरीका</string>
     <string name="search_result_display_mode_infinite">अनंत स्क्रॉल</string>
     <string name="search_result_display_mode_paged">मैन्युअल पेजिंग</string>

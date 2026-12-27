@@ -129,6 +129,8 @@
     <string name="permission_rationale">Se necesita permiso de almacenamiento para migrar datos antiguos</string>
     <string name="download_single_folder_by_user_title">Carpeta separada</string>
     <string name="download_single_folder_by_user_desc">Crear una carpeta separada para cada artista para guardar sus obras</string>
+    <string name="download_max_concurrent_title">Descargas simultáneas</string>
+    <string name="download_max_concurrent_desc">Número máximo de tareas de descarga ejecutadas al mismo tiempo</string>
     <string name="span_count_portrait">Columnas de obras (Vertical)</string>
     <string name="span_count_landscape">Columnas de obras (Horizontal)</string>
     <string name="span_count_adaptive">Adaptable</string>
@@ -374,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Mosaico con proporciones originales</string>
     <string name="auto_hide_preview_controls">Ocultar controles de vista previa automáticamente</string>
     <string name="auto_hide_preview_controls_desc">Oculta los botones y el indicador de página tras permanecer unos segundos en el área de imagen de la página de detalles</string>
-    <string name="tap_image_to_open_full_resolution_preview">Tocar imagen para abrir vista previa de resolución completa</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Si se desactiva, tocar una imagen en la página de detalles no abrirá la vista previa original en pantalla completa</string>
+    <string name="tap_image_to_open_full_resolution_preview">Tocar imagen para abrir vista previa en pantalla completa</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Si se desactiva, tocar una imagen en la página de detalles no abrirá la vista previa en pantalla completa</string>
     <string name="search_result_display_mode">Visualización de resultados de búsqueda</string>
     <string name="search_result_display_mode_infinite">Desplazamiento infinito</string>
     <string name="search_result_display_mode_paged">Paginación manual</string>

@@ -7,6 +7,19 @@ final class IosPhotoUtil: util.PhotoUtilBridge {
     static let shared = IosPhotoUtil()
     private let albumName = "PiPixiv"
 
+    override func requestAlbumPermissionInSwift() async throws -> Bool {
+        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        switch status {
+        case .authorized, .limited:
+            return true
+        case .notDetermined:
+            let auth = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+            return auth == .authorized || auth == .limited
+        default:
+            return false
+        }
+    }
+
     override func saveToAlbumInSwift(fileUri: NSURL) async throws -> String? {
         let fileURL = fileUri as URL
         if !(fileURL.isFileURL && FileManager.default.fileExists(atPath: fileURL.path)) {

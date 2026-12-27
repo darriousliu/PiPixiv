@@ -30,7 +30,7 @@ internal const val MAX_PERSISTED_NAVIGATION_CHARS = 32 * 1024
 /**
  * 将导航状态快照编码为用于 `SavedState` 持久化的 JSON 字符串，并在超限时渐进收缩：
  * 1. 常规体积直接无损编码；
- * 2. 超限时先移除仅用于实时共享元素转场的 `Destination.Picture.cover` 缩略图信息；
+ * 2. 超限时先移除仅用于实时转场与临时画质切换的 `Destination.Picture.cover`、`Destination.ImagePreview.qualityVariants` 与 `initialPlaceholderUrl`；
  * 3. 若仍超限，按主从拓扑安全规则从最早非根记录开始裁剪；
  * 4. 极端场景（如单条预览携带大量图片 URL）则从栈顶回退至可安全落盘的最长合法前缀（至少保留根页面）。
  */
@@ -42,11 +42,42 @@ internal fun encodeNavigationStateForPersistence(
     if (direct.length <= maxEncodedChars || snapshot.records.isEmpty()) return direct
 
     var records = snapshot.records.map { record ->
-        val picture = record.destination as? Destination.Picture
-        if (picture?.cover != null) {
-            record.copy(destination = picture.copy(cover = null))
-        } else {
-            record
+        when (val destination = record.destination) {
+            is Destination.Picture -> if (destination.cover != null) {
+                record.copy(destination = destination.copy(cover = null))
+            } else {
+                record
+            }
+
+            is Destination.ImagePreview -> if (
+                destination.qualityVariants.isNotEmpty() ||
+                destination.initialPlaceholderUrl != null
+            ) {
+                // 漫画全屏被裁剪候选档位时，先将 imageUrls 回填为原图 URL，确保进程恢复后翻译与原图导出不降质。
+                val compactedImageUrls = if (
+                    destination.context != null &&
+                    destination.qualityVariants.isNotEmpty()
+                ) {
+                    destination.imageUrls.mapIndexed { index, fallbackUrl ->
+                        destination.qualityVariants.getOrNull(index)?.original
+                            ?.takeIf { it.isNotBlank() }
+                            ?: fallbackUrl
+                    }
+                } else {
+                    destination.imageUrls
+                }
+                record.copy(
+                    destination = destination.copy(
+                        imageUrls = compactedImageUrls,
+                        qualityVariants = emptyList(),
+                        initialPlaceholderUrl = null,
+                    ),
+                )
+            } else {
+                record
+            }
+
+            else -> record
         }
     }
     var encoded = Json.encodeToString(

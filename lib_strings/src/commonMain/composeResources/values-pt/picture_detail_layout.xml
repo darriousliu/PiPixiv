@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Layout em tela larga dos detalhes</string>
+    <string name="picture_detail_layout_desc">3 painéis mostram infos, obra e relacionadas; retorna automaticamente se faltar espaço.</string>
+    <string name="picture_detail_layout_two_pane">2 painéis</string>
+    <string name="picture_detail_layout_three_pane">3 painéis</string>
+</resources>

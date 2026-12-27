@@ -89,7 +89,12 @@ class JvmDownloadStrategy(
     private var ugoiraMetadataProvider: suspend (Long) -> UgoiraMetadata = { illustId ->
         PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
     }
-    private var concurrencyLimiter = DownloadConcurrencyLimiter()
+    private var concurrencyLimiter = DownloadConcurrencyControl.sharedLimiter
+    private var syncMaxConcurrentDownloads: () -> Unit = {
+        DownloadConcurrencyControl.syncMaxConcurrentDownloads(
+            requireUserPreferenceValue.maxConcurrentDownloads,
+        )
+    }
 
     internal constructor(
         downloadDao: DownloadDao,
@@ -109,12 +114,14 @@ class JvmDownloadStrategy(
             PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
         },
         concurrencyLimiter: DownloadConcurrencyLimiter = DownloadConcurrencyLimiter(),
+        syncMaxConcurrentDownloads: () -> Unit = {},
     ) : this(downloadDao, httpClient) {
         this.downloadFolderOverride = downloadFolder
         this.networkSettingsProvider = networkSettingsProvider
         this.fileNameProvider = fileNameProvider
         this.ugoiraMetadataProvider = ugoiraMetadataProvider
         this.concurrencyLimiter = concurrencyLimiter
+        this.syncMaxConcurrentDownloads = syncMaxConcurrentDownloads
     }
 
     override val downloadFolder: String
@@ -129,6 +136,7 @@ class JvmDownloadStrategy(
             try {
                 // 等待被替换的旧任务完全退出后再申请并发许可，避免占用并发名额或与新尝试交叉执行。
                 previousJob?.join()
+                syncMaxConcurrentDownloads()
                 concurrencyLimiter.withDownloadPermit {
                     processDownload(
                         illustId = illustId,
@@ -234,7 +242,7 @@ class JvmDownloadStrategy(
                 status = DownloadStatus.SUCCESS.value,
                 progress = 1f,
                 filePath = file.absolutePath.replace("\\", "/"),
-                fileUri = "file:///${file.absolutePath.replace("\\", "/")}",
+                fileUri = file.toURI().toString(),
             ) > 0
         } finally {
             tempFile.delete()
@@ -293,7 +301,7 @@ class JvmDownloadStrategy(
                 status = DownloadStatus.SUCCESS.value,
                 progress = 1f,
                 filePath = gifFile.absolutePath.replace("\\", "/"),
-                fileUri = "file:///${gifFile.absolutePath.replace("\\", "/")}",
+                fileUri = gifFile.toURI().toString(),
             ) > 0
         } finally {
             tempZip.delete()
@@ -382,6 +390,8 @@ class JvmDownloadStrategy(
                 DownloadStatus.RUNNING.value -> DownloadState.RUNNING
                 DownloadStatus.SUCCESS.value -> DownloadState.SUCCEEDED
                 DownloadStatus.FAILED.value -> DownloadState.FAILED
+                // 记录已被删除时直接返回 FAILED，避免分享/复制监听协程残留并在下次重下时误触发。
+                null -> DownloadState.FAILED
                 else -> DownloadState.UNKNOWN
             }
         }
@@ -396,7 +406,7 @@ class JvmDownloadStrategy(
     ): Pair<String, String>? {
         val file = getFile(fileName, type, subFolder)
         if (file.exists()) {
-            return "file:///${file.absolutePath}" to file.absolutePath
+            return file.toURI().toString() to file.absolutePath.replace("\\", "/")
         }
         return null
     }

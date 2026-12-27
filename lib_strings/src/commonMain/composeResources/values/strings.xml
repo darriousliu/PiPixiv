@@ -135,6 +135,8 @@
     <string name="permission_rationale">需要存储权限以迁移旧数据</string>
     <string name="download_single_folder_by_user_title">单独文件夹</string>
     <string name="download_single_folder_by_user_desc">为每个画师创建单独的文件夹存储其作品</string>
+    <string name="download_max_concurrent_title">并行下载数量</string>
+    <string name="download_max_concurrent_desc">同时执行的最大下载任务数</string>
     <string name="span_count_portrait">作品展示列数 (竖屏)</string>
     <string name="span_count_landscape">作品展示列数 (横屏)</string>
     <string name="span_count_adaptive">自适应</string>
@@ -386,8 +388,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">原始比例瀑布流</string>
     <string name="auto_hide_preview_controls">自动隐藏预览控件</string>
     <string name="auto_hide_preview_controls_desc">在作品详情页的图片区域停留几秒后隐藏按钮和页码</string>
-    <string name="tap_image_to_open_full_resolution_preview">点击打开全分辨率预览</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">关闭后，在作品详情页点击图片不会进入全屏原图预览</string>
+    <string name="tap_image_to_open_full_resolution_preview">点击图片打开全屏预览</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">关闭后，在作品详情页点击图片不会进入全屏预览</string>
     <string name="search_result_display_mode">搜索结果显示方式</string>
     <string name="search_result_display_mode_infinite">无限滚动</string>
     <string name="search_result_display_mode_paged">手动分页</string>

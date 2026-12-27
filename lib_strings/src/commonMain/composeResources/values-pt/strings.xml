@@ -129,6 +129,8 @@
     <string name="permission_rationale">Permissão de armazenamento necessária para migrar dados antigos</string>
     <string name="download_single_folder_by_user_title">Pasta separada</string>
     <string name="download_single_folder_by_user_desc">Criar uma pasta separada para cada artista para armazenar suas obras</string>
+    <string name="download_max_concurrent_title">Downloads simultâneos</string>
+    <string name="download_max_concurrent_desc">Número máximo de tarefas de download executadas ao mesmo tempo</string>
     <string name="span_count_portrait">Colunas de obras (Retrato)</string>
     <string name="span_count_landscape">Colunas de obras (Paisagem)</string>
     <string name="span_count_adaptive">Adaptável</string>
@@ -374,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">Mosaico com proporções originais</string>
     <string name="auto_hide_preview_controls">Ocultar controles de pré-visualização automaticamente</string>
     <string name="auto_hide_preview_controls_desc">Oculta os botões e o indicador de página após alguns segundos na área de imagem da página de detalhes</string>
-    <string name="tap_image_to_open_full_resolution_preview">Tocar na imagem para abrir pré-visualização em resolução completa</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">Quando desativado, tocar em uma imagem na página de detalhes não abrirá a pré-visualização original em tela cheia</string>
+    <string name="tap_image_to_open_full_resolution_preview">Tocar na imagem para abrir pré-visualização em tela cheia</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">Quando desativado, tocar em uma imagem na página de detalhes não abrirá a pré-visualização em tela cheia</string>
     <string name="search_result_display_mode">Exibição dos resultados da pesquisa</string>
     <string name="search_result_display_mode_infinite">Rolagem infinita</string>
     <string name="search_result_display_mode_paged">Paginação manual</string>

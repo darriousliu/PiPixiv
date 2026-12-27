@@ -6,12 +6,14 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import com.mrl.pixiv.common.data.Type
 import com.mrl.pixiv.common.data.discovery.CommunityUsersKind
 import com.mrl.pixiv.common.data.search.SearchType
+import com.mrl.pixiv.common.data.setting.PreviewImageQuality
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -63,6 +65,8 @@ sealed class Destination : NavKey {
         val initialIndex: Int,
         val sharedImage: PictureImageKey? = null,
         val context: ImagePreviewContext? = null,
+        val qualityVariants: List<ImagePreviewPageQualityUrls> = emptyList(),
+        val initialPlaceholderUrl: String? = null,
     ) : Destination()
 
     @Serializable
@@ -257,6 +261,34 @@ data class PictureCoverSource(
     val key: PictureImageKey,
     val thumbnailUrl: String,
 )
+
+/** 单页图片在全屏预览中可用的多档清晰度地址候选，用于页内临时切换画质及保留漫画翻译原图修订。 */
+@Serializable
+@Immutable
+data class ImagePreviewPageQualityUrls(
+    val medium: String = "",
+    val high: String = "",
+    val original: String = "",
+) {
+    /** 按目标画质解析当前页显示地址，缺省档位按相近清晰度回退。 */
+    fun urlFor(quality: PreviewImageQuality, fallback: String): String = when (quality) {
+        PreviewImageQuality.MEDIUM -> listOf(medium, high, original, fallback)
+        PreviewImageQuality.HIGH -> listOf(high, medium, original, fallback)
+        PreviewImageQuality.ORIGINAL -> listOf(original, high, medium, fallback)
+    }.firstOrNull { it.isNotBlank() } ?: fallback
+
+    /** 返回当前页实际存在且互不重复的可选画质档位。 */
+    fun availableQualities(): List<PreviewImageQuality> = buildList {
+        if (medium.isNotBlank()) add(PreviewImageQuality.MEDIUM)
+        if (high.isNotBlank() && high != medium) add(PreviewImageQuality.HIGH)
+        if (original.isNotBlank() && original != high && original != medium) {
+            add(PreviewImageQuality.ORIGINAL)
+        }
+    }
+
+    /** 是否存在至少两个不同的可用画质链接。 */
+    fun hasMultipleQualities(): Boolean = availableQualities().size > 1
+}
 
 /** 供全屏看图页识别当前漫画作品上下文以启用漫画翻译（普通插图、动图及头像等非漫画预览传 null）。 */
 @Serializable

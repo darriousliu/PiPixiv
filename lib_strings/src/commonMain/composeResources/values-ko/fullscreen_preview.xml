@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">전체 화면 미리보기</string>
+    <string name="fullscreen_image_quality">전체 화면 미리보기 화질</string>
+    <string name="fullscreen_image_quality_desc">전체 화면 미리보기를 열 때 기본으로 불러오는 해상도이며, 상단 바에서 일시적으로 변경할 수 있습니다.</string>
+    <string name="fullscreen_show_arrow_buttons">좌우 페이지 넘김 버튼 표시</string>
+    <string name="fullscreen_show_arrow_buttons_desc">다중 이미지 전체 화면 미리보기에서 화면 양쪽에 화살표 버튼을 표시합니다.</string>
+    <string name="fullscreen_click_paging_mode">클릭 페이지 넘김 방식</string>
+    <string name="fullscreen_edge_tap_paging">화면 가장자리 탭으로 페이지 넘김</string>
+    <string name="fullscreen_click_paging_mode_desc">화면 좌우 가장자리를 탭하여 이전 또는 다음 이미지로 전환합니다.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">화면 좌우 가장자리 클릭 또는 왼쪽 클릭 다음, 오른쪽 클릭 이전으로 페이지를 넘깁니다.</string>
+    <string name="fullscreen_click_paging_off">끄기</string>
+    <string name="fullscreen_click_paging_edge_tap">화면 가장자리</string>
+    <string name="fullscreen_click_paging_mouse_buttons">마우스 좌우</string>
+    <string name="fullscreen_previous_image">이전 이미지</string>
+    <string name="fullscreen_next_image">다음 이미지</string>
+    <string name="fullscreen_switch_image_quality">화질 변경</string>
+</resources>

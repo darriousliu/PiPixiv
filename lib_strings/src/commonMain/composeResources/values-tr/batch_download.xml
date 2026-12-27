@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">Görselleri indirmek için fotoğraf arşivi izni gereklidir. Ayarlar’dan izin verip tekrar deneyin.</string>
+    <string name="download_group_total_pages">%1$d sayfa</string>
+    <string name="download_group_completed_progress">%1$d/%2$d tamamlandı</string>
+    <string name="download_group_failed_count">%1$d başarısız</string>
+    <string name="download_group_retry_failed">Başarısız sayfaları yeniden dene</string>
+    <string name="download_group_view_work">Eseri görüntüle</string>
+    <string name="download_group_delete">Grubu sil</string>
+    <string name="download_group_delete_confirm_title">Bu eserin tüm indirme kayıtları silinsin mi?</string>
+    <string name="download_group_delete_confirm_message">Bu eserin %1$d indirme kaydının tamamı silinsin mi? Kaydedilmiş yerel dosyalar silinmez.</string>
+    <string name="download_group_expand">Sayfaları genişlet</string>
+    <string name="download_group_collapse">Sayfaları daralt</string>
+    <string name="download_group_filter_all">Tüm sayfalar</string>
+    <string name="download_group_filter_failed">Yalnızca başarısız (%1$d)</string>
+    <string name="batch_select_enter">Çoklu seçim</string>
+    <string name="batch_select_exit">Seçimden çık</string>
+    <string name="batch_select_work_count">%1$d seçili</string>
+    <string name="batch_select_image_count">%1$d dosya</string>
+    <string name="batch_download_confirm_title">Toplu indirme onaylansın mı?</string>
+    <string name="batch_download_confirm_message">%1$d eserden toplam %2$d dosya indirme kuyruğuna eklenecek.</string>
+    <string name="batch_download_confirm_message_large">%1$d eserden toplam %2$d dosya indirme kuyruğuna eklenecek. Sayı fazla olduğundan işlem uzun sürebilir.</string>
+    <string name="batch_download_skip_ugoira">Ugoira atla (%1$d)</string>
+    <string name="batch_download_start">İndirmeyi başlat</string>
+    <string name="batch_download_enqueueing">İndirme kuyruğuna ekleniyor…</string>
+    <string name="batch_download_summary_enqueued">%1$d öğe indirme kuyruğuna eklendi</string>
+    <string name="batch_download_summary_skipped">zaten indirilen %1$d öğe atlandı</string>
+    <string name="batch_download_summary_failed">%1$d başarısız</string>
+    <string name="batch_download_summary_none">Seçili eserlerin tamamı zaten indirildi</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>
