@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Показывать кнопки перелистывания</string>
     <string name="fullscreen_show_arrow_buttons_desc">Отображать боковые стрелки перелистывания в полноэкранном предпросмотре работ с несколькими страницами.</string>
     <string name="fullscreen_click_paging_mode">Перелистывание нажатием</string>
+    <string name="fullscreen_edge_tap_paging">Перелистывание по краям экрана</string>
     <string name="fullscreen_click_paging_mode_desc">Нажатие на левый или правый край изображения переключает на предыдущую или следующую страницу.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Перелистывание по краям экрана либо ЛКМ — следующая, ПКМ — предыдущая страница.</string>
     <string name="fullscreen_click_paging_off">Выкл.</string>

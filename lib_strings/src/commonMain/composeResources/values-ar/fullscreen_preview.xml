@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">إظهار أزرار التبديل الجانبية</string>
     <string name="fullscreen_show_arrow_buttons_desc">عرض أسهم على الجانبين للتنقل بين الصور في المعاينة بملء الشاشة متعددة الصور.</string>
     <string name="fullscreen_click_paging_mode">التنقل بالنقر</string>
+    <string name="fullscreen_edge_tap_paging">النقر على حواف الشاشة لتقليب الصفحات</string>
     <string name="fullscreen_click_paging_mode_desc">انقر على الحافة اليسرى أو اليمنى للصورة للانتقال إلى الصفحة السابقة أو التالية.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">التنقل عبر حواف الشاشة أو بالنقر الأيسر للتالي والأيمن للسابق.</string>
     <string name="fullscreen_click_paging_off">إيقاف</string>

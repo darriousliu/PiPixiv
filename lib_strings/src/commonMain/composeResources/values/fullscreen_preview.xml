@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">显示左右翻页按钮</string>
     <string name="fullscreen_show_arrow_buttons_desc">在多图全屏预览时于画面两侧显示翻页箭头</string>
     <string name="fullscreen_click_paging_mode">点击翻页方式</string>
+    <string name="fullscreen_edge_tap_paging">点击画面边缘翻页</string>
     <string name="fullscreen_click_paging_mode_desc">开启后点击画面左右边缘可切换上一张或下一张</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">支持点击画面左右边缘翻页，或使用鼠标左键下一页、右键上一页</string>
     <string name="fullscreen_click_paging_off">关闭</string>

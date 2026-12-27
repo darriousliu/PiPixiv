@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">左右のページ切替ボタンを表示</string>
     <string name="fullscreen_show_arrow_buttons_desc">複数画像の全画面プレビュー時に画面の両端へページ切替矢印を表示します</string>
     <string name="fullscreen_click_paging_mode">クリックでのページ切替</string>
+    <string name="fullscreen_edge_tap_paging">画面端タップでページ切替</string>
     <string name="fullscreen_click_paging_mode_desc">画面の左右端をタップして前後の画像へ切り替えます</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">画面の左右端クリック、または左クリックで次へ・右クリックで前へ切り替えられます</string>
     <string name="fullscreen_click_paging_off">オフ</string>
