@@ -147,12 +147,14 @@ import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.write
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
 internal const val IMAGE_PREVIEW_QUALITY_BUTTON_TAG = "image_preview_quality_button"
 internal const val IMAGE_PREVIEW_PAGE_INDICATOR_TAG = "image_preview_page_indicator"
+private const val MANGA_PREFETCH_SETTLE_DEBOUNCE_MS = 250L
 
 private enum class ImageLoadState { Loading, Loaded, Failed }
 
@@ -546,9 +548,10 @@ private fun ArtworkMangaImagePreview(
         )
     }
 
-    // 翻页稳定后且开启预译时，自动预译后续未缓存页，避免快速翻页经过中间页触发额外请求。
+    // 翻页彻底停稳后且开启预译时，经短暂防抖再自动预译后续未缓存页，避免快速连续翻页取消/重启动画时触发中间页预译。
     LaunchedEffect(
         settledArtworkPageIndex,
+        pagerState.isScrollInProgress,
         mangaSettings.prefetchEnabled,
         mangaMode,
         mangaSettings.safePrefetchPageCount,
@@ -557,7 +560,13 @@ private fun ArtworkMangaImagePreview(
         readingDirection,
         fallbackCacheUrlsByIndex,
     ) {
-        if (mangaSettings.prefetchEnabled && mangaMode != null && imageUrls.size > 1) {
+        if (
+            !pagerState.isScrollInProgress &&
+            mangaSettings.prefetchEnabled &&
+            mangaMode != null &&
+            imageUrls.size > 1
+        ) {
+            delay(MANGA_PREFETCH_SETTLE_DEBOUNCE_MS)
             coordinator.prefetchNextPages(
                 illustId = previewContext.illustId,
                 pageImageUrls = canonicalOriginalUrlsByIndex,
