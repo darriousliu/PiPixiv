@@ -213,12 +213,12 @@
 | 内容标记，点了跳转，没有选中态 | **Tag** | `surfaceContainerHigh` 实底、8dp、无描边、无对勾；「#原名」用 `primary`，译名用 `onSurfaceVariant` | 详情页标签、小说标签、搜索页的收藏标签 |
 | 只读元信息、协议能力或状态徽标，不可点按 | **MetaPill** | 胶囊形（`CircleShape`）、无描边、无对勾、`labelSmall`；常规用与底面拉开色阶的中性 surface，能力强调可用 `secondaryContainer`，状态提示可用 `tertiaryContainer` | 作品页数与 AI 标、模型规格与运行时版本、AI 服务预设的协议与模型数标签 |
 | 筛选当前列表的内容（单选或多选） | **FilterChip** | 现有 `PillFilterChip`：胶囊形，未选中带描边，选中为 `secondaryContainer` 加前置对勾 | 最新页筛选、搜索筛选弹层、收藏标签、日志级别 |
-| 设置单选，多于 4 个选项或文案较长 | **菜单行** | `SettingChoiceRow` 整行可点，行尾用 `ListTrailingDropdown` 显示当前值和下拉三角，点开单组菜单 | 设置首页的应用语言 |
-| 设置单选，2–4 个短选项 | **相连按钮组** | `SettingConnectedChoices` 使用 `FilledTonalToggleButton` 和默认 tonal 配色，未选用 `secondaryContainer`，选中用 `secondary`。按钮高 40dp、等宽、单行省略 | 外观页的配色风格、深色模式，搜索设置的结果显示模式 |
+| 设置单选，多于 4 个选项、文案较长、低频配置或需避免按钮组堆叠 | **菜单行** | `SettingChoiceRow`（支持可选 `supportingText`）整行可点，行尾用 `ListTrailingDropdown` 显示当前值和下拉三角，点开单组菜单完整展示各选项 | 应用语言、作品展示列数、宽屏布局、全屏翻页与滚轮行为 |
+| 设置单选，2–4 个均衡短选项的高强调焦点 | **相连按钮组** | `SettingConnectedChoices` 使用 `FilledTonalToggleButton` 和默认 tonal 配色，未选用 `secondaryContainer`，选中用 `secondary`。按钮高 40dp、等宽、单行省略（无展开态，禁止截断） | 外观页的配色风格、深色模式，浏览设置的预览图片质量 |
 | 并列的内容页 | **Tabs** | `PrimaryTabRow` 或 `SecondaryTabRow` | 首页的插画/漫画 |
 
-- **开关**只用 Switch，交互放在整行上（`role = Switch`），Switch 本身的 `onCheckedChange` 传 `null`。
-- 整节只有一个选择时，相连按钮组直接放在页面背景上。多行分组内用 `SettingChoiceGroupRow`。外层卡片不可点，按钮组放在标题下方，左缘与图标对齐。
+- **开关**只用 Switch，交互放在整行上（`role = Switch`），Switch 本身的 `onCheckedChange` 传 `null`。**严禁用 2 格相连按钮组替代「关闭 / 开启」二态开关**；跨平台选项数不同时（如移动端 2 态、桌面端 3 态），移动端用 `SettingSwitchRow`，桌面端用 `SettingChoiceRow`。
+- 整节只有一个选择时，相连按钮组直接放在页面背景上。多行分组内用 `SettingChoiceGroupRow`。外层卡片不可点，按钮组放在标题下方，左缘与图标对齐。**避免在同一分组或同一页面连续堆叠多个按钮组**（同分组通常最多 1 个焦点项）；因为 `SettingChoiceRow` 已支持 `supportingText`，不得以「需要说明文字」为由改用按钮组。选项存在长短悬殊（如 `2 / 3 / 4 / 自适应`）或在 320dp `1.3x`、多语言下会截断时，一律改用 `SettingChoiceRow`。
 - 菜单行的当前值用 `labelLarge` + `primary`，单行省略，最宽 160dp。后面隔 4dp 接 20dp 同色实心三角，展开时用 `fastSpatialSpec()` 旋转 180°。搜索筛选和收藏筛选弹层里的选择行也这样显示，没有当前值时只显示三角。
 - **Tag、FilterChip 与 MetaPill 的区分**：Tag 实底、8dp、无描边、无对勾且可点跳转；FilterChip 胶囊形、有描边或对勾且可切换筛选；MetaPill 胶囊形、无描边、无对勾且严格只读。三者不能混淆。
 - **严禁使用中点（`·`）拼接多个元信息、状态、属性或标签**（例如「3 个模型 · 支持 Responses」「默认 · host」）。原因：中点拼接把不同维度的属性压成单行字符串，在窄屏、大字体或较长语种下极易被截断，也会削弱信息层次。多项并列属性须拆分为独立的只读标签（`MetaPill` 置于 `FlowRow` 中自然换行）或拆成独立行/列展示。
@@ -525,7 +525,7 @@
 - [ ] 一眼能看出这页的主角；作品画面没有被圆角、描边或常驻控件盖住。
 - [ ] 小说卡使用原生 `ElevatedCard` 默认颜色，标签用 High。其他作品卡用 `workCardColors()`。两者都使用默认 1dp 阴影。页面分段容器用 `groupContainer`，无阴影。
 - [ ] 圆角按第 2 节选取，用 `MaterialTheme.shapes.*`。带信息区的作品卡用 16dp，窄图网格用 12dp，分段行按组内位置取形状。
-- [ ] Tag 和 FilterChip 外形能一眼分开。设置单选用相连按钮组或菜单行，按选项数量和文案长度决定。
+- [ ] Tag 和 FilterChip 外形能一眼分开。开关只用 `SettingSwitchRow`（不用 2 格按钮组冒充）；设置单选克制使用相连按钮组，不连续堆叠、不用于列表筛选、不在 320dp `1.3x` 或多语言下截断，其余改用带可选 `supportingText` 的 `SettingChoiceRow`。
 - [ ] 菜单按操作分组，纯文字选择项左齐，对勾只出现在选中项行尾。行尾下拉的菜单从触发点下方右对齐弹出。
 - [ ] 底部弹层用默认底色，操作行用分段样式，菜单组用 `sheetMenu`，单选点按即收起。
 - [ ] 内容类型切换用默认主 FAB 色，回到顶部用辅助色，小说翻章收在底部悬浮工具栏，图片浮层保留中性色。
