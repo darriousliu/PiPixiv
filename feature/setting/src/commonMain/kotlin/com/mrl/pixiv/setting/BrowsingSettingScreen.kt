@@ -62,6 +62,7 @@ import com.mrl.pixiv.strings.fullscreen_click_paging_mode_desc
 import com.mrl.pixiv.strings.fullscreen_click_paging_mode_desktop_desc
 import com.mrl.pixiv.strings.fullscreen_click_paging_mouse_buttons
 import com.mrl.pixiv.strings.fullscreen_click_paging_off
+import com.mrl.pixiv.strings.fullscreen_edge_tap_paging
 import com.mrl.pixiv.strings.fullscreen_image_quality
 import com.mrl.pixiv.strings.fullscreen_image_quality_desc
 import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons
@@ -183,16 +184,16 @@ internal fun BrowsingSettingContent(
             }
             SettingGroup(title = stringResource(RStrings.settings_section_image_preview)) {
                 item {
-                    SettingChoiceGroupRow(
+                    SettingChoiceRow(
                         title = stringResource(RStrings.picture_detail_layout),
                         icon = Icons.Rounded.ViewModule,
                         selected = browsingSettings.pictureDetailLayout,
                         options = PictureDetailLayout.entries,
-                        onSelect = { layout ->
+                        onSelectionChange = { layout ->
                             onBrowsingSettingsChange(browsingSettings.copy(pictureDetailLayout = layout))
                         },
-                        label = { it.label() },
-                        description = stringResource(RStrings.picture_detail_layout_desc),
+                        optionLabel = { it.label() },
+                        supportingText = stringResource(RStrings.picture_detail_layout_desc),
                     )
                 }
                 item {
@@ -235,16 +236,16 @@ internal fun BrowsingSettingContent(
                 }
                 if (browsingSettings.tapImageToOpenFullResolutionPreview) {
                     item {
-                        SettingChoiceGroupRow(
+                        SettingChoiceRow(
                             title = stringResource(RStrings.fullscreen_image_quality),
                             icon = Icons.Rounded.Photo,
                             selected = browsingSettings.fullscreenImageQuality,
                             options = PreviewImageQuality.entries,
-                            onSelect = { quality ->
+                            onSelectionChange = { quality ->
                                 onBrowsingSettingsChange(browsingSettings.copy(fullscreenImageQuality = quality))
                             },
-                            label = { it.label() },
-                            description = stringResource(RStrings.fullscreen_image_quality_desc),
+                            optionLabel = { it.label() },
+                            supportingText = stringResource(RStrings.fullscreen_image_quality_desc),
                         )
                     }
                     if (isDesktop) {
@@ -261,57 +262,53 @@ internal fun BrowsingSettingContent(
                                 },
                             )
                         }
-                    }
-                    item {
-                        val clickPagingOptions = if (isDesktop) {
-                            FullscreenClickPagingMode.entries
-                        } else {
-                            listOf(
-                                FullscreenClickPagingMode.OFF,
-                                FullscreenClickPagingMode.EDGE_TAP,
+                        item {
+                            SettingChoiceRow(
+                                title = stringResource(RStrings.fullscreen_click_paging_mode),
+                                icon = Icons.Rounded.TouchApp,
+                                selected = browsingSettings.fullscreenClickPagingMode,
+                                options = FullscreenClickPagingMode.entries,
+                                onSelectionChange = { mode ->
+                                    onBrowsingSettingsChange(browsingSettings.copy(fullscreenClickPagingMode = mode))
+                                },
+                                optionLabel = { it.label() },
+                                supportingText = stringResource(RStrings.fullscreen_click_paging_mode_desktop_desc),
                             )
                         }
-                        val selectedClickPagingMode = if (
-                            !isDesktop &&
-                            browsingSettings.fullscreenClickPagingMode == FullscreenClickPagingMode.MOUSE_BUTTONS
-                        ) {
-                            FullscreenClickPagingMode.OFF
-                        } else {
-                            browsingSettings.fullscreenClickPagingMode
-                        }
-                        SettingChoiceGroupRow(
-                            title = stringResource(RStrings.fullscreen_click_paging_mode),
-                            icon = Icons.Rounded.TouchApp,
-                            selected = selectedClickPagingMode,
-                            options = clickPagingOptions,
-                            onSelect = { mode ->
-                                onBrowsingSettingsChange(browsingSettings.copy(fullscreenClickPagingMode = mode))
-                            },
-                            label = { it.label() },
-                            description = stringResource(
-                                if (isDesktop) {
-                                    RStrings.fullscreen_click_paging_mode_desktop_desc
-                                } else {
-                                    RStrings.fullscreen_click_paging_mode_desc
-                                },
-                            ),
-                        )
-                    }
-                    if (isDesktop) {
                         item {
-                            SettingChoiceGroupRow(
+                            SettingChoiceRow(
                                 title = stringResource(RStrings.fullscreen_wheel_action),
                                 icon = Icons.Rounded.ImportExport,
                                 selected = browsingSettings.fullscreenWheelAction,
                                 options = FullscreenWheelAction.entries,
-                                onSelect = { action ->
+                                onSelectionChange = { action ->
                                     onBrowsingSettingsChange(browsingSettings.copy(fullscreenWheelAction = action))
                                 },
-                                label = { it.label() },
-                                description = stringResource(
+                                optionLabel = { it.label() },
+                                supportingText = stringResource(
                                     RStrings.fullscreen_wheel_action_desc,
                                     wheelModifierLabel,
                                 ),
+                            )
+                        }
+                    } else {
+                        item {
+                            SettingSwitchRow(
+                                title = stringResource(RStrings.fullscreen_edge_tap_paging),
+                                icon = Icons.Rounded.TouchApp,
+                                checked = browsingSettings.fullscreenClickPagingMode == FullscreenClickPagingMode.EDGE_TAP,
+                                supportingText = stringResource(RStrings.fullscreen_click_paging_mode_desc),
+                                onCheckedChange = { enabled ->
+                                    onBrowsingSettingsChange(
+                                        browsingSettings.copy(
+                                            fullscreenClickPagingMode = if (enabled) {
+                                                FullscreenClickPagingMode.EDGE_TAP
+                                            } else {
+                                                FullscreenClickPagingMode.OFF
+                                            },
+                                        ),
+                                    )
+                                },
                             )
                         }
                     }
@@ -362,13 +359,13 @@ private fun SpanCountSetting(
     currentSpanCount: Int,
     onSpanCountChange: (Int) -> Unit,
 ) {
-    SettingChoiceGroupRow(
+    SettingChoiceRow(
         title = title,
         icon = Icons.Rounded.ViewModule,
         selected = currentSpanCount,
         options = SpanCountOptions,
-        onSelect = onSpanCountChange,
-        label = { count ->
+        onSelectionChange = onSpanCountChange,
+        optionLabel = { count ->
             when (count) {
                 2, 3, 4 -> count.toString()
                 else -> stringResource(RStrings.span_count_adaptive)

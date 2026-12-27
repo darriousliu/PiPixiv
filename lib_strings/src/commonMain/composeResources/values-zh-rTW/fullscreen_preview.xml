@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">顯示左右翻頁按鈕</string>
     <string name="fullscreen_show_arrow_buttons_desc">在多圖全螢幕預覽時於畫面兩側顯示翻頁箭頭</string>
     <string name="fullscreen_click_paging_mode">點擊翻頁方式</string>
+    <string name="fullscreen_edge_tap_paging">點擊畫面邊緣翻頁</string>
     <string name="fullscreen_click_paging_mode_desc">開啟後點擊畫面左右邊緣可切換上一張或下一張</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">支援點擊畫面左右邊緣翻頁，或使用滑鼠左鍵下一頁、右鍵上一頁</string>
     <string name="fullscreen_click_paging_off">關閉</string>

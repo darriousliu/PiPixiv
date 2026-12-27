@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Mostrar botões de seta laterais</string>
     <string name="fullscreen_show_arrow_buttons_desc">Exibe setas nas laterais para trocar de página na pré-visualização em tela cheia com várias imagens.</string>
     <string name="fullscreen_click_paging_mode">Mudança de página ao clicar</string>
+    <string name="fullscreen_edge_tap_paging">Tocar nas bordas para mudar página</string>
     <string name="fullscreen_click_paging_mode_desc">Toque na borda esquerda ou direita da imagem para ir à página anterior ou seguinte.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Troque de página pelas bordas ou com clique esquerdo para próxima e direito para anterior.</string>
     <string name="fullscreen_click_paging_off">Desativado</string>

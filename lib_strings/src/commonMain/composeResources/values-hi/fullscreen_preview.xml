@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">बाएँ और दाएँ पेज बटन दिखाएँ</string>
     <string name="fullscreen_show_arrow_buttons_desc">एकाधिक छवियों के पूर्ण-स्क्रीन पूर्वावलोकन में दोनों किनारों पर पेज बदलने के तीर दिखाएँ।</string>
     <string name="fullscreen_click_paging_mode">क्लिक से पेज बदलना</string>
+    <string name="fullscreen_edge_tap_paging">पेज बदलने के लिए स्क्रीन के किनारों पर टैप करें</string>
     <string name="fullscreen_click_paging_mode_desc">पिछले या अगले पेज पर जाने के लिए छवि के बाएँ या दाएँ किनारे पर टैप करें।</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">स्क्रीन के किनारों पर क्लिक करें, या अगले के लिए बायाँ और पिछले के लिए दायाँ क्लिक उपयोग करें।</string>
     <string name="fullscreen_click_paging_off">बंद</string>
