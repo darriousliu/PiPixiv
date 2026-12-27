@@ -265,13 +265,19 @@ class ImagePreviewInteractionTest {
                     requireNotNull(zoomStates[1]).zoomable.isImageZoomed()
                 }
 
-                // Shift + 滚轮不得误触发翻页，且保留当前放大态。
+                // Shift + 滚轮（含 macOS 将 Shift + 纵向滚轮转换后的横向 Scroll）均不得误触发翻页，且保留当前放大态。
                 nowMs += 300L
                 runOnIdle {
                     scene.sendPointerEvent(
                         eventType = PointerEventType.Scroll,
                         position = Offset(400f, 300f),
                         scrollDelta = Offset(0f, 1f),
+                        keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = true),
+                    )
+                    scene.sendPointerEvent(
+                        eventType = PointerEventType.Scroll,
+                        position = Offset(400f, 300f),
+                        scrollDelta = Offset(5f, 0f),
                         keyboardModifiers = PointerKeyboardModifiers(isShiftPressed = true),
                     )
                 }

@@ -255,6 +255,22 @@ internal fun ImagePreviewPagerHost(
                 .fillMaxSize()
                 .pointerInput(isDesktop) {
                     if (!isDesktop) return@pointerInput
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (
+                                !latestOverlayOpen &&
+                                event.type == PointerEventType.Scroll &&
+                                event.keyboardModifiers.isShiftPressed
+                            ) {
+                                // macOS 会将 Shift + 纵向滚轮转为横向 Scroll，在 Initial 阶段拦截以免穿透到 HorizontalPager 误翻页；触控板 PanMove 不受影响。
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                .pointerInput(isDesktop) {
+                    if (!isDesktop) return@pointerInput
                     var pointerPosition = Offset.Zero
                     var secondaryPressPosition: Offset? = null
                     var wheelAccumulator = 0f
