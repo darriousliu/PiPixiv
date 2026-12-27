@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Kapalı</string>
     <string name="fullscreen_click_paging_edge_tap">Kenarlar</string>
     <string name="fullscreen_click_paging_mouse_buttons">Fare düğmeleri</string>
-    <string name="fullscreen_wheel_action">Fare tekerleği eylemi</string>
-    <string name="fullscreen_wheel_action_desc">Sayfa değiştir seçiliyken görüntüyü yakınlaştırmak için %1$s tuşunu basılı tutarak kaydırın.</string>
-    <string name="fullscreen_wheel_action_zoom">Yakınlaştır</string>
-    <string name="fullscreen_wheel_action_page">Sayfa değiştir</string>
     <string name="fullscreen_previous_image">Önceki görüntü</string>
     <string name="fullscreen_next_image">Sonraki görüntü</string>
     <string name="fullscreen_switch_image_quality">Kaliteyi değiştir</string>

@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">关闭</string>
     <string name="fullscreen_click_paging_edge_tap">画面边缘</string>
     <string name="fullscreen_click_paging_mouse_buttons">鼠标左右键</string>
-    <string name="fullscreen_wheel_action">鼠标滚轮行为</string>
-    <string name="fullscreen_wheel_action_desc">选择切换上下页时，按住 %1$s + 滚轮可缩放当前图片</string>
-    <string name="fullscreen_wheel_action_zoom">缩放图片</string>
-    <string name="fullscreen_wheel_action_page">切换上下页</string>
     <string name="fullscreen_previous_image">上一张</string>
     <string name="fullscreen_next_image">下一张</string>
     <string name="fullscreen_switch_image_quality">切换画质</string>

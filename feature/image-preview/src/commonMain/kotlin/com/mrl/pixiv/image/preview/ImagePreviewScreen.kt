@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Photo
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -319,6 +322,7 @@ private fun PlainImagePreviewContent(
                         .build()
                 }
                 var loadState by remember(effectiveUrl) { mutableStateOf(ImageLoadState.Loading) }
+                var hasActivePlaceholder by remember(effectiveUrl) { mutableStateOf(false) }
                 val transitionKey = sharedImage?.takeIf {
                     page == safeInitialIndex && page == pagerState.currentPage
                 }
@@ -331,16 +335,23 @@ private fun PlainImagePreviewContent(
                             .fillMaxSize(),
                         contentScale = ContentScale.Fit,
                         zoomState = zoomState,
-                        onLoading = { loadState = ImageLoadState.Loading },
+                        onLoading = { state ->
+                            loadState = ImageLoadState.Loading
+                            hasActivePlaceholder = state.painter != null
+                        },
                         onSuccess = {
                             loadState = ImageLoadState.Loaded
+                            hasActivePlaceholder = false
                             loadedUrlByPage[page] = effectiveUrl
                         },
-                        onError = { loadState = ImageLoadState.Failed },
+                        onError = {
+                            loadState = ImageLoadState.Failed
+                            hasActivePlaceholder = false
+                        },
                         onTap = onCanvasTap,
                     )
                     when (loadState) {
-                        ImageLoadState.Loading -> if (previousLoadedUrl == null) {
+                        ImageLoadState.Loading -> if (!hasActivePlaceholder) {
                             ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
                         }
 
@@ -380,13 +391,14 @@ private fun PlainImagePreviewContent(
                 pageCount = imageUrls.size,
                 onBack = onBack,
                 trailingActions = if (currentPageQualities.size > 1) {
-                    {
+                    { compactQualityButton ->
                         ImagePreviewQualityMenuButton(
                             availableQualities = currentPageQualities,
                             selectedQuality = sessionQuality,
                             expanded = showQualityMenu,
                             onExpandedChange = { showQualityMenu = it },
                             onSelectQuality = onSelectSessionQuality,
+                            compact = compactQualityButton,
                         )
                     }
                 } else {
@@ -486,6 +498,7 @@ private fun ArtworkMangaImagePreview(
         pageCount = { imageUrls.size },
     )
     val currentArtworkPageIndex = pageIndices.getOrElse(pagerState.currentPage) { pagerState.currentPage }
+    val settledArtworkPageIndex = pageIndices.getOrElse(pagerState.settledPage) { pagerState.settledPage }
     val currentPageKey = MangaPageTaskKey(previewContext.illustId, currentArtworkPageIndex, targetLanguage)
     val currentPageState by remember(allPageStatesState, currentPageKey) {
         computedStateOf { allPageStatesState.value[currentPageKey] ?: MangaPageTranslationState.Idle }
@@ -533,9 +546,9 @@ private fun ArtworkMangaImagePreview(
         )
     }
 
-    // 翻页且开启预译时，自动预译后续未缓存页。
+    // 翻页稳定后且开启预译时，自动预译后续未缓存页，避免快速翻页经过中间页触发额外请求。
     LaunchedEffect(
-        currentArtworkPageIndex,
+        settledArtworkPageIndex,
         mangaSettings.prefetchEnabled,
         mangaMode,
         mangaSettings.safePrefetchPageCount,
@@ -549,7 +562,7 @@ private fun ArtworkMangaImagePreview(
                 illustId = previewContext.illustId,
                 pageImageUrls = canonicalOriginalUrlsByIndex,
                 fallbackCacheUrls = fallbackCacheUrlsByIndex,
-                currentPageIndex = currentArtworkPageIndex,
+                currentPageIndex = settledArtworkPageIndex,
                 prefetchCount = mangaSettings.safePrefetchPageCount,
                 targetLanguage = targetLanguage,
                 config = aiConfig,
@@ -796,7 +809,6 @@ private fun ArtworkMangaImagePreview(
                         MangaPreviewPageItem(
                             imageUrl = effectiveUrl,
                             placeholderCacheKey = placeholderCacheKey,
-                            hasPreviousLoadedImage = previousLoadedUrl != null,
                             zoomState = zoomState,
                             pageKey = pageKey,
                             allPageStatesState = allPageStatesState,
@@ -844,9 +856,10 @@ private fun ArtworkMangaImagePreview(
                         currentPage = pagerState.currentPage + 1,
                         pageCount = imageUrls.size,
                         onBack = onBack,
-                        trailingActions = {
+                        hasDenseTrailingActions = true,
+                        trailingActions = { compactQualityButton ->
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(if (compactQualityButton) 4.dp else 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (currentPageQualities.size > 1) {
@@ -856,6 +869,7 @@ private fun ArtworkMangaImagePreview(
                                         expanded = showQualityMenu,
                                         onExpandedChange = { showQualityMenu = it },
                                         onSelectQuality = onSelectSessionQuality,
+                                        compact = compactQualityButton,
                                     )
                                 }
                                 ImagePreviewMangaActions(
@@ -886,6 +900,7 @@ private fun ArtworkMangaImagePreview(
                                         if (showListPanel) viewMode = MangaViewMode.LIST
                                     },
                                     onOpenOptions = { showOptionsSheet = true },
+                                    compact = compactQualityButton,
                                 )
                             }
                         },
@@ -1120,7 +1135,7 @@ internal fun isShowingMangaTranslation(
         (viewMode == MangaViewMode.LIST && showListPanel)
 )
 
-/** 顶栏唯一的画质切换下拉菜单按钮，点击可在中等 / 高 / 原图之间临时切换。 */
+/** 顶栏唯一的画质切换下拉菜单按钮，点击可在中等 / 高 / 原图之间临时切换；窄屏漫画顶栏下收敛为紧凑图标按钮避免挤压操作区。 */
 @Composable
 internal fun ImagePreviewQualityMenuButton(
     availableQualities: List<PreviewImageQuality>,
@@ -1129,6 +1144,7 @@ internal fun ImagePreviewQualityMenuButton(
     onExpandedChange: (Boolean) -> Unit,
     onSelectQuality: (PreviewImageQuality) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val activeQuality = if (selectedQuality in availableQualities) {
         selectedQuality
@@ -1136,34 +1152,52 @@ internal fun ImagePreviewQualityMenuButton(
         availableQualities.lastOrNull() ?: selectedQuality
     }
     val switchDesc = stringResource(RStrings.fullscreen_switch_image_quality)
+    val activeQualityLabel = previewImageQualityLabel(activeQuality)
 
     Box(modifier = modifier) {
-        Surface(
-            onClick = { onExpandedChange(true) },
-            modifier = Modifier
-                .defaultMinSize(minHeight = 40.dp)
-                .semantics { contentDescription = switchDesc }
-                .testTag(IMAGE_PREVIEW_QUALITY_BUTTON_TAG),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+        if (compact) {
+            FilledTonalIconButton(
+                onClick = { onExpandedChange(true) },
+                modifier = Modifier.testTag(IMAGE_PREVIEW_QUALITY_BUTTON_TAG),
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
             ) {
-                Text(
-                    text = previewImageQualityLabel(activeQuality),
-                    maxLines = 1,
-                    softWrap = false,
-                    style = MaterialTheme.typography.labelLarge,
-                )
                 Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    imageVector = Icons.Rounded.Photo,
+                    contentDescription = "$switchDesc: $activeQualityLabel",
                 )
+            }
+        } else {
+            Surface(
+                onClick = { onExpandedChange(true) },
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 40.dp)
+                    .semantics { contentDescription = "$switchDesc: $activeQualityLabel" }
+                    .testTag(IMAGE_PREVIEW_QUALITY_BUTTON_TAG),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) {
+                Row(
+                    modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = activeQualityLabel,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowDropDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
 
@@ -1210,6 +1244,7 @@ internal fun ImagePreviewMangaActions(
     onToggleListPanel: () -> Unit,
     onOpenOptions: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val neutralColors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1231,7 +1266,7 @@ internal fun ImagePreviewMangaActions(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isTranslated) {
@@ -1283,50 +1318,81 @@ internal fun ImagePreviewTopBar(
     pageCount: Int,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    trailingActions: (@Composable () -> Unit)? = null,
+    hasDenseTrailingActions: Boolean = false,
+    trailingActions: (@Composable (compactQualityButton: Boolean) -> Unit)? = null,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
             .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // 浮在全屏图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
-        FilledTonalIconButton(
-            onClick = onBack,
-            shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+        // 漫画预览顶栏右侧最多含 4 个操作按钮，较窄屏下将画质入口收敛为图标并在极窄屏把页码折行，确保所有按钮保持完整触控宽度。
+        val compactQualityButton = hasDenseTrailingActions && maxWidth < 460.dp
+        val wrapPageIndicator = hasDenseTrailingActions && pageCount > 1 && maxWidth < 380.dp
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(RStrings.back),
-            )
-        }
-        if (pageCount > 1) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = "$currentPage/$pageCount",
-                    modifier = Modifier
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag(IMAGE_PREVIEW_PAGE_INDICATOR_TAG),
-                    maxLines = 1,
-                    softWrap = false,
-                    style = MaterialTheme.typography.labelLarge.tabularNumbers,
+                // 浮在全屏图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
+                FilledTonalIconButton(
+                    onClick = onBack,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(RStrings.back),
+                    )
+                }
+                if (pageCount > 1 && !wrapPageIndicator) {
+                    ImagePreviewPageIndicator(currentPage = currentPage, pageCount = pageCount)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                trailingActions?.invoke(compactQualityButton)
+            }
+            if (wrapPageIndicator) {
+                ImagePreviewPageIndicator(
+                    currentPage = currentPage,
+                    pageCount = pageCount,
+                    modifier = Modifier.padding(start = 4.dp),
                 )
             }
         }
-        Spacer(modifier = Modifier.weight(1f))
-        trailingActions?.invoke()
+    }
+}
+
+@Composable
+private fun ImagePreviewPageIndicator(
+    currentPage: Int,
+    pageCount: Int,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Text(
+            text = "$currentPage/$pageCount",
+            modifier = Modifier
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .testTag(IMAGE_PREVIEW_PAGE_INDICATOR_TAG),
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.labelLarge.tabularNumbers,
+        )
     }
 }
 
@@ -1337,7 +1403,6 @@ internal fun ImagePreviewTopBar(
 private fun MangaPreviewPageItem(
     imageUrl: String,
     placeholderCacheKey: String?,
-    hasPreviousLoadedImage: Boolean,
     zoomState: CoilZoomState,
     pageKey: MangaPageTaskKey,
     allPageStatesState: State<Map<MangaPageTaskKey, MangaPageTranslationState>>,
@@ -1372,6 +1437,7 @@ private fun MangaPreviewPageItem(
         translated.payload.displayHint == MangaDisplayHint.OVERLAY &&
         viewMode == MangaViewMode.OVERLAY
     var loadState by remember(imageUrl) { mutableStateOf(ImageLoadState.Loading) }
+    var hasActivePlaceholder by remember(imageUrl) { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
         CoilZoomAsyncImage(
@@ -1382,12 +1448,19 @@ private fun MangaPreviewPageItem(
                 .fillMaxSize(),
             contentScale = ContentScale.Fit,
             zoomState = zoomState,
-            onLoading = { loadState = ImageLoadState.Loading },
+            onLoading = { state ->
+                loadState = ImageLoadState.Loading
+                hasActivePlaceholder = state.painter != null
+            },
             onSuccess = {
                 loadState = ImageLoadState.Loaded
+                hasActivePlaceholder = false
                 onImageLoaded()
             },
-            onError = { loadState = ImageLoadState.Failed },
+            onError = {
+                loadState = ImageLoadState.Failed
+                hasActivePlaceholder = false
+            },
             onTap = { tapOffset ->
                 if (showOverlay && orderedBlocks.isNotEmpty()) {
                     val hitId = findTappedMangaBlockId(
@@ -1404,7 +1477,7 @@ private fun MangaPreviewPageItem(
             },
         )
 
-        if (showOverlay && (loadState == ImageLoadState.Loaded || hasPreviousLoadedImage)) {
+        if (showOverlay && (loadState == ImageLoadState.Loaded || hasActivePlaceholder)) {
             MangaTranslationOverlay(
                 blocks = orderedBlocks,
                 displayRectProvider = { zoomState.zoomable.contentDisplayRectF },
@@ -1420,7 +1493,7 @@ private fun MangaPreviewPageItem(
         }
 
         when (loadState) {
-            ImageLoadState.Loading -> if (!hasPreviousLoadedImage) {
+            ImageLoadState.Loading -> if (!hasActivePlaceholder) {
                 ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
 

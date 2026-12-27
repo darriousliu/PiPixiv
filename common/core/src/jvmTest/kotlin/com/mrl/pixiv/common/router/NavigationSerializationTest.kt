@@ -308,6 +308,53 @@ class NavigationSerializationTest {
         assertEquals(previewWithVariants.imageUrls, restoredPreview.imageUrls)
         assertEquals(emptyList(), restoredPreview.qualityVariants)
         assertEquals(null, restoredPreview.initialPlaceholderUrl)
+
+        // 漫画全屏在超限裁剪掉 qualityVariants 时，须将 imageUrls 回填为原图地址，防止进程恢复后原图翻译/导出降质。
+        val mangaPreviewWithVariants = Destination.ImagePreview(
+            imageUrls = variants.map { it.medium },
+            initialIndex = 0,
+            context = ImagePreviewContext(
+                illustId = 999L,
+                title = "Long Manga",
+                tags = listOf("manga"),
+                illustBookStyle = 1,
+                pageIndices = variants.indices.toList(),
+            ),
+            qualityVariants = variants,
+            initialPlaceholderUrl = variants[0].medium,
+        )
+        val mangaVariantSnapshot = NavigationStateSnapshot(
+            records = listOf(
+                NavigationRecord("root", Destination.Main),
+                NavigationRecord("manga-preview", mangaPreviewWithVariants),
+            ),
+            currentMainPage = MainPage.Home,
+        )
+        val mangaStrippedBudget = encodeNavigationStateForPersistence(
+            snapshot = NavigationStateSnapshot(
+                records = listOf(
+                    NavigationRecord("root", Destination.Main),
+                    NavigationRecord(
+                        "manga-preview",
+                        mangaPreviewWithVariants.copy(
+                            imageUrls = variants.map { it.original },
+                            qualityVariants = emptyList(),
+                            initialPlaceholderUrl = null,
+                        ),
+                    ),
+                ),
+                currentMainPage = MainPage.Home,
+            ),
+            maxEncodedChars = Int.MAX_VALUE,
+        ).length + 32
+        val compactedManga = encodeNavigationStateForPersistence(
+            snapshot = mangaVariantSnapshot,
+            maxEncodedChars = mangaStrippedBudget,
+        )
+        val restoredManga = (assertNotNull(decodeNavigationStateSnapshot(compactedManga))
+            .records.last().destination as Destination.ImagePreview)
+        assertEquals(variants.map { it.original }, restoredManga.imageUrls)
+        assertEquals(emptyList(), restoredManga.qualityVariants)
     }
 
     private fun assertRoundTrip(destination: Destination) {

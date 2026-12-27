@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Aus</string>
     <string name="fullscreen_click_paging_edge_tap">Bildränder</string>
     <string name="fullscreen_click_paging_mouse_buttons">Maustasten</string>
-    <string name="fullscreen_wheel_action">Mausrad-Aktion</string>
-    <string name="fullscreen_wheel_action_desc">Bei Seitenwechsel %1$s gedrückt halten und scrollen, um das Bild zu zoomen.</string>
-    <string name="fullscreen_wheel_action_zoom">Zoomen</string>
-    <string name="fullscreen_wheel_action_page">Blättern</string>
     <string name="fullscreen_previous_image">Vorheriges Bild</string>
     <string name="fullscreen_next_image">Nächstes Bild</string>
     <string name="fullscreen_switch_image_quality">Bildqualität wechseln</string>

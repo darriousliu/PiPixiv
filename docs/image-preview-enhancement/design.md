@@ -110,10 +110,8 @@
 | **列表页** | `R` | 已滚动回顶 / 顶部刷新 | `KeyUp` + 无修饰键守卫 |
 | **列表多选** | `Cmd/Ctrl + A`；`Cmd/Ctrl + 左键`；`Shift + 左键` | 全选 / 进多选 / 范围连选 | 平台主修饰键守卫 |
 | **分栏条（聚焦）** | `←` / `→` / `Home` / `End` / `Enter` | 调宽 / 贴边 / 复位 | 组件聚焦态 `KeyDown` |
-| **全屏看图（键盘，翻页）** | `←` / `→`、`PageUp` / `PageDown`、`Home` / `End` | 上一页 / 下一页 / 第一页 / 最后一页（固定物理方向，不随漫画 RTL 反转） | `KeyDown` + 无修饰键；浮层打开时暂停 |
-| **全屏看图（键盘，缩放）** | `=`（`+`）/ `-` / `0`（含小键盘） | 放大 / 缩小 / 重置**当前图片缩放** | `KeyDown` + 无 `Ctrl/Cmd/Alt`（`=`/`+` 允许 `Shift`）；与全局 UI 缩放清晰分层 |
-| **全屏看图（鼠标固定）** | 左键双击 / 拖拽；鼠标后退 / 前进侧键 | 切换缩放 / 平移；上一页 / 下一页 | 侧键走 `event.buttons.isBackPressed` / `isForwardPressed` |
-| **全屏看图（鼠标滚轮，可配）** | `ZOOM`（默认）：普通滚轮缩放<br>`PAGE`：普通滚轮一律翻页（切页重置缩放），`Cmd/Ctrl + 滚轮` 缩放当前图片 | **单图与多图行为完全一致，不做区分**；`PAGE` 模式下无论是否放大普通滚轮均走翻页逻辑 | 仅桌面端可配 |
+| **全屏看图（键盘）** | `←` / `→`（加已有全局 `Esc` 退出） | 上一页 / 下一页（固定物理方向，不随漫画 RTL 反转）；不引入 `PageUp`/`PageDown`/`Home`/`End` 与 `=`/`-`/`0` 等低频快捷键 | `KeyDown` + 无修饰键；浮层打开时暂停 |
+| **全屏看图（鼠标与触控板，固定）** | 鼠标：无修饰键滚轮翻页、`Ctrl/Cmd + 滚轮` 缩放、左键双击/拖拽、侧键翻页<br>触控板：双指左右滑动原生翻页、双指捏合（`ScaleChange`）缩放 | **单图与多图滚轮行为一致**；排除 `Shift + 滚轮` 避免误翻页；Windows/Linux `Ctrl + 滚轮` 与全平台触控板捏合统一走 `ScaleChange`，macOS 同步兼容 `Cmd/Ctrl + Scroll` | 仅桌面端，无需额外开关配置 |
 | **全屏看图（鼠标点击，可配）** | `OFF`（默认）<br>`EDGE_TAP`（左 25% 上页 / 中 50% 显隐控件 / 右 25% 下页）<br>`MOUSE_BUTTONS`（仅桌面：左键下页 / 右键上页） | 方向固定不反转；左键/边缘翻页在**放大态暂停**且**漫画译文气泡优先**；右键仅全屏生效，不与详情页右键菜单冲突 | 移动端仅提供 `OFF` / `EDGE_TAP` |
 | **全屏看图（左右箭头）** | 桌面端多图默认显示左右翻页箭头按钮（设置页可关） | 点击切上一页 / 下一页 | **仅桌面端**（移动端不提供） |
 
@@ -124,12 +122,6 @@
 在 `BrowsingSettings.kt` 末尾追加以下枚举与字段（全部带默认值，确保旧 JSON 与 `normalized()` 零破坏兼容）：
 
 ```kotlin
-@Serializable
-enum class FullscreenWheelAction {
-    ZOOM, // 滚轮缩放（保持现有默认行为）
-    PAGE, // 滚轮翻页（按住 Cmd/Ctrl + 滚轮缩放）
-}
-
 @Serializable
 enum class FullscreenClickPagingMode {
     OFF,           // 关闭点击翻页
@@ -153,13 +145,12 @@ data class BrowsingSettings(
     val pictureThreePaneRightFraction: Float = DEFAULT_THREE_PANE_RIGHT_FRACTION,
     val fullscreenImageQuality: PreviewImageQuality = PreviewImageQuality.ORIGINAL,
     val fullscreenShowArrowButtons: Boolean = true,
-    val fullscreenWheelAction: FullscreenWheelAction = FullscreenWheelAction.ZOOM,
     val fullscreenClickPagingMode: FullscreenClickPagingMode = FullscreenClickPagingMode.OFF,
 )
 ```
 
 > 平台生效规则：
-> - `BrowsingSettings` 归属 `DevicePreference`，按设备独立保存；若跨平台导入备份（`SettingRepository.restore`），移动端自动忽略桌面专属项：不渲染左右箭头、不禁用滚轮缩放、`MOUSE_BUTTONS` 按 `OFF` 处理。
+> - `BrowsingSettings` 归属 `DevicePreference`，按设备独立保存；若跨平台导入备份（`SettingRepository.restore`），移动端自动忽略桌面专属项：不渲染左右箭头、`MOUSE_BUTTONS` 按 `OFF` 处理；历史 JSON 中残留的未知字段由 `ignoreUnknownKeys = true` 安全跳过。
 
 在 `BrowsingSettingScreen.kt` 中拆分为两个职责清晰的 `SettingGroup`（复用同文件 `filterLongNovelTags` 的条件展开模式，无需改造 `SettingChoiceGroupRow` / `SettingChoiceRow` 的禁用态）：
 
@@ -173,7 +164,6 @@ data class BrowsingSettings(
      - **全屏预览画质**（`fullscreenImageQuality`，`SettingChoiceRow` + `supportingText`：中等 / 高 / 原图，默认原图）
      - **显示左右翻页按钮**（**仅桌面端展示**，`fullscreenShowArrowButtons`，`SettingSwitchRow`，默认开启）
      - **点击翻页**（移动端：`SettingSwitchRow`「点击画面边缘翻页」，切换 `EDGE_TAP` / `OFF`；桌面端：`SettingChoiceRow`「点击翻页方式」+ `supportingText`，下拉选项为 `关闭 / 画面边缘 / 鼠标左右键`）
-     - **鼠标滚轮行为**（**仅桌面端展示**，`fullscreenWheelAction`，`SettingChoiceRow` + `supportingText`：缩放图片 / 切换上下页，副标题说明按住 `Cmd/Ctrl + 滚轮` 缩放当前图片）
 
 ---
 
@@ -184,9 +174,9 @@ data class BrowsingSettings(
 - **设置注入与测试隔离**：`ImagePreviewScreen` 新增可选参数 `browsingSettings: BrowsingSettings = BrowsingSettings()`、`qualityVariants: List<ImagePreviewPageQualityUrls> = emptyList()`、`initialPlaceholderUrl: String? = null`。生产入口 `Navigation3MainGraph.kt:286` 通过 `requireUserPreferenceFlow.collectAsStateWithLifecycle { browsingSettings }` 传入实时配置；`PicturePreviewInteractionTest` 与 `TaoImagePreviewSmokeTest` 继续零依赖调用，不初始化 MMKV/Koin。
 - **独立文件 `feature/image-preview/.../ImagePreviewPagerHost.kt`**：包裹 `HorizontalPager`，统一服务 `PlainImagePreviewContent` 与 `ArtworkMangaImagePreview`。
 - **每页缩放状态托管**：在 `HorizontalPager` 每页内创建 `zoomState = rememberCoilZoomState()` 并注册到 `pageZoomStates` 映射表，通过 `pageContent: @Composable (page: Int, zoomState: CoilZoomState, onCanvasTap: (Offset) -> Unit) -> Unit` 向下分发：
-  - `disableDefaultWheelScale = platform.isDesktop() && browsingSettings.fullscreenWheelAction == FullscreenWheelAction.PAGE`（**不按 `pageCount` 区分，单图与多图完全一致**），通过 `LaunchedEffect(disableDefaultWheelScale)` 调用 `zoomState.zoomable.setDisabledGestureTypes(...)`；
+  - 桌面端恒定禁用 `ZoomImage` 内置无修饰键滚轮缩放（`GestureType.MOUSE_WHEEL_SCALE`，单图与多图一致）；
   - 通过 `LaunchedEffect(pagerState.settledPage)` 在页面离开可见态后调用 `zoomState.zoomable.reset()`，避免切回旧页停留在放大位置；
-  - `ImagePreviewPagerHost` 通过 `currentZoomState = pageZoomStates[pagerState.currentPage]` 统一执行键盘缩放、`Cmd/Ctrl + 滚轮` 缩放与点击翻页的放大态判定。
+  - `ImagePreviewPagerHost` 通过 `currentZoomState = pageZoomStates[pagerState.currentPage]` 统一执行 `ScaleChange` 缩放、`Ctrl/Cmd + 滚轮` 缩放与点击翻页的放大态判定。
 
 ```kotlin
 internal fun interface PageNavigator {
@@ -204,15 +194,15 @@ internal fun interface PageNavigator {
 - 样式：复用 `ImagePreviewTopBar` 同款中性底色 `FilledTonalIconButton`（`surfaceContainerHigh` + `onSurfaceVariant`，`CircleShape`），图标 `ChevronLeft` / `ChevronRight`；首页隐藏左按钮，末页隐藏右按钮。
 - 悬停优化：指针静止 2~3 秒后柔和淡出、鼠标移动立即显现，减少画面遮挡。
 
-#### 2) 鼠标滚轮行为（桌面端，单图与多图一致）
+#### 2) 桌面端鼠标滚轮与触控板交互（固定规则，单图与多图一致）
 
-- **`FullscreenWheelAction.ZOOM`（默认）**：保留 `ZoomImage` 内置 `MouseZoomNode`，单图与多图均由无修饰键滚轮缩放图片。
-- **`FullscreenWheelAction.PAGE`**：
-  - 无论单图还是多图，均给 `zoomState.zoomable` 调用 `setDisabledGestureTypes(GestureType.MOUSE_WHEEL_SCALE)`；
-  - 在 `ImagePreviewPagerHost` 外层监听 `PointerEventType.Scroll`（浮层打开时跳过）：
-    - 按住平台主修饰键（`event.keyboardModifiers.isPrimaryModifierOnly()`，macOS `Cmd` / Win·Linux `Ctrl`）：沿用 `MouseZoom.kt:83-94` 逻辑，经 `zoomable.mouseWheelScaleCalculator` + `touchPointToContentPointF(pointerPosition)` 调用 `zoomable.scale(targetScale = ..., animated = false, centroidContentPointF = ...)` 缩放当前图片（单图与多图体验一致）；
-    - 未按修饰键：**无论当前图片是否放大、无论单图还是多图**，统一进入翻页分支——向下滚（`deltaY > 0`）调 `moveBy(+1)`，向上滚（`deltaY < 0`）调 `moveBy(-1)`（单图返回 `false` 不产生意外缩放；多图切页后旧页自动 `reset()`）；
-    - 加上 **180ms 节流 + 累计滚动阈值**，防止 macOS 触控板惯性或无阻尼滚轮一次跳过多页。
+- **鼠标**：
+  - 桌面端固定禁用 `ZoomImage` 内置 `GestureType.MOUSE_WHEEL_SCALE`；
+  - **无修饰键滚轮**（`PointerEventType.Scroll` 且 `mods.hasNoCommandModifiers()`，严格排除 `Ctrl`/`Cmd`/`Alt`/`Shift`）：无论当前图片是否放大、无论单图还是多图，统一走翻页逻辑（向下滚下一页、向上滚上一页，180ms 节流 + 累计阈值，单图无动作且不退化为缩放；切页后旧页自动 `reset()`）；
+  - **`Ctrl + 滚轮`（macOS 同时兼容 `Cmd + 滚轮`）**：Windows/Linux 在 Nucleus/Tao 3.0.9 下分发为 `PointerEventType.ScaleChange`，macOS/普通桌面分发为带修饰键的 `PointerEventType.Scroll`；两者均围绕指针位置实时缩放当前图片。
+- **触控板**：
+  - **双指左右滑动**：不拦截 `PanStart`/`PanMove`/`PanEnd`，直接由 Compose Foundation `HorizontalPager` 原生处理平滑翻页；
+  - **双指张合捏合**：在 Nucleus/Tao 3.0.9 下分发为 `PointerEventType.ScaleChange`，按事件倍率（含 `historical` 采样）围绕指针位置实时缩放当前图片。
 
 #### 3) 鼠标点击与侧键翻页
 
@@ -226,19 +216,11 @@ internal fun interface PageNavigator {
   - 顶栏、画质菜单、左右箭头、译文侧栏与弹窗均在画布上层，点击不会误触发翻页。
 - **鼠标侧键（仅桌面端固定支持）**：通过 `commonMain` 通用 API 监听 `event.buttons.isBackPressed`（上一页）与 `event.buttons.isForwardPressed`（下一页）。
 
-#### 4) 键盘翻页与图片缩放（全屏页默认启用）
+#### 4) 键盘翻页（精简为最常用按键）
 
 在 `ImagePreviewPagerHost` 中统一挂载 `KeyEventListener`（因 `LocalKeyEventFlow` 已改为空流默认，单图与无注入测试均可安全挂载），仅响应 `KeyEventType.KeyDown` 且在无浮层打开时生效：
 
-- **翻页**（`hasNoCommandModifiers()`）：
-  - `Key.DirectionLeft` / `Key.PageUp` → `moveBy(-1)`；
-  - `Key.DirectionRight` / `Key.PageDown` → `moveBy(+1)`；
-  - `Key.MoveHome` → `moveTo(0)`；
-  - `Key.MoveEnd` → `moveTo(pageCount - 1)`。
-- **当前图片缩放 / 复位**（不带 `Ctrl`/`Cmd`/`Alt`，与全局 UI 缩放彻底隔离）：
-  - `Key.Equals` / `Key.Plus` / `Key.NumPadAdd`（允许 `Shift`）→ 对当前页 `zoomState.zoomable.scaleBy(1.25f, animated = true)`；
-  - `Key.Minus` / `Key.NumPadSubtract`（非 `Shift`）→ `zoomState.zoomable.scaleBy(0.8f, animated = true)`；
-  - `Key.Zero` / `Key.NumPad0`（非 `Shift`）→ `zoomState.zoomable.reset()`。
+- **翻页**（`hasNoCommandModifiers()`）：仅保留 `Key.DirectionLeft`（`moveBy(-1)`）与 `Key.DirectionRight`（`moveBy(+1)`），不再引入 `PageUp`/`PageDown`/`Home`/`End` 与 `=`/`+`/`-`/`0` 等低频快捷键。
 - **退出**：画质下拉菜单 / 底部表单 / 确认弹窗打开时，优先消费 `Esc` 关闭浮层；无浮层时由全局 `EscBackHandler` 退出全屏页。
 
 ---
@@ -281,8 +263,8 @@ data class ImagePreviewPageQualityUrls(
   ) : Destination()
   ```
 - **持久化超限安全裁剪**（`NavigationRecord.kt:37-76`）：
-  - 在 `encodeNavigationStateForPersistence` 第 2 步剥离 `Destination.Picture.cover` 的同时，一并剥离 `Destination.ImagePreview` 的 `qualityVariants`（置 `emptyList()`）与 `initialPlaceholderUrl`（置 `null`）；
-  - 常规多页作品（数十页内）可完整持久化并在进程重建后恢复；超长漫画超过 32K 字符预算时优先剥离候选变体，保住 `imageUrls` 与导航栈不溢出。
+  - 在 `encodeNavigationStateForPersistence` 第 2 步剥离 `Destination.Picture.cover` 的同时，剥离 `Destination.ImagePreview` 的 `qualityVariants`（置 `emptyList()`）与 `initialPlaceholderUrl`（置 `null`）；若存在漫画上下文（`destination.context != null`），裁剪前先把 `imageUrls` 回填为各页 `original` URL，确保 Android 进程恢复后原图翻译与原分辨率导出不降质；
+  - 常规多页作品（数十页内）可完整持久化并在进程重建后恢复；超长漫画超过 32K 字符预算时优先剥离候选变体，保住主体路由与原图来源。
 - **详情页调用点**（`PictureScreen.kt:429-450`，单栏 / 双栏 / 三栏共用）：
   - 原 `openOriginalPreview` 改名为 `openImagePreview`；
   - 逐页收集 `pageIdx`、`displayUrl = illust.previewImageUrl(pageIdx, browsingSettings.fullscreenImageQuality)` 及 `ImagePreviewPageQualityUrls(medium, high, original)`；
@@ -295,10 +277,10 @@ data class ImagePreviewPageQualityUrls(
 - 每页有效显示 URL：`qualityVariants.getOrNull(page)?.urlFor(sessionQuality, fallback = imageUrls[page]) ?: imageUrls[page]`。
 - 记录每页上一次已加载的显示 URL（`lastDisplayUrlByPage`），构建 `ImageRequest` 时：
   - 首帧且未切换过画质：使用 `placeholderMemoryCacheKey(initialPlaceholderUrl)`，消除详情页 → 全屏页转场黑屏；
-  - 页内切换画质后：使用 `placeholderMemoryCacheKey(previousUrl)`，保证「中等 ↔ 高 ↔ 原图」原地切换期间保留已渲染画面、**零黑屏闪烁**。
+  - 页内切换画质后：使用 `placeholderMemoryCacheKey(previousUrl)`，并依据 Coil `onLoading` 回调返回的实际 `state.painter != null` 判断占位图是否仍在内存缓存中——缓存命中时保持画面零黑屏闪烁，缓存已被回收时正常展示加载指示器并避免显示错位叠加层。
 - **UI 控件**：
   - 顶栏右侧**只保留唯一一个画质切换入口**（漫画全屏放在 `ImagePreviewMangaActions` 左侧，普通预览放在顶栏最右侧），仅在 `qualityVariants` 非空且当前作品存在多档不同 URL 时显示；
-  - 使用中性底色胶囊按钮或图标按钮（展示当前档位短标签如「原图」/「高」/「中等」，或高清图标 + 展开指示），点击弹出 M3 Expressive `DropdownMenuPopup` + `DropdownMenuGroup` + `SelectableDropdownMenuItem`（与 `SettingChoiceRow` 同款选中对勾样式），支持直接切换 `中等` / `高` / `原图`（仅列出该页/作品实际可用的档位，若高与原图相同不重复混淆）。
+  - 常规宽度及普通预览使用中性底色胶囊按钮（展示当前档位短标签如「原图」/「高」/「中等」）；窄屏漫画全屏下自动收敛为紧凑图标按钮并在极窄屏（`< 380dp`）将多页页码折行至左侧第二行，确保画质、译文列表、翻译切换与漫画设置按钮均保持完整触控宽度；点击均弹出同一个 M3 Expressive `DropdownMenuPopup` + `DropdownMenuGroup` + `SelectableDropdownMenuItem`。
 
 #### 漫画翻译与烘焙导出解耦
 

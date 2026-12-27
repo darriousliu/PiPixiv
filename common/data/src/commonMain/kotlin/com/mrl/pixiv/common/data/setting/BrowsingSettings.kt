@@ -16,7 +16,6 @@ data class BrowsingSettings(
     val pictureThreePaneRightFraction: Float = DEFAULT_THREE_PANE_RIGHT_FRACTION,
     val fullscreenImageQuality: PreviewImageQuality = PreviewImageQuality.ORIGINAL,
     val fullscreenShowArrowButtons: Boolean = true,
-    val fullscreenWheelAction: FullscreenWheelAction = FullscreenWheelAction.ZOOM,
     val fullscreenClickPagingMode: FullscreenClickPagingMode = FullscreenClickPagingMode.OFF,
 ) {
     /** 将三栏分栏比例归一化到合法区间，避免历史损坏数据或非法浮点值导致布局异常。 */
@@ -90,13 +89,6 @@ enum class PreviewImageQuality {
 enum class SearchResultIllustLayout {
     SQUARE,
     ORIGINAL_ASPECT_RATIO,
-}
-
-/** 桌面端全屏图片预览的鼠标滚轮行为。 */
-@Serializable
-enum class FullscreenWheelAction {
-    ZOOM,
-    PAGE,
 }
 
 /** 全屏图片预览的点击翻页模式。 */

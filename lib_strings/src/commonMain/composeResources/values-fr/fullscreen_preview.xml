@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">Désactivé</string>
     <string name="fullscreen_click_paging_edge_tap">Bords</string>
     <string name="fullscreen_click_paging_mouse_buttons">Boutons souris</string>
-    <string name="fullscreen_wheel_action">Action de la molette</string>
-    <string name="fullscreen_wheel_action_desc">En mode changement de page, maintenez %1$s en faisant défiler pour zoomer l’image.</string>
-    <string name="fullscreen_wheel_action_zoom">Zoomer</string>
-    <string name="fullscreen_wheel_action_page">Changer de page</string>
     <string name="fullscreen_previous_image">Image précédente</string>
     <string name="fullscreen_next_image">Image suivante</string>
     <string name="fullscreen_switch_image_quality">Changer la qualité</string>

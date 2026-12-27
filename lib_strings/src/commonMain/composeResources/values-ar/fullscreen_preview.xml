@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">إيقاف</string>
     <string name="fullscreen_click_paging_edge_tap">حواف الشاشة</string>
     <string name="fullscreen_click_paging_mouse_buttons">أزرار الفأرة</string>
-    <string name="fullscreen_wheel_action">إجراء عجلة الفأرة</string>
-    <string name="fullscreen_wheel_action_desc">عند اختيار تقليب الصفحات، اضغط مطولًا على %1$s مع التمرير لتكبير الصورة.</string>
-    <string name="fullscreen_wheel_action_zoom">تكبير</string>
-    <string name="fullscreen_wheel_action_page">تقليب الصفحات</string>
     <string name="fullscreen_previous_image">الصورة السابقة</string>
     <string name="fullscreen_next_image">الصورة التالية</string>
     <string name="fullscreen_switch_image_quality">تبديل جودة الصورة</string>

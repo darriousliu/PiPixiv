@@ -16,7 +16,8 @@ class BrowsingSettingsSerializationTest {
             """
                 {
                   "previewImageQuality": "HIGH",
-                  "autoHidePreviewControls": false
+                  "autoHidePreviewControls": false,
+                  "fullscreenWheelAction": "PAGE"
                 }
             """.trimIndent()
         )
@@ -34,7 +35,6 @@ class BrowsingSettingsSerializationTest {
         )
         assertEquals(PreviewImageQuality.ORIGINAL, decoded.fullscreenImageQuality)
         assertEquals(true, decoded.fullscreenShowArrowButtons)
-        assertEquals(FullscreenWheelAction.ZOOM, decoded.fullscreenWheelAction)
         assertEquals(FullscreenClickPagingMode.OFF, decoded.fullscreenClickPagingMode)
     }
 
@@ -47,7 +47,6 @@ class BrowsingSettingsSerializationTest {
             pictureThreePaneRightFraction = 0.31f,
             fullscreenImageQuality = PreviewImageQuality.HIGH,
             fullscreenShowArrowButtons = false,
-            fullscreenWheelAction = FullscreenWheelAction.PAGE,
             fullscreenClickPagingMode = FullscreenClickPagingMode.MOUSE_BUTTONS,
         )
 
