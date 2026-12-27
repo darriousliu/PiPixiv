@@ -164,16 +164,16 @@ data class BrowsingSettings(
 在 `BrowsingSettingScreen.kt` 中拆分为两个职责清晰的 `SettingGroup`（复用同文件 `filterLongNovelTags` 的条件展开模式，无需改造 `SettingChoiceGroupRow` / `SettingChoiceRow` 的禁用态）：
 
 1. **`settings_section_image_preview`（图片预览 — 作品详情侧，3 项）**：
-   - **作品详情宽屏布局**（已有，`pictureDetailLayout`：双栏 / 三栏）
+   - **作品详情宽屏布局**（已有，`pictureDetailLayout`：双栏 / 三栏；同步改为带 `supportingText` 的 `SettingChoiceRow`，同页「作品展示列数（竖屏/横屏）」也一并收口为 `SettingChoiceRow`，使浏览设置页仅保留「预览图片质量」1 处相连按钮组焦点）
    - **详情页预览画质**（原 `preview_image_quality`：中等 / 高 / 原图；调整文案时同步核对 `AiTranslationSettingScreen.kt:377` 复用处的语境）
    - **自动隐藏预览控件**（已有，`autoHidePreviewControls`，仅作用于作品详情页）
 2. **新增分组「全屏预览」（`settings_section_fullscreen_preview`）**：
    - **点击图片打开全屏预览**（开关 `tapImageToOpenFullResolutionPreview`，文案微调不再硬写死「原图」）
-   - 以下子项在 `if (browsingSettings.tapImageToOpenFullResolutionPreview)` 时展开：
-     - **全屏预览画质**（`fullscreenImageQuality`，`SettingChoiceGroupRow`：中等 / 高 / 原图，默认原图）
+   - 以下子项在 `if (browsingSettings.tapImageToOpenFullResolutionPreview)` 时展开（全屏分组不使用相连按钮组，统一采用 `SettingSwitchRow` 与带 `supportingText` 的 `SettingChoiceRow`，避免同页按钮组过度堆叠与窄屏/多语截断）：
+     - **全屏预览画质**（`fullscreenImageQuality`，`SettingChoiceRow` + `supportingText`：中等 / 高 / 原图，默认原图）
      - **显示左右翻页按钮**（**仅桌面端展示**，`fullscreenShowArrowButtons`，`SettingSwitchRow`，默认开启）
-     - **点击翻页方式**（`fullscreenClickPagingMode`，`SettingChoiceGroupRow` + 全宽说明：移动端为关闭 / 画面边缘；桌面端为关闭 / 画面边缘 / 鼠标左右键，避免窄屏大字体标题被挤压）
-     - **鼠标滚轮行为**（**仅桌面端展示**，`fullscreenWheelAction`，`SettingChoiceGroupRow`：缩放图片 / 切换上下页，全宽说明提示按住 `Cmd/Ctrl + 滚轮` 缩放当前图片）
+     - **点击翻页**（移动端：`SettingSwitchRow`「点击画面边缘翻页」，切换 `EDGE_TAP` / `OFF`；桌面端：`SettingChoiceRow`「点击翻页方式」+ `supportingText`，下拉选项为 `关闭 / 画面边缘 / 鼠标左右键`）
+     - **鼠标滚轮行为**（**仅桌面端展示**，`fullscreenWheelAction`，`SettingChoiceRow` + `supportingText`：缩放图片 / 切换上下页，副标题说明按住 `Cmd/Ctrl + 滚轮` 缩放当前图片）
 
 ---
 

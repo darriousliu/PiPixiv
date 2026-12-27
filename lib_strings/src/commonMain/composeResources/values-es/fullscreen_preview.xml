@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Mostrar botones de flecha laterales</string>
     <string name="fullscreen_show_arrow_buttons_desc">Muestra flechas a ambos lados para pasar páginas en la vista previa en pantalla completa con varias imágenes.</string>
     <string name="fullscreen_click_paging_mode">Cambio de página al hacer clic</string>
+    <string name="fullscreen_edge_tap_paging">Tocar los bordes para pasar página</string>
     <string name="fullscreen_click_paging_mode_desc">Toca el borde izquierdo o derecho de la imagen para ir a la página anterior o siguiente.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Cambia de página tocando los bordes, o con clic izquierdo para siguiente y derecho para anterior.</string>
     <string name="fullscreen_click_paging_off">Desactivado</string>

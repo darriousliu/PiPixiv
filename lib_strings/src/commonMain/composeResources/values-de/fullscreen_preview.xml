@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Pfeiltasten links und rechts anzeigen</string>
     <string name="fullscreen_show_arrow_buttons_desc">Zeigt in der Vollbildvorschau mit mehreren Bildern seitliche Pfeiltasten zum Blättern an.</string>
     <string name="fullscreen_click_paging_mode">Blättern per Klick</string>
+    <string name="fullscreen_edge_tap_paging">Bildränder zum Blättern antippen</string>
     <string name="fullscreen_click_paging_mode_desc">Linken oder rechten Bildschirmrand antippen, um zum vorherigen oder nächsten Bild zu wechseln.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Über die Bildschirmränder blättern oder per Linksklick weiter und Rechtsklick zurück.</string>
     <string name="fullscreen_click_paging_off">Aus</string>

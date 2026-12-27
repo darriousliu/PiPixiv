@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Afficher les flèches de navigation</string>
     <string name="fullscreen_show_arrow_buttons_desc">Affiche des flèches latérales pour changer d’image dans un aperçu plein écran multi-images.</string>
     <string name="fullscreen_click_paging_mode">Navigation au clic</string>
+    <string name="fullscreen_edge_tap_paging">Toucher les bords pour tourner les pages</string>
     <string name="fullscreen_click_paging_mode_desc">Touchez le bord gauche ou droit de l’image pour passer à la page précédente ou suivante.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Naviguez via les bords gauche/droit, ou par clic gauche pour suivant et clic droit pour précédent.</string>
     <string name="fullscreen_click_paging_off">Désactivé</string>

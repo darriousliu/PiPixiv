@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Show left and right page buttons</string>
     <string name="fullscreen_show_arrow_buttons_desc">Display side arrow buttons for paging in multi-image full-screen preview.</string>
     <string name="fullscreen_click_paging_mode">Click paging mode</string>
+    <string name="fullscreen_edge_tap_paging">Tap screen edges to turn pages</string>
     <string name="fullscreen_click_paging_mode_desc">Tap the left or right edge of the image to switch pages.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Turn pages by clicking the left/right edges, or left-click for next and right-click for previous.</string>
     <string name="fullscreen_click_paging_off">Off</string>

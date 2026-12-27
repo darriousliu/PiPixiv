@@ -6,6 +6,7 @@
     <string name="fullscreen_show_arrow_buttons">Sol ve sağ sayfa düğmelerini göster</string>
     <string name="fullscreen_show_arrow_buttons_desc">Çok görüntülü tam ekran önizlemede sayfa değiştirmek için yan ok düğmelerini gösterir.</string>
     <string name="fullscreen_click_paging_mode">Tıklamayla sayfa değiştirme</string>
+    <string name="fullscreen_edge_tap_paging">Sayfa değiştirmek için kenarlara dokun</string>
     <string name="fullscreen_click_paging_mode_desc">Önceki veya sonraki sayfaya geçmek için görüntünün sol ya da sağ kenarına dokunun.</string>
     <string name="fullscreen_click_paging_mode_desktop_desc">Kenarlara tıklayarak ya da sonraki için sol tık, önceki için sağ tık ile sayfa değiştirin.</string>
     <string name="fullscreen_click_paging_off">Kapalı</string>
