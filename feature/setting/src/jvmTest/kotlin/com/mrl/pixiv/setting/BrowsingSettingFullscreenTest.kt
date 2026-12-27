@@ -13,15 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
 import com.mrl.pixiv.common.data.setting.FullscreenClickPagingMode
-import com.mrl.pixiv.common.data.setting.FullscreenWheelAction
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.fullscreen_click_paging_mode
 import com.mrl.pixiv.strings.fullscreen_click_paging_mouse_buttons
 import com.mrl.pixiv.strings.fullscreen_edge_tap_paging
 import com.mrl.pixiv.strings.fullscreen_image_quality
 import com.mrl.pixiv.strings.fullscreen_show_arrow_buttons
-import com.mrl.pixiv.strings.fullscreen_wheel_action
-import com.mrl.pixiv.strings.fullscreen_wheel_action_page
 import com.mrl.pixiv.strings.settings_section_fullscreen_preview
 import com.mrl.pixiv.strings.tap_image_to_open_full_resolution_preview
 import kotlinx.coroutines.runBlocking
@@ -59,14 +56,12 @@ class BrowsingSettingFullscreenTest {
             val sectionTitle = runBlocking { getString(RStrings.settings_section_fullscreen_preview) }
             val qualityTitle = runBlocking { getString(RStrings.fullscreen_image_quality) }
             val arrowTitle = runBlocking { getString(RStrings.fullscreen_show_arrow_buttons) }
-            val wheelTitle = runBlocking { getString(RStrings.fullscreen_wheel_action) }
             val desktopClickModeTitle = runBlocking { getString(RStrings.fullscreen_click_paging_mode) }
             val mobileEdgeTapSwitch = runBlocking { getString(RStrings.fullscreen_edge_tap_paging) }
 
             onNodeWithText(sectionTitle).assertIsDisplayed()
             onNodeWithText(qualityTitle).assertIsDisplayed()
             onNodeWithText(arrowTitle).assertDoesNotExist()
-            onNodeWithText(wheelTitle).assertDoesNotExist()
             onNodeWithText(desktopClickModeTitle).assertDoesNotExist()
 
             // 移动端通过开关控制边缘点击翻页；备份带入 MOUSE_BUTTONS 时按关处理，点击后开启为 EDGE_TAP。
@@ -86,7 +81,6 @@ class BrowsingSettingFullscreenTest {
                     tapImageToOpenFullResolutionPreview = true,
                     fullscreenShowArrowButtons = true,
                     fullscreenClickPagingMode = FullscreenClickPagingMode.OFF,
-                    fullscreenWheelAction = FullscreenWheelAction.ZOOM,
                 ),
             )
             setContent {
@@ -100,7 +94,6 @@ class BrowsingSettingFullscreenTest {
                         onBrowsingSettingsChange = { settings = it },
                         onBack = {},
                         isDesktop = true,
-                        wheelModifierLabel = "⌘",
                     )
                 }
             }
@@ -110,8 +103,6 @@ class BrowsingSettingFullscreenTest {
             val arrowTitle = runBlocking { getString(RStrings.fullscreen_show_arrow_buttons) }
             val clickModeTitle = runBlocking { getString(RStrings.fullscreen_click_paging_mode) }
             val mouseButtonsLabel = runBlocking { getString(RStrings.fullscreen_click_paging_mouse_buttons) }
-            val wheelTitle = runBlocking { getString(RStrings.fullscreen_wheel_action) }
-            val wheelPageLabel = runBlocking { getString(RStrings.fullscreen_wheel_action_page) }
 
             onNodeWithText(arrowTitle).assertIsDisplayed()
             onNodeWithText(clickModeTitle).assertIsDisplayed().performClick()
@@ -120,17 +111,11 @@ class BrowsingSettingFullscreenTest {
             waitForIdle()
             assertEquals(FullscreenClickPagingMode.MOUSE_BUTTONS, settings.fullscreenClickPagingMode)
 
-            onNodeWithText(wheelTitle).assertIsDisplayed().performClick()
-            waitForIdle()
-            onNodeWithText(wheelPageLabel).assertIsDisplayed().performClick()
-            waitForIdle()
-            assertEquals(FullscreenWheelAction.PAGE, settings.fullscreenWheelAction)
-
             // 关闭点击打开全屏预览后，折叠全屏子配置。
             onNodeWithText(tapToggle).performClick()
             waitForIdle()
             assertEquals(false, settings.tapImageToOpenFullResolutionPreview)
             onNodeWithText(arrowTitle).assertDoesNotExist()
-            onNodeWithText(wheelTitle).assertDoesNotExist()
+            onNodeWithText(clickModeTitle).assertDoesNotExist()
         }
 }

@@ -21,6 +21,10 @@ fun Platform.usesMetaAsPrimaryModifier(): Boolean =
 fun KeyEvent.hasNoCommandModifiers(allowShift: Boolean = false): Boolean =
     !isCtrlPressed && !isMetaPressed && !isAltPressed && (allowShift || !isShiftPressed)
 
+/** 判断指针事件是否不带命令修饰键（`Ctrl` / `Meta` / `Alt` / `Shift`）。 */
+fun PointerKeyboardModifiers.hasNoCommandModifiers(allowShift: Boolean = false): Boolean =
+    !isCtrlPressed && !isMetaPressed && !isAltPressed && (allowShift || !isShiftPressed)
+
 /** 判断键盘事件是否仅按下当前平台的主命令修饰键（macOS/Apple 为 `Meta`，其余平台为 `Ctrl`）。 */
 fun KeyEvent.isPrimaryModifierOnly(
     useMetaPrimary: Boolean = platform.usesMetaAsPrimaryModifier(),

@@ -12,10 +12,6 @@
     <string name="fullscreen_click_paging_off">끄기</string>
     <string name="fullscreen_click_paging_edge_tap">화면 가장자리</string>
     <string name="fullscreen_click_paging_mouse_buttons">마우스 좌우</string>
-    <string name="fullscreen_wheel_action">마우스 휠 동작</string>
-    <string name="fullscreen_wheel_action_desc">페이지 넘김 선택 시 %1$s 키를 누른 채 스크롤하여 이미지를 확대/축소할 수 있습니다.</string>
-    <string name="fullscreen_wheel_action_zoom">확대/축소</string>
-    <string name="fullscreen_wheel_action_page">페이지 넘김</string>
     <string name="fullscreen_previous_image">이전 이미지</string>
     <string name="fullscreen_next_image">다음 이미지</string>
     <string name="fullscreen_switch_image_quality">화질 변경</string>

@@ -39,12 +39,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isBackPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isForwardPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
@@ -59,7 +61,6 @@ import com.mrl.pixiv.common.compose.listener.hasNoCommandModifiers
 import com.mrl.pixiv.common.compose.listener.isPrimaryModifierOnly
 import com.mrl.pixiv.common.data.setting.BrowsingSettings
 import com.mrl.pixiv.common.data.setting.FullscreenClickPagingMode
-import com.mrl.pixiv.common.data.setting.FullscreenWheelAction
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.isDesktop
 import com.mrl.pixiv.common.util.platform
@@ -78,8 +79,6 @@ internal const val IMAGE_PREVIEW_NEXT_BUTTON_TAG = "image_preview_next_button"
 
 private const val EDGE_TAP_FRACTION = 0.25f
 private const val ZOOMED_THRESHOLD = 1.02f
-private const val KEYBOARD_ZOOM_IN_FACTOR = 1.25f
-private const val KEYBOARD_ZOOM_OUT_FACTOR = 0.8f
 private const val WHEEL_PAGE_THRESHOLD = 0.5f
 private const val WHEEL_ACCUMULATOR_RESET_MS = 300L
 internal const val DEFAULT_WHEEL_PAGE_THROTTLE_MS = 180L
@@ -90,11 +89,16 @@ internal fun ZoomableState.isImageZoomed(): Boolean =
     userTransform.scaleX > ZOOMED_THRESHOLD ||
         (minScale > 0f && transform.scaleX > minScale * ZOOMED_THRESHOLD)
 
+/** 判断滚轮缩放修饰键：支持 Windows/Linux/macOS 的 `Ctrl + 滚轮` 以及 macOS 的 `Cmd + 滚轮`。 */
+private fun PointerKeyboardModifiers.isWheelZoomModifier(): Boolean =
+    isPrimaryModifierOnly() ||
+        (isCtrlPressed && !isMetaPressed && !isAltPressed && !isShiftPressed)
+
 /**
  * 全屏图片预览统一翻页与缩放宿主：
  * - 统一托管普通预览与漫画预览的 `HorizontalPager`、每页 `CoilZoomState` 生命周期与离屏复位；
- * - 桌面端支持左右翻页按钮（移动端不渲染）、单/多图一致的滚轮 `ZOOM`/`PAGE`（含 `Cmd/Ctrl + 滚轮` 缩放）、
- *   鼠标左右键与侧键翻页、以及键盘翻页（`←/→`、`PageUp/PageDown`、`Home/End`）与图片缩放（无修饰键 `=`/`+`/`-`/`0`）；
+ * - 桌面端支持左右翻页按钮（移动端不渲染）、鼠标无修饰键滚轮翻页（单/多图一致）、`Ctrl/Cmd + 滚轮` 与触控板双指捏合（`ScaleChange`）缩放、
+ *   触控板双指左右滑动原生翻页、鼠标左右键与侧键翻页，以及精简键盘翻页（`←`/`→`）；
  * - 三端均支持 `EDGE_TAP` 边缘点击翻页与顶栏显隐切换。
  */
 @Composable
@@ -162,28 +166,8 @@ internal fun ImagePreviewPagerHost(
 
     fun currentZoomable(): ZoomableState? = pageZoomStates[pagerState.currentPage]?.zoomable
 
-    fun scaleCurrentBy(factor: Float) {
-        val zoomable = currentZoomable() ?: return
-        coroutineScope.launch {
-            zoomable.scaleBy(addScale = factor, animated = true)
-        }
-    }
-
-    fun resetCurrentZoom() {
-        currentZoomable()?.reset()
-    }
-
-    // 桌面端滚轮行为单图与多图保持完全一致，不按页数分叉。
-    val disableDefaultWheelScale = isDesktop && browsingSettings.fullscreenWheelAction == FullscreenWheelAction.PAGE
-
-    val effectiveClickMode = if (
-        !isDesktop &&
-        browsingSettings.fullscreenClickPagingMode == FullscreenClickPagingMode.MOUSE_BUTTONS
-    ) {
-        FullscreenClickPagingMode.OFF
-    } else {
-        browsingSettings.fullscreenClickPagingMode
-    }
+    // 桌面端固定鼠标无修饰键滚轮翻页（单/多图一致），缩放统一走 Ctrl/Cmd + 滚轮与触控板捏合。
+    val disableDefaultWheelScale = isDesktop
 
     fun handleCanvasTap(tapOffset: Offset) {
         if (latestOverlayOpen) return
@@ -220,23 +204,13 @@ internal fun ImagePreviewPagerHost(
         }
     }
 
-    // 全屏键盘快捷键：翻页（固定物理方向）与无修饰键图片缩放/复位，彻底避开全局 Cmd/Ctrl + +/-/0 应用 UI 缩放。
+    // 全屏键盘快捷键仅保留最常用的无修饰键左右方向键翻页（退出由全局 Esc 负责）。
     KeyEventListener { event ->
         if (latestOverlayOpen || event.type != KeyEventType.KeyDown) return@KeyEventListener
-        when {
-            event.hasNoCommandModifiers() -> when (event.key) {
-                Key.DirectionLeft, Key.PageUp -> moveBy(-1)
-                Key.DirectionRight, Key.PageDown -> moveBy(+1)
-                Key.MoveHome -> moveTo(0)
-                Key.MoveEnd -> moveTo(latestPageCount - 1)
-                Key.Minus, Key.NumPadSubtract -> scaleCurrentBy(KEYBOARD_ZOOM_OUT_FACTOR)
-                Key.Zero, Key.NumPad0 -> resetCurrentZoom()
-                Key.Equals, Key.Plus, Key.NumPadAdd -> scaleCurrentBy(KEYBOARD_ZOOM_IN_FACTOR)
-            }
-
-            event.hasNoCommandModifiers(allowShift = true) -> when (event.key) {
-                Key.Equals, Key.Plus, Key.NumPadAdd -> scaleCurrentBy(KEYBOARD_ZOOM_IN_FACTOR)
-            }
+        if (!event.hasNoCommandModifiers()) return@KeyEventListener
+        when (event.key) {
+            Key.DirectionLeft -> moveBy(-1)
+            Key.DirectionRight -> moveBy(+1)
         }
     }
 
@@ -300,33 +274,55 @@ internal fun ImagePreviewPagerHost(
                             }
 
                             when (event.type) {
-                                PointerEventType.Scroll -> {
-                                    if (latestSettings.fullscreenWheelAction != FullscreenWheelAction.PAGE) {
-                                        continue
+                                // 触控板双指捏合（macOS/Windows/Linux）以及 Windows/Linux 的 Ctrl+滚轮在 Tao 下均分发为 ScaleChange。
+                                PointerEventType.ScaleChange -> {
+                                    val zoomable = currentZoomable() ?: continue
+                                    var scaleDelta = 1f
+                                    event.changes.forEach { change ->
+                                        scaleDelta *= change.scaleFactor
+                                        change.historical.forEach { sample ->
+                                            scaleDelta *= sample.scaleFactor
+                                        }
                                     }
+                                    if (!scaleDelta.isFinite() || scaleDelta <= 0f || scaleDelta == 1f) continue
+                                    val focusPosition = pointerPosition
+                                    event.changes.forEach { it.consume() }
+                                    coroutineScope.launch {
+                                        val contentPoint = zoomable.touchPointToContentPointF(focusPosition)
+                                        zoomable.scale(
+                                            targetScale = zoomable.transform.scaleX * scaleDelta,
+                                            animated = false,
+                                            centroidContentPointF = contentPoint,
+                                        )
+                                    }
+                                }
+
+                                // 鼠标滚轮：无修饰键翻页（排除 Shift 等修饰键），Ctrl/Cmd + 滚轮缩放；不拦截触控板 PanMove 以保留双指左右滑翻页。
+                                PointerEventType.Scroll -> {
                                     val scrollDeltaY = event.changes.fold(0f) { acc, change ->
                                         acc + change.scrollDelta.y
                                     }
                                     if (scrollDeltaY == 0f) continue
                                     val mods = event.keyboardModifiers
-                                    if (mods.isPrimaryModifierOnly()) {
+                                    if (mods.isWheelZoomModifier()) {
                                         val zoomable = currentZoomable() ?: continue
                                         val platformReverse = if (platformDefaultReverseMouseWheelScale()) -1f else 1f
                                         val reverse = if (zoomable.reverseMouseWheelScale) -1f else 1f
-                                        val targetScale = zoomable.mouseWheelScaleCalculator.calculateScale(
-                                            currentScale = zoomable.transform.scaleX,
-                                            scrollDelta = scrollDeltaY * platformReverse * reverse,
-                                        )
-                                        val contentPoint = zoomable.touchPointToContentPointF(pointerPosition)
+                                        val focusPosition = pointerPosition
                                         event.changes.forEach { it.consume() }
                                         coroutineScope.launch {
+                                            val targetScale = zoomable.mouseWheelScaleCalculator.calculateScale(
+                                                currentScale = zoomable.transform.scaleX,
+                                                scrollDelta = scrollDeltaY * platformReverse * reverse,
+                                            )
+                                            val contentPoint = zoomable.touchPointToContentPointF(focusPosition)
                                             zoomable.scale(
                                                 targetScale = targetScale,
                                                 animated = false,
                                                 centroidContentPointF = contentPoint,
                                             )
                                         }
-                                    } else if (!mods.isCtrlPressed && !mods.isMetaPressed && !mods.isAltPressed) {
+                                    } else if (mods.hasNoCommandModifiers()) {
                                         event.changes.forEach { it.consume() }
                                         val nowMs = latestClockMillis()
                                         if (
