@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -32,6 +35,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -44,7 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import be.digitalia.compose.htmlconverter.htmlToAnnotatedString
 import com.mrl.pixiv.common.compose.layout.SingleColumnWidths
@@ -97,15 +103,16 @@ internal fun CredentialLoginForm(
     onSubmit: (String) -> Unit,
     modifier: Modifier = Modifier,
     supportingText: StringResource? = null,
+    singleLine: Boolean = true,
+    credential: TextFieldState = rememberTextFieldState(),
 ) {
-    val credential = rememberTextFieldState()
     var credentialVisible by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val isWide = currentPaneLayoutInfo().sizeClass.isWidthAtLeastMedium
     val bottomInsets =
         WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
     val submitCredential = {
-        if (!loading && credential.text.isNotEmpty()) {
+        if (!loading && credential.text.isNotBlank()) {
             focusManager.clearFocus()
             onSubmit(credential.text.toString())
         }
@@ -139,6 +146,7 @@ internal fun CredentialLoginForm(
                 loading = loading,
                 onSubmit = submitCredential,
                 supportingText = supportingText,
+                singleLine = singleLine,
             )
         } else {
             CompactCredentialLoginBody(
@@ -151,6 +159,7 @@ internal fun CredentialLoginForm(
                 loading = loading,
                 onSubmit = submitCredential,
                 supportingText = supportingText,
+                singleLine = singleLine,
             )
         }
     }
@@ -169,6 +178,7 @@ private fun CompactCredentialLoginBody(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     supportingText: StringResource? = null,
+    singleLine: Boolean = true,
 ) {
     Column(
         modifier = modifier
@@ -197,6 +207,7 @@ private fun CompactCredentialLoginBody(
                         onToggleVisibility = onToggleVisibility,
                         label = label,
                         supportingText = supportingText,
+                        singleLine = singleLine,
                     )
                 }
             }
@@ -230,6 +241,7 @@ private fun WideCredentialLoginBody(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
     supportingText: StringResource? = null,
+    singleLine: Boolean = true,
 ) {
     Box(
         modifier = modifier
@@ -255,6 +267,7 @@ private fun WideCredentialLoginBody(
                     onToggleVisibility = onToggleVisibility,
                     label = label,
                     supportingText = supportingText,
+                    singleLine = singleLine,
                 )
                 Button(
                     onClick = onSubmit,
@@ -273,6 +286,25 @@ private fun WideCredentialLoginBody(
     }
 }
 
+/** 多行凭据密文显示转换：将每行内的非换行字符替换为圆点，保留换行结构以便多行排版。 */
+private val MultiLineObfuscationTransformation = OutputTransformation {
+    var runStart = -1
+    for (index in 0 until length) {
+        val ch = charAt(index)
+        if (ch == '\n' || ch == '\r') {
+            if (runStart >= 0) {
+                replace(runStart, index, "\u2022".repeat(index - runStart))
+                runStart = -1
+            }
+        } else if (runStart < 0) {
+            runStart = index
+        }
+    }
+    if (runStart >= 0) {
+        replace(runStart, length, "\u2022".repeat(length - runStart))
+    }
+}
+
 /** 凭据输入字段与可选说明文本。 */
 @Composable
 private fun CredentialInputFields(
@@ -281,43 +313,77 @@ private fun CredentialInputFields(
     onToggleVisibility: () -> Unit,
     label: StringResource,
     supportingText: StringResource? = null,
+    singleLine: Boolean = true,
 ) {
-    SecureTextField(
-        state = credential,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics {
-                contentType = ContentType.Password
-            },
-        label = { Text(text = stringResource(label)) },
-        trailingIcon = {
-            IconButton(
-                onClick = onToggleVisibility,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    imageVector = if (credentialVisible) {
-                        Icons.Rounded.VisibilityOff
+    val visibilityIcon: @Composable () -> Unit = {
+        IconButton(
+            onClick = onToggleVisibility,
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Icon(
+                imageVector = if (credentialVisible) {
+                    Icons.Rounded.VisibilityOff
+                } else {
+                    Icons.Rounded.Visibility
+                },
+                contentDescription = stringResource(
+                    if (credentialVisible) {
+                        RStrings.hide_content
                     } else {
-                        Icons.Rounded.Visibility
-                    },
-                    contentDescription = stringResource(
-                        if (credentialVisible) {
-                            RStrings.hide_content
-                        } else {
-                            RStrings.show_content
-                        }
-                    ),
-                )
-            }
-        },
-        textObfuscationMode = if (credentialVisible) {
-            TextObfuscationMode.Visible
-        } else {
-            TextObfuscationMode.System
-        },
-        shape = TextFieldDefaults.roundedShape,
-    )
+                        RStrings.show_content
+                    }
+                ),
+            )
+        }
+    }
+    if (singleLine) {
+        SecureTextField(
+            state = credential,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentType = ContentType.Password
+                },
+            label = { Text(text = stringResource(label)) },
+            trailingIcon = visibilityIcon,
+            textObfuscationMode = if (credentialVisible) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.System
+            },
+            shape = TextFieldDefaults.roundedShape,
+        )
+    } else {
+        TextField(
+            state = credential,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentType = ContentType.Password
+                    password(isPasswordObfuscated = !credentialVisible)
+                },
+            label = { Text(text = stringResource(label)) },
+            trailingIcon = visibilityIcon,
+            outputTransformation = if (credentialVisible) {
+                null
+            } else {
+                MultiLineObfuscationTransformation
+            },
+            keyboardOptions = KeyboardOptions(
+                autoCorrectEnabled = false,
+                keyboardType = if (credentialVisible) {
+                    KeyboardType.PasswordVisible
+                } else {
+                    KeyboardType.Password
+                },
+            ),
+            lineLimits = TextFieldLineLimits.MultiLine(
+                minHeightInLines = 3,
+                maxHeightInLines = 8,
+            ),
+            shape = TextFieldDefaults.roundedShape,
+        )
+    }
     if (supportingText != null) {
         Text(
             text = htmlToAnnotatedString(stringResource(supportingText)),

@@ -8,7 +8,6 @@ import com.mrl.pixiv.common.network.withNetworkPreference
 import com.mrl.pixiv.common.repository.AccountSessionManager
 import com.mrl.pixiv.common.repository.AuthManager
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
-import com.mrl.pixiv.common.serialize.JSON
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.viewmodel.BaseMviViewModel
@@ -17,16 +16,9 @@ import com.mrl.pixiv.common.viewmodel.state
 import com.mrl.pixiv.login.PixivCookieAuthHelper
 import com.mrl.pixiv.login.recordLoginAttempt
 import com.mrl.pixiv.strings.cookies_parse_error
-import io.ktor.http.Cookie
-import io.ktor.util.date.GMTDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.koin.android.annotation.KoinViewModel
 
 @Stable
@@ -60,18 +52,7 @@ class OAuthLoginViewModel(
     }
 
     private suspend fun exchangeCookies(cookieString: String): AuthTokenResp {
-        val cookies = JSON.parseToJsonElement(cookieString.replace("\\_", "_")).jsonArray.map {
-            val obj = it.jsonObject
-            Cookie(
-                name = obj["name"]?.jsonPrimitive?.content.orEmpty(),
-                value = obj["value"]?.jsonPrimitive?.content.orEmpty(),
-                expires = obj["expirationDate"]?.jsonPrimitive?.doubleOrNull?.let { GMTDate((it * 1000).toLong()) },
-                domain = obj["domain"]?.jsonPrimitive?.content.orEmpty(),
-                path = obj["path"]?.jsonPrimitive?.content.orEmpty(),
-                secure = obj["secure"]?.jsonPrimitive?.booleanOrNull ?: false,
-                httpOnly = obj["httpOnly"]?.jsonPrimitive?.booleanOrNull ?: false,
-            )
-        }
+        val cookies = parseCookieJson(cookieString)
         return withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) { preference ->
             PixivCookieAuthHelper {
                 configurePixivNetworkProxy(preference.bypassSetting)

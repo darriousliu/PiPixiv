@@ -26,5 +26,6 @@ fun WebCookieLoginScreen(
         },
         modifier = modifier,
         supportingText = RStrings.recommend_cookie_export_plugin,
+        singleLine = false,
     )
 }

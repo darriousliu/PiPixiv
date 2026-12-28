@@ -1,22 +1,29 @@
 package com.mrl.pixiv.login
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.theme.baselineColorScheme
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.login.oauth.CredentialLoginForm
+import com.mrl.pixiv.login.oauth.parseCookieJson
+import com.mrl.pixiv.strings.cookies
+import com.mrl.pixiv.strings.recommend_cookie_export_plugin
 import com.mrl.pixiv.strings.token
 import com.mrl.pixiv.strings.webview_runtime_required
 import com.mrl.pixiv.strings.webview_runtime_required_linux
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -197,6 +204,48 @@ class LoginAdaptiveLayoutTest {
                     submitBounds.bottom < 300.dp,
                     "宽屏下提交按钮应紧随输入框下方自然排布而非拉到视口底端，实际 bottom=${submitBounds.bottom}",
                 )
+            }
+        }
+    }
+
+    @Test
+    fun multiLineCookieFormPreservesNewlinesAndAllowsVisibilityToggle() {
+        val multiLineCookieJson = """
+            [
+                {
+                    "domain": ".pixiv.net",
+                    "name": "PHPSESSID",
+                    "value": "123456_token"
+                }
+            ]
+        """.trimIndent()
+        var submitted: String? = null
+
+        withChineseLocale {
+            runDesktopComposeUiTest(width = 390, height = 844, testTimeout = 30.seconds) {
+                val state = TextFieldState(initialText = multiLineCookieJson)
+                setContent {
+                    MaterialExpressiveTheme(colorScheme = baselineColorScheme(darkTheme = false)) {
+                        CredentialLoginForm(
+                            label = RStrings.cookies,
+                            loading = false,
+                            onBack = {},
+                            onSubmit = { submitted = it },
+                            supportingText = RStrings.recommend_cookie_export_plugin,
+                            singleLine = false,
+                            credential = state,
+                        )
+                    }
+                }
+
+                // 默认密文态提交时原样保留多行 JSON，且能够正确解析
+                onNodeWithText("登录").performClick()
+                assertEquals(multiLineCookieJson, submitted)
+                assertEquals("123456_token", parseCookieJson(submitted!!).single().value)
+
+                // 切换显示内容后能切换为明文并正常展示隐藏按钮
+                onNodeWithContentDescription("显示内容").performClick()
+                onNodeWithContentDescription("隐藏内容").assertIsDisplayed()
             }
         }
     }
