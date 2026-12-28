@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -543,81 +541,89 @@ fun DownloadItem(
         colors = settingSegmentColors(),
         contentPadding = PaddingValues(0.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(
-                model = item.thumbnailUrl,
-                contentDescription = null,
-                modifier = Modifier
-                    .width(80.dp)
-                    .heightIn(min = 80.dp)
-                    .fillMaxHeight(),
-                placeholder = ColorPainter(MaterialTheme.colorScheme.groupInset),
-                error = ColorPainter(MaterialTheme.colorScheme.groupInset),
-                contentScale = ContentScale.Crop,
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = item.userName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (item.index > 0) {
-                    // 仅单独下载某作品非首张页时仍展示实际页码，不误作单页作品省略。
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MetaPill(
-                            text = stringResource(RStrings.artwork_download_page, item.index + 1),
-                            containerColor = MaterialTheme.colorScheme.groupInset,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            tabular = true,
-                        )
-                        DownloadItemStatus(item = item)
-                    }
-                } else {
-                    DownloadItemStatus(item = item)
-                }
-            }
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // 前景行决定卡片自然高度，避免 IntrinsicSize.Min 被 AsyncImage 解码位图高度撑爆。
             Row(
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 80.dp)
+                    .padding(start = 80.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (item.status == DownloadStatus.FAILED.value) {
-                    IconButton(onClick = onRetry, shapes = IconButtonDefaults.shapes()) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = item.userName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.index > 0) {
+                        // 仅单独下载某作品非首张页时仍展示实际页码，不误作单页作品省略。
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MetaPill(
+                                text = stringResource(RStrings.artwork_download_page, item.index + 1),
+                                containerColor = MaterialTheme.colorScheme.groupInset,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tabular = true,
+                            )
+                            DownloadItemStatus(item = item)
+                        }
+                    } else {
+                        DownloadItemStatus(item = item)
+                    }
+                }
+                Row(
+                    modifier = Modifier.padding(end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (item.status == DownloadStatus.FAILED.value) {
+                        IconButton(onClick = onRetry, shapes = IconButtonDefaults.shapes()) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(RStrings.retry),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
                         Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(RStrings.retry),
+                            imageVector = Icons.Rounded.Delete,
+                            contentDescription = stringResource(RStrings.delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-                IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
-                    Icon(
-                        imageVector = Icons.Rounded.Delete,
-                        contentDescription = stringResource(RStrings.delete),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            }
+
+            // 左侧封面贴合卡片实测高度，不参与整行高度测量。
+            Box(modifier = Modifier.matchParentSize()) {
+                AsyncImage(
+                    model = item.thumbnailUrl,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(80.dp)
+                        .fillMaxHeight(),
+                    placeholder = ColorPainter(MaterialTheme.colorScheme.groupInset),
+                    error = ColorPainter(MaterialTheme.colorScheme.groupInset),
+                    contentScale = ContentScale.Crop,
+                )
             }
         }
     }
