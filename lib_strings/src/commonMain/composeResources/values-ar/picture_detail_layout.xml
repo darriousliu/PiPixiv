@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">تخطيط الشاشة العريضة لتفاصيل العمل</string>
+    <string name="picture_detail_layout_desc">تعرض 3 لوحات المعلومات والعمل والأعمال ذات الصلة، وتعود تلقائيًا عند ضيق المساحة.</string>
+    <string name="picture_detail_layout_two_pane">لوحتان</string>
+    <string name="picture_detail_layout_three_pane">3 لوحات</string>
+</resources>

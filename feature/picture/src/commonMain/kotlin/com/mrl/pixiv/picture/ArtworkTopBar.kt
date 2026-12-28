@@ -47,16 +47,23 @@ internal fun ArtworkTopBar(
     onHome: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    applyHorizontalCutout: Boolean = true,
 ) {
     // 浮在作品图片上的控件按规范使用中性底色作为例外，避免与作品配色冲突。
     val buttonColors = IconButtonDefaults.filledTonalIconButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    val cutoutModifier = if (applyHorizontalCutout) {
+        Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+    } else {
+        Modifier
+    }
     Box(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
             .statusBarsPadding()
-            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+            .then(cutoutModifier)
             .padding(8.dp),
     ) {
         Row(

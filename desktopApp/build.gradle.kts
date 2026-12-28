@@ -1,3 +1,4 @@
+import com.mrl.pixiv.buildsrc.configureDesktopDbusProguardVerification
 import com.mrl.pixiv.buildsrc.configureDesktopProguardBytecodeVerification
 import com.mrl.pixiv.buildsrc.configureDesktopSentryMapping
 import com.mrl.pixiv.buildsrc.configureDesktopServiceLoaderVerification
@@ -442,6 +443,12 @@ if (findProperty("debug") != "true") {
                 emptySet()
             },
         )
+        if (desktopOsName.startsWith("Linux")) {
+            configureDesktopDbusProguardVerification(
+                proguardTask = proguardReleaseJars,
+                outputJar = proguardOutputJar,
+            )
+        }
         configureDesktopSentryMapping(
             proguardTask = proguardReleaseJars,
             mappingFile = layout.buildDirectory.file("compose/binaries/main-release/proguard/mapping.txt"),

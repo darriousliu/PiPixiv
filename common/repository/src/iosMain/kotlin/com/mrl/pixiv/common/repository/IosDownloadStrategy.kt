@@ -3,7 +3,9 @@ package com.mrl.pixiv.common.repository
 import co.touchlab.kermit.Logger
 import com.mrl.pixiv.common.analytics.recordCrashOperation
 import com.mrl.pixiv.common.data.Constants
+import com.mrl.pixiv.common.data.setting.UserPreference
 import com.mrl.pixiv.common.data.setting.UserPreference.BypassSetting
+import com.mrl.pixiv.common.data.setting.normalizeMaxConcurrentDownloads
 import com.mrl.pixiv.common.datasource.local.dao.DownloadDao
 import com.mrl.pixiv.common.datasource.local.entity.DownloadEntity
 import com.mrl.pixiv.common.datasource.local.entity.DownloadStatus
@@ -17,7 +19,11 @@ import com.mrl.pixiv.common.network.withNetworkPreference
 import com.mrl.pixiv.common.repository.util.generateFileName
 import com.mrl.pixiv.common.util.PhotoUtil
 import com.mrl.pixiv.common.util.PictureType
+import com.mrl.pixiv.common.util.RStrings
+import com.mrl.pixiv.common.util.ToastUtil
 import com.mrl.pixiv.common.util.ZipUtil
+import com.mrl.pixiv.common.util.currentTimeMillis
+import com.mrl.pixiv.strings.download_photo_permission_required
 import com.shakster.gifkt.GifEncoder
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.refTo
@@ -28,6 +34,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -110,7 +118,7 @@ private data class DownloadTaskKey(val illustId: Long, val index: Int) {
 class IosDownloadStrategy(
     private val downloadDao: DownloadDao,
     zipUtil: ZipUtil,
-    photoUtil: PhotoUtil,
+    private val photoUtil: PhotoUtil,
     backgroundTaskHost: BackgroundTaskHost,
 ) : DownloadStrategy {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -118,6 +126,7 @@ class IosDownloadStrategy(
     private val sessions = mutableMapOf<String, NSURLSession>()
     private val completionLock = NSLock()
     private val backgroundCompletions = mutableMapOf<String, MutableList<() -> Unit>>()
+    private val progressThrottles = mutableMapOf<String, DownloadProgressThrottle>()
     private val delegate = DownloadDelegate(this, zipUtil, photoUtil, backgroundTaskHost)
     private var state = BackgroundDownloadStore.iosBackgroundDownloads
     private var legacyDownloads = emptyMap<String, Long>()
@@ -126,11 +135,38 @@ class IosDownloadStrategy(
     private var checkedUnscheduledDownloads = false
     override val downloadFolder = "PiPixiv"
 
+    init {
+        scope.launch {
+            SettingRepository.userPreferenceFlow
+                .map { normalizeMaxConcurrentDownloads(it.maxConcurrentDownloads) }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    try {
+                        DatabaseStartupGate.awaitReady()
+                        mutex.withLock {
+                            reconnectPendingDownloadsLocked()
+                            schedulePendingDownloadsLocked()
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        Logger.e(throwable = failure, tag = "Download") {
+                            "Unable to reschedule downloads after concurrency change"
+                        }
+                    }
+                }
+        }
+    }
+
     fun reconnectPendingDownloads() {
         scope.launch {
             try {
                 DatabaseStartupGate.awaitReady()
-                mutex.withLock { reconnectPendingDownloadsLocked() }
+                mutex.withLock {
+                    reconnectPendingDownloadsLocked()
+                    schedulePendingDownloadsLocked()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -169,33 +205,58 @@ class IosDownloadStrategy(
 
     override suspend fun prepareDownload(): Boolean {
         mutex.withLock { reconnectPendingDownloadsLocked() }
-        return true
+        val granted = photoUtil.requestAlbumPermission()
+        if (!granted) {
+            ToastUtil.safeShortToast(RStrings.download_photo_permission_required)
+        }
+        return granted
     }
 
     override suspend fun enqueue(illustId: Long, index: Int, url: String, subFolder: String?) {
-        val preferences = requireUserPreferenceValue
-        val setting = preferences.bypassSetting.iosDownloadRoute()
         val key = DownloadTaskKey(illustId, index)
         mutex.withLock {
             reconnectPendingDownloadsLocked()
-            val entity = downloadDao.getDownload(illustId, index) ?: return
+            downloadDao.getDownload(illustId, index) ?: return
             withContext(NonCancellable) {
                 val previous = removeAttemptsLocked(key)
                 try {
-                    val downloadUrl = try {
-                        NSURL.URLWithString(resolveImageUrl(url, preferences.imageHost))
-                            ?.takeIf { !it.host.isNullOrEmpty() }
-                    } catch (_: Exception) {
-                        null
-                    }
-                    if (downloadUrl == null) {
-                        failUnfinished(key.description, entity.createTime)
-                    } else {
-                        startDownloadLocked(key, entity.createTime, setting, downloadUrl)
-                    }
+                    schedulePendingDownloadsLocked()
                 } finally {
                     previous.forEach { it.cancel() }
                 }
+            }
+        }
+    }
+
+    private fun activeDownloadCountLocked(): Int =
+        state.attempts.size + legacyDownloads.size
+
+    /** 按用户配置的并行下载上限，从 Room 中按入队先后限量拉起处于 PENDING 状态的下载任务。 */
+    private suspend fun schedulePendingDownloadsLocked() {
+        val preferences = requireUserPreferenceValue
+        val limit = normalizeMaxConcurrentDownloads(preferences.maxConcurrentDownloads)
+        val activeCount = activeDownloadCountLocked()
+        if (activeCount >= limit) return
+        val setting = preferences.bypassSetting.iosDownloadRoute()
+        val remaining = limit - activeCount
+        val pending = downloadDao.getDownloadsByStatusLimited(
+            status = DownloadStatus.PENDING.value,
+            limit = remaining + activeCount,
+        )
+        for (entity in pending) {
+            if (activeDownloadCountLocked() >= limit) break
+            val key = DownloadTaskKey(entity.illustId, entity.index)
+            if (key.description in state.attempts || key.description in legacyDownloads) continue
+            val downloadUrl = try {
+                NSURL.URLWithString(resolveImageUrl(entity.originalUrl, preferences.imageHost))
+                    ?.takeIf { !it.host.isNullOrEmpty() }
+            } catch (_: Exception) {
+                null
+            }
+            if (downloadUrl == null) {
+                failUnfinished(key.description, entity.createTime)
+            } else {
+                startDownloadLocked(key, entity.createTime, setting, downloadUrl)
             }
         }
     }
@@ -230,9 +291,18 @@ class IosDownloadStrategy(
     }
 
     override suspend fun cancel(illustId: Long, index: Int) {
+        val key = DownloadTaskKey(illustId, index)
         val cancelled = mutex.withLock {
             reconnectPendingDownloadsLocked()
-            removeAttemptsLocked(DownloadTaskKey(illustId, index), markFailed = true)
+            val tasks = removeAttemptsLocked(key, markFailed = true)
+            val current = downloadDao.getDownload(illustId, index)
+            if (current != null && current.status == DownloadStatus.PENDING.value) {
+                failUnfinished(key.description, current.createTime)
+            }
+            withContext(NonCancellable) {
+                schedulePendingDownloadsLocked()
+            }
+            tasks
         }
         cancelled.forEach { it.cancel() }
     }
@@ -240,7 +310,11 @@ class IosDownloadStrategy(
     override suspend fun cancelAll() {
         val cancelled = mutex.withLock {
             reconnectPendingDownloadsLocked()
-            removeAttemptsLocked(key = null, markFailed = true)
+            val tasks = removeAttemptsLocked(key = null, markFailed = true)
+            for (entity in downloadDao.getDownloadsByStatus(DownloadStatus.PENDING.value).first()) {
+                failUnfinished(DownloadTaskKey(entity.illustId, entity.index).description, entity.createTime)
+            }
+            tasks
         }
         cancelled.forEach { it.cancel() }
     }
@@ -257,9 +331,13 @@ class IosDownloadStrategy(
         }
         legacyDownloads = if (key == null) emptyMap() else legacyDownloads - key.description
         if (removing.isNotEmpty()) {
+            removing.values.forEach { attempt ->
+                clearProgressThrottle(attempt.sessionId, attempt.taskIdentifier)
+            }
             store(state.copy(attempts = state.attempts - removing.keys))
         }
         if (key == null) {
+            sessions.keys.forEach(::clearSessionProgressThrottles)
             activeSessionId?.let { sessions[it]?.finishTasksAndInvalidate() }
             activeSessionId = null
             return sessions.values.map { TasksToCancel(it) }
@@ -289,12 +367,12 @@ class IosDownloadStrategy(
             restored = identifiers.all(sessions::containsKey)
         }
         if (!checkedUnscheduledDownloads) {
-            // A process can stop after updating Room but before handing the task to Foundation.
-            // The legacy session reconciles its own untracked rows after its delegate finishes.
+            // 进程可能在更新 Room 为 RUNNING 后、移交 Foundation 前中止；
+            // 遗留会话由其委托回调收尾，其余 PENDING 排队记录保留并在下方继续按上限调度。
             if (state.legacyRetired) {
                 for (entity in downloadDao.getAllDownloads().first()) {
                     val description = DownloadTaskKey(entity.illustId, entity.index).description
-                    if (entity.isActive() && description !in state.attempts) {
+                    if (entity.status == DownloadStatus.RUNNING.value && description !in state.attempts) {
                         failUnfinished(description, entity.createTime)
                     }
                 }
@@ -339,6 +417,7 @@ class IosDownloadStrategy(
     private fun openSessionLocked(identifier: String, setting: BypassSetting): NSURLSession {
         val configuration = NSURLSessionConfiguration.backgroundSessionConfigurationWithIdentifier(identifier)
         configuration.configureNetworkProxy(setting)
+        configuration.HTTPMaximumConnectionsPerHost = UserPreference.MAX_CONCURRENT_DOWNLOADS.toLong()
         configuration.HTTPAdditionalHeaders = mapOf("Referer" to Constants.PIXIV_API_BASE_URL)
         return NSURLSession.sessionWithConfiguration(configuration, delegate, null).also {
             sessions[identifier] = it
@@ -370,6 +449,10 @@ class IosDownloadStrategy(
         progress: Float? = null,
         localId: String? = null,
     ) = mutex.withLock {
+        if (status != DownloadStatus.RUNNING) {
+            // 即使对应 attempt 已被删组或重入队移除，终态回调仍须清理该任务的进度节流条目。
+            clearProgressThrottle(sessionId, task.taskIdentifier)
+        }
         val [key, createTime] = findAttemptLocked(sessionId, task) ?: return@withLock
         downloadDao.updateActiveAttempt(
             illustId = key.illustId,
@@ -390,6 +473,9 @@ class IosDownloadStrategy(
                 legacyDownloads = legacyDownloads - key.description
             } else {
                 store(state.copy(attempts = state.attempts - key.description))
+            }
+            withContext(NonCancellable) {
+                schedulePendingDownloadsLocked()
             }
         }
     }
@@ -421,6 +507,26 @@ class IosDownloadStrategy(
         }
     }
 
+    internal fun shouldPublishProgress(sessionId: String, taskIdentifier: ULong, progress: Float): Boolean =
+        withCompletionLock {
+            val key = "$sessionId|$taskIdentifier"
+            val throttle = progressThrottles.getOrPut(key) { DownloadProgressThrottle() }
+            throttle.shouldPublish(progress, currentTimeMillis())
+        }
+
+    private fun clearProgressThrottle(sessionId: String, taskIdentifier: ULong) {
+        withCompletionLock {
+            progressThrottles.remove("$sessionId|$taskIdentifier")
+        }
+    }
+
+    private fun clearSessionProgressThrottles(sessionId: String) {
+        withCompletionLock {
+            val prefix = "$sessionId|"
+            progressThrottles.keys.removeAll { it.startsWith(prefix) }
+        }
+    }
+
     private inline fun <T> withCompletionLock(block: () -> T): T {
         completionLock.lock()
         return try {
@@ -432,6 +538,8 @@ class IosDownloadStrategy(
 
     internal suspend fun sessionInvalidated(identifier: String) = mutex.withLock {
         try {
+            sessions.remove(identifier)
+            if (activeSessionId == identifier) activeSessionId = null
             if (identifier == LEGACY_SESSION_ID) {
                 legacyDownloads.forEach { [description, time] -> failUnfinished(description, time) }
                 legacyDownloads = emptyMap()
@@ -441,11 +549,13 @@ class IosDownloadStrategy(
                 remaining.forEach { [description, attempt] -> failUnfinished(description, attempt.createTime) }
                 store(state.copy(sessions = state.sessions - identifier, attempts = state.attempts - remaining.keys))
             }
+            schedulePendingDownloadsLocked()
         } catch (failure: Exception) {
             restored = false
             throw failure
         } finally {
             sessions.remove(identifier)
+            clearSessionProgressThrottles(identifier)
             if (activeSessionId == identifier) activeSessionId = null
             finishBackgroundEvents(identifier)
         }
@@ -483,6 +593,8 @@ class IosDownloadStrategy(
                 DownloadStatus.RUNNING.value -> DownloadState.RUNNING
                 DownloadStatus.SUCCESS.value -> DownloadState.SUCCEEDED
                 DownloadStatus.FAILED.value -> DownloadState.FAILED
+                // 记录已被删除时直接返回 FAILED，避免分享/复制监听协程残留并在下次重下时误触发。
+                null -> DownloadState.FAILED
                 else -> DownloadState.UNKNOWN
             }
         }
@@ -693,7 +805,8 @@ private class DownloadDelegate(
     ) {
         if (totalBytesExpectedToWrite <= 0L) return
         val sessionId = session.configuration.identifier ?: return
-        val progress = totalBytesWritten.toFloat() / totalBytesExpectedToWrite.toFloat()
+        val progress = (totalBytesWritten.toFloat() / totalBytesExpectedToWrite.toFloat()).coerceIn(0f, 1f)
+        if (!strategy.shouldPublishProgress(sessionId, downloadTask.taskIdentifier, progress)) return
         processEvent { strategy.updateDownload(sessionId, downloadTask, DownloadStatus.RUNNING, progress) }
     }
 

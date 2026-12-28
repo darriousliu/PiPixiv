@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Disposition grand écran des détails</string>
+    <string name="picture_detail_layout_desc">3 volets affichent infos, œuvre et œuvres associées ; bascule automatiquement si l'espace manque.</string>
+    <string name="picture_detail_layout_two_pane">2 volets</string>
+    <string name="picture_detail_layout_three_pane">3 volets</string>
+</resources>

@@ -138,8 +138,18 @@ internal fun <T> SettingChoiceRow(
     onSelectionChange: (T) -> Unit,
     optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
+    supportingText: String? = null,
 ) {
-    SettingMenuChoiceRow(title, icon, selected, options, onSelectionChange, optionLabel, modifier)
+    SettingMenuChoiceRow(
+        title = title,
+        icon = icon,
+        selected = selected,
+        options = options,
+        onSelectionChange = onSelectionChange,
+        optionLabel = optionLabel,
+        modifier = modifier,
+        supportingText = supportingText,
+    )
 }
 
 /** 分段行里的下拉选择：整行可点，右侧显示当前值，选项放进单组 Expressive 菜单。 */
@@ -152,6 +162,7 @@ private fun <T> SettingMenuChoiceRow(
     onSelectionChange: (T) -> Unit,
     optionLabel: @Composable (T) -> String,
     modifier: Modifier = Modifier,
+    supportingText: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     SettingRow(
@@ -159,6 +170,7 @@ private fun <T> SettingMenuChoiceRow(
         icon = icon,
         modifier = modifier,
         onClick = { expanded = true },
+        supportingContent = supportingText?.let { text -> { Text(text = text) } },
         trailingContent = {
             ListTrailingDropdownMenu(
                 optionLabel(selected),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">作品詳情寬螢幕版面</string>
+    <string name="picture_detail_layout_desc">三欄為左資訊、中圖、右相關，可用寬度不足時自動退回</string>
+    <string name="picture_detail_layout_two_pane">雙欄</string>
+    <string name="picture_detail_layout_three_pane">三欄</string>
+</resources>

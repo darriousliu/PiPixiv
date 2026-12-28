@@ -129,6 +129,8 @@
     <string name="permission_rationale">旧データを移行するにはストレージ権限が必要です</string>
     <string name="download_single_folder_by_user_title">個別のフォルダー</string>
     <string name="download_single_folder_by_user_desc">各作者ごとに個別のフォルダーを作成して作品を保存します</string>
+    <string name="download_max_concurrent_title">同時ダウンロード数</string>
+    <string name="download_max_concurrent_desc">同時に実行するダウンロードタスクの最大数</string>
     <string name="span_count_portrait">作品の列数 (縦)</string>
     <string name="span_count_landscape">作品の列数 (横)</string>
     <string name="span_count_adaptive">自動調整</string>
@@ -374,8 +376,8 @@
     <string name="search_result_illust_layout_original_aspect_ratio">元の縦横比のタイル表示</string>
     <string name="auto_hide_preview_controls">プレビュー操作部を自動で隠す</string>
     <string name="auto_hide_preview_controls_desc">作品詳細ページの画像エリアに数秒留まると、ボタンとページ表示を隠します</string>
-    <string name="tap_image_to_open_full_resolution_preview">画像タップでフル解像度プレビューを開く</string>
-    <string name="tap_image_to_open_full_resolution_preview_desc">オフにすると、作品詳細ページで画像をタップしても全画面のオリジナルプレビューを開きません</string>
+    <string name="tap_image_to_open_full_resolution_preview">画像タップで全画面プレビューを開く</string>
+    <string name="tap_image_to_open_full_resolution_preview_desc">オフにすると、作品詳細ページで画像をタップしても全画面プレビューを開きません</string>
     <string name="search_result_display_mode">検索結果の表示方法</string>
     <string name="search_result_display_mode_infinite">無限スクロール</string>
     <string name="search_result_display_mode_paged">手動ページ送り</string>

@@ -45,7 +45,7 @@ fun keyboardScrollerController(
 ): suspend (KeyEvent) -> Unit {
     return block@{
         val viewPortHeight = viewPortHeightFunc()
-        if (it.type != KeyEventType.KeyDown) return@block
+        if (it.type != KeyEventType.KeyDown || !it.hasNoCommandModifiers()) return@block
         when (it.key) {
             Key.DirectionDown -> {
                 scrollableState.animateScrollBy(viewPortHeight * 0.4f)
@@ -76,7 +76,12 @@ fun EscBackHandler() {
         onDispose { dispatcher.removeInput(input) }
     }
     KeyEventListener {
-        if (it.key == Key.Escape && it.type == KeyEventType.KeyUp && input.hasEnabledBackHandlers) {
+        if (
+            it.key == Key.Escape &&
+            it.type == KeyEventType.KeyUp &&
+            it.hasNoCommandModifiers() &&
+            input.hasEnabledBackHandlers
+        ) {
             input.backCompleted()
         }
     }

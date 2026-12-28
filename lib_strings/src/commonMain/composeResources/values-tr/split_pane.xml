@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Panel genişliklerini ayarla</string>
     <string name="split_pane_reset">Panel oranlarını sıfırla</string>
     <string name="split_pane_close">Yan paneli kapat</string>
+    <string name="split_pane_resize_left_handle">Sol ve orta panel genişliklerini ayarla</string>
+    <string name="split_pane_resize_right_handle">Orta ve sağ panel genişliklerini ayarla</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.mrl.pixiv.common.compose.listener.KeyEventListener
+import com.mrl.pixiv.common.compose.listener.hasNoCommandModifiers
 import com.mrl.pixiv.common.util.RStrings
 import com.mrl.pixiv.strings.back_to_top
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ fun BackToTopButton(
     ) {
         if (it) {
             KeyEventListener {
-                if (it.type != KeyEventType.KeyUp) return@KeyEventListener
+                if (it.type != KeyEventType.KeyUp || !it.hasNoCommandModifiers()) return@KeyEventListener
                 if (it.key == Key.R) {
                     onBackToTop()
                 }
@@ -66,7 +67,7 @@ fun BackToTopButton(
             }
         } else {
             KeyEventListener {
-                if (it.type != KeyEventType.KeyUp) return@KeyEventListener
+                if (it.type != KeyEventType.KeyUp || !it.hasNoCommandModifiers()) return@KeyEventListener
                 if (it.key == Key.R) {
                     onRefresh()
                 }

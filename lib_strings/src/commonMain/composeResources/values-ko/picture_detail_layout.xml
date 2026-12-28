@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">작품 상세 와이드 화면 레이아웃</string>
+    <string name="picture_detail_layout_desc">3단은 왼쪽 정보, 가운데 작품, 오른쪽 관련 작품으로 표시되며 공간이 부족하면 자동 전환됩니다</string>
+    <string name="picture_detail_layout_two_pane">2단</string>
+    <string name="picture_detail_layout_three_pane">3단</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">Full-screen preview</string>
+    <string name="fullscreen_image_quality">Full-screen image quality</string>
+    <string name="fullscreen_image_quality_desc">Default resolution loaded when opening full-screen preview; can be switched temporarily from the top bar.</string>
+    <string name="fullscreen_show_arrow_buttons">Show left and right page buttons</string>
+    <string name="fullscreen_show_arrow_buttons_desc">Display side arrow buttons for paging in multi-image full-screen preview.</string>
+    <string name="fullscreen_click_paging_mode">Click paging mode</string>
+    <string name="fullscreen_edge_tap_paging">Tap screen edges to turn pages</string>
+    <string name="fullscreen_click_paging_mode_desc">Tap the left or right edge of the image to switch pages.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">Turn pages by clicking the left/right edges, or left-click for next and right-click for previous.</string>
+    <string name="fullscreen_click_paging_off">Off</string>
+    <string name="fullscreen_click_paging_edge_tap">Screen edges</string>
+    <string name="fullscreen_click_paging_mouse_buttons">Mouse buttons</string>
+    <string name="fullscreen_previous_image">Previous image</string>
+    <string name="fullscreen_next_image">Next image</string>
+    <string name="fullscreen_switch_image_quality">Switch image quality</string>
+</resources>

@@ -16,10 +16,15 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import coil3.ColorImage
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.AsyncImagePreviewHandler
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.mrl.pixiv.common.compose.layout.LocalPaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.PaneLayoutInfo
 import com.mrl.pixiv.common.compose.layout.PaneRole
@@ -35,7 +40,7 @@ import kotlin.time.Duration.Companion.seconds
  * 验证下载管理页 < 600dp 全宽等分 Tab、>= 600dp 自然宽度 Tab 与 720dp 列表左缘同轴居中，
  * 以及右栏打开下载设置时顶栏齿轮按钮的分栏高亮。
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoilApi::class)
 class DownloadAdaptiveLayoutTest {
     private val sampleDownloads = listOf(
         DownloadEntity(
@@ -96,12 +101,14 @@ class DownloadAdaptiveLayoutTest {
                 ) {
                     MaterialExpressiveTheme {
                         DownloadScreenContent(
-                            downloads = sampleDownloads,
+                            groups = groupDownloadsByIllust(sampleDownloads),
                             filterStatus = DownloadState.FILTER_ALL,
                             onFilterChange = {},
-                            onOpen = {},
-                            onRetry = {},
-                            onDelete = {},
+                            onOpenWork = {},
+                            onRetryPage = {},
+                            onDeletePage = {},
+                            onRetryGroup = {},
+                            onDeleteGroup = {},
                             onBack = {},
                             onSettings = {},
                             modifier = Modifier
@@ -170,5 +177,154 @@ class DownloadAdaptiveLayoutTest {
             onNodeWithTag(DOWNLOAD_FIXED_TAB_ROW_TAG).assertIsDisplayed()
             onNodeWithTag(DOWNLOAD_SCROLLABLE_TAB_ROW_TAG).assertDoesNotExist()
             onNodeWithTag(DOWNLOAD_SETTINGS_BUTTON_TAG).assertIsSelected()
+        }
+
+    @Test
+    fun togglesMultiPageWorkGroupExpansionInVirtualList() =
+        runDesktopComposeUiTest(width = 411, height = 800, testTimeout = 30.seconds) {
+            val multiPageDownloads = listOf(
+                DownloadEntity(
+                    illustId = 9001L,
+                    index = 0,
+                    title = "多页漫画合集",
+                    userId = 2001L,
+                    userName = "画师甲",
+                    thumbnailUrl = "",
+                    originalUrl = "",
+                    status = DownloadStatus.SUCCESS.value,
+                    progress = 1f,
+                    createTime = 1_700_000_000_000L,
+                ),
+                DownloadEntity(
+                    illustId = 9001L,
+                    index = 1,
+                    title = "多页漫画合集",
+                    userId = 2001L,
+                    userName = "画师甲",
+                    thumbnailUrl = "",
+                    originalUrl = "",
+                    status = DownloadStatus.FAILED.value,
+                    progress = 0f,
+                    createTime = 1_700_000_000_001L,
+                ),
+            )
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f),
+                    LocalInspectionMode provides true,
+                    LocalPaneLayoutInfo provides PaneLayoutInfo(
+                        size = DpSize(411.dp, 800.dp),
+                        role = PaneRole.Single,
+                        isSplit = false,
+                    ),
+                ) {
+                    MaterialExpressiveTheme {
+                        DownloadScreenContent(
+                            groups = groupDownloadsByIllust(multiPageDownloads),
+                            filterStatus = DownloadState.FILTER_ALL,
+                            onFilterChange = {},
+                            onOpenWork = {},
+                            onRetryPage = {},
+                            onDeletePage = {},
+                            onRetryGroup = {},
+                            onDeleteGroup = {},
+                            onBack = {},
+                            onSettings = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").assertIsDisplayed()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertDoesNotExist()
+
+            // 点击汇总行展开子页，再次点击收起。
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").performClick()
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertIsDisplayed()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_1").assertIsDisplayed()
+
+            onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").performClick()
+            waitForIdle()
+            onNodeWithTag("${DOWNLOAD_GROUP_PAGE_TAG_PREFIX}9001_0").assertDoesNotExist()
+        }
+
+    @Test
+    fun singleDownloadItemHeightIsNotStretchedByLargeThumbnail() =
+        runDesktopComposeUiTest(width = 1600, height = 800, testTimeout = 30.seconds) {
+            // 模拟 Coil 内存缓存命中未下采样的大尺寸方形位图（540x540），验证卡片高度不被撑高到 270dp。
+            val largeThumbnailHandler = AsyncImagePreviewHandler {
+                ColorImage(color = 0xFF6750A4.toInt(), width = 540, height = 540)
+            }
+            val singleItems = listOf(
+                DownloadEntity(
+                    illustId = 8001L,
+                    index = 0,
+                    title = "くろおに",
+                    userId = 3001L,
+                    userName = "森倉円",
+                    thumbnailUrl = "https://example.com/8001_square.jpg",
+                    originalUrl = "",
+                    status = DownloadStatus.SUCCESS.value,
+                    progress = 1f,
+                    createTime = 1_700_000_000_002L,
+                ),
+                DownloadEntity(
+                    illustId = 8002L,
+                    index = 2,
+                    title = "はためかせる 赤",
+                    userId = 3001L,
+                    userName = "森倉円",
+                    thumbnailUrl = "https://example.com/8002_square.jpg",
+                    originalUrl = "",
+                    status = DownloadStatus.SUCCESS.value,
+                    progress = 1f,
+                    createTime = 1_700_000_000_001L,
+                ),
+            )
+            setContent {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(2f),
+                    LocalInspectionMode provides true,
+                    LocalAsyncImagePreviewHandler provides largeThumbnailHandler,
+                    LocalPaneLayoutInfo provides PaneLayoutInfo(
+                        size = DpSize(800.dp, 400.dp),
+                        role = PaneRole.Single,
+                        isSplit = false,
+                    ),
+                ) {
+                    MaterialExpressiveTheme {
+                        DownloadScreenContent(
+                            groups = groupDownloadsByIllust(singleItems),
+                            filterStatus = DownloadState.FILTER_ALL,
+                            onFilterChange = {},
+                            onOpenWork = {},
+                            onRetryPage = {},
+                            onDeletePage = {},
+                            onRetryGroup = {},
+                            onDeleteGroup = {},
+                            onBack = {},
+                            onSettings = {},
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+
+            waitForIdle()
+            val item0Bounds = onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}0").getUnclippedBoundsInRoot()
+            val item1Bounds = onNodeWithTag("${DOWNLOAD_ITEM_TAG_PREFIX}1").getUnclippedBoundsInRoot()
+            val item0Height = item0Bounds.bottom - item0Bounds.top
+            val item1Height = item1Bounds.bottom - item1Bounds.top
+            assertTrue(
+                item0Height in 80.dp..120.dp,
+                "大图缩略图不应把单页下载卡片撑高: height=$item0Height",
+            )
+            assertTrue(
+                item1Height in 80.dp..120.dp,
+                "带页码胶囊的单页下载卡片高度应保持紧凑: height=$item1Height",
+            )
         }
 }

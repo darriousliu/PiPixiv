@@ -1,0 +1,30 @@
+<resources>
+    <string name="download_photo_permission_required">É necessária permissão da biblioteca de fotos para baixar imagens. Permita o acesso nos Ajustes e tente novamente.</string>
+    <string name="download_group_total_pages">%1$d páginas</string>
+    <string name="download_group_completed_progress">%1$d/%2$d concluídas</string>
+    <string name="download_group_failed_count">%1$d com falha</string>
+    <string name="download_group_retry_failed">Tentar novamente páginas com falha</string>
+    <string name="download_group_view_work">Ver obra</string>
+    <string name="download_group_delete">Excluir grupo</string>
+    <string name="download_group_delete_confirm_title">Excluir todos os registros desta obra?</string>
+    <string name="download_group_delete_confirm_message">Excluir todos os %1$d registros de download desta obra? Os arquivos locais já salvos não serão excluídos.</string>
+    <string name="download_group_expand">Expandir páginas</string>
+    <string name="download_group_collapse">Recolher páginas</string>
+    <string name="download_group_filter_all">Todas as páginas</string>
+    <string name="download_group_filter_failed">Somente falhas (%1$d)</string>
+    <string name="batch_select_enter">Seleção múltipla</string>
+    <string name="batch_select_exit">Sair da seleção</string>
+    <string name="batch_select_work_count">%1$d selecionadas</string>
+    <string name="batch_select_image_count">%1$d arquivos</string>
+    <string name="batch_download_confirm_title">Confirmar download em lote?</string>
+    <string name="batch_download_confirm_message">Adicionar %2$d arquivos de %1$d obras à fila de downloads.</string>
+    <string name="batch_download_confirm_message_large">Adicionar %2$d arquivos de %1$d obras à fila de downloads. O lote é grande e pode demorar.</string>
+    <string name="batch_download_skip_ugoira">Ignorar ugoira (%1$d)</string>
+    <string name="batch_download_start">Iniciar download</string>
+    <string name="batch_download_enqueueing">Adicionando à fila de downloads…</string>
+    <string name="batch_download_summary_enqueued">%1$d itens adicionados à fila de downloads</string>
+    <string name="batch_download_summary_skipped">%1$d já baixados ignorados</string>
+    <string name="batch_download_summary_failed">%1$d falharam</string>
+    <string name="batch_download_summary_none">As obras selecionadas já foram baixadas</string>
+    <string name="batch_download_summary_join">%1$s, %2$s</string>
+</resources>

@@ -6,9 +6,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.rememberWindowState
 import coil3.PlatformContext
 import com.mrl.pixiv.common.analytics.FLAVOR
 import com.mrl.pixiv.common.compose.LocalKeyEventFlow
@@ -39,6 +42,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.core.qualifier.named
 
+private val DesktopMainWindowSize = DpSize(1080.dp, 720.dp)
+
 fun main(args: Array<String>) {
     if (runDesktopAotTrainingIfRequested()) return
     configureZoomImageMainThreadChecker()
@@ -58,6 +63,11 @@ fun main(args: Array<String>) {
             appLanguage = preferences.appLanguage,
             fallbackLanguageTag = LocaleHelper.currentLanguageTag(),
         )
+        // 启动时按主屏工作区居中显示，避免 Windows 默认级联定位把窗口压向任务栏。
+        val windowState = rememberWindowState(
+            position = WindowPosition(Alignment.Center),
+            size = DesktopMainWindowSize,
+        )
         ProvideDesktopTheme(theme = preferences.theme) { darkTheme ->
             NucleusDecoratedWindowTheme(isDark = darkTheme) {
                 CompositionLocalProvider(
@@ -68,8 +78,9 @@ fun main(args: Array<String>) {
                     val scope = rememberCoroutineScope()
                     DecoratedWindow(
                         onCloseRequest = ::exitApplication,
+                        state = windowState,
                         title = appName,
-                        minimumSize = DpSize(1080.dp, 720.dp),
+                        minimumSize = DesktopMainWindowSize,
                         onPreviewKeyEvent = { event ->
                             handleDesktopUiScaleShortcut(
                                 event = event,

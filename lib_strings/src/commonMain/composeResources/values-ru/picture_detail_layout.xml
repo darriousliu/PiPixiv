@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Широкоэкранная компоновка деталей</string>
+    <string name="picture_detail_layout_desc">3 панели: сведения, работа и похожие; при нехватке ширины автоматически возвращается назад.</string>
+    <string name="picture_detail_layout_two_pane">2 панели</string>
+    <string name="picture_detail_layout_three_pane">3 панели</string>
+</resources>

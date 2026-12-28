@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.History
@@ -125,6 +126,7 @@ import com.mrl.pixiv.setting.components.SettingPageColumn
 import com.mrl.pixiv.setting.components.SettingPreset
 import com.mrl.pixiv.setting.components.SettingRow
 import com.mrl.pixiv.setting.components.SettingSectionTitle
+import com.mrl.pixiv.setting.components.SettingSliderRow
 import com.mrl.pixiv.setting.components.SettingSwitchRow
 import com.mrl.pixiv.setting.components.SettingTextFieldDialog
 import com.mrl.pixiv.setting.components.maskSecret
@@ -282,7 +284,18 @@ private fun ChoiceSamples() {
     var layout by remember { mutableStateOf("方形网格") }
     var quality by remember { mutableStateOf("中等") }
     var showAiBadge by remember { mutableStateOf(true) }
+    var concurrentDownloads by remember { mutableStateOf(2) }
     SettingGroup(title = "作品网格") {
+        item {
+            SettingSliderRow(
+                title = "并行下载数量",
+                icon = Icons.Rounded.Download,
+                value = concurrentDownloads,
+                valueRange = 1..6,
+                onValueChange = { concurrentDownloads = it },
+                supportingText = "同时执行的最大下载任务数",
+            )
+        }
         item {
             SettingChoiceGroupRow(
                 "作品展示列数（竖屏）", Icons.Rounded.ViewModule, listOf("2", "3", "4", "自适应"),

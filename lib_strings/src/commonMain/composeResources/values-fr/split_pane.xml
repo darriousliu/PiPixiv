@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">Ajuster la largeur des volets gauche et droit</string>
     <string name="split_pane_reset">Réinitialiser la taille des volets</string>
     <string name="split_pane_close">Fermer le volet latéral</string>
+    <string name="split_pane_resize_left_handle">Ajuster la largeur des volets gauche et central</string>
+    <string name="split_pane_resize_right_handle">Ajuster la largeur des volets central et droit</string>
 </resources>

@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">ضبط عرض اللوحتين</string>
     <string name="split_pane_reset">إعادة تعيين نسب اللوحتين</string>
     <string name="split_pane_close">إغلاق اللوحة الجانبية</string>
+    <string name="split_pane_resize_left_handle">ضبط عرض اللوحتين اليسرى والوسطى</string>
+    <string name="split_pane_resize_right_handle">ضبط عرض اللوحتين الوسطى واليمنى</string>
 </resources>

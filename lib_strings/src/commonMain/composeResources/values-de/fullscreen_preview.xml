@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">Vollbildvorschau</string>
+    <string name="fullscreen_image_quality">Bildqualität im Vollbild</string>
+    <string name="fullscreen_image_quality_desc">Standardauflösung beim Öffnen der Vollbildvorschau; kann vorübergehend in der oberen Leiste gewechselt werden.</string>
+    <string name="fullscreen_show_arrow_buttons">Pfeiltasten links und rechts anzeigen</string>
+    <string name="fullscreen_show_arrow_buttons_desc">Zeigt in der Vollbildvorschau mit mehreren Bildern seitliche Pfeiltasten zum Blättern an.</string>
+    <string name="fullscreen_click_paging_mode">Blättern per Klick</string>
+    <string name="fullscreen_edge_tap_paging">Bildränder zum Blättern antippen</string>
+    <string name="fullscreen_click_paging_mode_desc">Linken oder rechten Bildschirmrand antippen, um zum vorherigen oder nächsten Bild zu wechseln.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">Über die Bildschirmränder blättern oder per Linksklick weiter und Rechtsklick zurück.</string>
+    <string name="fullscreen_click_paging_off">Aus</string>
+    <string name="fullscreen_click_paging_edge_tap">Bildränder</string>
+    <string name="fullscreen_click_paging_mouse_buttons">Maustasten</string>
+    <string name="fullscreen_previous_image">Vorheriges Bild</string>
+    <string name="fullscreen_next_image">Nächstes Bild</string>
+    <string name="fullscreen_switch_image_quality">Bildqualität wechseln</string>
+</resources>

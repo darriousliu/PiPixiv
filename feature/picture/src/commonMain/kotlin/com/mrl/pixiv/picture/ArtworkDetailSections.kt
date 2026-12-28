@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -263,6 +264,7 @@ internal fun ArtworkAuthor(
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
+    compact: Boolean = false,
     avatarPlaceholderColor: Color = MaterialTheme.colorScheme.groupInset,
 ) {
     val idColor = if (selected) {
@@ -270,34 +272,79 @@ internal fun ArtworkAuthor(
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        UserAvatar(
-            url = user.profileImageUrls.medium,
-            modifier = Modifier.size(48.dp),
-            onClick = onOpen,
-            contentDescription = user.name,
-            placeholderColor = avatarPlaceholderColor,
-        )
-        SelectionContainer(modifier = Modifier.weight(1f)) {
-            Column {
-                Text(
-                    text = user.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    if (compact) {
+        // 窄信息栏将关注按钮移至第二行整宽展示，避免作者名被挤剩一两字或 ID 折行。
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                UserAvatar(
+                    url = user.profileImageUrls.medium,
+                    modifier = Modifier.size(48.dp),
+                    onClick = onOpen,
+                    contentDescription = user.name,
+                    placeholderColor = avatarPlaceholderColor,
                 )
-                Text(
-                    text = "ID: ${user.id}",
-                    style = MaterialTheme.typography.labelMedium.tabularNumbers,
-                    color = idColor,
-                )
+                SelectionContainer(modifier = Modifier.weight(1f)) {
+                    Column {
+                        Text(
+                            text = user.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "ID: ${user.id}",
+                            style = MaterialTheme.typography.labelMedium.tabularNumbers,
+                            color = idColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
+            FollowButton(
+                isFollowing = isFollowed,
+                onClick = onFollow,
+                modifier = Modifier.fillMaxWidth(),
+                isUpdating = isUpdating,
+            )
         }
-        FollowButton(isFollowing = isFollowed, onClick = onFollow, isUpdating = isUpdating)
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            UserAvatar(
+                url = user.profileImageUrls.medium,
+                modifier = Modifier.size(48.dp),
+                onClick = onOpen,
+                contentDescription = user.name,
+                placeholderColor = avatarPlaceholderColor,
+            )
+            SelectionContainer(modifier = Modifier.weight(1f)) {
+                Column {
+                    Text(
+                        text = user.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "ID: ${user.id}",
+                        style = MaterialTheme.typography.labelMedium.tabularNumbers,
+                        color = idColor,
+                    )
+                }
+            }
+            FollowButton(isFollowing = isFollowed, onClick = onFollow, isUpdating = isUpdating)
+        }
     }
 }
 
@@ -305,8 +352,8 @@ internal fun calculateArtworkAuthorColumnCount(
     paneWidth: Dp,
     edgePadding: Dp,
     density: Density,
+    cells: GridCells = IllustGridDefaults.userWorkCells(),
 ): Int {
-    val cells = IllustGridDefaults.userWorkCells()
     return with(cells) {
         with(density) {
             val available = (paneWidth.roundToPx() - 2 * edgePadding.roundToPx()).coerceAtLeast(0)
@@ -316,8 +363,11 @@ internal fun calculateArtworkAuthorColumnCount(
 }
 
 @Composable
-internal fun artworkAuthorColumnCount(paneWidth: Dp, edgePadding: Dp): Int =
-    calculateArtworkAuthorColumnCount(paneWidth, edgePadding, LocalDensity.current)
+internal fun artworkAuthorColumnCount(
+    paneWidth: Dp,
+    edgePadding: Dp,
+    cells: GridCells = IllustGridDefaults.userWorkCells(),
+): Int = calculateArtworkAuthorColumnCount(paneWidth, edgePadding, LocalDensity.current, cells)
 
 @Composable
 internal fun ArtworkWorkRow(

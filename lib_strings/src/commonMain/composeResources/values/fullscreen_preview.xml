@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">全屏预览</string>
+    <string name="fullscreen_image_quality">全屏预览画质</string>
+    <string name="fullscreen_image_quality_desc">进入全屏预览时默认加载的图片清晰度，可在预览页顶栏临时切换</string>
+    <string name="fullscreen_show_arrow_buttons">显示左右翻页按钮</string>
+    <string name="fullscreen_show_arrow_buttons_desc">在多图全屏预览时于画面两侧显示翻页箭头</string>
+    <string name="fullscreen_click_paging_mode">点击翻页方式</string>
+    <string name="fullscreen_edge_tap_paging">点击画面边缘翻页</string>
+    <string name="fullscreen_click_paging_mode_desc">开启后点击画面左右边缘可切换上一张或下一张</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">支持点击画面左右边缘翻页，或使用鼠标左键下一页、右键上一页</string>
+    <string name="fullscreen_click_paging_off">关闭</string>
+    <string name="fullscreen_click_paging_edge_tap">画面边缘</string>
+    <string name="fullscreen_click_paging_mouse_buttons">鼠标左右键</string>
+    <string name="fullscreen_previous_image">上一张</string>
+    <string name="fullscreen_next_image">下一张</string>
+    <string name="fullscreen_switch_image_quality">切换画质</string>
+</resources>

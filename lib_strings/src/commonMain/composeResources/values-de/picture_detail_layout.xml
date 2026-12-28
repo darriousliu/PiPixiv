@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picture_detail_layout">Breitbild-Layout der Werkdetails</string>
+    <string name="picture_detail_layout_desc">3 Spalten zeigen Infos, Werk und ähnliche Werke; bei wenig Platz wird automatisch zurückgestuft.</string>
+    <string name="picture_detail_layout_two_pane">2 Spalten</string>
+    <string name="picture_detail_layout_three_pane">3 Spalten</string>
+</resources>

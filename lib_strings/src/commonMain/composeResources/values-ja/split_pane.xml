@@ -2,4 +2,6 @@
     <string name="split_pane_resize_handle">左右のペインの幅を調整</string>
     <string name="split_pane_reset">ペインの幅の比率をリセット</string>
     <string name="split_pane_close">サイドペインを閉じる</string>
+    <string name="split_pane_resize_left_handle">左ペインと中央ペインの幅を調整</string>
+    <string name="split_pane_resize_right_handle">中央ペインと右ペインの幅を調整</string>
 </resources>

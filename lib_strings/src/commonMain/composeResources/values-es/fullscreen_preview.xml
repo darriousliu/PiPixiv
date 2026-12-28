@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_fullscreen_preview">Vista previa en pantalla completa</string>
+    <string name="fullscreen_image_quality">Calidad en pantalla completa</string>
+    <string name="fullscreen_image_quality_desc">Resolución predeterminada al abrir la vista previa en pantalla completa; puede cambiarse temporalmente en la barra superior.</string>
+    <string name="fullscreen_show_arrow_buttons">Mostrar botones de flecha laterales</string>
+    <string name="fullscreen_show_arrow_buttons_desc">Muestra flechas a ambos lados para pasar páginas en la vista previa en pantalla completa con varias imágenes.</string>
+    <string name="fullscreen_click_paging_mode">Cambio de página al hacer clic</string>
+    <string name="fullscreen_edge_tap_paging">Tocar los bordes para pasar página</string>
+    <string name="fullscreen_click_paging_mode_desc">Toca el borde izquierdo o derecho de la imagen para ir a la página anterior o siguiente.</string>
+    <string name="fullscreen_click_paging_mode_desktop_desc">Cambia de página tocando los bordes, o con clic izquierdo para siguiente y derecho para anterior.</string>
+    <string name="fullscreen_click_paging_off">Desactivado</string>
+    <string name="fullscreen_click_paging_edge_tap">Bordes</string>
+    <string name="fullscreen_click_paging_mouse_buttons">Botones del ratón</string>
+    <string name="fullscreen_previous_image">Imagen anterior</string>
+    <string name="fullscreen_next_image">Imagen siguiente</string>
+    <string name="fullscreen_switch_image_quality">Cambiar calidad</string>
+</resources>

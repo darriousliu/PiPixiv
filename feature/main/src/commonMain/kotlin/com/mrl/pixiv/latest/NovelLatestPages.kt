@@ -4,12 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -257,17 +255,18 @@ fun NovelWatchlistPage(
 }
 
 @Composable
-private fun NovelWatchlistItem(
+internal fun NovelWatchlistItem(
     series: NovelWatchlistSeries,
     onSeriesClick: (Long) -> Unit,
     onLatestNovelClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val seriesId = series.id?.takeIf { it > 0L }
     val canOpenSeries = seriesId != null && !series.isMasked
 
     ElevatedCard(
         onClick = { seriesId?.let(onSeriesClick) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         enabled = canOpenSeries,
         shape = MaterialTheme.shapes.large,
     ) {
@@ -282,34 +281,13 @@ private fun NovelWatchlistItem(
             return@ElevatedCard
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .heightIn(min = 120.dp),
-        ) {
-            if (series.url.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .width(84.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.workCardInset),
-                )
-            } else {
-                AsyncImage(
-                    model = series.url,
-                    contentDescription = series.title,
-                    modifier = Modifier
-                        .width(84.dp)
-                        .fillMaxHeight(),
-                    contentScale = ContentScale.Crop,
-                )
-            }
-
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // 前景内容决定卡片自然高度，避免 IntrinsicSize.Min 被 AsyncImage 解码位图高度撑高。
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(12.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 120.dp)
+                    .padding(start = 96.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
@@ -360,6 +338,29 @@ private fun NovelWatchlistItem(
                     ) {
                         Text(text = stringResource(RStrings.switch_to_latest))
                     }
+                }
+            }
+
+            // 左侧封面贴合卡片实测高度，不参与整卡高度测量。
+            Box(modifier = Modifier.matchParentSize()) {
+                if (series.url.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .width(84.dp)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.workCardInset),
+                    )
+                } else {
+                    AsyncImage(
+                        model = series.url,
+                        contentDescription = series.title,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .width(84.dp)
+                            .fillMaxHeight(),
+                        contentScale = ContentScale.Crop,
+                    )
                 }
             }
         }
