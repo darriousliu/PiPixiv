@@ -131,7 +131,7 @@ jobs:
   desktop-linux:
     if: ${{ inputs.windowsArtifactRunId == '' }}
     # 原生识别库和 AppImage 验收使用同一套 glibc / libstdc++ 基线。
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -165,7 +165,7 @@ jobs:
   verify-desktop-linux:
     if: ${{ !cancelled() && needs.desktop-linux.result == 'success' }}
     needs: [ desktop-linux ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Checkout Repository
