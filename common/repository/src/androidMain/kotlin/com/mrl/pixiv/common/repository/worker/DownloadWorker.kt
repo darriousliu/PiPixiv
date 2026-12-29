@@ -1,6 +1,8 @@
 package com.mrl.pixiv.common.repository.worker
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
@@ -19,12 +21,12 @@ import com.mrl.pixiv.common.repository.DownloadConcurrencyControl
 import com.mrl.pixiv.common.repository.DownloadProgressThrottle
 import com.mrl.pixiv.common.repository.PixivRepository
 import com.mrl.pixiv.common.repository.requireUserPreferenceValue
+import com.mrl.pixiv.common.repository.transcodeUgoiraZipToGif
 import com.mrl.pixiv.common.repository.util.generateFileName
+import com.mrl.pixiv.common.repository.withUgoiraTempWorkspace
 import com.mrl.pixiv.common.util.PictureType
 import com.mrl.pixiv.common.util.currentTimeMillis
 import com.mrl.pixiv.common.util.saveToAlbum
-import com.mrl.pixiv.common.util.toBitmap
-import com.shakster.gifkt.GifEncoder
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.onDownload
 import io.ktor.client.request.prepareGet
@@ -35,18 +37,18 @@ import io.ktor.utils.io.copyTo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.asSink
-import kotlinx.io.buffered
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.qualifier.named
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.nio.channels.FileChannel
-import java.util.zip.ZipFile
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 @OptIn(InternalCoilApi::class)
@@ -91,7 +93,7 @@ class DownloadWorker(
             recordCrashOperation("DownloadStarted")
             try {
                 val completed = withNetworkPreference({ requireUserPreferenceValue.networkSettings() }) {
-                    if (url.endsWith(".zip")) {
+                    if (url.endsWith(".zip", ignoreCase = true)) {
                         handleUgoira(entity, url, illustId, subFolder)
                     } else {
                         handleImage(entity, url, illustId, subFolder)
@@ -113,6 +115,19 @@ class DownloadWorker(
                 }
                 throw e
             } catch (e: Exception) {
+                if (!currentCoroutineContext().isActive) {
+                    // 取消过程中网络或 IO 底层可能抛出非 CancellationException（如 IOException），
+                    // 按取消路径恢复等待态并重抛取消异常，避免误报失败或污染新尝试状态。
+                    withContext(NonCancellable) {
+                        downloadDao.updateActiveAttempt(
+                            illustId = illustId,
+                            index = index,
+                            createTime = entity.createTime,
+                            status = DownloadStatus.PENDING.value,
+                        )
+                    }
+                    currentCoroutineContext().ensureActive()
+                }
                 recordCrashOperation("DownloadFailed")
                 Logger.e(throwable = e, tag = "Download") { "Download failed" }
                 val nextStatus = if (runAttemptCount < 1) DownloadStatus.PENDING else DownloadStatus.FAILED
@@ -136,73 +151,60 @@ class DownloadWorker(
         url: String,
         illustId: Long,
         subFolder: String?
-    ): Boolean {
-        val zipFile = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}.zip")
-        downloadToFile(url, entity, zipFile)
+    ): Boolean = withUgoiraTempWorkspace(
+        baseDir = applicationContext.cacheDir,
+        illustId = illustId,
+        index = entity.index,
+    ) { workspace ->
+        downloadToFile(url, entity, workspace.zipFile)
         val metadata = PixivRepository.getUgoiraMetadata(illustId).ugoiraMetadata
 
-        val unzipDir = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}_unzip")
-        unzipDir.mkdirs()
-        val gifFile = File(applicationContext.cacheDir, "temp_${illustId}_${entity.index}.gif")
-
-        try {
-            concurrencyLimiter.withUgoiraTransformPermit {
-                withContext(Dispatchers.IO) {
-                    ZipFile(zipFile).use { zip ->
-                        val sink = gifFile.outputStream().asSink().buffered()
-                        val encoder = GifEncoder(sink)
-
-                        encoder.use { encoder ->
-                            metadata.frames.forEach { frame ->
-                                val entry = zip.getEntry(frame.file) ?: return@forEach
-                                val file = File(unzipDir, frame.file)
-                                if (!file.exists()) {
-                                    zip.getInputStream(entry).use { input ->
-                                        FileOutputStream(file).use { output ->
-                                            input.copyTo(output)
-                                        }
-                                    }
-                                }
-
-                                val bitmap = file.toBitmap()
-                                if (bitmap != null) {
-                                    try {
-                                        encoder.writeFrame(bitmap, frame.delay.milliseconds)
-                                    } finally {
-                                        bitmap.recycle()
-                                    }
-                                }
-                                file.delete()
-                            }
-                        }
+        concurrencyLimiter.withUgoiraTransformPermit {
+            transcodeUgoiraZipToGif(
+                zipFile = workspace.zipFile,
+                gifFile = workspace.gifFile,
+                frames = metadata.frames,
+            ) { input, delay ->
+                val bitmap = decodeUgoiraFrameBitmap(input)
+                if (bitmap != null) {
+                    try {
+                        writeFrame(bitmap, delay)
+                    } finally {
+                        bitmap.recycle()
                     }
                 }
             }
-
-            val fileName =
-                generateFileName(illustId, entity.title, entity.userId, entity.userName, entity.index)
-            val gifPair = saveToAlbum(gifFile, fileName, PictureType.GIF.mimeType, subFolder)
-
-            if (gifPair != null) {
-                val [fileUri, filePath] = gifPair
-                val updated = downloadDao.updateActiveAttempt(
-                    illustId = illustId,
-                    index = entity.index,
-                    createTime = entity.createTime,
-                    status = DownloadStatus.SUCCESS.value,
-                    progress = 1f,
-                    filePath = filePath,
-                    fileUri = fileUri,
-                )
-                return updated > 0
-            } else {
-                throw Exception("Save GIF failed")
-            }
-        } finally {
-            zipFile.delete()
-            gifFile.delete()
-            unzipDir.deleteRecursively()
         }
+
+        currentCoroutineContext().ensureActive()
+        val fileName =
+            generateFileName(illustId, entity.title, entity.userId, entity.userName, entity.index)
+        val gifPair = saveToAlbum(workspace.gifFile, fileName, PictureType.GIF.mimeType, subFolder)
+
+        if (gifPair != null) {
+            val [fileUri, filePath] = gifPair
+            val updated = downloadDao.updateActiveAttempt(
+                illustId = illustId,
+                index = entity.index,
+                createTime = entity.createTime,
+                status = DownloadStatus.SUCCESS.value,
+                progress = 1f,
+                filePath = filePath,
+                fileUri = fileUri,
+            )
+            updated > 0
+        } else {
+            throw Exception("Save GIF failed")
+        }
+    }
+
+    private fun decodeUgoiraFrameBitmap(input: InputStream): Bitmap? = try {
+        BitmapFactory.decodeStream(input)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.e(throwable = e, tag = "DownloadWorker") { "Unable to decode ugoira frame" }
+        null
     }
 
     private suspend fun handleImage(
@@ -212,6 +214,9 @@ class DownloadWorker(
         subFolder: String?
     ): Boolean {
         val imageFile = withContext(Dispatchers.IO) {
+            if (!applicationContext.cacheDir.exists()) {
+                applicationContext.cacheDir.mkdirs()
+            }
             File.createTempFile(
                 "download_${illustId}_${entity.index}_",
                 ".tmp",
@@ -220,6 +225,7 @@ class DownloadWorker(
         }
         try {
             val mimeType = downloadToFile(url, entity, imageFile)
+            currentCoroutineContext().ensureActive()
             val fileName =
                 generateFileName(illustId, entity.title, entity.userId, entity.userName, entity.index)
             val imagePair = saveToAlbum(imageFile, fileName, mimeType, subFolder)
@@ -239,7 +245,9 @@ class DownloadWorker(
                 throw Exception("Save failed")
             }
         } finally {
-            imageFile.delete()
+            withContext(NonCancellable + Dispatchers.IO) {
+                imageFile.delete()
+            }
         }
     }
 
@@ -253,6 +261,7 @@ class DownloadWorker(
             imageHttpClient.withClient { client ->
                 client.prepareGet(url) {
                     onDownload { bytesSentTotal, contentLength ->
+                        currentCoroutineContext().ensureActive()
                         if (contentLength != null && contentLength > 0) {
                             val progress = (bytesSentTotal.toFloat() / contentLength.toFloat()).coerceIn(0f, 1f)
                             if (progressThrottle.shouldPublish(progress, currentTimeMillis())) {
@@ -278,10 +287,13 @@ class DownloadWorker(
                         mimeType = MimeTypeMap.getMimeTypeFromUrl(url) ?: "application/octet-stream"
                     }
 
-                    FileOutputStream(outputFile).channel.use { channel: FileChannel ->
-                        response.bodyAsChannel().copyTo(channel)
+                    withContext(Dispatchers.IO) {
+                        FileOutputStream(outputFile).channel.use { channel: FileChannel ->
+                            response.bodyAsChannel().copyTo(channel)
+                        }
                     }
 
+                    currentCoroutineContext().ensureActive()
                     if (progressThrottle.shouldPublish(1f, currentTimeMillis())) {
                         downloadDao.updateActiveAttempt(
                             illustId = entity.illustId,

@@ -17,7 +17,6 @@ import com.mrl.pixiv.common.network.withNetworkPreference
 import com.mrl.pixiv.common.repository.util.generateFileName
 import com.mrl.pixiv.common.util.PictureType
 import com.mrl.pixiv.common.util.currentTimeMillis
-import com.shakster.gifkt.GifEncoder
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
@@ -43,17 +42,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.io.asSink
-import kotlinx.io.buffered
 import org.koin.core.annotation.Single
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.util.zip.ZipFile
 import javax.imageio.ImageIO
-import kotlin.time.Duration.Companion.milliseconds
 
 @Single
 @OptIn(InternalCoilApi::class)
@@ -255,44 +250,35 @@ class JvmDownloadStrategy(
         illustId: Long,
         subFolder: String?
     ): Boolean = withIOContext {
-        val tempZip = File.createTempFile("ugoira_${illustId}_${entity.index}_", ".zip")
-        var tempGif: File? = null
-        try {
-            downloadToFile(url, entity, tempZip)
+        withUgoiraTempWorkspace(
+            baseDir = null,
+            illustId = illustId,
+            index = entity.index,
+        ) { workspace ->
+            downloadToFile(url, entity, workspace.zipFile)
             val metadata = ugoiraMetadataProvider(illustId)
-
             val fileName = fileNameProvider(entity)
-            val workingGif = File.createTempFile("ugoira_${illustId}_${entity.index}_", ".gif.tmp")
-            tempGif = workingGif
 
             concurrencyLimiter.withUgoiraTransformPermit {
-                ZipFile(tempZip).use { zip ->
-                    workingGif.outputStream().use { output ->
-                        GifEncoder(output.asSink().buffered()).use { encoder ->
-                            metadata.frames.forEach { frame ->
-                                currentCoroutineContext().ensureActive()
-                                val entry = zip.getEntry(frame.file)
-                                if (entry != null) {
-                                    zip.getInputStream(entry).use { input ->
-                                        val image = ImageIO.read(input)
-                                        if (image != null) {
-                                            val width = image.width
-                                            val height = image.height
-                                            val argb = IntArray(width * height)
-                                            image.getRGB(0, 0, width, height, argb, 0, width)
-                                            encoder.writeFrame(argb, width, height, frame.delay.milliseconds)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                transcodeUgoiraZipToGif(
+                    zipFile = workspace.zipFile,
+                    gifFile = workspace.gifFile,
+                    frames = metadata.frames,
+                ) { input, delay ->
+                    val image = ImageIO.read(input)
+                    if (image != null) {
+                        val width = image.width
+                        val height = image.height
+                        val argb = IntArray(width * height)
+                        image.getRGB(0, 0, width, height, argb, 0, width)
+                        writeFrame(argb, width, height, delay)
                     }
                 }
             }
 
             currentCoroutineContext().ensureActive()
             val gifFile = getFile(fileName, PictureType.GIF, subFolder)
-            Files.move(workingGif.toPath(), gifFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            Files.move(workspace.gifFile.toPath(), gifFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
 
             downloadDao.updateActiveAttempt(
                 illustId = entity.illustId,
@@ -303,9 +289,6 @@ class JvmDownloadStrategy(
                 filePath = gifFile.absolutePath.replace("\\", "/"),
                 fileUri = gifFile.toURI().toString(),
             ) > 0
-        } finally {
-            tempZip.delete()
-            tempGif?.delete()
         }
     }
 
