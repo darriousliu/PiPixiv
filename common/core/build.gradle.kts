@@ -70,6 +70,7 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.nucleus.window.runtime)
+            implementation(libs.dbus.java.core)
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))
